@@ -46,9 +46,16 @@ export class CatalogApi {
     return this.api.list<Product>('storefront/products', { params: productParams(filters) });
   }
 
-  /** `GET storefront/products/{slug}` (404 for unknown or cross-tenant slugs). */
+  /**
+   * `GET storefront/products/{slug}` (404 for unknown or cross-tenant slugs).
+   * The endpoint composes a PDP bundle — `{ product, rating_summary,
+   * related_products, seo, banners }` — while older callers expect the flat
+   * product; unwrap `product` when the composite shape comes back.
+   */
   product(slug: string): Observable<Product | undefined> {
-    return this.api.get<Product>(`storefront/products/${encodeURIComponent(slug)}`);
+    return this.api
+      .get<Product & { product?: Product }>(`storefront/products/${encodeURIComponent(slug)}`)
+      .pipe(map((payload) => (payload && typeof payload === 'object' && 'product' in payload ? (payload.product as Product) : payload)));
   }
 
   /** `GET search/products?q=` */
