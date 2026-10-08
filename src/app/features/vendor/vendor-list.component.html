@@ -22,7 +22,7 @@
   @if (!isAuthenticated()) {
     <app-sign-in-nudge title="vendor.signInTitle" body="vendor.signInBody" />
   } @else if (loading()) {
-    <app-skeleton kind="list" [count]="5" />
+    <app-skeleton kind="line" [count]="5" />
   } @else if (vendors().length === 0) {
     <app-empty-state [title]="'vendor.emptyTitle' | translate" [body]="'vendor.emptyBody' | translate" />
   } @else {
