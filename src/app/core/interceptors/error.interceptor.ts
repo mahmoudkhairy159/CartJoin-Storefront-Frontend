@@ -1,0 +1,50 @@
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { catchError, throwError } from 'rxjs';
+
+import { SessionStore } from '@core/auth/session.store';
+import { ToastService } from '@core/notifications/toast.service';
+import { isApiRequest } from './api-request';
+import { isUnauthenticatedAuthPath } from './auth-token.interceptor';
+
+/**
+ * Error policy (mirrors the dashboards):
+ * - 401 on an authenticated call: drop the session, send to sign-in, keep the return url.
+ * - 404 is a page-level state (cross-tenant resources are 404 by design) — never a toast.
+ * - 422 flows to the form (`mapLaravelErrorsToForm`), never a toast.
+ * - 503 on `storefront/*`: tenant in maintenance mode → dedicated page.
+ * - Everything else: one toast with the backend `message` when present.
+ */
+export const errorInterceptor: HttpInterceptorFn = (request, next) => {
+  const session = inject(SessionStore);
+  const router = inject(Router);
+  const toast = inject(ToastService);
+
+  return next(request).pipe(
+    catchError((error: unknown) => {
+      if (!(error instanceof HttpErrorResponse) || !isApiRequest(request)) {
+        return throwError(() => error);
+      }
+      switch (error.status) {
+        case 401:
+          if (!isUnauthenticatedAuthPath(request.url)) {
+            session.clear();
+            void router.navigate(['/auth/sign-in'], { queryParams: { returnUrl: router.url } });
+          }
+          break;
+        case 404:
+        case 422:
+          break;
+        case 503:
+          void router.navigate(['/maintenance']);
+          break;
+        default: {
+          const message = (error.error as { message?: string } | null)?.message;
+          toast.show(message || 'errors.generic', { translate: !message, tone: 'danger' });
+        }
+      }
+      return throwError(() => error);
+    }),
+  );
+};

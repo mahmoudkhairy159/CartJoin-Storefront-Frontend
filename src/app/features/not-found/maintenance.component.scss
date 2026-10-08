@@ -1,0 +1,28 @@
+/* Maintenance: centred stage with a Vero-style heading and a retry button. */
+:host {
+  display: block;
+}
+
+.mt {
+  min-height: 70vh;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding-block: 60px;
+
+  h1 {
+    font-size: clamp(48px, 9vw, 150px);
+    font-weight: 200;
+    line-height: 0.9;
+    letter-spacing: -0.04em;
+    margin: 16px auto 20px;
+    max-width: 14ch;
+  }
+
+  p {
+    font-size: 18px;
+    color: var(--ink-2);
+    max-width: 44ch;
+    margin: 0 auto 28px;
+  }
+}

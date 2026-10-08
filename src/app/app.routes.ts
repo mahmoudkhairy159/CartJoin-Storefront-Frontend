@@ -1,0 +1,111 @@
+import { Routes } from '@angular/router';
+
+import { authGuard } from '@core/guards/auth.guard';
+import { guestGuard } from '@core/guards/guest.guard';
+
+/**
+ * Route map — one entry per screen of the design prototype
+ * (`design/storefront/index.html` → `#/design` "Angular route map").
+ *
+ * Public: home, shop, product, vendors, brands, flash, branches, faqs, cms
+ * pages, journal. Guests can browse; cart/wishlist/checkout/account need a
+ * session (`authGuard`), mirroring the backend where `cart`, `wishlist`,
+ * `categories`, `brands`, `vendors` and `faqs` all sit behind `auth:user-api`.
+ */
+export const routes: Routes = [
+  {
+    path: 'auth',
+    canMatch: [guestGuard],
+    loadChildren: () => import('@features/auth/auth.routes').then((m) => m.authRoutes),
+  },
+  {
+    path: '',
+    loadComponent: () =>
+      import('@layout/storefront-layout/storefront-layout.component').then((m) => m.StorefrontLayoutComponent),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () => import('@features/home/home.component').then((m) => m.HomeComponent),
+        data: { title: 'home.title' },
+      },
+      {
+        path: 'shop',
+        loadComponent: () => import('@features/shop/shop.component').then((m) => m.ShopComponent),
+        data: { title: 'shop.title' },
+      },
+      {
+        path: 'product/:slug',
+        loadComponent: () => import('@features/product/product.component').then((m) => m.ProductComponent),
+        data: { title: 'product.title' },
+      },
+      {
+        path: 'vendor',
+        loadChildren: () => import('@features/vendor/vendor.routes').then((m) => m.vendorRoutes),
+      },
+      {
+        path: 'brands',
+        loadComponent: () => import('@features/brands/brands.component').then((m) => m.BrandsComponent),
+        data: { title: 'brands.title' },
+      },
+      {
+        path: 'flash',
+        loadComponent: () => import('@features/flash/flash.component').then((m) => m.FlashComponent),
+        data: { title: 'flash.title' },
+      },
+      {
+        path: 'branches',
+        loadComponent: () => import('@features/branches/branches.component').then((m) => m.BranchesComponent),
+        data: { title: 'branches.title' },
+      },
+      {
+        path: 'faqs',
+        loadComponent: () => import('@features/faqs/faqs.component').then((m) => m.FaqsComponent),
+        data: { title: 'faqs.title' },
+      },
+      {
+        path: 'journal',
+        loadComponent: () => import('@features/journal/journal.component').then((m) => m.JournalComponent),
+        data: { title: 'journal.title' },
+      },
+      {
+        path: 'page/:slug',
+        loadComponent: () => import('@features/cms/cms-page.component').then((m) => m.CmsPageComponent),
+        data: { title: 'cms.title' },
+      },
+      {
+        path: 'cart',
+        canMatch: [authGuard],
+        loadComponent: () => import('@features/cart/cart.component').then((m) => m.CartComponent),
+        data: { title: 'cart.title' },
+      },
+      {
+        path: 'checkout',
+        canMatch: [authGuard],
+        loadChildren: () => import('@features/checkout/checkout.routes').then((m) => m.checkoutRoutes),
+      },
+      {
+        path: 'account',
+        canMatch: [authGuard],
+        loadChildren: () => import('@features/account/account.routes').then((m) => m.accountRoutes),
+      },
+      {
+        path: 'track/:orderNo',
+        canMatch: [authGuard],
+        loadComponent: () => import('@features/tracking/tracking.component').then((m) => m.TrackingComponent),
+        data: { title: 'tracking.title' },
+      },
+      {
+        path: 'maintenance',
+        loadComponent: () =>
+          import('@features/not-found/maintenance.component').then((m) => m.MaintenanceComponent),
+        data: { title: 'maintenance.title' },
+      },
+      {
+        path: '**',
+        loadComponent: () => import('@features/not-found/not-found.component').then((m) => m.NotFoundComponent),
+        data: { title: 'notFound.title' },
+      },
+    ],
+  },
+];

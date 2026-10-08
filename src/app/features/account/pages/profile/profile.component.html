@@ -1,0 +1,144 @@
+<h1 class="display">{{ 'account.profileTitle' | translate }}</h1>
+
+<!-- Details -->
+<section class="co-sec" appReveal>
+  <h3><span><lucide-icon name="user-round" /></span> {{ 'account.details' | translate }}</h3>
+  <form [formGroup]="details" (ngSubmit)="saveDetails()" novalidate>
+    <div class="avatar-row">
+      @if (customer()?.image_url; as url) {
+        <img class="avatar" [src]="url" [alt]="customer()?.name ?? ''" />
+      } @else {
+        <div class="avatar letter">{{ (customer()?.name ?? '?').charAt(0) }}</div>
+      }
+      <label class="chip">
+        <lucide-icon name="pencil" /> {{ 'account.changePhoto' | translate }}
+        <input type="file" accept="image/*" hidden (change)="onImage($event)" />
+      </label>
+    </div>
+    <div class="f2">
+      <div class="field">
+        <label for="pf-name">{{ 'account.name' | translate }}</label>
+        <input id="pf-name" formControlName="name" autocomplete="name" />
+        <app-field-error [control]="details.controls.name" />
+      </div>
+      <div class="field">
+        <label for="pf-phone">{{ 'checkout.phone' | translate }}</label>
+        <input id="pf-phone" formControlName="phone" inputmode="tel" autocomplete="tel" [placeholder]="maskPhone(customer()?.phone)" />
+        <app-field-error [control]="details.controls.phone" />
+      </div>
+      <div class="field">
+        <label for="pf-lang">{{ 'nav.language' | translate }}</label>
+        <select id="pf-lang" formControlName="language">
+          <option value="en">English</option>
+          <option value="ar">العربية</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="pf-cur">{{ 'account.currency' | translate }}</label>
+        <select id="pf-cur" formControlName="currency_id">
+          <option [ngValue]="null">{{ 'account.storeDefault' | translate }}</option>
+          @for (currency of currencies; track currency.id) {
+            <option [ngValue]="currency.id">{{ currency.code }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <label class="check">
+      <button type="button" class="toggle" [class.on]="darkMode()" role="switch" [attr.aria-checked]="darkMode()" (click)="toggleDarkMode()"></button>
+      {{ 'account.darkMode' | translate }}
+    </label>
+    <button type="submit" class="btn save" [disabled]="savingDetails()">{{ (savingDetails() ? 'account.saving' : 'account.saveChanges') | translate }}</button>
+  </form>
+</section>
+
+<!-- Addresses -->
+<section class="co-sec" appReveal>
+  <h3><span><lucide-icon name="home" /></span> {{ 'account.addresses' | translate }}</h3>
+  @if (addressesLoading()) {
+    <div class="addr-cards"><div class="skel addr-skel"></div><div class="skel addr-skel"></div></div>
+  } @else {
+    <div class="addr-cards">
+      @for (address of addresses(); track address.id) {
+        <div class="addr" [class.on]="address.is_default_shipping">
+          @if (address.is_default_shipping) {<span class="stamp basil">{{ 'checkout.default' | translate }}</span>}
+          @else if (address.is_default_billing) {<span class="stamp accent">{{ 'account.billing' | translate }}</span>}
+          <b>{{ address.label || address.type_label || ('account.addressTypes.home' | translate) }}</b>
+          {{ addressLine(address) }}
+          @if (address.phone) {<br />{{ address.phone }}}
+          <div class="mini-map" aria-hidden="true"></div>
+          <div class="addr-acts">
+            <button type="button" class="chip" (click)="startEdit(address)">{{ 'common.edit' | translate }}</button>
+            @if (!address.is_default_shipping) {
+              <button type="button" class="chip" (click)="setDefault(address, 'shipping')" [disabled]="busyAddress() === address.id">{{ 'account.makeDefaultShipping' | translate }}</button>
+            }
+            @if (!address.is_default_billing) {
+              <button type="button" class="chip" (click)="setDefault(address, 'billing')" [disabled]="busyAddress() === address.id">{{ 'account.makeDefaultBilling' | translate }}</button>
+            }
+            <button type="button" class="chip danger" (click)="deleteAddress(address)" [disabled]="busyAddress() === address.id" [attr.aria-label]="'common.remove' | translate"><lucide-icon name="trash-2" /></button>
+          </div>
+        </div>
+      } @empty {
+        <p class="muted">{{ 'account.noAddresses' | translate }}</p>
+      }
+    </div>
+  }
+
+  @if (editing(); as target) {
+    <div class="edit-box body">
+      <h4>{{ (target === 'new' ? 'checkout.addAddress' : 'account.editAddress') | translate }}</h4>
+      <app-address-form [form]="addressForm()" [showLabel]="true" />
+      <div class="actions">
+        <button type="button" class="btn ghost sm" (click)="cancelEdit()">{{ 'common.cancel' | translate }}</button>
+        <button type="button" class="btn sm" (click)="saveAddress()" [disabled]="savingAddress()">{{ (savingAddress() ? 'account.saving' : 'common.save') | translate }}</button>
+      </div>
+    </div>
+  } @else {
+    <button type="button" class="btn ghost sm" (click)="startAdd()"><lucide-icon name="plus" /> {{ 'account.addAddress' | translate }}</button>
+  }
+</section>
+
+<!-- Password -->
+<section class="co-sec" appReveal>
+  <h3><span><lucide-icon name="key-round" /></span> {{ 'account.changePassword' | translate }}</h3>
+  @if (!showPassword()) {
+    <button type="button" class="btn ghost sm" (click)="showPassword.set(true)">{{ 'account.changePassword' | translate }}</button>
+  } @else {
+    <form class="body" [formGroup]="password" (ngSubmit)="changePassword()" novalidate>
+      <div class="f2">
+        <div class="field span">
+          <label for="pw-current">{{ 'account.currentPassword' | translate }}</label>
+          <input id="pw-current" type="password" formControlName="current_password" autocomplete="current-password" />
+          <app-field-error [control]="password.controls.current_password" />
+        </div>
+        <div class="field">
+          <label for="pw-new">{{ 'auth.newPassword' | translate }}</label>
+          <input id="pw-new" type="password" formControlName="password" autocomplete="new-password" />
+          <app-field-error [control]="password.controls.password" />
+        </div>
+        <div class="field">
+          <label for="pw-confirm">{{ 'auth.confirmPassword' | translate }}</label>
+          <input id="pw-confirm" type="password" formControlName="password_confirmation" autocomplete="new-password" />
+          <app-field-error [control]="password.controls.password_confirmation" />
+        </div>
+      </div>
+      <div class="actions save">
+        <button type="button" class="btn ghost sm" (click)="showPassword.set(false)">{{ 'common.cancel' | translate }}</button>
+        <button type="submit" class="btn sm" [disabled]="savingPassword()">{{ (savingPassword() ? 'account.saving' : 'account.updatePassword') | translate }}</button>
+      </div>
+    </form>
+  }
+</section>
+
+<!-- Danger zone -->
+<section class="co-sec danger" appReveal>
+  <h3><span><lucide-icon name="triangle-alert" /></span> {{ 'account.dangerZone' | translate }}</h3>
+  <p class="muted small">{{ 'account.deleteAccountBody' | translate }}</p>
+  <div class="actions">
+    @if (confirmingDelete()) {
+      <button type="button" class="btn ghost sm" (click)="confirmingDelete.set(false)">{{ 'common.cancel' | translate }}</button>
+      <button type="button" class="btn sm danger-btn" (click)="deleteAccount()" [disabled]="deleting()">{{ (deleting() ? 'account.deleting' : 'account.confirmDelete') | translate }}</button>
+    } @else {
+      <button type="button" class="btn ghost sm danger-btn" (click)="deleteAccount()">{{ 'account.deleteAccount' | translate }}</button>
+    }
+  </div>
+</section>

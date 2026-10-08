@@ -1,0 +1,96 @@
+<h1 class="display">{{ 'account.supportTitle' | translate }}</h1>
+
+<div class="layout">
+  <section class="co-sec tight" appReveal>
+    <h3><span><lucide-icon name="plus" /></span> {{ 'account.newTicket' | translate }}</h3>
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="field">
+        <label for="tk-subject">{{ 'account.subject' | translate }}</label>
+        <input id="tk-subject" formControlName="subject" [placeholder]="'account.subjectPlaceholder' | translate" />
+        <app-field-error [control]="form.controls.subject" />
+      </div>
+      <div class="field gap">
+        <label for="tk-priority">{{ 'account.priority' | translate }}</label>
+        <select id="tk-priority" formControlName="priority">
+          @for (priority of priorities; track priority.value) {
+            <option [ngValue]="priority.value">{{ priority.key | translate }}</option>
+          }
+        </select>
+      </div>
+      <div class="field gap">
+        <label for="tk-desc">{{ 'account.description' | translate }}</label>
+        <textarea id="tk-desc" rows="4" formControlName="description"></textarea>
+        <app-field-error [control]="form.controls.description" />
+      </div>
+      <label class="chip attach">
+        <lucide-icon name="paperclip" />
+        {{ attachment()?.name ?? ('account.attachImage' | translate) }}
+        <input type="file" accept="image/*" hidden (change)="onAttach($event)" />
+      </label>
+      <button type="submit" class="btn block submit" [disabled]="submitting()">{{ (submitting() ? 'account.submitting' : 'account.submitTicket') | translate }}</button>
+    </form>
+  </section>
+
+  <div>
+    @if (loading()) {
+      <app-skeleton kind="block" [count]="2" />
+    } @else if (!tickets().length) {
+      <app-empty-state [title]="'account.noTicketsTitle' | translate" [body]="'account.noTicketsBody' | translate" />
+    } @else {
+      @if (selected(); as ticket) {
+        <article class="ticket block" appReveal>
+          <div class="head">
+            <div>
+              <h4>{{ ticket.subject }}</h4>
+              <small>
+                #{{ ticket.id }} · {{ ticket.priority_label }} {{ 'account.priorityWord' | translate }}
+                @if (ticket.order_number) { · {{ ticket.order_number }}}
+                · {{ ticket.created_at | date: 'd MMM · HH:mm' }}
+              </small>
+            </div>
+            <app-status-badge [tone]="tone(ticket)" [label]="ticket.status_label" />
+          </div>
+          @if (isOpen()) {
+            <div class="sla"><i></i> {{ 'account.slaLine' | translate }}</div>
+          }
+          <div class="thread" [attr.aria-busy]="selectedLoading()">
+            <div class="msg me">
+              {{ ticket.description }}
+              @if (ticket.image_url) {
+                <button type="button" class="attachment" (click)="openImage(ticket.image_url)">
+                  <img [src]="ticket.image_url" [alt]="'account.attachment' | translate" />
+                </button>
+              }
+              <small>{{ 'account.you' | translate }} · {{ ticket.created_at | date: 'd MMM · HH:mm' }}</small>
+            </div>
+            @if (ticket.response) {
+              <div class="msg them">
+                <span class="official">{{ 'app.name' | translate }} · {{ 'account.supportTeam' | translate }}</span><br />
+                {{ ticket.response }}
+                <small>{{ (ticket.responded_at ?? ticket.updated_at) | date: 'd MMM · HH:mm' }}</small>
+              </div>
+            } @else {
+              <div class="msg them pending">{{ 'account.awaitingReply' | translate }}</div>
+            }
+          </div>
+          <!-- TODO(backend): a reply endpoint does not exist yet; the thread is description + response. -->
+        </article>
+      }
+
+      @for (ticket of others(); track ticket.id) {
+        <button type="button" class="ticket pick" (click)="select(ticket)">
+          <div>
+            <h4>{{ ticket.subject }}</h4>
+            <small>#{{ ticket.id }} · {{ ticket.priority_label }} {{ 'account.priorityWord' | translate }} · {{ ticket.created_at | date: 'd MMM' }}</small>
+          </div>
+          <app-status-badge [tone]="tone(ticket)" [label]="ticket.status_label" />
+        </button>
+      }
+    }
+
+    <div class="empty quick">
+      <h3>{{ 'account.quickAnswer' | translate }}</h3>
+      <a class="btn ghost sm" routerLink="/faqs">{{ 'account.browseFaqs' | translate }}</a>
+    </div>
+  </div>
+</div>

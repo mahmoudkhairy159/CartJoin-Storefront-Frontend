@@ -1,0 +1,45 @@
+/* Sticky `.summary` panel shared by checkout and the tracking page. */
+.summary {
+  position: sticky;
+  top: 100px;
+  align-self: start;
+  background: var(--paper-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  h3 {
+    font-size: 22px;
+    font-weight: 300;
+  }
+
+  .row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 15px;
+
+    &.total {
+      font-size: 20px;
+      font-weight: 700;
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+      margin-top: 6px;
+    }
+
+    &.good {
+      color: var(--accent-2);
+    }
+  }
+
+  .secure {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+}

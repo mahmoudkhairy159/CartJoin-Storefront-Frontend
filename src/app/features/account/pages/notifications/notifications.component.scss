@@ -1,0 +1,141 @@
+@use '../../acct-page';
+
+.notif {
+  display: grid;
+  grid-template-columns: 10px 1fr auto;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  align-items: start;
+  position: relative;
+  transition: 0.35s var(--ease);
+
+  > i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    margin-top: 6px;
+  }
+
+  &.read > i {
+    background: var(--paper-2);
+  }
+
+  .cat {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 800;
+    margin-bottom: 2px;
+  }
+
+  h4 {
+    font-size: 15px;
+  }
+
+  p {
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+
+  > small {
+    color: var(--ink-3);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .act {
+    display: flex;
+    gap: 6px;
+    opacity: 0;
+    transition: 0.25s;
+    margin-top: 8px;
+    flex-wrap: wrap;
+
+    button:not(.btn) {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 800;
+      padding: 4px 8px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+
+      &:hover {
+        background: var(--ink);
+        color: var(--paper);
+      }
+    }
+  }
+
+  &:hover .act,
+  &:focus-within .act {
+    opacity: 1;
+  }
+}
+
+.topics-head {
+  font-size: 26px;
+  margin: 32px 0 12px;
+}
+
+.radio-list {
+  display: grid;
+  gap: 10px;
+}
+
+.radio {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  gap: 14px;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  background: var(--paper);
+  transition: 0.3s var(--ease);
+
+  &.on {
+    border-color: var(--ink);
+    box-shadow: 0 0 0 1px var(--ink);
+  }
+
+  > i {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1.5px solid var(--ink-3);
+    display: grid;
+    place-items: center;
+  }
+
+  &.on > i {
+    border-color: var(--ink);
+
+    &::after {
+      content: '';
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--ink);
+    }
+  }
+
+  b {
+    display: block;
+    font-size: 15px;
+  }
+
+  small {
+    color: var(--ink-3);
+    font-size: 13px;
+  }
+}
+
+@media (hover: none) {
+  .notif .act {
+    opacity: 1;
+  }
+}

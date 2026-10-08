@@ -1,0 +1,371 @@
+/* PLP: sticky filters, toolbar with chips/view toggle/sort, grid or list results, load-more, recently viewed. */
+:host {
+  display: block;
+}
+
+.plp-head {
+  padding-block: 40px 20px;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+
+  h1 {
+    font-size: clamp(40px, 6vw, 96px);
+    font-weight: 200;
+    margin-top: 12px;
+
+    em {
+      color: var(--accent);
+      font-style: italic;
+      font-weight: 300;
+    }
+  }
+
+  .intro {
+    max-width: 40ch;
+    min-height: 1.5em;
+  }
+}
+
+.crumbs {
+  font-size: 12px;
+  color: var(--ink-3);
+  display: flex;
+  gap: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  flex-wrap: wrap;
+}
+
+.plp {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: var(--gutter);
+  padding-block: 32px 80px;
+}
+
+/* ---------- filters ---------- */
+.filters {
+  position: sticky;
+  top: 100px;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+
+  .mobile-only {
+    display: none;
+  }
+}
+
+.fgroup {
+  h4 {
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+
+  .link {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: none;
+    text-decoration: underline;
+  }
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+    font-size: 14px;
+    color: var(--ink-2);
+    cursor: pointer;
+
+    &.child {
+      padding-inline-start: 26px;
+      font-size: 13px;
+    }
+  }
+
+  .count {
+    margin-inline-start: auto;
+    font-size: 12px;
+  }
+
+  input[type='checkbox'] {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid var(--ink-3);
+    border-radius: 3px;
+    display: grid;
+    place-items: center;
+    flex: none;
+    margin: 0;
+
+    &:checked {
+      background: var(--ink);
+      border-color: var(--ink);
+
+      &::after {
+        content: '';
+        width: 8px;
+        height: 4px;
+        border: 2px solid var(--paper);
+        border-top: 0;
+        border-inline-end: 0;
+        transform: rotate(-45deg) translateY(-1px);
+      }
+    }
+  }
+
+  .nudge {
+    font-size: 13px;
+    color: var(--ink-3);
+    line-height: 1.6;
+
+    a {
+      text-decoration: underline;
+      color: var(--ink);
+    }
+  }
+
+  .skel-list {
+    display: grid;
+    gap: 10px;
+
+    .skel {
+      height: 14px;
+      width: 70%;
+      display: block;
+    }
+  }
+}
+
+.price-inputs {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 8px;
+  align-items: center;
+
+  input {
+    min-width: 0;
+    background: var(--paper-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    outline: 0;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+
+    &:focus {
+      border-color: var(--ink);
+    }
+  }
+
+  .dash {
+    color: var(--ink-3);
+  }
+}
+
+.apply {
+  margin-top: 10px;
+  align-self: start;
+}
+
+/* ---------- toolbar ---------- */
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+
+  .chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .tools {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    font-size: 14px;
+    flex-wrap: wrap;
+  }
+
+  .mobile-only {
+    display: none;
+  }
+
+  .sort {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  select {
+    background: transparent;
+    border: 0;
+    font-weight: 700;
+    font-size: 14px;
+    outline: 0;
+    color: var(--ink);
+
+    option {
+      color: var(--ink);
+      background: var(--paper-3);
+    }
+  }
+}
+
+.viewtog {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+
+  button {
+    padding: 6px 10px;
+    font-size: 13px;
+    display: grid;
+    place-items: center;
+
+    &.on {
+      background: var(--ink);
+      color: var(--paper);
+    }
+  }
+}
+
+/* ---------- results ---------- */
+.rail {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+
+  &.list {
+    grid-template-columns: 1fr;
+
+    app-product-card {
+      display: block;
+      max-width: 720px;
+    }
+  }
+}
+
+.loadmore {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 40px;
+  font-size: 13px;
+  color: var(--ink-3);
+
+  .track {
+    width: 220px;
+    height: 3px;
+    background: var(--paper-2);
+    border-radius: 2px;
+    overflow: hidden;
+
+    i {
+      display: block;
+      height: 100%;
+      background: var(--ink);
+      transition: width 0.6s var(--ease);
+    }
+  }
+}
+
+.recent-wrap {
+  margin-top: 56px;
+}
+
+.recent {
+  display: flex;
+  gap: 12px;
+  overflow: auto;
+  padding: 12px 0;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  a {
+    flex: none;
+    width: 96px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--ink-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  i {
+    display: block;
+    aspect-ratio: 4 / 5;
+    border-radius: 8px;
+    background-image: var(--img, none), var(--c, none);
+    margin-bottom: 6px;
+    filter: saturate(0.5);
+    transition: filter 0.8s;
+  }
+
+  a:hover i {
+    filter: none;
+  }
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 1100px) {
+  .rail {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 860px) {
+  .plp {
+    grid-template-columns: 1fr;
+  }
+
+  .filters {
+    display: none;
+    position: static;
+
+    &.open {
+      display: flex;
+      position: fixed;
+      inset: 0;
+      z-index: 150;
+      background: var(--paper);
+      padding: 24px;
+      overflow: auto;
+    }
+
+    .mobile-only {
+      display: inline-flex;
+    }
+  }
+
+  .toolbar .mobile-only {
+    display: inline-flex;
+  }
+
+  .rail {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

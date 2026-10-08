@@ -1,0 +1,29 @@
+<h1 class="display">{{ 'account.wishlist' | translate }}</h1>
+<p class="sub">{{ 'account.wishlistBody' | translate }}</p>
+
+@if (cards().length) {
+  <div class="wl" appRevealStagger>
+    @for (entry of cards(); track entry.item.variant.id) {
+      <div appReveal>
+        <app-product-card [product]="entry.product" />
+        <div class="acts">
+          <button type="button" class="btn sm grow" (click)="moveToCart(entry.item)" [disabled]="!entry.item.is_available">
+            <lucide-icon name="shopping-bag" /> {{ 'account.moveToCart' | translate }}
+          </button>
+          <button type="button" class="btn sm ghost" (click)="remove(entry.item)" [attr.aria-label]="'common.remove' | translate">
+            <lucide-icon name="x" />
+          </button>
+        </div>
+        @if (entry.dropped) {
+          <div class="badge accent">{{ 'account.priceDropped' | translate }}</div>
+        } @else if (!entry.item.is_available) {
+          <div class="badge bad">{{ 'cart.unavailable' | translate }}</div>
+        }
+      </div>
+    }
+  </div>
+} @else {
+  <app-empty-state [title]="'account.nothingSaved' | translate" [body]="'account.nothingSavedBody' | translate">
+    <a class="btn sm" routerLink="/shop">{{ 'account.browse' | translate }}</a>
+  </app-empty-state>
+}

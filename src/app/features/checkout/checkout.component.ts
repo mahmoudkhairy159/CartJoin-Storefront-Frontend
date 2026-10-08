@@ -1,0 +1,272 @@
+import { DatePipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
+import { ArrowRight, Check, Lock, LucideAngularModule, Sparkles, TriangleAlert, Wallet } from 'lucide-angular';
+
+import { AccountApi } from '@core/api/account.api';
+import { mapLaravelErrorsToForm } from '@core/forms/laravel-errors';
+import { ToastService } from '@core/notifications/toast.service';
+import { gradientFor } from '@core/placeholders';
+import { CartStore } from '@core/state/cart.store';
+import { CartItem, PaymentProvider } from '@domain/models/commerce.model';
+import { CustomerAddress } from '@domain/models/customer.model';
+import { isZeroMoney } from '@domain/money';
+import { PhotoComponent } from '@shared/components';
+import { RevealDirective } from '@shared/effects';
+import { MoneyPipe } from '@shared/pipes/money.pipe';
+import { AddressFormComponent, createAddressForm } from '../commerce-common/address-form/address-form.component';
+import { touchAll } from '../commerce-common/form.utils';
+import { CheckoutStep, CheckoutStore, addressLine } from './checkout.store';
+import { provideLucideIcons } from '@shared/icons';
+
+/**
+ * Accordion checkout (Baymard): four `.co-sec` blocks — completed steps
+ * collapse into a one-line summary with an Edit link, the active one expands,
+ * the rest dim. Sticky summary on the side shows the per-vendor split.
+ */
+@Component({
+  selector: 'app-checkout',
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    DatePipe,
+    TranslatePipe,
+    MoneyPipe,
+    PhotoComponent,
+    RevealDirective,
+    AddressFormComponent,
+    LucideAngularModule,
+  ],
+  providers: [provideLucideIcons({ ArrowRight, Check, Lock, Sparkles, TriangleAlert, Wallet })],
+  templateUrl: './checkout.component.html',
+  styleUrl: './checkout.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class CheckoutComponent {
+  private readonly fb = inject(NonNullableFormBuilder);
+  private readonly accountApi = inject(AccountApi);
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly addressForm = viewChild(AddressFormComponent);
+
+  readonly store = inject(CheckoutStore);
+  readonly cart = inject(CartStore);
+  readonly gradientFor = gradientFor;
+  readonly addressLine = addressLine;
+  readonly steps: { n: CheckoutStep; key: string }[] = [
+    { n: 1, key: 'checkout.address' },
+    { n: 2, key: 'checkout.delivery' },
+    { n: 3, key: 'checkout.payment' },
+    { n: 4, key: 'checkout.review' },
+  ];
+
+  readonly newAddressForm = createAddressForm(this.fb);
+  readonly showNewAddress = signal(false);
+  readonly saveNewAddress = signal(true);
+  readonly savingAddress = signal(false);
+  readonly currency = computed(() => this.cart.cart()?.currency ?? 'EGP');
+  readonly walletApplied = computed(() => this.cart.cart()?.wallet_applied ?? null);
+  readonly hasWallet = computed(() => !isZeroMoney(this.walletApplied()));
+  readonly appliedSummary = computed(() => {
+    const basket = this.cart.cart();
+    const parts: string[] = [];
+    if (basket?.coupon_code) {
+      parts.push(basket.coupon_code);
+    }
+    return parts;
+  });
+  readonly pointsToEarn = computed(() => {
+    // TODO(backend): expose earn preview; until then 1 point per 10 currency units (display only).
+    const total = this.cart.cart()?.grand_total ?? '0';
+    return Math.floor(Number(total.split('.')[0] ?? 0) / 10);
+  });
+
+  constructor() {
+    this.store.loadAddresses();
+    this.store.loadPaymentMethods();
+    afterNextRender(() => {
+      if (this.cart.cart() && this.cart.items().length === 0) {
+        void this.router.navigate(['/cart']);
+      }
+    });
+  }
+
+  stateOf(step: CheckoutStep): 'done' | 'active' | 'next' {
+    const current = this.store.step();
+    return current === step ? 'active' : current > step ? 'done' : 'next';
+  }
+
+  pickAddress(address: CustomerAddress): void {
+    this.store.selectAddress(address.id);
+    this.showNewAddress.set(false);
+  }
+
+  toggleNewAddress(): void {
+    this.showNewAddress.update((open) => !open);
+  }
+
+  deliverHere(): void {
+    if (this.showNewAddress()) {
+      const form = this.addressForm();
+      if (!form || this.newAddressForm.invalid) {
+        touchAll(this.newAddressForm);
+        return;
+      }
+      const checkoutAddress = form.toCheckoutAddress();
+      if (this.saveNewAddress()) {
+        this.savingAddress.set(true);
+        this.accountApi
+          .createAddress(form.toPayload())
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: (saved) => {
+              this.savingAddress.set(false);
+              if (saved) {
+                this.store.addSavedAddress(saved);
+              } else {
+                this.store.useNewAddress(checkoutAddress);
+              }
+              this.showNewAddress.set(false);
+              this.advanceFromAddress();
+            },
+            error: (error: unknown) => {
+              this.savingAddress.set(false);
+              if (mapLaravelErrorsToForm(error, this.newAddressForm).length === 0 && !hasFieldErrors(error)) {
+                // Not a validation problem: still let the customer check out with the typed address.
+                this.store.useNewAddress(checkoutAddress);
+                this.advanceFromAddress();
+              }
+            },
+          });
+        return;
+      }
+      this.store.useNewAddress(checkoutAddress);
+      this.advanceFromAddress();
+      return;
+    }
+    if (!this.store.selectedAddress()) {
+      this.toast.show('checkout.pickAddress', { tone: 'danger' });
+      return;
+    }
+    this.advanceFromAddress();
+  }
+
+  private advanceFromAddress(): void {
+    this.store.completeAddress();
+    this.scrollTo(2);
+  }
+
+  pickShipping(id: number): void {
+    this.store.selectedShippingId.set(id);
+  }
+
+  pickDay(iso: string): void {
+    this.store.preferredDay.set(iso);
+  }
+
+  continueToPayment(): void {
+    if (this.store.selectedShippingId() === null) {
+      this.toast.show('checkout.pickShipping', { tone: 'danger' });
+      return;
+    }
+    this.store.goTo(3);
+    this.scrollTo(3);
+  }
+
+  pickPayment(provider: PaymentProvider): void {
+    this.store.selectedPayment.set(provider);
+  }
+
+  reviewOrder(): void {
+    if (!this.store.selectedPayment()) {
+      this.toast.show('checkout.pickPayment', { tone: 'danger' });
+      return;
+    }
+    this.store.goTo(4);
+    this.scrollTo(4);
+  }
+
+  edit(step: CheckoutStep): void {
+    this.store.goTo(step);
+    this.scrollTo(step);
+  }
+
+  placeOrder(): void {
+    if (this.store.submitting()) {
+      return;
+    }
+    if (!this.store.agreed()) {
+      this.toast.show('checkout.mustAgree', { tone: 'danger' });
+      return;
+    }
+    this.store
+      .submit()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          if (!result) {
+            return;
+          }
+          const invoiceId = result.invoice?.id;
+          this.store.reset();
+          void this.router.navigate(['/checkout/confirm', invoiceId ?? 'latest'], {
+            state: { redirectUrl: result.payment?.redirect_url ?? null },
+          });
+        },
+        error: (error: unknown) => {
+          const message = (error as { error?: { message?: string } } | null)?.error?.message;
+          const status = (error as { status?: number } | null)?.status;
+          // Inputs are preserved; a 409/422 gets its message inline, anything else already toasted.
+          this.store.submitError.set(message ?? (status === 422 ? 'checkout.failed' : null));
+        },
+      });
+  }
+
+  isFree(cost: string | null | undefined): boolean {
+    return isZeroMoney(cost);
+  }
+
+  attrs(item: CartItem): string {
+    const values = item.variant.attribute_values?.map((value) => value.value).filter(Boolean) ?? [];
+    return values.length ? values.join(' / ') : (item.variant.name ?? '');
+  }
+
+  paymentHintKey(provider: PaymentProvider | string): string {
+    switch (provider) {
+      case 'paymob':
+        return 'checkout.paymentHints.paymob';
+      case 'bank_transfer':
+        return 'checkout.paymentHints.bankTransfer';
+      case 'cod':
+        return 'checkout.paymentHints.cod';
+      default:
+        return 'checkout.paymentHints.generic';
+    }
+  }
+
+  private scrollTo(step: CheckoutStep): void {
+    setTimeout(() => {
+      this.host.nativeElement.querySelector(`#co${step}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  }
+}
+
+function hasFieldErrors(error: unknown): boolean {
+  const errors = (error as { error?: { errors?: Record<string, unknown> } } | null)?.error?.errors;
+  return !!errors && Object.keys(errors).length > 0;
+}

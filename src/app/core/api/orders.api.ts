@@ -1,0 +1,123 @@
+import { Injectable, inject } from '@angular/core';
+import { Observable, map } from 'rxjs';
+
+import { Paginated } from '@core/models/paginated.model';
+import {
+  CreditNote,
+  Invoice,
+  Order,
+  OrderReturn,
+  PayOrderResult,
+  Payment,
+  Refund,
+  ReturnEligibility,
+  ReturnPreview,
+  ReturnRequestPayload,
+  ReturnShipmentPayload,
+  Shipment,
+  ShipmentTracking,
+} from '@domain/models/commerce.model';
+import { ApiClient, QueryParams } from './api-client.service';
+
+/**
+ * Post-purchase surface: invoices (the customer-facing "order" is one invoice
+ * that fans out into one order per vendor), payments, shipments and the
+ * returns / refunds flow. Everything here needs a session.
+ */
+@Injectable({ providedIn: 'root' })
+export class OrdersApi {
+  private readonly api = inject(ApiClient);
+
+  /* ---------- Invoices & orders ---------- */
+  invoices(params: QueryParams = {}): Observable<Paginated<Invoice>> {
+    return this.api.list<Invoice>('invoices', { params });
+  }
+
+  invoice(id: number | string): Observable<Invoice | undefined> {
+    return this.api.get<Invoice>(`invoices/${id}`);
+  }
+
+  invoicePdf(id: number | string): Observable<Blob> {
+    return this.api.getBlob(`invoices/${id}/pdf`);
+  }
+
+  cancelOrder(invoiceId: number | string, orderId: number | string): Observable<Order | undefined> {
+    return this.api.post<Order>(`invoices/${invoiceId}/orders/${orderId}/cancel`);
+  }
+
+  creditNotes(params: QueryParams = {}): Observable<Paginated<CreditNote>> {
+    return this.api.list<CreditNote>('credit-notes', { params });
+  }
+
+  /* ---------- Payments ---------- */
+  payments(params: QueryParams = {}): Observable<Paginated<Payment>> {
+    return this.api.list<Payment>('payments', { params });
+  }
+
+  payment(id: number | string): Observable<Payment | undefined> {
+    return this.api.get<Payment>(`payments/${id}`);
+  }
+
+  /** Retry / initiate payment for one order — gateways answer with `redirect_url`. */
+  payOrder(orderId: number | string, paymentMethod?: string): Observable<PayOrderResult | undefined> {
+    return this.api.post<PayOrderResult>(`orders/${orderId}/pay`, paymentMethod ? { payment_method: paymentMethod } : undefined);
+  }
+
+  uploadProof(paymentId: number | string, proof: File, note?: string): Observable<Payment | undefined> {
+    const body = new FormData();
+    body.append('proof', proof);
+    if (note) {
+      body.append('note', note);
+    }
+    return this.api.post<Payment>(`payments/${paymentId}/proof`, body);
+  }
+
+  /* ---------- Shipments ---------- */
+  shipmentsForOrder(orderId: number | string): Observable<Shipment[]> {
+    return this.api
+      .get<Shipment[] | Shipment>(`shipments/orders/${orderId}`)
+      .pipe(map((result) => (Array.isArray(result) ? result : result ? [result] : [])));
+  }
+
+  shipmentTracking(shipmentId: number | string): Observable<ShipmentTracking | undefined> {
+    return this.api.get<ShipmentTracking>(`shipments/${shipmentId}/tracking`);
+  }
+
+  track(shipmentId: number | string): Observable<ShipmentTracking | undefined> {
+    return this.api.get<ShipmentTracking>(`shipments/${shipmentId}/track`);
+  }
+
+  /* ---------- Returns ---------- */
+  returnEligibility(orderId: number | string): Observable<ReturnEligibility | undefined> {
+    return this.api.get<ReturnEligibility>(`orders/${orderId}/return-eligibility`);
+  }
+
+  returnPreview(orderId: number | string, payload: ReturnRequestPayload): Observable<ReturnPreview | undefined> {
+    return this.api.post<ReturnPreview>(`orders/${orderId}/returns/preview`, payload);
+  }
+
+  createReturn(orderId: number | string, payload: ReturnRequestPayload): Observable<OrderReturn | undefined> {
+    return this.api.post<OrderReturn>(`orders/${orderId}/returns`, payload);
+  }
+
+  returns(params: QueryParams = {}): Observable<Paginated<OrderReturn>> {
+    return this.api.list<OrderReturn>('returns', { params });
+  }
+
+  getReturn(id: number | string): Observable<OrderReturn | undefined> {
+    return this.api.get<OrderReturn>(`returns/${id}`);
+  }
+
+  returnShipment(id: number | string, payload: ReturnShipmentPayload): Observable<OrderReturn | undefined> {
+    return this.api.post<OrderReturn>(`returns/${id}/shipment`, payload);
+  }
+
+  /* ---------- Refunds ---------- */
+  refunds(params: QueryParams = {}): Observable<Paginated<Refund>> {
+    return this.api.list<Refund>('refunds', { params });
+  }
+
+  refund(id: number | string): Observable<Refund | undefined> {
+    return this.api.get<Refund>(`refunds/${id}`);
+  }
+}

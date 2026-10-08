@@ -1,0 +1,52 @@
+import { Injectable, signal } from '@angular/core';
+
+const KEY = 'noor.storefront.prefs';
+
+interface StoredPreferences {
+  language?: 'en' | 'ar';
+  theme?: 'noir' | 'ivory';
+  currencyId?: number | null;
+  sessionId?: string;
+  cookieConsent?: 'essential' | 'all';
+}
+
+/**
+ * Small localStorage-backed preference bag shared by i18n, theme, currency
+ * and the guest session id (`X-Session-Id` for recently-viewed tracking).
+ */
+@Injectable({ providedIn: 'root' })
+export class PreferencesStore {
+  private readonly state = signal<StoredPreferences>(read());
+
+  readonly language = () => this.state().language ?? 'en';
+  readonly theme = () => this.state().theme ?? 'noir';
+  readonly currencyId = () => this.state().currencyId ?? null;
+  readonly cookieConsent = () => this.state().cookieConsent ?? null;
+  readonly sessionId = (): string => {
+    const current = this.state().sessionId;
+    if (current) {
+      return current;
+    }
+    const generated = crypto.randomUUID();
+    this.patch({ sessionId: generated });
+    return generated;
+  };
+
+  patch(partial: StoredPreferences): void {
+    const next = { ...this.state(), ...partial };
+    this.state.set(next);
+    try {
+      localStorage.setItem(KEY, JSON.stringify(next));
+    } catch {
+      /* storage may be unavailable (private mode); preferences stay in memory */
+    }
+  }
+}
+
+function read(): StoredPreferences {
+  try {
+    return JSON.parse(localStorage.getItem(KEY) ?? '{}') as StoredPreferences;
+  } catch {
+    return {};
+  }
+}

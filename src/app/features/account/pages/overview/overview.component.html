@@ -1,0 +1,90 @@
+<h1 class="display">{{ greetingKey() | translate }}, <em>{{ firstName() }}</em></h1>
+
+<div class="kpis" appRevealStagger>
+  <div class="kpi ink brackets" appReveal>
+    <small>{{ 'account.wallet' | translate }}</small>
+    @if (store.walletLoaded()) {
+      <b [appCountUp]="wallet()?.available_balance ?? '0'" [decimals]="2">0.00</b>
+      <span>{{ wallet()?.currency ?? 'EGP' }} {{ 'account.available' | translate }} · {{ (wallet()?.held_balance ?? '0') | money: (wallet()?.currency ?? 'EGP') : false }} {{ 'account.held' | translate }}</span>
+    } @else {
+      <b class="skel kpi-skel"></b>
+    }
+  </div>
+  <div class="kpi saffron" appReveal>
+    <small>{{ 'account.loyalty' | translate }}</small>
+    @if (store.loyaltyLoaded()) {
+      <b [appCountUp]="loyalty()?.available_points ?? 0">0</b>
+      <span>
+        {{ 'account.ptsShort' | translate }}
+        @if (expiringSoon(); as bucket) { · {{ 'account.expiringOn' | translate: { points: bucket.points, date: bucket.expires_at | date: 'd MMM' } }}}
+      </span>
+    } @else {
+      <b class="skel kpi-skel"></b>
+    }
+  </div>
+  <div class="kpi" appReveal>
+    <small>{{ 'account.openOrders' | translate }}</small>
+    @if (store.invoicesLoaded()) {
+      <b [appCountUp]="openOrders().length">0</b>
+      <span>{{ 'account.shippedProcessing' | translate: { shipped: shippedCount(), processing: processingCount() } }}</span>
+    } @else {
+      <b class="skel kpi-skel"></b>
+    }
+  </div>
+</div>
+
+<h2 class="display tight">{{ 'account.parcelRadar' | translate }}</h2>
+<p class="sub">{{ 'account.parcelRadarBody' | translate }}</p>
+@if (radar(); as hit) {
+  <div class="parcel" appReveal>
+    <app-parcel-map [progress]="radarProgress()" [origin]="hit.order.vendor?.name ?? null" [destination]="hit.order.shipping_address?.label ?? hit.order.shipping_address?.city ?? null" />
+    <div>
+      <span class="eyebrow">
+        {{ hit.order.order_number }}
+        @if (radarShipment(); as parcel) {@if (parcel.carrier) { · {{ parcel.carrier }}} @if (parcel.tracking_number) { {{ parcel.tracking_number }}}}
+      </span>
+      <div class="eta">
+        @switch (radarEtaLabel()) {
+          @case ('today') {{{ 'tracking.arrives' | translate }} <em>{{ 'tracking.today' | translate }}</em>}
+          @case ('tomorrow') {{{ 'tracking.arrives' | translate }} <em>{{ 'tracking.tomorrow' | translate }}</em>}
+          @case ('date') {{{ 'tracking.arrives' | translate }} <em>{{ radarEta() | date: 'EEE d MMM' }}</em>}
+          @default {{{ (radarLoading() ? 'common.loading' : 'tracking.etaPending') | translate }}}
+        }
+      </div>
+      @if (radarShipment()?.eta_window; as window) {
+        <p class="muted small">{{ window }} · {{ 'tracking.courierWillCall' | translate }}</p>
+      }
+      <app-shipment-timeline [steps]="radarSteps()" />
+      <div class="actions">
+        <a class="btn sm" [routerLink]="['/track', hit.order.order_number]" [queryParams]="{ invoice: hit.invoice.id }">{{ 'account.fullTracking' | translate }}</a>
+        <a class="btn sm ghost" routerLink="/account/support" [queryParams]="{ order: hit.order.order_number }">{{ 'tracking.reportProblem' | translate }}</a>
+      </div>
+    </div>
+  </div>
+} @else if (!store.invoicesLoaded()) {
+  <app-skeleton kind="block" [count]="1" />
+} @else {
+  <div class="parcel quiet"><span class="muted">{{ 'account.nothingInFlight' | translate }}</span> <a class="btn sm ghost" routerLink="/shop">{{ 'cart.continueShopping' | translate }}</a></div>
+}
+
+<h2 class="display">{{ 'account.latestInvoice' | translate }}</h2>
+@if (store.latestInvoice(); as invoice) {
+  <app-invoice-card [invoice]="invoice" (changed)="onInvoiceChanged($event)" />
+} @else if (!store.invoicesLoaded()) {
+  <app-skeleton kind="block" [count]="1" />
+} @else {
+  <p class="muted">{{ 'account.noInvoicesYet' | translate }}</p>
+}
+
+<h2 class="display">{{ 'account.pickedForYou' | translate }}</h2>
+@if (picksLoading()) {
+  <div class="rail"><app-skeleton kind="card" [count]="4" /></div>
+} @else if (picks().length) {
+  <div class="rail" appRevealStagger>
+    @for (product of picks(); track product.id; let i = $index) {
+      <app-product-card [product]="product" [rank]="i" appReveal />
+    }
+  </div>
+} @else {
+  <p class="muted">{{ 'account.noPicksYet' | translate }}</p>
+}

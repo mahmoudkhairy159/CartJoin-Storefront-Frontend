@@ -1,0 +1,93 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  position: relative;
+}
+
+.page {
+  position: relative;
+  z-index: 1;
+  min-height: 60vh;
+}
+
+/* back-to-top */
+.totop {
+  position: fixed;
+  bottom: 24px;
+  inset-inline-start: 24px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  display: grid;
+  place-items: center;
+  z-index: 60;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: 0.35s var(--ease);
+  pointer-events: none;
+
+  &.show {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+}
+
+/* hover-follow preview driven by PeekService / [appPeek] */
+.peek {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 250px;
+  aspect-ratio: 3/4;
+  border-radius: var(--radius-md);
+  background-color: var(--paper-2);
+  background-image: var(--img, none), var(--c, none);
+  background-size: cover;
+  background-position: center;
+  pointer-events: none;
+  z-index: 40;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.85) rotate(-5deg);
+  transition:
+    opacity 0.45s var(--ease),
+    transform 0.7s var(--ease);
+  box-shadow: var(--shadow-2);
+  overflow: hidden;
+
+  &.on {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(0);
+  }
+
+  &[data-n]::after {
+    content: attr(data-n);
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-accent);
+    font-style: italic;
+    font-size: 120px;
+    color: color-mix(in srgb, var(--paper-3) 25%, transparent);
+  }
+}
+
+@media (max-width: 860px) {
+  :host {
+    padding-bottom: 70px;
+  }
+
+  .totop,
+  .peek {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .peek {
+    transition: none;
+  }
+}

@@ -1,0 +1,66 @@
+@use '../../acct-page';
+
+.kpi-skel {
+  height: 42px;
+  width: 60%;
+  margin-top: 8px;
+}
+
+.parcel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  background: var(--paper-3);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+
+  &.quiet {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    font-size: 14px;
+  }
+
+  .eta {
+    font-family: var(--font-display);
+    font-size: 40px;
+    font-weight: 200;
+    line-height: 1;
+    margin: 8px 0;
+
+    em {
+      color: var(--accent);
+      font-style: italic;
+    }
+  }
+
+  .small {
+    font-size: 13px;
+  }
+
+  .actions {
+    margin-top: 14px;
+  }
+}
+
+.rail {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 22px;
+}
+
+@media (max-width: 1100px) {
+  .rail {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 860px) {
+  .parcel {
+    grid-template-columns: 1fr;
+  }
+
+  .rail {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

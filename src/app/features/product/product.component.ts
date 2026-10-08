@@ -1,0 +1,539 @@
+import { DatePipe, DecimalPipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  TemplateRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
+import {
+  Heart,
+  LucideAngularModule,
+  Minus,
+  PackageCheck,
+  Plus,
+  RotateCcw,
+  Sparkles,
+  ThumbsUp,
+  Truck,
+} from 'lucide-angular';
+import { provideLucideIcons } from '@shared/icons';
+import { Subscription, forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+
+import { CatalogApi } from '@core/api/catalog.api';
+import { SessionStore } from '@core/auth/session.store';
+import { ToastService } from '@core/notifications/toast.service';
+import { CartStore } from '@core/state/cart.store';
+import { WishlistStore } from '@core/state/wishlist.store';
+import { AttributeValue, Product, ProductVariant, RatingSummary } from '@domain/models/catalog.model';
+import { ProductQuestion, Review } from '@domain/models/engagement.model';
+import {
+  DrawerService,
+  GuestSheetService,
+  LightboxService,
+  ProductCardComponent,
+  SkeletonComponent,
+  StatusBadgeComponent,
+} from '@shared/components';
+import { CartFxService, RevealDirective, StickyCtaDirective } from '@shared/effects';
+import { MoneyPipe } from '@shared/pipes/money.pipe';
+import { NotFoundComponent } from '../not-found/not-found.component';
+import {
+  defaultVariant,
+  initialOf,
+  isVariantAvailable,
+  productGradient,
+  productImage,
+  ratingOf,
+  reviewCountOf,
+  savePercent,
+  stars,
+} from '../catalog-common/product-view';
+
+interface GalleryImage {
+  url: string;
+  alt: string;
+  gradient: string;
+}
+
+interface ColourOption {
+  value: string;
+  label: string;
+  hex: string;
+  available: boolean;
+}
+
+interface SizeOption {
+  value: string;
+  label: string;
+  available: boolean;
+}
+
+type ReviewFilter = 'all' | 'photos' | 'verified' | 'five' | 'critical';
+
+const REVIEW_FILTERS: readonly { key: ReviewFilter; labelKey: string }[] = [
+  { key: 'all', labelKey: 'product.reviewsAll' },
+  { key: 'photos', labelKey: 'product.reviewsWithPhotos' },
+  { key: 'verified', labelKey: 'product.verified' },
+  { key: 'five', labelKey: 'product.reviewsFive' },
+  { key: 'critical', labelKey: 'product.reviewsCritical' },
+];
+
+@Component({
+  selector: 'app-product',
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    RouterLink,
+    TranslatePipe,
+    MoneyPipe,
+    ProductCardComponent,
+    SkeletonComponent,
+    StatusBadgeComponent,
+    NotFoundComponent,
+    RevealDirective,
+    StickyCtaDirective,
+    LucideAngularModule,
+  ],
+  providers: [provideLucideIcons({ Heart, Minus, Plus, PackageCheck, Truck, RotateCcw, Sparkles, ThumbsUp })],
+  templateUrl: './product.component.html',
+  styleUrl: './product.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ProductComponent {
+  private readonly route = inject(ActivatedRoute);
+  private readonly catalog = inject(CatalogApi);
+  private readonly session = inject(SessionStore);
+  private readonly cart = inject(CartStore);
+  private readonly wishlist = inject(WishlistStore);
+  private readonly cartFx = inject(CartFxService);
+  private readonly guestSheet = inject(GuestSheetService);
+  private readonly drawer = inject(DrawerService);
+  private readonly lightbox = inject(LightboxService);
+  private readonly toast = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly sizeGuideTpl = viewChild<TemplateRef<unknown>>('sizeGuide');
+
+  readonly isAuthenticated = this.session.isAuthenticated;
+  readonly reviewFilters = REVIEW_FILTERS;
+  readonly distributionRows = [5, 4, 3, 2, 1];
+
+  /* ---------- route + product ---------- */
+  private readonly slug = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
+  readonly product = signal<Product | null>(null);
+  readonly loading = signal(true);
+  readonly notFound = signal(false);
+
+  /* ---------- gallery ---------- */
+  readonly gallery = computed<GalleryImage[]>(() => {
+    const product = this.product();
+    if (!product) {
+      return [];
+    }
+    const urls = (product.images ?? []).map((img) => img.url).filter((u): u is string => !!u);
+    const variantUrls = (product.variants ?? []).map((v) => v.image_url).filter((u): u is string => !!u);
+    const all = [...new Set([...urls, ...variantUrls])];
+    if (all.length === 0) {
+      all.push(productImage(product));
+    }
+    return all.slice(0, 6).map((url, i) => ({
+      url,
+      alt: product.images?.[i]?.alt_text ?? product.name,
+      gradient: productGradient(product, product.id + i),
+    }));
+  });
+  readonly activeImage = signal(0);
+  readonly swapping = signal(false);
+  readonly zooming = signal(false);
+  readonly lens = signal({ x: 50, y: 50 });
+  readonly mainImage = computed(() => this.gallery()[this.activeImage()] ?? this.gallery()[0] ?? null);
+
+  /* ---------- variants ---------- */
+  readonly variants = computed<ProductVariant[]>(() => this.product()?.variants ?? []);
+  readonly selectedColour = signal<string | null>(null);
+  readonly selectedSize = signal<string | null>(null);
+
+  readonly colours = computed<ColourOption[]>(() => {
+    const seen = new Map<string, ColourOption>();
+    for (const variant of this.variants()) {
+      for (const attr of variant.attribute_values ?? []) {
+        if (attr.color_hex && !seen.has(attr.value)) {
+          seen.set(attr.value, { value: attr.value, label: attr.label, hex: attr.color_hex, available: false });
+        }
+      }
+    }
+    for (const option of seen.values()) {
+      option.available = this.variants().some(
+        (v) => hasAttribute(v, option.value, true) && isVariantAvailable(v),
+      );
+    }
+    return [...seen.values()];
+  });
+
+  readonly sizes = computed<SizeOption[]>(() => {
+    const colour = this.selectedColour();
+    const seen = new Map<string, SizeOption>();
+    for (const variant of this.variants()) {
+      for (const attr of variant.attribute_values ?? []) {
+        if (!attr.color_hex && !seen.has(attr.value)) {
+          seen.set(attr.value, { value: attr.value, label: attr.label, available: false });
+        }
+      }
+    }
+    for (const option of seen.values()) {
+      option.available = this.variants().some(
+        (v) =>
+          hasAttribute(v, option.value, false) &&
+          (!colour || hasAttribute(v, colour, true)) &&
+          isVariantAvailable(v),
+      );
+    }
+    return [...seen.values()];
+  });
+
+  /** The variant matching the current colour/size, else the first available one. */
+  readonly variant = computed<ProductVariant | undefined>(() => {
+    const variants = this.variants();
+    const colour = this.selectedColour();
+    const size = this.selectedSize();
+    const match = variants.find(
+      (v) => (!colour || hasAttribute(v, colour, true)) && (!size || hasAttribute(v, size, false)),
+    );
+    const product = this.product();
+    return match ?? (product ? defaultVariant(product) : undefined);
+  });
+
+  readonly quantity = signal(1);
+  readonly price = computed(() => this.variant()?.price ?? this.product()?.price_range?.min ?? '0');
+  readonly compare = computed(() => this.variant()?.compare_at_price ?? null);
+  readonly savePct = computed(() => savePercent(this.price(), this.compare()));
+  readonly available = computed(() => isVariantAvailable(this.variant()));
+  readonly stockLeft = computed(() => this.variant()?.quantity_available ?? null);
+  readonly lowStock = computed(() => {
+    const left = this.stockLeft();
+    return this.variant()?.stock_status === 'low_stock' || (left !== null && left > 0 && left <= 10);
+  });
+  readonly points = computed(() => Math.max(0, Math.round(Number(this.price()) / 10)));
+  readonly wished = computed(() => this.wishlist.has(this.variant()?.id));
+  readonly rating = computed(() => (this.product() ? ratingOf(this.product()!) : 0));
+  readonly reviewCount = computed(() => (this.product() ? reviewCountOf(this.product()!) : 0));
+  readonly deliveryWindow = computed(() => {
+    const from = new Date();
+    from.setDate(from.getDate() + 2);
+    const to = new Date();
+    to.setDate(to.getDate() + 4);
+    return { from, to };
+  });
+
+  /* ---------- sticky bar ---------- */
+  readonly stickyVisible = signal(false);
+
+  /* ---------- Q&A ---------- */
+  readonly questions = signal<ProductQuestion[]>([]);
+  readonly questionText = signal('');
+  readonly asking = signal(false);
+
+  /* ---------- reviews ---------- */
+  readonly summary = signal<RatingSummary | null>(null);
+  readonly reviews = signal<Review[]>([]);
+  readonly reviewsTotal = signal(0);
+  readonly reviewsLoading = signal(false);
+  readonly reviewFilter = signal<ReviewFilter>('all');
+  readonly votedIds = signal<Set<number>>(new Set());
+  readonly distribution = computed(() => {
+    const summary = this.summary();
+    const total = summary?.review_count ?? 0;
+    return this.distributionRows.map((star) => {
+      const count = summary?.distribution?.[String(star)] ?? 0;
+      const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+      return { star, count, pct };
+    });
+  });
+  readonly verifiedShare = computed(() => {
+    const list = this.reviews();
+    if (!list.length) {
+      return null;
+    }
+    return Math.round((list.filter((r) => r.is_verified_purchase).length / list.length) * 100);
+  });
+
+  /* ---------- rails ---------- */
+  readonly boughtTogether = signal<Product[]>([]);
+  readonly related = signal<Product[]>([]);
+
+  readonly stars = stars;
+  readonly initialOf = initialOf;
+  readonly productImage = productImage;
+
+  private loadRequest: Subscription | null = null;
+
+  constructor() {
+    effect(() => {
+      const slug = this.slug().get('slug');
+      untracked(() => this.load(slug));
+    });
+
+    // Re-run the reviews query when the filter chip changes.
+    effect(() => {
+      const filter = this.reviewFilter();
+      const product = this.product();
+      untracked(() => {
+        if (product) {
+          this.loadReviews(product.id, filter);
+        }
+      });
+    });
+  }
+
+  /* ---------- gallery events ---------- */
+  selectImage(index: number): void {
+    if (index === this.activeImage()) {
+      return;
+    }
+    this.activeImage.set(index);
+    this.swapping.set(false);
+    requestAnimationFrame(() => this.swapping.set(true));
+  }
+
+  onLens(event: MouseEvent): void {
+    const target = event.currentTarget as HTMLElement;
+    const rect = target.getBoundingClientRect();
+    this.lens.set({
+      x: ((event.clientX - rect.left) / rect.width) * 100,
+      y: ((event.clientY - rect.top) / rect.height) * 100,
+    });
+  }
+
+  /* ---------- variant events ---------- */
+  pickColour(option: ColourOption): void {
+    this.selectedColour.set(this.selectedColour() === option.value ? null : option.value);
+    const size = this.selectedSize();
+    if (size && !this.sizes().find((s) => s.value === size)?.available) {
+      this.selectedSize.set(null);
+    }
+  }
+
+  pickSize(option: SizeOption): void {
+    if (!option.available) {
+      return;
+    }
+    this.selectedSize.set(this.selectedSize() === option.value ? null : option.value);
+  }
+
+  step(delta: number): void {
+    const max = this.stockLeft() ?? 99;
+    this.quantity.set(Math.min(Math.max(1, this.quantity() + delta), Math.max(1, max)));
+  }
+
+  /* ---------- commerce ---------- */
+  addToCart(event: Event): void {
+    const variant = this.variant();
+    if (!variant || !this.available()) {
+      return;
+    }
+    if (!this.session.isAuthenticated()) {
+      this.guestSheet.show();
+      return;
+    }
+    this.cartFx.fly(event);
+    this.cart
+      .add(variant.id, this.quantity())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: () => this.toast.show('product.added', { tone: 'success' }), error: () => undefined });
+  }
+
+  toggleWishlist(): void {
+    const variant = this.variant();
+    if (!variant) {
+      return;
+    }
+    if (!this.session.isAuthenticated()) {
+      this.guestSheet.show();
+      return;
+    }
+    this.wishlist.toggle(variant.id);
+  }
+
+  openSizeGuide(): void {
+    const tpl = this.sizeGuideTpl();
+    if (tpl) {
+      this.drawer.open(tpl);
+    }
+  }
+
+  openImage(url: string): void {
+    this.lightbox.open(url);
+  }
+
+  /* ---------- Q&A ---------- */
+  onQuestionInput(event: Event): void {
+    this.questionText.set((event.target as HTMLInputElement).value);
+  }
+
+  ask(): void {
+    const product = this.product();
+    const text = this.questionText().trim();
+    if (!product || !text) {
+      return;
+    }
+    if (!this.session.isAuthenticated()) {
+      this.guestSheet.show();
+      return;
+    }
+    this.asking.set(true);
+    this.catalog
+      .askQuestion(product.id, text)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (question) => {
+          this.questions.update((list) => [
+            question ?? { id: Date.now(), question: text, created_at: new Date().toISOString() },
+            ...list,
+          ]);
+          this.questionText.set('');
+          this.asking.set(false);
+          this.toast.show('product.questionSent', { tone: 'success' });
+        },
+        error: () => this.asking.set(false),
+      });
+  }
+
+  /* ---------- reviews ---------- */
+  setReviewFilter(filter: ReviewFilter): void {
+    this.reviewFilter.set(filter);
+  }
+
+  vote(review: Review): void {
+    const product = this.product();
+    if (!product || this.votedIds().has(review.id)) {
+      return;
+    }
+    if (!this.session.isAuthenticated()) {
+      this.guestSheet.show();
+      return;
+    }
+    this.catalog
+      .vote(product.id, review.id, true)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.votedIds.update((set) => new Set(set).add(review.id));
+          this.reviews.update((list) =>
+            list.map((r) => (r.id === review.id ? { ...r, helpful_count: updated?.helpful_count ?? r.helpful_count + 1 } : r)),
+          );
+        },
+        error: () => undefined,
+      });
+  }
+
+  hasVoted(review: Review): boolean {
+    return this.votedIds().has(review.id);
+  }
+
+  /* ---------- loading ---------- */
+  private load(slug: string | null): void {
+    this.loadRequest?.unsubscribe();
+    this.loading.set(true);
+    this.notFound.set(false);
+    this.product.set(null);
+    this.activeImage.set(0);
+    this.selectedColour.set(null);
+    this.selectedSize.set(null);
+    this.quantity.set(1);
+    this.questions.set([]);
+    this.reviews.set([]);
+    this.summary.set(null);
+    this.boughtTogether.set([]);
+    this.related.set([]);
+
+    if (!slug) {
+      this.loading.set(false);
+      this.notFound.set(true);
+      return;
+    }
+
+    this.loadRequest = this.catalog
+      .product(slug)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (product) => {
+          this.loading.set(false);
+          if (!product) {
+            this.notFound.set(true);
+            return;
+          }
+          this.product.set(product);
+          this.loadSecondary(product);
+        },
+        error: () => {
+          // 404 (unknown or cross-tenant slug) renders inline; other statuses are already toasted by the interceptor.
+          this.loading.set(false);
+          this.notFound.set(true);
+        },
+      });
+  }
+
+  private loadSecondary(product: Product): void {
+    const id = product.id;
+    this.catalog.trackView(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => undefined });
+
+    forkJoin({
+      summary: this.catalog.reviewSummary(id).pipe(catchError(() => of(undefined))),
+      questions: this.catalog.questions(id).pipe(catchError(() => of(null))),
+      together: this.catalog.boughtTogether(id).pipe(catchError(() => of([] as Product[]))),
+      related: this.catalog.related(id).pipe(catchError(() => of([] as Product[]))),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ summary, questions, together, related }) => {
+        this.summary.set(summary ?? product.rating_summary ?? null);
+        this.questions.set(questions?.items ?? []);
+        this.boughtTogether.set(together.filter((p) => p.id !== id).slice(0, 4));
+        const fallbackRelated = product.related_products ?? [];
+        this.related.set((related.length ? related : fallbackRelated).filter((p) => p.id !== id).slice(0, 4));
+      });
+  }
+
+  private loadReviews(productId: number, filter: ReviewFilter): void {
+    this.reviewsLoading.set(true);
+    this.catalog
+      .reviews(productId, {
+        rating: filter === 'five' ? 5 : undefined,
+        isVerifiedPurchase: filter === 'verified' ? true : undefined,
+        per_page: 10,
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (page) => {
+          let list = page.items;
+          if (filter === 'photos') {
+            list = list.filter((r) => (r.images?.length ?? 0) > 0);
+          } else if (filter === 'critical') {
+            list = list.filter((r) => r.rating <= 3);
+          }
+          this.reviews.set(list);
+          this.reviewsTotal.set(page.pagination.total);
+          this.reviewsLoading.set(false);
+        },
+        error: () => {
+          this.reviews.set([]);
+          this.reviewsLoading.set(false);
+        },
+      });
+  }
+}
+
+function hasAttribute(variant: ProductVariant, value: string, colour: boolean): boolean {
+  return (variant.attribute_values ?? []).some(
+    (attr: AttributeValue) => attr.value === value && (colour ? !!attr.color_hex : !attr.color_hex),
+  );
+}

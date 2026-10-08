@@ -1,0 +1,128 @@
+/* Help centre: category rail + accordion. */
+:host {
+  display: block;
+}
+
+.page {
+  padding-block: 32px 80px;
+}
+
+.crumbs {
+  font-size: 12px;
+  color: var(--ink-3);
+  display: flex;
+  gap: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+h1 {
+  font-size: clamp(40px, 6vw, 88px);
+  font-weight: 200;
+  margin: 12px 0 24px;
+
+  em {
+    color: var(--accent);
+    font-style: italic;
+    font-weight: 300;
+  }
+}
+
+.faq {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: var(--gutter);
+}
+
+.faq-cats {
+  button {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    text-align: start;
+    padding: 14px 12px;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+    color: var(--ink-2);
+    transition: 0.2s;
+
+    small {
+      margin-inline-start: auto;
+      font-size: 11px;
+    }
+
+    &.on {
+      color: var(--ink);
+      border-inline-start: 2px solid var(--accent);
+      padding-inline-start: 14px;
+    }
+  }
+
+  .still {
+    padding: 18px;
+    margin-top: 18px;
+
+    h3 {
+      font-size: 18px;
+    }
+  }
+}
+
+.acc {
+  border-top: 1px solid var(--line);
+
+  details {
+    border-bottom: 1px solid var(--line);
+  }
+
+  summary {
+    list-style: none;
+    padding: 18px 0;
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::after {
+      content: '+';
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 300;
+      flex: none;
+    }
+  }
+
+  details[open] summary::after {
+    content: '–';
+  }
+
+  p {
+    padding-bottom: 18px;
+    color: var(--ink-2);
+    font-size: 15px;
+    white-space: pre-line;
+  }
+}
+
+.line {
+  display: block;
+  height: 16px;
+  margin: 14px 0;
+
+  &.tall {
+    height: 56px;
+  }
+}
+
+@media (max-width: 860px) {
+  .faq {
+    grid-template-columns: 1fr;
+  }
+}

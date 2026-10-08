@@ -1,0 +1,253 @@
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Observable, finalize, tap } from 'rxjs';
+
+import { AccountApi } from '@core/api/account.api';
+import { CartApi } from '@core/api/cart.api';
+import { CheckoutApi } from '@core/api/checkout.api';
+import { CartStore } from '@core/state/cart.store';
+import { CheckoutPayload, CheckoutResult, PaymentMethod, PaymentProvider, ShippingMethod } from '@domain/models/commerce.model';
+import { CheckoutAddress, CustomerAddress } from '@domain/models/customer.model';
+import { addMoney, percent } from '@domain/money';
+
+export type CheckoutStep = 1 | 2 | 3 | 4;
+
+export interface DeliveryDay {
+  iso: string;
+  date: Date;
+  /** Later slots consolidate parcels, so they ship free (Baymard pattern). */
+  free: boolean;
+}
+
+/**
+ * Accordion checkout state. Completed steps collapse into one-line summaries
+ * (`step > n`), the active one expands, later ones are dimmed. Everything the
+ * customer typed survives a failed submit — the store is root-scoped and only
+ * `reset()` (after a placed order) clears it.
+ *
+ * `idempotencyKey` is minted once per attempt and reused on retry so a double
+ * click or a flaky network can never produce two invoices.
+ */
+@Injectable({ providedIn: 'root' })
+export class CheckoutStore {
+  private readonly accountApi = inject(AccountApi);
+  private readonly cartApi = inject(CartApi);
+  private readonly checkoutApi = inject(CheckoutApi);
+  private readonly cartStore = inject(CartStore);
+
+  readonly step = signal<CheckoutStep>(1);
+
+  /* ---------- 1 · address ---------- */
+  readonly addresses = signal<CustomerAddress[]>([]);
+  readonly addressesLoading = signal(false);
+  readonly selectedAddressId = signal<number | null>(null);
+  readonly newAddress = signal<CheckoutAddress | null>(null);
+  readonly billingSame = signal(true);
+  readonly billingAddress = signal<CheckoutAddress | null>(null);
+
+  /* ---------- 2 · delivery ---------- */
+  readonly shippingMethods = signal<ShippingMethod[]>([]);
+  readonly shippingLoading = signal(false);
+  readonly selectedShippingId = signal<number | null>(null);
+  readonly preferredDay = signal<string | null>(null);
+
+  /* ---------- 3 · payment ---------- */
+  readonly paymentMethods = signal<PaymentMethod[]>([]);
+  readonly paymentLoading = signal(false);
+  readonly selectedPayment = signal<PaymentProvider | null>(null);
+
+  /* ---------- 4 · review ---------- */
+  readonly agreed = signal(true);
+  readonly idempotencyKey = signal(crypto.randomUUID());
+  readonly submitting = signal(false);
+  readonly submitError = signal<string | null>(null);
+  readonly lastResult = signal<CheckoutResult | null>(null);
+
+  readonly selectedAddress = computed(
+    () => this.addresses().find((address) => address.id === this.selectedAddressId()) ?? null,
+  );
+  readonly shippingAddress = computed<CheckoutAddress | null>(() => {
+    const saved = this.selectedAddress();
+    return saved ? toCheckoutAddress(saved) : this.newAddress();
+  });
+  readonly selectedShipping = computed(
+    () => this.shippingMethods().find((method) => method.id === this.selectedShippingId()) ?? null,
+  );
+  readonly selectedPaymentMethod = computed(
+    () => this.paymentMethods().find((method) => method.provider === this.selectedPayment()) ?? null,
+  );
+  readonly deliveryDays = computed<DeliveryDay[]>(() => {
+    const today = new Date();
+    return Array.from({ length: 6 }, (_, index) => {
+      const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + index + 1);
+      return { iso: date.toISOString().slice(0, 10), date, free: index >= 3 };
+    });
+  });
+  readonly selectedDay = computed(
+    () => this.deliveryDays().find((day) => day.iso === this.preferredDay()) ?? null,
+  );
+  readonly payable = computed(() => addMoney(this.cartStore.cart()?.grand_total, this.selectedShipping()?.cost));
+  readonly vendorSplit = computed(() => {
+    const subtotal = this.cartStore.cart()?.subtotal ?? '0';
+    return this.cartStore.vendorGroups().map((group) => {
+      const total = addMoney(...group.items.map((item) => item.line_total));
+      return {
+        vendorId: group.items[0]?.product.vendor?.id ?? 0,
+        vendorName: group.vendorName,
+        items: group.items,
+        total,
+        share: percent(total, subtotal),
+      };
+    });
+  });
+
+  loadAddresses(): void {
+    if (this.addressesLoading()) {
+      return;
+    }
+    this.addressesLoading.set(true);
+    this.accountApi
+      .addresses()
+      .pipe(finalize(() => this.addressesLoading.set(false)))
+      .subscribe({
+        next: (addresses) => {
+          this.addresses.set(addresses);
+          if (this.selectedAddressId() === null && !this.newAddress()) {
+            const preferred = addresses.find((address) => address.is_default_shipping) ?? addresses[0];
+            this.selectedAddressId.set(preferred?.id ?? null);
+          }
+        },
+        error: () => undefined,
+      });
+  }
+
+  loadPaymentMethods(): void {
+    if (this.paymentLoading() || this.paymentMethods().length) {
+      return;
+    }
+    this.paymentLoading.set(true);
+    this.checkoutApi
+      .paymentMethods()
+      .pipe(finalize(() => this.paymentLoading.set(false)))
+      .subscribe({
+        next: (methods) => {
+          this.paymentMethods.set(methods);
+          if (!this.selectedPayment() && methods[0]) {
+            this.selectedPayment.set(methods[0].provider);
+          }
+        },
+        error: () => undefined,
+      });
+  }
+
+  selectAddress(id: number): void {
+    this.selectedAddressId.set(id);
+    this.newAddress.set(null);
+  }
+
+  useNewAddress(address: CheckoutAddress): void {
+    this.newAddress.set(address);
+    this.selectedAddressId.set(null);
+  }
+
+  addSavedAddress(address: CustomerAddress): void {
+    this.addresses.update((list) => [address, ...list.filter((entry) => entry.id !== address.id)]);
+    this.selectAddress(address.id);
+  }
+
+  /** Step 1 → 2: quote shipping for the chosen address. */
+  completeAddress(): void {
+    const address = this.shippingAddress();
+    if (!address) {
+      return;
+    }
+    this.shippingLoading.set(true);
+    this.cartApi
+      .shippingEstimate({
+        address: { country: address.country, region: address.state, city: address.city, postal_code: address.postal_code },
+      })
+      .pipe(finalize(() => this.shippingLoading.set(false)))
+      .subscribe({
+        next: (methods) => {
+          this.shippingMethods.set(methods);
+          const stillValid = methods.some((method) => method.id === this.selectedShippingId());
+          if (!stillValid) {
+            this.selectedShippingId.set(methods[0]?.id ?? null);
+          }
+        },
+        error: () => this.shippingMethods.set([]),
+      });
+    if (!this.preferredDay()) {
+      this.preferredDay.set(this.deliveryDays()[1]?.iso ?? null);
+    }
+    this.goTo(2);
+  }
+
+  goTo(step: CheckoutStep): void {
+    this.step.set(step);
+    this.submitError.set(null);
+  }
+
+  submit(): Observable<CheckoutResult | undefined> {
+    const shipping = this.shippingAddress();
+    const shippingMethodId = this.selectedShippingId();
+    const payment = this.selectedPayment();
+    if (!shipping || shippingMethodId === null || !payment) {
+      throw new Error('checkout incomplete');
+    }
+    const payload: CheckoutPayload = {
+      shipping_method_id: shippingMethodId,
+      payment_method: payment,
+      shipping_address: shipping,
+      billing_address: this.billingSame() ? shipping : (this.billingAddress() ?? shipping),
+    };
+    const day = this.selectedDay();
+    if (day) {
+      // TODO(backend): dedicated `preferred_delivery_date` field; carried in notes until then.
+      payload.notes = `Preferred delivery day: ${day.iso}`;
+    }
+    this.submitting.set(true);
+    this.submitError.set(null);
+    return this.checkoutApi.checkout(payload, this.idempotencyKey()).pipe(
+      tap((result) => {
+        if (result) {
+          this.lastResult.set(result);
+          this.cartStore.clear();
+        }
+      }),
+      finalize(() => this.submitting.set(false)),
+    );
+  }
+
+  /** After a placed order: fresh key, back to step 1, keep the address book. */
+  reset(): void {
+    this.step.set(1);
+    this.newAddress.set(null);
+    this.shippingMethods.set([]);
+    this.selectedShippingId.set(null);
+    this.preferredDay.set(null);
+    this.agreed.set(true);
+    this.submitError.set(null);
+    this.idempotencyKey.set(crypto.randomUUID());
+  }
+}
+
+export function toCheckoutAddress(address: CustomerAddress): CheckoutAddress {
+  return {
+    first_name: address.first_name ?? '',
+    last_name: address.last_name ?? '',
+    phone: address.phone ?? '',
+    address_line_1: address.address_line_1,
+    address_line_2: address.address_line_2 ?? undefined,
+    city: address.city?.name ?? '',
+    state: address.state?.name ?? '',
+    country: address.country?.code ?? '',
+    postal_code: address.postal_code ?? undefined,
+  };
+}
+
+/** One-line summary used by the collapsed address step and account address cards. */
+export function addressLine(address: CheckoutAddress | CustomerAddress): string {
+  const city = 'city' in address && typeof address.city === 'object' ? address.city?.name : (address as CheckoutAddress).city;
+  const state = 'state' in address && typeof address.state === 'object' ? address.state?.name : (address as CheckoutAddress).state;
+  return [address.address_line_1, address.address_line_2, city, state, address.postal_code].filter(Boolean).join(', ');
+}

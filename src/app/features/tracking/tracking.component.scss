@@ -1,0 +1,105 @@
+@use '../commerce-common/summary';
+
+:host {
+  display: block;
+}
+
+.page {
+  padding-block: 32px 80px;
+}
+
+.crumbs {
+  font-size: 12px;
+  color: var(--ink-3);
+  display: flex;
+  gap: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+
+  a:hover {
+    color: var(--ink);
+  }
+}
+
+.trk {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: var(--gutter);
+  margin-top: 20px;
+  align-items: start;
+
+  h1 {
+    font-size: clamp(40px, 6vw, 88px);
+    font-weight: 200;
+    margin: 10px 0;
+  }
+}
+
+.eta {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 200;
+  line-height: 1.2;
+
+  em {
+    color: var(--accent);
+    font-style: italic;
+  }
+}
+
+.parcel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  background: var(--paper-3);
+  margin-top: 22px;
+}
+
+.note {
+  font-size: 13px;
+  margin-top: 14px;
+}
+
+.summary {
+  .mini {
+    display: grid;
+    grid-template-columns: 56px 1fr auto;
+    gap: 12px;
+    align-items: center;
+    font-size: 14px;
+
+    app-photo {
+      border-radius: 8px;
+      overflow: hidden;
+    }
+  }
+
+  .small {
+    font-size: 13px;
+  }
+
+  .end {
+    text-align: end;
+  }
+
+  .copy {
+    padding: 2px 8px;
+    font-size: 11px;
+    margin-inline-start: 4px;
+  }
+
+  .actions {
+    display: grid;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 860px) {
+  .trk {
+    grid-template-columns: 1fr;
+  }
+
+  .summary {
+    position: static;
+  }
+}

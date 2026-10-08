@@ -1,0 +1,107 @@
+<div class="wrap page">
+  <div class="crumbs">
+    <a routerLink="/account">{{ 'account.title' | translate }}</a> /
+    <a routerLink="/account/orders">{{ 'account.invoicesShort' | translate }}</a> /
+    <span>{{ orderNo() }}</span>
+  </div>
+
+  @if (loading()) {
+    <div class="trk">
+      <div><app-skeleton kind="line" [count]="6" /></div>
+      <aside class="summary"><app-skeleton kind="line" [count]="5" /></aside>
+    </div>
+  } @else if (notFound()) {
+    <app-empty-state [title]="'tracking.notFoundTitle' | translate" [body]="'tracking.notFoundBody' | translate">
+      <a class="btn sm" routerLink="/account/orders">{{ 'account.orders' | translate }}</a>
+    </app-empty-state>
+  } @else {
+    <div class="trk" appReveal>
+      <div>
+        <span class="eyebrow">
+          {{ orderNo() }}
+          @if (order()?.vendor; as vendor) { · {{ vendor.name }}}
+          @if (shipment(); as parcel) {
+            @if (parcel.carrier) { · {{ parcel.carrier }}}
+            @if (parcel.tracking_number) { {{ parcel.tracking_number }}}
+          }
+        </span>
+        <h1 class="display">
+          @if (delivered()) {
+            {{ 'tracking.deliveredTitle' | translate }} <em>{{ 'tracking.deliveredEm' | translate }}</em>
+          } @else {
+            {{ 'tracking.onIts' | translate }} <em>{{ 'tracking.way' | translate }}</em>
+          }
+        </h1>
+        <div class="eta">
+          @if (delivered()) {
+            {{ 'tracking.deliveredOn' | translate }} <em>{{ shipment()?.delivered_at | date: 'EEE d MMM' }}</em>
+          } @else if (eta(); as when) {
+            {{ 'tracking.arrives' | translate }}
+            <em>
+              @if (etaIsToday()) {{{ 'tracking.today' | translate }}}
+              @else if (etaIsTomorrow()) {{{ 'tracking.tomorrow' | translate }}}
+              @else {{{ when | date: 'EEE d MMM' }}}
+            </em>
+            @if (shipment()?.eta_window; as window) {, {{ window }}}
+          } @else {
+            {{ 'tracking.etaPending' | translate }}
+          }
+        </div>
+
+        <div class="parcel">
+          <app-parcel-map [progress]="progress()" [origin]="origin()" [destination]="destination()" [current]="currentLocation()" [minHeight]="260" />
+        </div>
+
+        @if (!shipment()) {
+          <p class="muted note">{{ 'tracking.noShipmentYet' | translate }}</p>
+        }
+        <app-shipment-timeline [steps]="steps()" />
+      </div>
+
+      <aside class="summary">
+        <h3 class="display">{{ 'tracking.inThisParcel' | translate }}</h3>
+        @for (item of items(); track item.id) {
+          <div class="mini">
+            <app-photo [src]="item.image" [seed]="item.product_id ?? item.id" ratio="1" [alt]="item.product_name" />
+            <div>
+              <b>{{ item.product_name }}</b><br />
+              <small class="muted">{{ item.variant_name }}@if (item.quantity > 1) { · ×{{ item.quantity }}}</small>
+            </div>
+            <span class="mono">{{ item.line_total | money: currency() : false }}</span>
+          </div>
+        } @empty {
+          <p class="muted small">{{ 'tracking.itemsUnavailable' | translate }}</p>
+        }
+        <div class="hair"></div>
+        @if (order()?.shipping_address; as address) {
+          <div class="row">
+            <span class="muted">{{ 'tracking.deliverTo' | translate }}</span>
+            <span class="end">{{ address.label || address.first_name }}@if (address.address_line_1) { · {{ address.address_line_1 }}}<br /><small class="muted">{{ address.city }} {{ address.postal_code }}</small></span>
+          </div>
+        }
+        @if (shipment(); as parcel) {
+          <div class="row">
+            <span class="muted">{{ 'tracking.carrier' | translate }}</span>
+            <span class="end">
+              {{ parcel.carrier || '—' }}
+              @if (parcel.tracking_number) {
+                · {{ parcel.tracking_number }}
+                <button type="button" class="chip copy" (click)="copyTracking()"><lucide-icon name="copy" /> {{ 'common.copy' | translate }}</button>
+              }
+            </span>
+          </div>
+          @if (parcel.courier_name) {
+            <div class="row"><span class="muted">{{ 'tracking.courier' | translate }}</span><span>{{ parcel.courier_name }}@if (parcel.courier_phone) { · {{ parcel.courier_phone }}}</span></div>
+          }
+        }
+        <div class="hair"></div>
+        <div class="actions">
+          <button type="button" class="btn sm ghost" (click)="todo('tracking.instructionsTodo')">{{ 'tracking.addInstructions' | translate }}</button>
+          <button type="button" class="btn sm ghost" (click)="todo('tracking.rescheduleTodo')">{{ 'tracking.reschedule' | translate }}</button>
+          <a class="btn sm ghost" routerLink="/account/support" [queryParams]="{ order: orderNo() }">{{ 'tracking.reportProblem' | translate }}</a>
+        </div>
+        <div class="secure"><lucide-icon name="sparkles" /> {{ 'tracking.pointsOnDelivery' | translate }}</div>
+      </aside>
+    </div>
+  }
+</div>

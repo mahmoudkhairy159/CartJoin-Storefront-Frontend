@@ -1,0 +1,69 @@
+<form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <h1 class="display">{{ 'auth.signIn' | translate }}</h1>
+  <p class="lede">{{ 'auth.signInLede' | translate }}</p>
+
+  <div class="social">
+    <button type="button" (click)="social('google')" [disabled]="submitting()">
+      <span aria-hidden="true">G</span> · {{ 'auth.google' | translate }}
+    </button>
+    <button type="button" (click)="social('apple')" [disabled]="submitting()">
+      <span aria-hidden="true"></span> · {{ 'auth.apple' | translate }}
+    </button>
+  </div>
+  <div class="or">{{ 'auth.or' | translate }}</div>
+
+  <div class="field">
+    <label for="identity">{{ 'auth.identity' | translate }}</label>
+    <input
+      id="identity"
+      type="text"
+      formControlName="identity"
+      autocomplete="username"
+      inputmode="email"
+      [placeholder]="'auth.identityPlaceholder' | translate"
+      [attr.aria-invalid]="form.controls.identity.invalid && form.controls.identity.touched ? 'true' : null"
+    />
+    <app-field-error [control]="form.controls.identity" />
+  </div>
+
+  <div class="field">
+    <div class="row-label">
+      <label for="password">{{ 'auth.password' | translate }}</label>
+      <a class="aside" routerLink="/auth/forgot">{{ 'auth.forgot' | translate }}</a>
+    </div>
+    <div class="pw">
+      <input
+        id="password"
+        [type]="showPassword() ? 'text' : 'password'"
+        formControlName="password"
+        autocomplete="current-password"
+        placeholder="••••••••"
+        [attr.aria-invalid]="form.controls.password.invalid && form.controls.password.touched ? 'true' : null"
+      />
+      <button
+        type="button"
+        class="eye"
+        (click)="showPassword.set(!showPassword())"
+        [attr.aria-label]="(showPassword() ? 'auth.hidePassword' : 'auth.showPassword') | translate"
+      >
+        <lucide-icon [name]="showPassword() ? 'eye-off' : 'eye'" />
+      </button>
+    </div>
+    <app-field-error [control]="form.controls.password" />
+  </div>
+
+  @if (formError(); as error) {
+    <div class="form-error" role="alert">
+      <lucide-icon name="triangle-alert" />
+      {{ error.startsWith('auth.') ? (error | translate) : error }}
+    </div>
+  }
+
+  <button type="submit" class="btn accent block" [disabled]="submitting()">
+    {{ (submitting() ? 'auth.signingIn' : 'auth.continue') | translate }}
+    <lucide-icon name="arrow-right" class="arrow" />
+  </button>
+
+  <div class="hair"></div>
+  <p class="foot">{{ 'auth.noRegistration' | translate }}</p>
+</form>

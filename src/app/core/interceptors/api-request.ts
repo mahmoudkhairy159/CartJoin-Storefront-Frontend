@@ -1,0 +1,30 @@
+import { HttpRequest } from '@angular/common/http';
+
+import { environment } from '@env/environment';
+
+const FALLBACK_ORIGIN = 'https://storefront.local';
+
+const API_ROOT = toAbsolute(environment.apiBaseUrl.replace(/\/$/, ''));
+
+/**
+ * True only for calls to this application's own `user-api` root. Every
+ * interceptor is gated on this so that (1) the i18n catalogue fetched from
+ * `/i18n/*.json` never enters the chain and (2) the bearer token is never
+ * stamped onto a third-party origin (Unsplash placeholders, Paymob redirect).
+ */
+export function isApiRequest(request: HttpRequest<unknown>): boolean {
+  const target = toAbsolute(request.url);
+  if (!target || !API_ROOT || target.origin !== API_ROOT.origin) {
+    return false;
+  }
+  return target.pathname === API_ROOT.pathname || target.pathname.startsWith(`${API_ROOT.pathname}/`);
+}
+
+function toAbsolute(url: string): URL | null {
+  const base = typeof location === 'undefined' ? FALLBACK_ORIGIN : location.origin;
+  try {
+    return new URL(url, base);
+  } catch {
+    return null;
+  }
+}

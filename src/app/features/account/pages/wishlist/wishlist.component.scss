@@ -1,0 +1,27 @@
+@use '../../acct-page';
+
+.wl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+}
+
+.acts {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+
+  .grow {
+    flex: 1;
+  }
+}
+
+.badge {
+  margin-top: 8px;
+}
+
+@media (max-width: 860px) {
+  .wl {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

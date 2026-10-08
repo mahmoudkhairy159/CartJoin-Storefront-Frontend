@@ -1,0 +1,345 @@
+import {
+  InvoiceStatus,
+  OrderStatus,
+  PaymentStatus,
+  RefundMethod,
+  RefundStatus,
+  ReturnStatus,
+  ShippingStatus,
+} from '@domain/enums/order-status.enum';
+import { Product, ProductVariant, VendorSummary } from './catalog.model';
+import { CheckoutAddress } from './customer.model';
+
+/* ---------- Cart (`GET cart`) ---------- */
+export interface CartItemIssue {
+  code: string;
+  message: string;
+}
+
+export interface CartItem {
+  id: number;
+  variant: ProductVariant;
+  product: Pick<Product, 'id' | 'name' | 'slug'> & { vendor?: VendorSummary | null };
+  sku: string;
+  image?: string | null;
+  quantity: number;
+  unit_price: string;
+  unit_discount?: string;
+  line_total: string;
+  is_available: boolean;
+  issues?: CartItemIssue[];
+}
+
+export interface Cart {
+  id?: number;
+  items: CartItem[];
+  items_count: number;
+  subtotal: string;
+  discount_total: string;
+  tax_total: string;
+  shipping_total: string;
+  grand_total: string;
+  coupon_code?: string | null;
+  gift_card_applications?: GiftCardApplication[];
+  wallet_applied?: string | null;
+  loyalty_redemption?: { points: number; value: string } | null;
+  currency: string;
+  expires_at?: string | null;
+  /** Optional per-tenant threshold; the cart page falls back to a constant when absent. */
+  free_shipping_threshold?: string | null;
+}
+
+export interface GiftCardApplication {
+  id: number;
+  masked_code: string;
+  amount: string;
+}
+
+export interface ShippingEstimateRequest {
+  address: { country: string; region?: string; city?: string; postal_code?: string };
+}
+
+export interface ShippingMethod {
+  id: number;
+  name: string;
+  description?: string | null;
+  cost: string;
+  eta_min_days?: number;
+  eta_max_days?: number;
+  vendor?: VendorSummary | null;
+}
+
+export interface CouponEvaluation {
+  eligible: boolean;
+  reason_code?: string | null;
+  discount?: string | null;
+  message?: string | null;
+}
+
+/* ---------- Checkout ---------- */
+export type PaymentProvider = 'cod' | 'bank_transfer' | 'paymob';
+
+export interface PaymentMethod {
+  provider: PaymentProvider;
+  label: string;
+  sort_order?: number;
+}
+
+export interface CheckoutPayload {
+  shipping_method_id: number;
+  payment_method: PaymentProvider;
+  shipping_address: CheckoutAddress;
+  billing_address?: CheckoutAddress;
+  notes?: string;
+}
+
+export interface CheckoutResult {
+  invoice: Invoice;
+  payment: {
+    status: string;
+    redirect_url?: string | null;
+    gateway_reference?: string | null;
+  };
+}
+
+/* ---------- Invoices / orders (`GET invoices`) ---------- */
+export interface Invoice {
+  id: number;
+  invoice_number: string;
+  status: InvoiceStatus;
+  status_label: string;
+  subtotal: string;
+  discount_total: string;
+  tax_total: string;
+  shipping_total: string;
+  grand_total: string;
+  currency?: string;
+  due_at?: string | null;
+  paid_at?: string | null;
+  pdf_ready?: boolean;
+  created_at: string;
+  orders?: Order[];
+  items?: InvoiceItem[];
+  payment?: Payment | null;
+  payment_method?: PaymentProvider | string | null;
+  payment_method_label?: string | null;
+  orders_count?: number;
+  vendors_count?: number;
+  credit_notes?: CreditNote[];
+  /** Loyalty points this invoice earned / will earn on delivery. */
+  points_earned?: number | null;
+  idempotency_key?: string | null;
+}
+
+export interface InvoiceItem {
+  id: number;
+  order_id?: number;
+  order_item_id?: number;
+  product_id?: number;
+  product_slug?: string | null;
+  variant_id?: number;
+  sku?: string | null;
+  product_name: string;
+  variant_name?: string | null;
+  image?: string | null;
+  vendor?: VendorSummary | null;
+  quantity: number;
+  unit_price: string;
+  discount?: string;
+  line_total: string;
+  /** True once the customer has posted a review for this purchase. */
+  reviewed?: boolean;
+}
+
+export interface Order {
+  id: number;
+  order_number: string;
+  status: OrderStatus;
+  status_label?: string;
+  shipping_status?: ShippingStatus;
+  shipping_status_label?: string;
+  payment_status?: PaymentStatus;
+  vendor?: VendorSummary | null;
+  items?: InvoiceItem[];
+  subtotal?: string;
+  grand_total?: string;
+  can_cancel?: boolean;
+  can_return?: boolean;
+  shipment?: Shipment | null;
+  invoice_id?: number;
+  invoice_number?: string;
+  shipping_address?: Partial<CheckoutAddress> & { label?: string | null };
+  delivered_at?: string | null;
+  created_at?: string;
+}
+
+/* ---------- Payments ---------- */
+export interface Payment {
+  id: number;
+  reference?: string | null;
+  provider: PaymentProvider;
+  provider_label?: string;
+  status: PaymentStatus;
+  status_label?: string;
+  amount: string;
+  currency?: string;
+  invoice_id?: number;
+  invoice_number?: string;
+  order_id?: number;
+  order_number?: string;
+  masked_card?: string | null;
+  proof_url?: string | null;
+  /** Bank-transfer instructions (`bank_transfer` provider only). */
+  bank_details?: { bank_name?: string; iban?: string; account_name?: string; reference?: string } | null;
+  created_at: string;
+}
+
+/** `POST orders/{order}/pay` — a gateway may hand back a redirect. */
+export interface PayOrderResult {
+  payment?: Payment;
+  redirect_url?: string | null;
+  status?: string;
+}
+
+export interface CreditNote {
+  id: number;
+  number: string;
+  amount: string;
+  reason?: string | null;
+  invoice_number?: string;
+  status?: string;
+  created_at: string;
+}
+
+/* ---------- Shipments ---------- */
+export interface ShipmentEvent {
+  status: string;
+  description?: string | null;
+  location?: string | null;
+  occurred_at: string;
+}
+
+export interface Shipment {
+  id: number;
+  order_id?: number;
+  order_number?: string;
+  carrier?: string | null;
+  tracking_number?: string | null;
+  tracking_url?: string | null;
+  status: ShippingStatus | string;
+  status_label?: string;
+  shipped_at?: string | null;
+  delivered_at?: string | null;
+  estimated_delivery_at?: string | null;
+  /** Human window such as "10:00–14:00" when the carrier provides one. */
+  eta_window?: string | null;
+  courier_name?: string | null;
+  courier_phone?: string | null;
+  weight?: string | null;
+  origin_label?: string | null;
+  destination_label?: string | null;
+  items?: InvoiceItem[];
+  events?: ShipmentEvent[];
+}
+
+/** `GET shipments/{id}/track` — the shipment plus the carrier's event feed. */
+export interface ShipmentTracking {
+  shipment?: Shipment;
+  carrier?: string | null;
+  tracking_number?: string | null;
+  status?: string;
+  status_label?: string;
+  estimated_delivery_at?: string | null;
+  events?: ShipmentEvent[];
+}
+
+/* ---------- Returns / refunds ---------- */
+export interface ReturnEligibility {
+  eligible: boolean;
+  window_days: number;
+  expires_at?: string | null;
+  reasons: { code: string; label: string; requires_photo?: boolean; free_label?: boolean }[];
+  lines: ReturnEligibleLine[];
+}
+
+export interface ReturnEligibleLine {
+  order_item_id: number;
+  product_name: string;
+  variant_name?: string | null;
+  image?: string | null;
+  quantity: number;
+  /** Quantity still returnable (defaults to `quantity`). */
+  returnable_quantity?: number;
+  unit_price: string;
+}
+
+export interface ReturnRequestPayload {
+  lines: { order_item_id: number; quantity: number }[];
+  reason: string;
+  note?: string;
+  refund_method: RefundMethod;
+  photos?: string[];
+  /** Customer drops the parcel at a carrier point instead of a paid pickup. */
+  drop_off?: boolean;
+}
+
+export interface ReturnPreview {
+  refund_amount: string;
+  bonus?: string | null;
+  refund_method: RefundMethod;
+  return_shipping_fee?: string | null;
+  /** Per-method quotes so the wizard can show all three at once. */
+  options?: { refund_method: RefundMethod; amount: string; bonus?: string | null; label?: string }[];
+}
+
+export interface OrderReturn {
+  id: number;
+  return_number: string;
+  order_id?: number;
+  order_number?: string;
+  status: ReturnStatus;
+  status_label?: string;
+  reason?: string | null;
+  reason_label?: string | null;
+  note?: string | null;
+  refund_method: RefundMethod;
+  refund_method_label?: string;
+  refund_amount?: string;
+  bonus_amount?: string | null;
+  items?: { order_item_id?: number; product_name: string; quantity: number; image?: string | null }[];
+  shipment?: { carrier?: string; tracking_number?: string; label_url?: string } | null;
+  refund?: Refund | null;
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface ReturnShipmentPayload {
+  carrier: string;
+  tracking_number: string;
+}
+
+export interface Refund {
+  id: number;
+  reference?: string;
+  amount: string;
+  method: RefundMethod;
+  method_label?: string;
+  status: RefundStatus;
+  status_label?: string;
+  return_number?: string;
+  created_at: string;
+}
+
+/* ---------- Wishlist ---------- */
+export interface WishlistItem {
+  variant: ProductVariant;
+  product: Pick<Product, 'id' | 'name' | 'slug'> & { vendor?: VendorSummary | null };
+  image?: string | null;
+  price: string;
+  is_available: boolean;
+  added_at: string;
+}
+
+export interface Wishlist {
+  items: WishlistItem[];
+}

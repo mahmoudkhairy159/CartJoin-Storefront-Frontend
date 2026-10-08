@@ -1,0 +1,78 @@
+<div class="f2" [formGroup]="form()">
+  @if (showLabel()) {
+    <div class="field">
+      <label for="addr-type">{{ 'account.addressType' | translate }}</label>
+      <select id="addr-type" formControlName="type">
+        @for (type of types; track type.value) {
+          <option [ngValue]="type.value">{{ type.key | translate }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="addr-label">{{ 'account.addressLabel' | translate }}</label>
+      <input id="addr-label" formControlName="label" [placeholder]="'account.addressLabelPlaceholder' | translate" />
+    </div>
+  }
+
+  <div class="field" [class.ok]="isOk('first_name')">
+    <label for="addr-first">{{ 'checkout.firstName' | translate }}</label>
+    <input id="addr-first" formControlName="first_name" autocomplete="given-name" />
+    <app-field-error [control]="form().controls.first_name" />
+  </div>
+  <div class="field" [class.ok]="isOk('last_name')">
+    <label for="addr-last">{{ 'checkout.lastName' | translate }}</label>
+    <input id="addr-last" formControlName="last_name" autocomplete="family-name" />
+    <app-field-error [control]="form().controls.last_name" />
+  </div>
+
+  <div class="field span" [class.ok]="isOk('address_line_1')">
+    <label for="addr-line1">{{ 'checkout.addressLine1' | translate }}</label>
+    <input id="addr-line1" formControlName="address_line_1" autocomplete="address-line1" [placeholder]="'checkout.addressLine1Placeholder' | translate" />
+    <span class="hint">{{ 'checkout.addressHint' | translate }}</span>
+    <app-field-error [control]="form().controls.address_line_1" />
+  </div>
+  <div class="field span">
+    <label for="addr-line2">{{ 'checkout.addressLine2' | translate }}</label>
+    <input id="addr-line2" formControlName="address_line_2" autocomplete="address-line2" />
+  </div>
+
+  <div class="field" [class.ok]="isOk('country_id')">
+    <label for="addr-country">{{ 'checkout.country' | translate }}</label>
+    <select id="addr-country" formControlName="country_id" autocomplete="country" [attr.aria-busy]="loadingCountries()">
+      <option [ngValue]="null">{{ (loadingCountries() ? 'common.loading' : 'checkout.select') | translate }}</option>
+      @for (country of countries(); track country.id) {
+        <option [ngValue]="country.id">{{ country.name }}</option>
+      }
+    </select>
+    <app-field-error [control]="form().controls.country_id" />
+  </div>
+  <div class="field" [class.ok]="isOk('state_id')">
+    <label for="addr-state">{{ 'checkout.state' | translate }}</label>
+    <select id="addr-state" formControlName="state_id" autocomplete="address-level1" [attr.aria-busy]="loadingStates()">
+      <option [ngValue]="null">{{ (loadingStates() ? 'common.loading' : 'checkout.select') | translate }}</option>
+      @for (state of states(); track state.id) {
+        <option [ngValue]="state.id">{{ state.name }}</option>
+      }
+    </select>
+  </div>
+  <div class="field" [class.ok]="isOk('city_id')">
+    <label for="addr-city">{{ 'checkout.city' | translate }}</label>
+    <select id="addr-city" formControlName="city_id" autocomplete="address-level2" [attr.aria-busy]="loadingCities()">
+      <option [ngValue]="null">{{ (loadingCities() ? 'common.loading' : 'checkout.select') | translate }}</option>
+      @for (city of cities(); track city.id) {
+        <option [ngValue]="city.id">{{ city.name }}</option>
+      }
+    </select>
+  </div>
+  <div class="field">
+    <label for="addr-postal">{{ 'checkout.postalCode' | translate }}</label>
+    <input id="addr-postal" formControlName="postal_code" inputmode="numeric" autocomplete="postal-code" placeholder="11511" />
+  </div>
+
+  <div class="field span" [class.ok]="isOk('phone')">
+    <label for="addr-phone">{{ 'checkout.phone' | translate }}</label>
+    <input id="addr-phone" formControlName="phone" inputmode="tel" autocomplete="tel" placeholder="+20 1" />
+    <span class="hint">{{ 'checkout.phoneHint' | translate }}</span>
+    <app-field-error [control]="form().controls.phone" />
+  </div>
+</div>

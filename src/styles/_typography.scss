@@ -1,0 +1,136 @@
+/*
+ * Type system: light-weight Bricolage display, Instrument Sans body, and one
+ * italic Instrument Serif word per headline. `.vero` is the Vero-studio
+ * mixed-case treatment (UPPERCASE sans + lowercase italic serif emphasis).
+ */
+.display {
+  font-family: var(--font-display);
+  font-weight: var(--disp-weight);
+  letter-spacing: var(--disp-track);
+  line-height: var(--disp-lh);
+  font-variation-settings: 'opsz' 96;
+}
+
+.display em,
+h1 em,
+h2 em {
+  font-family: var(--font-accent);
+  font-style: italic;
+  font-weight: 400;
+  color: var(--accent);
+  letter-spacing: -0.01em;
+  font-size: 1.08em;
+}
+
+.vero {
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+
+  em {
+    text-transform: none;
+    font-size: 1.02em;
+    color: inherit;
+    opacity: 0.92;
+
+    &.gold {
+      color: var(--accent);
+      opacity: 1;
+    }
+  }
+}
+
+.eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  font-weight: 500;
+}
+
+.idx-lbl {
+  font-family: var(--font-body);
+  font-size: 10px;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+
+  &::before {
+    content: '';
+    width: 22px;
+    height: 1px;
+    background: var(--ink-3);
+  }
+}
+
+.price {
+  font-family: var(--font-body);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.strike {
+  text-decoration: line-through;
+  color: var(--ink-3);
+  font-weight: 300;
+}
+
+.sec-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 34px;
+
+  h2 {
+    font-size: clamp(34px, 4.6vw, 64px);
+    font-weight: 200;
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset-inline-start: 0;
+      bottom: -0.12em;
+      height: 2px;
+      width: 2.2em;
+      background: var(--accent);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 1s var(--ease) 0.3s;
+    }
+  }
+
+  &.in h2::after {
+    transform: scaleX(1);
+  }
+
+  .more {
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    font-weight: 600;
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    border-bottom: 1px solid var(--ink);
+    padding-bottom: 3px;
+
+    em {
+      font-family: var(--font-accent);
+      font-style: italic;
+      text-transform: none;
+      font-size: 1.45em;
+      letter-spacing: 0;
+      line-height: 0;
+      font-weight: 400;
+    }
+  }
+}
+
+html[dir='rtl'] .sec-head h2::after {
+  transform-origin: right;
+}

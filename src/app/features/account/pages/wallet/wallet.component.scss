@@ -1,0 +1,31 @@
+@use '../../acct-page';
+@use '../../../commerce-common/wallet-card';
+
+.top {
+  grid-template-columns: 1.2fr 1fr;
+  gap: 24px;
+}
+
+.card-skel {
+  min-height: 210px;
+  border-radius: var(--radius-lg);
+}
+
+.tight {
+  margin: 0;
+}
+
+.small {
+  font-size: 12px;
+  margin-top: 10px;
+}
+
+.btn.block {
+  margin-top: 12px;
+}
+
+@media (max-width: 860px) {
+  .top {
+    grid-template-columns: 1fr;
+  }
+}

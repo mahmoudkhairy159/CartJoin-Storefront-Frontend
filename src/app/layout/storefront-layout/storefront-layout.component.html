@@ -1,0 +1,44 @@
+<app-preloader />
+<div class="gridlines" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<app-scroll-progress />
+
+<app-ticker />
+<app-header />
+
+<main id="main" class="page">
+  <router-outlet />
+</main>
+
+<app-footer />
+<app-tabbar />
+
+<app-palette />
+<app-toast-host />
+<app-cookie-consent />
+<app-guest-sheet />
+<app-drawer />
+<app-lightbox />
+<app-cursor />
+
+<button
+  type="button"
+  class="totop"
+  [class.show]="scroll.y() > 900"
+  (click)="toTop()"
+  [attr.aria-label]="'common.backToTop' | translate"
+  [tabindex]="scroll.y() > 900 ? 0 : -1"
+>
+  <lucide-icon name="arrow-up" />
+</button>
+
+<div
+  class="peek"
+  id="peek"
+  aria-hidden="true"
+  [class.on]="peek.visible()"
+  [style.left.px]="peek.x()"
+  [style.top.px]="peek.y()"
+  [style.--img]="peekImg()"
+  [style.--c]="peek.gradient()"
+  [attr.data-n]="peek.label() || null"
+></div>

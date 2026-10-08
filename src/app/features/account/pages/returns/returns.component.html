@@ -1,0 +1,175 @@
+<h1 class="display">{{ 'account.returnsShort' | translate }} <span class="tail">{{ 'account.andRefunds' | translate }}</span></h1>
+
+<section class="co-sec active" appReveal>
+  <h3>
+    <span><lucide-icon name="rotate-ccw" /></span>
+    {{ 'account.startReturn' | translate }}
+    <small class="muted aside">{{ 'account.stepOf' | translate: { step: step(), total: 3 } }}</small>
+  </h3>
+  <div class="wiz" aria-hidden="true">
+    <span [class.on]="step() >= 1"></span><span [class.on]="step() >= 2"></span><span [class.on]="step() >= 3"></span>
+  </div>
+
+  @if (!store.invoicesLoaded()) {
+    <app-skeleton kind="line" [count]="3" />
+  } @else if (!deliveredOrders().length) {
+    <p class="muted">{{ 'account.noDeliveredOrders' | translate }}</p>
+  } @else {
+    <!-- step 1 · lines -->
+    @if (step() === 1) {
+      <div class="body">
+        <div class="field order-pick">
+          <label for="ret-order">{{ 'account.whichOrder' | translate }}</label>
+          <select id="ret-order" [value]="selectedOrderId()" (change)="onOrderChange($event)">
+            @for (order of deliveredOrders(); track order.id) {
+              <option [value]="order.id">{{ order.order_number }} · {{ order.vendor?.name }}</option>
+            }
+          </select>
+        </div>
+        <p class="muted small">
+          {{ 'account.eligibleLinesBody' | translate: { days: eligibility()?.window_days ?? 14 } }}
+          @if (windowDays() !== null) { <b class="warn">{{ 'account.windowCloses' | translate: { days: windowDays() } }}</b>}
+        </p>
+
+        @if (eligibilityLoading()) {
+          <app-skeleton kind="line" [count]="2" />
+        } @else if (eligibility() && !eligibility()!.eligible) {
+          <div class="inline-err"><lucide-icon name="triangle-alert" /> {{ 'account.notEligible' | translate }}</div>
+        } @else {
+          @for (line of lines(); track line.order_item_id) {
+            @if (pickFor(line.order_item_id); as pick) {
+              <div class="line" [class.on]="pick.selected" (click)="toggleLine(line.order_item_id)">
+                <app-photo [src]="line.image" [seed]="line.order_item_id" ratio="4/5" [alt]="line.product_name" />
+                <div>
+                  <h3>{{ line.product_name }}</h3>
+                  <div class="attrs">{{ line.variant_name }}</div>
+                  <div class="ctl" (click)="$event.stopPropagation()">
+                    <div class="qty">
+                      <button type="button" (click)="changeQty(line.order_item_id, -1, line.returnable_quantity ?? line.quantity)"><lucide-icon name="minus" /></button>
+                      <span>{{ pick.quantity }}</span>
+                      <button type="button" (click)="changeQty(line.order_item_id, 1, line.returnable_quantity ?? line.quantity)"><lucide-icon name="plus" /></button>
+                    </div>
+                    <span class="muted small">{{ 'account.ofQty' | translate: { count: line.returnable_quantity ?? line.quantity } }}</span>
+                  </div>
+                </div>
+                <div class="end">
+                  <b class="price">{{ line.unit_price | money }}</b><br />
+                  <input type="checkbox" [checked]="pick.selected" (click)="$event.stopPropagation()" (change)="toggleLine(line.order_item_id)" [attr.aria-label]="line.product_name" />
+                </div>
+              </div>
+            }
+          } @empty {
+            <p class="muted">{{ 'account.noEligibleLines' | translate }}</p>
+          }
+          <button type="button" class="btn block next" (click)="toReason()" [disabled]="!selectedLines().length">
+            {{ 'account.chooseReason' | translate }} <lucide-icon name="arrow-right" class="arrow" />
+          </button>
+        }
+      </div>
+    }
+
+    <!-- step 2 · reason -->
+    @if (step() === 2) {
+      <div class="body">
+        <div class="reason" role="radiogroup">
+          @for (option of eligibility()?.reasons ?? []; track option.code) {
+            <button type="button" role="radio" [class.on]="reason() === option.code" [attr.aria-checked]="reason() === option.code" (click)="reason.set(option.code)">
+              {{ option.label }}
+              <small>
+                @if (option.requires_photo) {{{ 'account.photoRequiredHint' | translate }} · }
+                {{ (option.free_label ? 'account.freeLabel' : 'account.youPayShipping') | translate }}
+              </small>
+            </button>
+          }
+        </div>
+        <div class="field note">
+          <label for="ret-note">{{ 'account.tellVendorMore' | translate }}</label>
+          <textarea id="ret-note" rows="3" [ngModel]="note()" (ngModelChange)="note.set($event)" [placeholder]="'account.notePlaceholder' | translate"></textarea>
+        </div>
+        <label class="chip upload">
+          <lucide-icon name="camera" /> {{ (uploading() ? 'account.uploading' : 'account.addPhotos') | translate }}
+          <input type="file" accept="image/*" multiple hidden (change)="addPhotos($event)" [disabled]="uploading()" />
+        </label>
+        @if (photos().length) {
+          <div class="thumbs">
+            @for (url of photos(); track url) {
+              <button type="button" class="thumb" [style.background-image]="'url(' + url + ')'" (click)="removePhoto(url)" [attr.aria-label]="'common.remove' | translate"></button>
+            }
+          </div>
+        }
+        <div class="actions nav">
+          <button type="button" class="btn ghost" (click)="back(1)"><lucide-icon name="arrow-left" class="arrow" /> {{ 'common.back' | translate }}</button>
+          <button type="button" class="btn grow" (click)="toRefund()">{{ 'account.howToRefund' | translate }} <lucide-icon name="arrow-right" class="arrow" /></button>
+        </div>
+      </div>
+    }
+
+    <!-- step 3 · refund -->
+    @if (step() === 3) {
+      <div class="body">
+        <p class="muted small">{{ 'account.refundWhere' | translate: { amount: (preview()?.refund_amount ?? selectedTotal()) | money } }}</p>
+        <div class="refund-opt" role="radiogroup" [attr.aria-busy]="previewLoading()">
+          @for (option of refundOptions(); track option.method) {
+            <div role="radio" tabindex="0" [class.on]="refundMethod() === option.method" [attr.aria-checked]="refundMethod() === option.method" (click)="chooseRefund(option.method)" (keydown.enter)="chooseRefund(option.method)">
+              <span class="bonus">@if (option.bonus) {+{{ option.bonus | money: 'EGP' : false }} {{ 'account.refund.bonus' | translate }}} @else if (option.method === RefundMethod.Exchange) {{{ 'account.refund.swap' | translate }}} @else {&nbsp;}</span>
+              <b>@if (option.method === RefundMethod.Exchange) {—} @else {{{ option.amount | money: 'EGP' : false }}}</b>
+              {{ option.labelKey | translate }} · {{ option.hintKey | translate }}
+            </div>
+          }
+        </div>
+        @if (preview()?.return_shipping_fee; as fee) {
+          <p class="muted small">{{ 'account.returnShippingFee' | translate: { amount: fee | money } }}</p>
+        }
+        <div class="credit">
+          <div>
+            <b>{{ 'account.dropOff' | translate }}</b>
+            {{ 'account.dropOffBody' | translate }}
+          </div>
+          <button type="button" class="toggle" [class.on]="dropOff()" role="switch" [attr.aria-checked]="dropOff()" (click)="dropOff.set(!dropOff())"></button>
+        </div>
+        <div class="actions nav">
+          <button type="button" class="btn ghost" (click)="back(2)"><lucide-icon name="arrow-left" class="arrow" /> {{ 'common.back' | translate }}</button>
+          <button type="button" class="btn accent grow" (click)="submit()" [disabled]="submitting()">
+            {{ (submitting() ? 'account.submitting' : 'account.submitReturn') | translate }} <lucide-icon name="arrow-right" class="arrow" />
+          </button>
+        </div>
+      </div>
+    }
+  }
+</section>
+
+<h2 class="display">{{ 'account.history' | translate }}</h2>
+@if (historyLoading()) {
+  <app-skeleton kind="line" [count]="3" />
+} @else if (!history().length) {
+  <app-empty-state [title]="'account.noReturnsTitle' | translate" [body]="'account.noReturnsBody' | translate" />
+} @else {
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>{{ 'account.return' | translate }}</th>
+          <th>{{ 'account.order' | translate }}</th>
+          <th>{{ 'account.items' | translate }}</th>
+          <th>{{ 'account.status' | translate }}</th>
+          <th>{{ 'account.refundCol' | translate }}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (entry of history(); track entry.id) {
+          <tr>
+            <td class="num"><a [routerLink]="['/account/returns', entry.id]">{{ entry.return_number }}</a></td>
+            <td>{{ entry.order_number ?? '—' }}</td>
+            <td>
+              @for (item of entry.items ?? []; track $index; let last = $last) {{{ item.product_name }} ×{{ item.quantity }}@if (!last) {, }}
+            </td>
+            <td><app-status-badge [tone]="returnTone(entry.status)" [label]="entry.status_label ?? ''" /></td>
+            <td>@if (entry.refund_amount) {{{ entry.refund_amount | money }} · }{{ entry.refund_method_label }}</td>
+            <td><a class="chip" [routerLink]="['/account/returns', entry.id]">{{ (entry.status === 2 ? 'account.shipment' : 'common.viewAll') | translate }}</a></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

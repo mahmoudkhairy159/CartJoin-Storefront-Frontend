@@ -1,0 +1,63 @@
+@let inv = invoice();
+<article class="inv">
+  @if (!compact()) {
+    <header class="head">
+      <div>
+        <b><a [routerLink]="['/account/invoices', inv.id]">{{ inv.invoice_number }}</a></b>
+        <small>
+          {{ 'account.issued' | translate }} {{ inv.created_at | date: 'd MMM yyyy' }}
+          · {{ 'account.ordersCount' | translate: { count: orders().length } }}
+          · {{ 'account.vendorsCount' | translate: { count: vendorCount() } }}
+        </small>
+      </div>
+      <div class="meta">
+        <app-status-badge [tone]="invoiceTone()" [label]="inv.status_label" />
+        <span class="price">{{ inv.grand_total | money: currency() }}</span>
+        <button type="button" class="btn sm ghost" (click)="downloadPdf()" [disabled]="downloading()">
+          PDF <lucide-icon name="download" />
+        </button>
+      </div>
+    </header>
+  }
+
+  @for (order of orders(); track order.id) {
+    <div class="ord">
+      <div>
+        <h5>
+          <i [style.background]="gradientFor(order.vendor?.id ?? order.id)"></i>
+          {{ order.vendor?.name || ('cart.marketplace' | translate) }}
+          <span class="muted">· {{ order.order_number }}</span>
+          <app-status-badge [tone]="orderStatusTone(order.status)" [label]="order.status_label ?? ''" />
+        </h5>
+        <div class="items">
+          @for (item of itemsOf(order); track item.id) {
+            <app-photo [src]="item.image" [seed]="item.product_id ?? item.id" ratio="6/7" [alt]="item.product_name" />
+          }
+        </div>
+        <div class="track" aria-hidden="true">
+          @for (step of steps; track step; let i = $index) {
+            <div [class.done]="i < orderStep(order.status)" [class.now]="i === orderStep(order.status)">
+              {{ 'account.steps.' + step | translate }}
+            </div>
+          }
+        </div>
+      </div>
+      <div class="acts">
+        @if (canTrack(order)) {
+          <a class="btn sm" [routerLink]="['/track', order.order_number]" [queryParams]="{ invoice: inv.id }">{{ 'account.trackParcel' | translate }}</a>
+        } @else if (canCancel(order)) {
+          <button type="button" class="btn sm ghost" (click)="cancel(order)" [disabled]="cancelling() === order.id">
+            {{ (cancelling() === order.id ? 'account.cancelling' : 'account.cancelOrder') | translate }}
+          </button>
+        }
+        @if (isDelivered(order)) {
+          <a class="btn sm ghost" routerLink="/account/returns" [queryParams]="{ order: order.id }">{{ 'account.returnItems' | translate }}</a>
+          <a class="btn sm ghost" routerLink="/account/reviews">{{ 'account.writeReview' | translate }}</a>
+          <button type="button" class="btn sm" (click)="buyAgain(order)">{{ 'account.buyAgain' | translate }}</button>
+        }
+      </div>
+    </div>
+  } @empty {
+    <div class="ord empty-ord"><span class="muted">{{ 'account.noOrdersOnInvoice' | translate }}</span></div>
+  }
+</article>

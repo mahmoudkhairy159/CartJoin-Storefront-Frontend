@@ -1,0 +1,97 @@
+@use '../../acct-page';
+
+.head {
+  margin: 10px 0 6px;
+}
+
+.meta {
+  font-size: 13px;
+  margin-bottom: 22px;
+}
+
+.rejected {
+  margin-bottom: 26px;
+}
+
+.track {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin: 0 0 26px;
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    inset-inline: 7%;
+    height: 2px;
+    background: var(--line);
+  }
+
+  div {
+    text-align: center;
+    font-size: 11px;
+    color: var(--ink-3);
+    position: relative;
+
+    &::before {
+      content: '';
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--paper-3);
+      border: 2px solid var(--line);
+      display: block;
+      margin: 0 auto 8px;
+      position: relative;
+      z-index: 1;
+    }
+
+    &.done::before {
+      background: var(--accent-2);
+      border-color: var(--accent-2);
+    }
+
+    &.now::before {
+      background: var(--accent);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 20%, transparent);
+    }
+
+    &.done,
+    &.now {
+      color: var(--ink);
+      font-weight: 700;
+    }
+  }
+}
+
+.credit {
+  margin-top: 14px;
+}
+
+.confirm {
+  margin-top: 16px;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.small {
+  font-size: 13px;
+  margin-top: 6px;
+}
+
+@media (max-width: 860px) {
+  .track {
+    grid-template-columns: repeat(4, 1fr);
+    row-gap: 14px;
+
+    &::before {
+      display: none;
+    }
+  }
+}

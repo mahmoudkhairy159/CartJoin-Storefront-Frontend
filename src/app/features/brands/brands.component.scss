@@ -1,0 +1,150 @@
+/* Brands: editorial tile grid (`.brand-grid`) + A–Z bar. */
+:host {
+  display: block;
+}
+
+.crumbs {
+  font-size: 12px;
+  color: var(--ink-3);
+  display: flex;
+  gap: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.plp-head {
+  padding-block: 40px 20px;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+
+  h1 {
+    font-size: clamp(40px, 6vw, 96px);
+    font-weight: 200;
+    margin-top: 12px;
+
+    em {
+      color: var(--accent);
+      font-style: italic;
+      font-weight: 300;
+    }
+  }
+
+  .intro {
+    max-width: 40ch;
+  }
+}
+
+.brand-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  padding-block: 8px 40px;
+}
+
+.brand-tile {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  padding: 20px;
+  color: var(--ink);
+  isolation: isolate;
+  transition: transform 0.6s var(--ease);
+  background-color: var(--paper-2);
+  background-image: var(--img, none), var(--c, none);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: inherit;
+    z-index: -2;
+    transition: transform 1.4s var(--ease), filter 1.4s var(--ease);
+    filter: saturate(0.5);
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(180deg, transparent 40%, color-mix(in srgb, var(--paper) 88%, transparent));
+  }
+
+  &:hover::before {
+    transform: scale(1.06);
+    filter: saturate(1);
+  }
+
+  &:nth-child(1),
+  &:nth-child(6) {
+    grid-column: span 2;
+    aspect-ratio: auto;
+  }
+
+  h3 {
+    font-size: clamp(22px, 2.4vw, 34px);
+    font-weight: 300;
+    margin: 6px 0 2px;
+  }
+
+  small {
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
+
+  &.skel::before,
+  &.skel::after {
+    display: none;
+  }
+}
+
+.brand-az {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-bottom: 60px;
+
+  button:not(.chip) {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    color: var(--ink-3);
+    cursor: default;
+
+    &.on {
+      color: var(--ink);
+      border-color: var(--ink);
+      cursor: pointer;
+    }
+
+    &.active {
+      background: var(--ink);
+      color: var(--paper);
+    }
+  }
+}
+
+@media (max-width: 1100px) {
+  .brand-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 860px) {
+  .brand-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}

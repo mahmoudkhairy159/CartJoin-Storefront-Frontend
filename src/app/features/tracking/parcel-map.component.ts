@@ -1,0 +1,148 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  afterRenderEffect,
+  computed,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
+
+const VIEW_W = 400;
+const VIEW_H = 240;
+const ROUTE = 'M40 200 C 120 200, 140 80, 230 90 S 340 60, 360 40';
+
+/**
+ * The prototype's grid "map": a dashed route, a pulsing pin that sits at
+ * `progress` % along the path, a destination diamond and two labels. Purely
+ * illustrative — tracking stays in-account, never on a carrier site.
+ */
+@Component({
+  selector: 'app-parcel-map',
+  template: `
+    <div class="map" [style.min-height.px]="minHeight()">
+      <svg [attr.viewBox]="'0 0 ' + viewW + ' ' + viewH" aria-hidden="true">
+        <path #route [attr.d]="route" />
+      </svg>
+      <span class="pin" [style.left.%]="pin().x" [style.top.%]="pin().y"></span>
+      <span class="dest" style="left: 90%; top: 17%"></span>
+      @if (origin()) {
+        <span class="lbl" style="left: 6%; top: 78%">{{ origin() }}</span>
+      }
+      @if (destination()) {
+        <span class="lbl" style="left: 62%; top: 8%">{{ destination() }}</span>
+      }
+      @if (current()) {
+        <span class="lbl ink" [style.left.%]="pin().x + 3" [style.top.%]="pin().y + 12">{{ current() }}</span>
+      }
+    </div>
+  `,
+  styles: `
+    :host {
+      display: block;
+    }
+
+    .map {
+      border-radius: var(--radius-md);
+      min-height: 240px;
+      background:
+        repeating-linear-gradient(0deg, transparent 0 22px, var(--line) 22px 23px),
+        repeating-linear-gradient(90deg, transparent 0 22px, var(--line) 22px 23px),
+        var(--paper-2);
+      position: relative;
+      overflow: hidden;
+      direction: ltr;
+
+      svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      path {
+        fill: none;
+        stroke: var(--ink);
+        stroke-width: 2;
+        stroke-dasharray: 6 6;
+        animation: dash 6s linear infinite;
+      }
+
+      .pin {
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent);
+        animation: pulse 2s infinite;
+        transform: translate(-50%, -50%);
+        transition: left 1.6s var(--ease), top 1.6s var(--ease);
+      }
+
+      .dest {
+        position: absolute;
+        width: 12px;
+        height: 12px;
+        border-radius: 2px;
+        background: var(--ink);
+        transform: translate(-50%, -50%) rotate(45deg);
+      }
+
+      .lbl {
+        position: absolute;
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        background: var(--paper);
+        padding: 3px 7px;
+        border-radius: 4px;
+        border: 1px solid var(--line);
+        white-space: nowrap;
+
+        &.ink {
+          background: var(--ink);
+          color: var(--paper);
+          border-color: var(--ink);
+        }
+      }
+    }
+
+    @keyframes dash {
+      to {
+        stroke-dashoffset: -120;
+      }
+    }
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ParcelMapComponent {
+  private readonly path = viewChild<ElementRef<SVGPathElement>>('route');
+  private readonly point = signal<{ x: number; y: number } | null>(null);
+
+  /** 0–100 along the route. */
+  readonly progress = input(0);
+  readonly origin = input<string | null>(null);
+  readonly destination = input<string | null>(null);
+  readonly current = input<string | null>(null);
+  readonly minHeight = input(240);
+
+  readonly viewW = VIEW_W;
+  readonly viewH = VIEW_H;
+  readonly route = ROUTE;
+  readonly pin = computed(() => this.point() ?? { x: 57, y: 37 });
+
+  constructor() {
+    afterRenderEffect(() => {
+      const element = this.path()?.nativeElement;
+      const fraction = Math.min(1, Math.max(0, this.progress() / 100));
+      if (!element || typeof element.getTotalLength !== 'function') {
+        return;
+      }
+      const length = element.getTotalLength();
+      const at = element.getPointAtLength(length * fraction);
+      this.point.set({ x: (at.x / VIEW_W) * 100, y: (at.y / VIEW_H) * 100 });
+    });
+  }
+}

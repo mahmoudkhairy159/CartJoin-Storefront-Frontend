@@ -1,0 +1,59 @@
+<h1 class="display">{{ 'account.notifications' | translate }}</h1>
+
+<div class="toolbar">
+  <div class="chips" role="tablist">
+    <button type="button" class="chip" role="tab" [class.on]="filter() === 'all'" (click)="filter.set('all')">{{ 'account.filters.all' | translate }}</button>
+    <button type="button" class="chip" role="tab" [class.on]="filter() === 'unread'" (click)="filter.set('unread')">{{ 'account.unread' | translate }}@if (unreadCount()) { · {{ unreadCount() }}}</button>
+    @for (category of categories(); track category) {
+      <button type="button" class="chip" role="tab" [class.on]="filter() === category" (click)="filter.set(category)">{{ category }}</button>
+    }
+  </div>
+  <button type="button" class="chip" (click)="markAll()" [disabled]="!unreadCount()">{{ 'account.markAllRead' | translate }}</button>
+</div>
+
+@if (loading()) {
+  <app-skeleton kind="line" [count]="4" />
+} @else if (!visible().length) {
+  <app-empty-state [title]="'account.noNotificationsTitle' | translate" [body]="'account.noNotificationsBody' | translate" />
+} @else {
+  @for (item of visible(); track item.id) {
+    <article class="notif" [class.read]="item.read_at" appReveal>
+      <i aria-hidden="true"></i>
+      <div>
+        @if (item.category) {<div class="cat">{{ item.category }}</div>}
+        <h4>{{ item.title }}</h4>
+        @if (item.body) {<p>{{ item.body }}</p>}
+        <div class="act">
+          @if (item.action_url) {
+            <button type="button" class="btn sm ghost" (click)="open(item)">{{ 'account.open' | translate }}</button>
+          }
+          @if (!item.read_at) {
+            <button type="button" (click)="markRead(item)">{{ 'account.markRead' | translate }}</button>
+          }
+          <button type="button" (click)="dismiss(item)">{{ 'account.dismiss' | translate }}</button>
+        </div>
+      </div>
+      <small>{{ item.created_at | date: 'd MMM · HH:mm' }}</small>
+    </article>
+  }
+}
+
+<h2 class="display topics-head">{{ 'account.topics' | translate }}</h2>
+@if (topicsLoading()) {
+  <app-skeleton kind="line" [count]="3" />
+} @else if (!topics().length) {
+  <p class="muted">{{ 'account.noTopics' | translate }}</p>
+} @else {
+  <div class="radio-list">
+    @for (topic of topics(); track topic.key) {
+      <div class="radio" [class.on]="topic.subscribed">
+        <i></i>
+        <div>
+          <b>{{ topic.label }}</b>
+          @if (topic.description) {<small>{{ topic.description }}</small>}
+        </div>
+        <button type="button" class="toggle" [class.on]="topic.subscribed" role="switch" [attr.aria-checked]="topic.subscribed" [attr.aria-label]="topic.label" (click)="toggleTopic(topic)" [disabled]="busyTopic() === topic.key"></button>
+      </div>
+    }
+  </div>
+}

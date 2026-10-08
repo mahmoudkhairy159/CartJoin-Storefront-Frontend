@@ -1,0 +1,11 @@
+/*
+ * Storefront global styles — "Noir" cinematic luxury system.
+ * Every value comes from `src/styles/_tokens.scss`; component SCSS consumes
+ * tokens only (no hex / px shadow literals). The design prototype this mirrors
+ * lives in the backend repo at `design/storefront/index.html`.
+ */
+@use 'tokens';
+@use 'base';
+@use 'typography';
+@use 'motion';
+@use 'components';

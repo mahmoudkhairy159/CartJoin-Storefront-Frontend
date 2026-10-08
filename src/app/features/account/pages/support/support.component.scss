@@ -1,0 +1,137 @@
+@use '../../acct-page';
+
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.tight {
+  margin: 0;
+}
+
+.gap {
+  margin-top: 12px;
+}
+
+.attach {
+  margin-top: 12px;
+  cursor: pointer;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.submit {
+  margin-top: 14px;
+}
+
+.ticket.pick {
+  width: 100%;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--ink);
+  }
+}
+
+.ticket .head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.sla {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--ink-3);
+  margin-top: 10px;
+
+  i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent-2);
+    animation: pulse 2s infinite;
+  }
+}
+
+.thread {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.msg {
+  max-width: 78%;
+  padding: 14px 16px;
+  border-radius: 14px;
+  font-size: 14px;
+  background: var(--paper-2);
+  position: relative;
+  white-space: pre-wrap;
+
+  &.me {
+    margin-inline-start: auto;
+    background: var(--ink);
+    color: var(--paper);
+    border-end-end-radius: 4px;
+  }
+
+  &.them {
+    border-end-start-radius: 4px;
+  }
+
+  &.pending {
+    color: var(--ink-3);
+    font-style: italic;
+  }
+
+  small {
+    display: block;
+    font-size: 11px;
+    opacity: 0.6;
+    margin-top: 6px;
+  }
+
+  .official {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 800;
+  }
+
+  .attachment {
+    display: block;
+    margin-top: 10px;
+    border-radius: 8px;
+    overflow: hidden;
+    max-width: 200px;
+
+    img {
+      width: 100%;
+    }
+  }
+}
+
+.quick {
+  padding: 28px;
+  margin-top: 12px;
+
+  h3 {
+    font-size: 22px;
+  }
+}
+
+@media (max-width: 860px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,370 @@
+<div class="wrap">
+  <!-- Stage hero: a lit obsidian stage, headline on the left, fanned product deck on the right -->
+  <section
+    #stage
+    class="cine stage"
+    (pointermove)="onStagePointer($event)"
+    (pointerleave)="onStageLeave()"
+  >
+    <div class="cine-glow" [style.translate]="glowTranslate()"></div>
+    <div class="cine-grain"></div>
+
+    <div class="cine-top">
+      <span class="idx-lbl">{{ 'home.edition' | translate }}</span>
+      <span class="idx-lbl">{{ 'home.cities' | translate }}</span>
+    </div>
+
+    <div class="cine-grid">
+      <div class="cine-body" [style.transform]="bodyTransform()" [style.opacity]="bodyOpacity()">
+        <h1 class="display vero">
+          <span appWords [wordsStart]="0">{{ 'home.hero1' | translate }}</span><br />
+          <em class="gold">{{ 'home.hero2' | translate }}</em>
+          <span appWords [wordsStart]="3">{{ 'home.hero3' | translate }}</span>
+        </h1>
+        <p class="lede">{{ 'home.lede' | translate }}</p>
+        <div class="cta">
+          <a class="btn" routerLink="/shop" appMagnetic>
+            {{ 'home.shopEdit1' | translate }} <em>{{ 'home.shopEdit2' | translate }}</em>
+            {{ 'home.shopEdit3' | translate }}
+            <lucide-icon name="arrow-right" />
+          </a>
+          <a class="btn ghost" routerLink="/vendor" appMagnetic>
+            {{ 'home.meetMaisons1' | translate }} <em>{{ 'home.meetMaisons2' | translate }}</em>
+            {{ 'home.meetMaisons3' | translate }}
+          </a>
+        </div>
+      </div>
+
+      <div class="deck" [style.translate]="deckTranslate()">
+        @for (card of deck(); track card.product.id) {
+          <a
+            class="dk photo"
+            [routerLink]="['/product', card.product.slug]"
+            [style.--img]="'url(' + productImage(card.product, card.i) + ')'"
+            [style.--c]="productGradient(card.product, card.i)"
+            [style.--r]="card.r"
+            [style.--x]="card.x"
+            [style.--i]="card.i"
+            [style.--px]="deckOffset(card).px"
+            [style.--py]="deckOffset(card).py"
+          >
+            <span class="cap">
+              <small>{{ card.product.vendor?.name }}</small>
+              <b>{{ card.product.name }}</b>
+              <span>{{ productPrice(card.product) | money }}</span>
+            </span>
+          </a>
+        } @empty {
+          @for (i of [0, 1, 2]; track i) {
+            <div class="dk skel" [style.--r]="[-14, 9, -3][i]" [style.--x]="[-150, 160, 0][i]" [style.--i]="i"></div>
+          }
+        }
+        <div class="rot" aria-hidden="true">
+          <svg viewBox="0 0 120 120">
+            <defs>
+              <path id="home-circ" d="M60,60 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0" />
+            </defs>
+            <text><textPath href="#home-circ">{{ 'home.rotText' | translate }}</textPath></text>
+          </svg>
+          <lucide-icon name="arrow-down" />
+        </div>
+      </div>
+    </div>
+
+    <div class="cine-foot">
+      <span class="scroll-cue"><i></i> {{ 'common.scroll' | translate }}</span>
+      <div class="cine-stats">
+        <span><b [appCountUp]="maisons().length">{{ maisons().length }}</b> {{ 'home.statMaisons' | translate }}</span>
+        <span><b [appCountUp]="newestTotal()">{{ newestTotal() }}</b> {{ 'common.pieces' | translate }}</span>
+        <span><b>1</b> {{ 'home.statInvoice' | translate }}</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Marquee of vendor names -->
+  @if (marquee().length) {
+    <div class="marq" aria-hidden="true">
+      <div>
+        @for (name of marquee(); track $index) {
+          <span>{{ name }}</span>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- 01 Departments -->
+  <section class="block" data-n="01" appReveal>
+    <app-section-head
+      [label]="'01 — ' + ('home.departments' | translate)"
+      [titleParts]="deptTitle()"
+      moreLink="/shop"
+      [moreLabel]="'common.viewAll' | translate"
+    />
+    <ul class="catlist" appRevealStagger>
+      @for (dept of departments(); track dept.searchTerm; let i = $index) {
+        <li [style.transition-delay.ms]="i * 70">
+          <a
+            [routerLink]="'/shop'"
+            [queryParams]="dept.id ? { categoryId: dept.id } : { search: dept.searchTerm }"
+            appPeek
+            [peekImage]="dept.image"
+            [peekGradient]="dept.gradient"
+          >
+            <span class="n">{{ pad2(i) }}</span>
+            <span class="nm display">{{ dept.name ?? (dept.nameKey! | translate) }}</span>
+            <span class="ct">
+              @if (dept.count !== null) {
+                {{ dept.count }} {{ 'common.pieces' | translate }}
+              } @else {
+                {{ 'home.browse' | translate }}
+              }
+            </span>
+            <lucide-icon name="arrow-up-right" />
+          </a>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <!-- 02 New on the shelves: drag-to-scroll snap rail -->
+  <section class="block tight" data-n="02" appReveal>
+    <div class="head-row">
+      <app-section-head [label]="'02 — ' + ('home.freshThisWeek' | translate)" [titleParts]="freshTitle()" />
+      <div class="rail-nav">
+        <button type="button" (click)="scrollRail(-1)" [attr.aria-label]="'common.back' | translate">
+          <lucide-icon name="arrow-left" />
+        </button>
+        <button type="button" (click)="scrollRail(1)" [attr.aria-label]="'common.continue' | translate">
+          <lucide-icon name="arrow-right" />
+        </button>
+      </div>
+    </div>
+    <div
+      #hrail
+      class="hrail"
+      [class.drag]="railDragging()"
+      (scroll)="onRailScroll()"
+      (pointerdown)="onRailPointerDown($event)"
+      (pointermove)="onRailPointerMove($event)"
+      (pointerup)="onRailPointerUp()"
+      (pointerleave)="onRailPointerUp()"
+    >
+      @if (newestLoading()) {
+        <app-skeleton kind="card" [count]="4" />
+      } @else {
+        @for (product of newest(); track product.id; let i = $index) {
+          <app-product-card [product]="product" [class.wide]="i % 5 === 2" />
+        }
+      }
+    </div>
+    <div class="rail-prog"><i [style.width.%]="railProgress()"></i></div>
+  </section>
+
+  <!-- Flash sale spread (hidden when no sale is live) -->
+  @if (flash(); as sale) {
+    <section class="block tight" appReveal>
+      <div class="flash brackets">
+        <div>
+          <span class="stamp accent">{{ 'home.flashLive' | translate }}</span>
+          <h2 class="display">
+            {{ 'home.flashTitle1' | translate }}<br /><em>{{ 'home.flashTitle2' | translate }}</em>
+          </h2>
+          <p class="flash-lede">{{ 'home.flashLede' | translate }}</p>
+          <div class="countdown">
+            <div><b>{{ flashCountdown().h }}</b><small>{{ 'flash.hrs' | translate }}</small></div>
+            <div><b>{{ flashCountdown().m }}</b><small>{{ 'flash.min' | translate }}</small></div>
+            <div><b>{{ flashCountdown().s }}</b><small>{{ 'flash.sec' | translate }}</small></div>
+          </div>
+          <a class="btn accent flash-cta" routerLink="/flash" appMagnetic>
+            {{ 'home.shopTheDrop' | translate }} <lucide-icon name="arrow-right" />
+          </a>
+        </div>
+        <div class="rail">
+          @for (row of flashItems(); track row.item.variant_id; let i = $index) {
+            <div>
+              @if (row.item.product; as product) {
+                <app-product-card [product]="product" [dark]="true" />
+              }
+              <div class="fs-meta">
+                <span>{{ 'flash.claimed' | translate: { percent: row.claimed } }}</span>
+                <span>{{ 'product.left' | translate: { count: row.remaining } }}</span>
+              </div>
+              <div class="bar"><i [style.width.%]="row.claimed"></i></div>
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+  }
+
+  <!-- 03 Maisons -->
+  <section class="block tight" data-n="03" appReveal>
+    <app-section-head
+      [label]="'03 — ' + ('nav.vendors' | translate)"
+      [titleParts]="maisonsTitle()"
+      moreLink="/vendor"
+      [moreLabel]="'home.meetThem' | translate"
+    />
+    <ul class="maisons" appRevealStagger>
+      @for (m of maisons(); track m.id; let i = $index) {
+        <li [style.transition-delay.ms]="i * 70">
+          <a
+            [routerLink]="m.slug ? ['/vendor', m.slug] : '/shop'"
+            [queryParams]="m.slug ? null : { vendorId: m.id }"
+            appPeek
+            [peekImage]="m.logo"
+            [peekGradient]="m.gradient"
+          >
+            <span class="n idx-lbl">{{ pad2(i) }}</span>
+            <span class="av photo" [style.--img]="'url(' + m.logo + ')'" [style.--c]="m.gradient">{{ initialOf(m.name) }}</span>
+            <span class="nm display">{{ m.name }}</span>
+            <span class="tag">{{ m.tag ?? ('home.maisonTag' | translate) }}</span>
+            <span class="rt">
+              @if (m.rating !== null) {
+                ★ {{ m.rating }}
+              }
+              @if (m.count !== null) {
+                · {{ m.count }} {{ 'common.pieces' | translate }}
+              }
+              @if (m.since) {
+                · {{ 'home.since' | translate: { year: m.since } }}
+              }
+            </span>
+            <lucide-icon name="arrow-up-right" />
+          </a>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <!-- Trending -->
+  @if (trending().length) {
+    <section class="block tight" appReveal>
+      <app-section-head
+        [label]="'home.trendingLabel' | translate"
+        [titleParts]="trendingTitle()"
+        moreLink="/shop?sort=popular"
+        [moreLabel]="'home.seeAll' | translate"
+      />
+      <div class="trend">
+        @for (item of trending(); track item.id; let i = $index) {
+          <a class="tr" [routerLink]="['/product', item.slug]" appReveal [revealDelay]="i * 70">
+            <span class="rank display">{{ pad2(i) }}</span>
+            <div
+              class="ph photo"
+              [style.--img]="'url(' + recommendedImage(item, i) + ')'"
+              [style.--c]="productGradient(item, i)"
+            ></div>
+            <div>
+              <b>{{ item.name }}</b>
+              <small>{{ item.price | money }}</small>
+            </div>
+            <lucide-icon name="arrow-up-right" />
+          </a>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- Pinned scroll story -->
+  <section class="chapters">
+    <div class="ch-sticky">
+      <div class="ch-media">
+        @for (img of chapterImages; track img; let i = $index) {
+          <div class="ch-img" [class.on]="activeChapter() === i" [style.--img]="'url(' + img + ')'"></div>
+        }
+        <div class="ch-num display" [class.roll]="chapterRolling()">{{ pad2(activeChapter()) }}</div>
+      </div>
+    </div>
+    <div class="ch-text">
+      @for (i of chapters; track i) {
+        <div #chapter class="ch" [class.on]="activeChapter() === i" appReveal>
+          <span class="idx-lbl">{{ 'home.chapter' | translate: { n: pad2(i) } }}</span>
+          <h2 class="display vero">
+            {{ 'home.chapters.' + i + '.t1' | translate }}
+            <em>{{ 'home.chapters.' + i + '.t2' | translate }}</em>
+            {{ 'home.chapters.' + i + '.t3' | translate }}
+          </h2>
+          <p>{{ 'home.chapters.' + i + '.body' | translate }}</p>
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- Vero ribbon -->
+  <section class="ribbon" appReveal>
+    <span class="idx-lbl">
+      {{ 'home.ribbonLabel1' | translate }} <em class="serif-em">{{ 'home.ribbonLabel2' | translate }}</em>
+    </span>
+    <h2 class="display vero">
+      <span class="ln"><span>{{ 'home.ribbon1a' | translate }} <em>{{ 'home.ribbon1b' | translate }}</em> {{ 'home.ribbon1c' | translate }}</span></span>
+      <span class="ln"><span>{{ 'home.ribbon2a' | translate }} <em>{{ 'home.ribbon2b' | translate }}</em> {{ 'home.ribbon2c' | translate }}</span></span>
+      <span class="ln"><span>{{ 'home.ribbon3a' | translate }} <em class="gold">{{ 'home.ribbon3b' | translate }}</em> {{ 'home.ribbon3c' | translate }}</span></span>
+    </h2>
+    <div class="ribbon-steps">
+      @for (i of ribbonSteps; track i) {
+        <div>
+          <b class="display">{{ pad2(i) }}</b>
+          <h4>{{ 'home.steps.' + i + '.title' | translate }}</h4>
+          <p>{{ 'home.steps.' + i + '.body' | translate }}</p>
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- Outline brand wall -->
+  <section class="wall" aria-hidden="true">
+    <div class="wall-track">
+      @for (i of wall; track i) {
+        <span>{{ 'home.wallWord' | translate }}</span><i></i>
+      }
+    </div>
+  </section>
+
+  <!-- Founder quote -->
+  <section class="quote" appReveal>
+    <blockquote class="display">
+      <span class="ln"><span>{{ 'home.quote1' | translate }}</span></span>
+      <span class="ln"><span>{{ 'home.quote2a' | translate }} <em>{{ 'home.quote2b' | translate }}</em></span></span>
+      <span class="ln"><span>{{ 'home.quote3' | translate }}</span></span>
+    </blockquote>
+    <cite class="idx-lbl">{{ 'home.quoteCite' | translate }}</cite>
+  </section>
+
+  <!-- 04 Journal story -->
+  <section class="block tight" data-n="04" appReveal>
+    <div class="story">
+      <div class="art frame photo" [style.--img]="'url(' + storyImage + ')'"></div>
+      <div>
+        <span class="idx-lbl">{{ 'home.journal' | translate }}</span>
+        <h2 class="display vero">
+          <span class="ln"><span>{{ 'home.story1' | translate }}</span></span>
+          <span class="ln"><span><em>{{ 'home.story2a' | translate }}</em> {{ 'home.story2b' | translate }}</span></span>
+        </h2>
+        <p>{{ 'home.storyBody' | translate }}</p>
+        <div class="pull">
+          {{ 'home.storyQuote' | translate }}
+          <div class="eyebrow">{{ 'home.storyQuoteBy' | translate }}</div>
+        </div>
+        <a class="btn ghost story-cta" routerLink="/journal" appMagnetic>
+          {{ 'home.readJournal' | translate }} <lucide-icon name="arrow-right" />
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Trust row -->
+  <section class="block tight" appReveal>
+    <div class="trust">
+      @for (row of trustRows; track row.key) {
+        <div>
+          <lucide-icon [name]="row.icon" />
+          <div>
+            <b>{{ 'home.trust.' + row.key + '.title' | translate }}</b>
+            <span>{{ 'home.trust.' + row.key + '.body' | translate }}</span>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+</div>

@@ -1,0 +1,44 @@
+<form class="form" (submit)="$event.preventDefault(); submit()" novalidate>
+  <a class="back" routerLink="/auth/forgot"><lucide-icon name="arrow-left" /> {{ 'common.back' | translate }}</a>
+  <h1 class="display">{{ 'auth.verifyTitle' | translate }}</h1>
+  <p class="lede">{{ 'auth.verifyBody' | translate }}</p>
+  <span class="sent-to">{{ 'auth.codeSentTo' | translate }} <b>{{ flow.identity() }}</b></span>
+
+  <span class="eyebrow">{{ 'auth.resetCode' | translate }}</span>
+  <div class="otp" role="group" [attr.aria-label]="'auth.codeLabel' | translate">
+    @for (slot of slots; track slot) {
+      <input
+        #box
+        type="text"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        maxlength="1"
+        [attr.aria-label]="('auth.digit' | translate) + ' ' + (slot + 1)"
+        [attr.aria-invalid]="error() ? 'true' : null"
+        [class.on]="digits()[slot]"
+        (input)="onInput(slot, $event)"
+        (keydown)="onKeydown(slot, $event)"
+        (paste)="onPaste(slot, $event)"
+      />
+    }
+    <button type="button" class="btn ghost sm resend" (click)="resend()" [disabled]="resending() || cooldown() > 0">
+      @if (cooldown() > 0) {
+        {{ 'auth.resendIn' | translate: { seconds: cooldown() } }}
+      } @else {
+        {{ 'auth.resend' | translate }}
+      }
+    </button>
+  </div>
+
+  @if (error(); as message) {
+    <div class="form-error" role="alert">
+      <lucide-icon name="triangle-alert" />
+      {{ message.startsWith('auth.') ? (message | translate) : message }}
+    </div>
+  }
+
+  <button type="submit" class="btn accent block" [disabled]="submitting() || !complete()">
+    {{ (submitting() ? 'auth.verifying' : 'auth.verify') | translate }}
+    <lucide-icon name="arrow-right" class="arrow" />
+  </button>
+</form>

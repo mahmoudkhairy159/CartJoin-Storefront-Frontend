@@ -1,0 +1,66 @@
+<div class="wrap">
+  @if (loading()) {
+    <section class="flashhero skel"></section>
+  } @else if (sale(); as sale) {
+    <section class="flashhero photo" [style.--img]="'url(' + heroImage() + ')'" [style.--c]="heroGradient()">
+      <div class="fh-in">
+        <span class="stamp accent">{{ (ended() ? 'flash.ended' : 'flash.live') | translate }}</span>
+        <h1 class="display">{{ sale.name }}</h1>
+        <p>{{ 'flash.lede' | translate }}</p>
+        @if (!ended()) {
+          <div class="countdown">
+            <div><b [class.roll]="rolling().h">{{ countdown().h }}</b><small>{{ 'flash.hrs' | translate }}</small></div>
+            <div><b [class.roll]="rolling().m">{{ countdown().m }}</b><small>{{ 'flash.min' | translate }}</small></div>
+            <div><b [class.roll]="rolling().s">{{ countdown().s }}</b><small>{{ 'flash.sec' | translate }}</small></div>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="block" appReveal>
+      <div class="sec-head">
+        <div>
+          <span class="idx-lbl">{{ 'flash.drop' | translate }}</span>
+          <h2 class="display">{{ 'flash.falling1' | translate }} <em>{{ 'flash.falling2' | translate }}</em></h2>
+        </div>
+        <div class="chips">
+          @for (c of chips; track c.key) {
+            <button type="button" class="chip" [class.on]="chip() === c.key" (click)="chip.set(c.key)">{{ c.labelKey | translate }}</button>
+          }
+        </div>
+      </div>
+      @if (rows().length === 0) {
+        <app-empty-state [title]="'flash.emptyTitle' | translate" [body]="'flash.emptyBody' | translate">
+          <button type="button" class="btn ghost sm" (click)="chip.set('all')">{{ 'flash.all' | translate }}</button>
+        </app-empty-state>
+      } @else {
+        <div class="rail">
+          @for (row of rows(); track row.item.variant_id; let i = $index) {
+            <div appReveal [revealDelay]="(i % 8) * 70">
+              @if (row.item.product; as product) {
+                <app-product-card [product]="product" />
+              } @else {
+                <app-skeleton kind="card" />
+              }
+              <div class="fs-price">
+                <span class="price">{{ row.item.sale_price | money }}</span>
+                <span class="muted">{{ 'flash.variantPrice' | translate }}</span>
+              </div>
+              <div class="fs-meta">
+                <span>{{ 'flash.claimed' | translate: { percent: row.claimed } }}</span>
+                <span>{{ 'product.left' | translate: { count: row.remaining } }}</span>
+              </div>
+              <div class="bar"><i [style.width.%]="row.claimed"></i></div>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  } @else {
+    <section class="none">
+      <app-empty-state [title]="'flash.noneTitle' | translate" [body]="'flash.noneBody' | translate">
+        <a class="btn" routerLink="/shop">{{ 'notFound.browse' | translate }}</a>
+      </app-empty-state>
+    </section>
+  }
+</div>

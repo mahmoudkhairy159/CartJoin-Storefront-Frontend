@@ -1,0 +1,229 @@
+/*
+ * `.auth .form` column from the prototype — shared by the four auth screens.
+ * The split-screen shell (`AuthLayoutComponent`) owns `.auth` and `.side`;
+ * each screen renders this column inside the shell's router outlet.
+ */
+:host {
+  display: block;
+  width: 100%;
+}
+
+.form {
+  /* the shell's `.form` column already pads and centres; this is the inner stack */
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: 18px;
+
+  h1 {
+    font-size: 40px;
+  }
+
+  > p.lede {
+    color: var(--ink-2);
+    font-size: 15px;
+    margin-top: -8px;
+  }
+}
+
+.social {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+
+  button {
+    border: 1px solid var(--line);
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+
+    &:hover {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+  }
+}
+
+.or {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--ink-3);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+}
+
+.field .row-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.field .aside {
+  font-size: 12px;
+  color: var(--ink-3);
+  text-decoration: underline;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 500;
+}
+
+.pw {
+  position: relative;
+
+  input {
+    width: 100%;
+    padding-inline-end: 48px;
+  }
+
+  .eye {
+    position: absolute;
+    inset-inline-end: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: var(--ink-3);
+
+    &:hover {
+      color: var(--ink);
+      background: var(--paper-2);
+    }
+  }
+}
+
+.otp {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+
+  input {
+    width: 56px;
+    height: 64px;
+    text-align: center;
+    font-family: var(--font-display);
+    font-size: 28px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--paper-3);
+    outline: 0;
+    transition: border-color 0.2s, box-shadow 0.2s;
+
+    &:focus,
+    &.on {
+      border-color: var(--ink);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+    }
+
+    &[aria-invalid='true'] {
+      border-color: var(--danger);
+    }
+  }
+
+  .resend {
+    margin-inline-start: auto;
+  }
+}
+
+.strength {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+
+  i {
+    flex: 1;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--paper-2);
+    transition: background 0.3s var(--ease);
+
+    &.on {
+      background: var(--accent-2);
+    }
+  }
+}
+
+.strength-lbl {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin-top: 4px;
+}
+
+.form-error {
+  color: var(--danger);
+  font-size: 13px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+  border-radius: var(--radius-sm);
+  animation: up 0.3s var(--ease);
+}
+
+.foot {
+  color: var(--ink-3);
+  font-size: 12px;
+
+  a {
+    text-decoration: underline;
+  }
+}
+
+.back {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  font-weight: 700;
+
+  &:hover {
+    color: var(--ink);
+  }
+}
+
+.sent-to {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  color: var(--ink-2);
+  align-self: flex-start;
+
+  b {
+    color: var(--ink);
+  }
+}

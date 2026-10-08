@@ -1,0 +1,171 @@
+/**
+ * Catalog resources as returned on the `user-api` surface. Money is always a
+ * DECIMAL **string** — format with `MoneyPipe`, never parse to float.
+ */
+export interface Money {
+  amount: string;
+  currency?: string;
+}
+
+export interface ProductImage {
+  id?: number;
+  url: string;
+  alt_text?: string | null;
+  is_primary?: boolean;
+}
+
+export interface AttributeValue {
+  label: string;
+  value: string;
+  color_hex?: string | null;
+}
+
+export interface ProductVariant {
+  id: number;
+  sku: string;
+  name?: string | null;
+  price: string;
+  compare_at_price?: string | null;
+  image_url?: string | null;
+  stock_status?: 'in_stock' | 'low_stock' | 'out_of_stock' | string;
+  quantity_available?: number | null;
+  attribute_values?: AttributeValue[];
+}
+
+export interface Brand {
+  id: number;
+  name: string;
+  slug?: string;
+  description?: string | null;
+  image_url?: string | null;
+  website_url?: string | null;
+  products_count?: number;
+}
+
+export interface Category {
+  id: number;
+  name: string;
+  slug: string;
+  parent_id?: number | null;
+  image_url?: string | null;
+  products_count?: number;
+  children?: Category[];
+}
+
+export interface RatingSummary {
+  avg_rating: number;
+  review_count: number;
+  distribution?: Record<string, number>;
+}
+
+export interface Product {
+  id: number;
+  sku?: string;
+  slug: string;
+  name: string;
+  description?: string | null;
+  short_description?: string | null;
+  meta_title?: string | null;
+  meta_description?: string | null;
+  image_url?: string | null;
+  is_featured?: boolean;
+  price_range?: { min: string; max: string };
+  published_at?: string | null;
+  brand?: Pick<Brand, 'id' | 'name'> | null;
+  vendor?: VendorSummary | null;
+  categories?: Pick<Category, 'id' | 'name' | 'slug'>[];
+  images?: ProductImage[];
+  variants?: ProductVariant[];
+  stock_status?: string;
+  rating_summary?: RatingSummary;
+  avg_rating?: number;
+  review_count?: number;
+  related_products?: Product[];
+  seo?: { canonical_url?: string; og_image?: string; json_ld?: unknown };
+}
+
+export interface VendorSummary {
+  id: number;
+  name: string;
+  slug?: string;
+  logo_url?: string | null;
+}
+
+/** `GET vendors/{id}` / `vendors/slug/{slug}` */
+export interface Vendor extends VendorSummary {
+  description?: string | null;
+  website?: string | null;
+  rating?: number;
+  products_count?: number;
+  approved_since?: string | null;
+  addresses?: VendorAddress[];
+}
+
+export interface VendorAddress {
+  id: number;
+  type: 'legal' | 'warehouse' | 'office' | 'returns' | string;
+  address_line_1: string;
+  address_line_2?: string | null;
+  city?: string | null;
+  state?: string | null;
+  country?: string | null;
+}
+
+/** Recommendation rails: `{ rail_key, rail_label, products[] }` */
+export interface RecommendationRail {
+  rail_key: string;
+  rail_label: string;
+  products: RecommendedProduct[];
+}
+
+export interface RecommendedProduct {
+  id: number;
+  name: string;
+  slug: string;
+  price: string;
+  image?: string | null;
+  score?: number;
+}
+
+/** `GET products/{variant}/price-quote` */
+export interface PriceQuote {
+  unit_price: string;
+  quantity: number;
+  subtotal: string;
+  discount?: string;
+  total: string;
+  currency: string;
+  coupon?: { code: string; eligible: boolean; reason_code?: string | null } | null;
+}
+
+/** `GET flash-sales/active` */
+export interface FlashSale {
+  id: number;
+  name: string;
+  slug: string;
+  image_url?: string | null;
+  starts_at: string;
+  ends_at: string;
+  products: FlashSaleItem[];
+}
+
+export interface FlashSaleItem {
+  variant_id: number;
+  product?: Product;
+  sale_price: string;
+  stock_limit: number;
+  remaining_stock: number;
+}
+
+export interface ProductListFilters {
+  search?: string;
+  categoryId?: number;
+  brandId?: number;
+  vendorId?: number;
+  minPrice?: string;
+  maxPrice?: string;
+  inStock?: boolean;
+  sort?: 'relevance' | 'price_asc' | 'price_desc' | 'newest' | 'popular';
+  page?: number;
+  per_page?: number;
+}

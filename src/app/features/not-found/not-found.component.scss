@@ -1,0 +1,43 @@
+/* 404: giant outlined numerals with the zero in accent italic. */
+:host {
+  display: block;
+}
+
+.nf {
+  min-height: 70vh;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding-block: 60px;
+
+  h1 {
+    font-family: var(--font-display);
+    font-size: clamp(120px, 28vw, 360px);
+    line-height: 0.8;
+    font-weight: 300;
+    font-style: italic;
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--ink);
+    letter-spacing: -0.06em;
+
+    em {
+      color: var(--accent);
+      -webkit-text-stroke: 0;
+      font-style: italic;
+    }
+  }
+
+  p {
+    font-size: 18px;
+    color: var(--ink-2);
+    max-width: 40ch;
+    margin: 20px auto;
+  }
+
+  .row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+}

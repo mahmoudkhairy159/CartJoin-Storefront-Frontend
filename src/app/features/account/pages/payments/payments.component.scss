@@ -1,0 +1,61 @@
+@use '../../acct-page';
+
+.acts {
+  text-align: end;
+}
+
+.small {
+  font-size: 13px;
+}
+
+/* drawer content is projected outside this component's DOM by DrawerService */
+:host ::ng-deep .drop,
+.drop {
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-md);
+  padding: 28px;
+  text-align: center;
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  cursor: pointer;
+  margin-top: 16px;
+  transition: 0.3s;
+
+  &:hover,
+  &.over,
+  &.ok {
+    border-color: var(--accent-2);
+    background: color-mix(in srgb, var(--accent-2) 6%, transparent);
+  }
+
+  svg.lucide,
+  lucide-icon {
+    width: 28px;
+    height: 28px;
+    color: var(--accent);
+  }
+
+  small {
+    color: var(--ink-3);
+    font-size: 11px;
+  }
+}
+
+.drawer-title {
+  font-size: 30px;
+  font-weight: 400;
+  margin-bottom: 6px;
+}
+
+.drawer-body {
+  font-size: 14px;
+}
+
+.drawer-field {
+  margin-top: 14px;
+}
+
+.drawer-submit {
+  margin-top: 16px;
+}

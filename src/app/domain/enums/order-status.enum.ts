@@ -1,0 +1,99 @@
+/**
+ * Integer-backed enums as persisted by the backend (`tinyInteger`, first value 1).
+ * Source: each backend module's `App/Enums` folder. Labels come from the API (`*_label`) — these
+ * files exist for status-driven UI (badge tone, timeline step), not display.
+ */
+export enum OrderStatus {
+  Pending = 1,
+  Confirmed = 2,
+  Processing = 3,
+  Shipped = 4,
+  Delivered = 5,
+  Cancelled = 6,
+  RefundRequested = 7,
+  Refunded = 8,
+}
+
+export enum PaymentStatus {
+  Pending = 1,
+  AwaitingConfirmation = 2,
+  PendingApproval = 3,
+  Paid = 4,
+  Failed = 5,
+  Refunded = 6,
+  PartialRefund = 7,
+}
+
+export enum ShippingStatus {
+  Pending = 1,
+  Processing = 2,
+  Shipped = 3,
+  Delivered = 4,
+  Returned = 5,
+}
+
+export enum InvoiceStatus {
+  Draft = 1,
+  Issued = 2,
+  Paid = 3,
+  PartiallyPaid = 4,
+  Cancelled = 5,
+  Credited = 6,
+  PartiallyCredited = 7,
+}
+
+export enum ReturnStatus {
+  Pending = 1,
+  Approved = 2,
+  Rejected = 3,
+  Received = 4,
+  Restocked = 5,
+  Refunded = 6,
+  Exchanged = 7,
+}
+
+export enum RefundMethod {
+  OriginalPayment = 1,
+  StoreCredit = 2,
+  Exchange = 3,
+}
+
+export enum RefundStatus {
+  Pending = 1,
+  ManualPending = 2,
+  Succeeded = 3,
+  Failed = 4,
+}
+
+export enum AddressType {
+  Home = 1,
+  Work = 2,
+  Other = 3,
+}
+
+export type BadgeTone = 'pending' | 'ok' | 'info' | 'bad' | 'accent';
+
+/** Order status → badge tone (design: pending/confirmed/processing → pending, shipped → info …). */
+export function orderStatusTone(status: OrderStatus | string): BadgeTone {
+  const key = typeof status === 'string' ? status.toLowerCase() : OrderStatus[status]?.toLowerCase();
+  switch (key) {
+    case 'shipped':
+      return 'info';
+    case 'delivered':
+    case 'refunded':
+      return 'ok';
+    case 'cancelled':
+      return 'bad';
+    case 'refundrequested':
+    case 'refund_requested':
+      return 'accent';
+    default:
+      return 'pending';
+  }
+}
+
+/** Timeline index for the 5-step order tracker (Pending → Delivered); -1 when off-path. */
+export function orderStep(status: OrderStatus | string): number {
+  const key = typeof status === 'string' ? status.toLowerCase() : OrderStatus[status]?.toLowerCase();
+  return ['pending', 'confirmed', 'processing', 'shipped', 'delivered'].indexOf(key ?? '');
+}

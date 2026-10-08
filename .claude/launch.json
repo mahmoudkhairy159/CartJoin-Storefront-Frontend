@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "storefront",
+      "runtimeExecutable": "node_modules/.bin/ng.exe",
+      "runtimeArgs": ["serve", "--port", "4400"],
+      "port": 4400
+    }
+  ]
+}

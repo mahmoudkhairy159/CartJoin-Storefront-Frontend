@@ -1,0 +1,120 @@
+/*
+ * `.co-sec` — the framed section used by checkout steps and every account
+ * form block (returns wizard, wallet top-up, profile, support). The accordion
+ * states (`done` / `active` / `next`) collapse completed steps into summaries.
+ */
+.co-sec {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  margin-bottom: 18px;
+  background: var(--paper-3);
+  transition: box-shadow 0.4s var(--ease), opacity 0.4s var(--ease), padding 0.4s var(--ease);
+
+  h3 {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    font-size: 22px;
+    font-weight: 300;
+    margin-bottom: 22px;
+
+    span {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--ink);
+      color: var(--paper);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-display);
+      font-size: 16px;
+      flex: none;
+    }
+
+    .aside {
+      font-size: 13px;
+      font-weight: 400;
+      margin-inline-start: auto;
+    }
+  }
+
+  .body {
+    animation: up 0.6s var(--ease);
+  }
+
+  &.done {
+    padding: 18px 28px;
+    background: var(--paper);
+
+    h3 {
+      margin: 0;
+      font-size: 16px;
+
+      span {
+        background: var(--accent-2);
+      }
+    }
+
+    .sum {
+      font-size: 14px;
+      color: var(--ink-2);
+      margin-top: 4px;
+      padding-inline-start: 46px;
+
+      b {
+        color: var(--ink);
+      }
+    }
+
+    .edit {
+      margin-inline-start: auto;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      font-weight: 700;
+      border-bottom: 1.5px solid var(--ink);
+      cursor: pointer;
+      padding: 0;
+    }
+  }
+
+  &.next {
+    opacity: 0.45;
+    pointer-events: none;
+    filter: saturate(0.3);
+  }
+
+  &.active {
+    box-shadow: 0 0 0 1px var(--ink), var(--shadow-1);
+  }
+
+  &.danger {
+    border-color: color-mix(in srgb, var(--danger) 30%, transparent);
+
+    h3 {
+      color: var(--danger);
+
+      span {
+        background: var(--danger);
+        color: var(--paper);
+      }
+    }
+  }
+}
+
+.f2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+
+  .span {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 860px) {
+  .f2 {
+    grid-template-columns: 1fr;
+  }
+}

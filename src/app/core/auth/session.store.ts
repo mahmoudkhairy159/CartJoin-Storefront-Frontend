@@ -1,0 +1,39 @@
+import { Injectable, computed, inject, signal } from '@angular/core';
+
+import { Customer } from '@domain/models/customer.model';
+import { SessionCredential } from './auth.models';
+import { TokenStorage } from './token.storage';
+
+/**
+ * Signed-in state. `token` feeds the auth interceptor; `customer` is what the
+ * header avatar, account shell and greeting read. Guests have neither.
+ */
+@Injectable({ providedIn: 'root' })
+export class SessionStore {
+  private readonly storage = inject(TokenStorage);
+  private readonly credentialSignal = signal<SessionCredential | null>(this.storage.read());
+  private readonly customerSignal = signal<Customer | null>(null);
+
+  readonly credential = this.credentialSignal.asReadonly();
+  readonly customer = this.customerSignal.asReadonly();
+  readonly token = computed(() => {
+    const credential = this.credentialSignal();
+    return credential && credential.expiresAt > Date.now() ? credential.token : null;
+  });
+  readonly isAuthenticated = computed(() => this.token() !== null);
+
+  setCredential(credential: SessionCredential): void {
+    this.credentialSignal.set(credential);
+    this.storage.write(credential);
+  }
+
+  setCustomer(customer: Customer | null): void {
+    this.customerSignal.set(customer);
+  }
+
+  clear(): void {
+    this.credentialSignal.set(null);
+    this.customerSignal.set(null);
+    this.storage.clear();
+  }
+}

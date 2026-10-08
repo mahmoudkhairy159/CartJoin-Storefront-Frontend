@@ -1,0 +1,116 @@
+/* Branches: three-up cards with photo, hours, phone and a pick-up badge. */
+:host {
+  display: block;
+}
+
+.page {
+  padding-block: 32px 80px;
+}
+
+.crumbs {
+  font-size: 12px;
+  color: var(--ink-3);
+  display: flex;
+  gap: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+h1 {
+  font-size: clamp(40px, 6vw, 88px);
+  font-weight: 200;
+  margin: 12px 0 8px;
+
+  em {
+    color: var(--accent);
+    font-style: italic;
+    font-weight: 300;
+  }
+}
+
+.intro {
+  max-width: 56ch;
+  margin-bottom: 28px;
+}
+
+.branches {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.branch {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--paper-3);
+
+  .ph {
+    aspect-ratio: 16 / 10;
+    background-color: var(--paper-2);
+    background-image: var(--img, none), var(--c, none);
+    filter: saturate(0.5);
+    transition: filter 1.2s;
+  }
+
+  &:hover .ph {
+    filter: none;
+  }
+
+  .bd {
+    padding: 22px;
+  }
+
+  h3 {
+    font-size: 30px;
+    font-weight: 300;
+    margin: 6px 0 4px;
+  }
+
+  p {
+    color: var(--ink-2);
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+
+  small {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    color: var(--ink-3);
+    font-size: 12px;
+    margin-top: 4px;
+
+    a:hover {
+      color: var(--ink);
+    }
+  }
+
+  .row {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+}
+
+.line {
+  display: block;
+  height: 16px;
+  margin-bottom: 12px;
+}
+
+.w40 {
+  width: 40%;
+}
+
+.w80 {
+  width: 80%;
+}
+
+@media (max-width: 1100px) {
+  .branches {
+    grid-template-columns: 1fr;
+  }
+}

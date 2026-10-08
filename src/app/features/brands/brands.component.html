@@ -1,0 +1,57 @@
+<div class="wrap">
+  <div class="plp-head">
+    <div>
+      <div class="crumbs"><a routerLink="/">{{ 'nav.home' | translate }}</a> / <span>{{ 'nav.brands' | translate }}</span></div>
+      <h1 class="display">{{ 'brands.title1' | translate }} <em>{{ 'brands.title2' | translate }}</em></h1>
+    </div>
+    <p class="muted intro">{{ 'brands.intro' | translate }}</p>
+  </div>
+
+  @if (!isAuthenticated()) {
+    <app-sign-in-nudge title="brands.signInTitle" body="brands.signInBody" />
+  } @else if (loading()) {
+    <div class="brand-grid">
+      @for (i of [0, 1, 2, 3, 4, 5]; track i) {
+        <div class="brand-tile skel"></div>
+      }
+    </div>
+  } @else if (visible().length === 0) {
+    <app-empty-state [title]="'brands.emptyTitle' | translate" [body]="'brands.emptyBody' | translate" />
+  } @else {
+    <div class="brand-grid">
+      @for (brand of visible(); track brand.id; let i = $index) {
+        <a
+          class="brand-tile photo"
+          routerLink="/shop"
+          [queryParams]="{ brandId: brand.id }"
+          [style.--img]="'url(' + image(brand, i) + ')'"
+          [style.--c]="gradient(brand, i)"
+          appReveal
+          [revealDelay]="(i % 8) * 70"
+        >
+          <div class="bt-body">
+            <span class="idx-lbl">{{ pad2(i) }}</span>
+            <h3 class="display">{{ brand.name }}</h3>
+            @if (brand.products_count !== undefined) {
+              <small>{{ brand.products_count }} {{ 'common.pieces' | translate }}</small>
+            }
+          </div>
+        </a>
+      }
+    </div>
+  }
+
+  @if (isAuthenticated()) {
+    <div class="brand-az">
+      <span class="eyebrow">A – Z</span>
+      @for (l of letters; track l) {
+        <button type="button" [class.on]="present().has(l)" [class.active]="letter() === l" [disabled]="!present().has(l)" (click)="pick(l)">
+          {{ l }}
+        </button>
+      }
+      @if (letter()) {
+        <button type="button" class="chip" (click)="letter.set(null)">{{ 'shop.clear' | translate }}</button>
+      }
+    </div>
+  }
+</div>

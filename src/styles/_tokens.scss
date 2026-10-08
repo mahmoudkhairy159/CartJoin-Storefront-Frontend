@@ -1,0 +1,87 @@
+/*
+ * DESIGN TOKENS — Noir (default, dark) and Ivory (`html[data-theme="ivory"]`).
+ * Lifted 1:1 from the prototype's `:root` / `[data-theme="ivory"]` blocks.
+ * Tenants override `--accent` (and fonts) at runtime from
+ * `storefront/settings.branding` via `ThemeService.applyBranding()`.
+ */
+:root {
+  /* surfaces + ink */
+  --paper: #0b0b0c;
+  --paper-2: #151517;
+  --paper-3: #1b1b1e;
+  --ink: #f2efe9;
+  --ink-2: #b9b4aa;
+  --ink-3: #7c7870;
+  --line: rgba(242, 239, 233, 0.12);
+
+  /* one accent + semantic */
+  --accent: #d8b978;
+  --accent-ink: #0b0b0c;
+  --accent-2: #8fb89a;
+  --danger: #e5484d;
+  --warn: #e0a458;
+  --info: #8db4e2;
+
+  /* type */
+  --font-display: 'Bricolage Grotesque Variable', 'Readex Pro Variable', system-ui, sans-serif;
+  --font-accent: 'Instrument Serif', Georgia, serif;
+  --font-body: 'Instrument Sans Variable', 'Readex Pro Variable', system-ui, sans-serif;
+  --font-ar: 'Readex Pro Variable', sans-serif;
+  --disp-weight: 300;
+  --disp-track: -0.03em;
+  --disp-lh: 0.92;
+
+  /* shape + depth */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+  --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 20px 40px -24px rgba(0, 0, 0, 0.8);
+  --shadow-2: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 40px 80px -32px rgba(0, 0, 0, 0.9);
+
+  /* layout + motion */
+  --gutter: clamp(18px, 4.5vw, 72px);
+  --maxw: 1560px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-curtain: cubic-bezier(0.76, 0, 0.24, 1);
+  --grain: 0.18;
+
+  /* hero mesh (fallback when a tenant has no hero media) */
+  --mesh: radial-gradient(70% 80% at 30% 20%, #5a3a22 0%, transparent 60%),
+    radial-gradient(50% 60% at 80% 40%, #d8b978 0%, transparent 55%),
+    radial-gradient(60% 70% at 55% 95%, #2c1d14 0%, transparent 60%), #0b0b0c;
+
+  color-scheme: dark;
+}
+
+html[data-theme='ivory'] {
+  --paper: #f3f0ed;
+  --paper-2: #e9e5e0;
+  --paper-3: #faf8f6;
+  --ink: #181615;
+  --ink-2: #5a5652;
+  --ink-3: #8f8a84;
+  --line: rgba(24, 22, 21, 0.12);
+  --accent: #9a7b3c;
+  --accent-ink: #faf8f6;
+  --accent-2: #3e6b4a;
+  --danger: #b42318;
+  --warn: #9a5b12;
+  --info: #2b4c7e;
+  --shadow-1: 0 1px 0 rgba(18, 18, 18, 0.04), 0 16px 40px -20px rgba(18, 18, 18, 0.25);
+  --shadow-2: 0 2px 0 rgba(18, 18, 18, 0.04), 0 40px 80px -30px rgba(18, 18, 18, 0.35);
+  --grain: 0.35;
+  --mesh: radial-gradient(70% 80% at 30% 20%, #e9d5b3 0%, transparent 60%),
+    radial-gradient(50% 60% at 80% 40%, #9a7b3c 0%, transparent 55%),
+    radial-gradient(60% 70% at 55% 95%, #c9b79a 0%, transparent 60%), #f4f1ea;
+  color-scheme: light;
+}
+
+/* Arabic: the display face has no Arabic glyphs, so RTL swaps to Readex Pro. */
+html[dir='rtl'] {
+  --font-display: 'Readex Pro Variable', sans-serif;
+  --font-body: 'Readex Pro Variable', sans-serif;
+  --disp-weight: 400;
+  --disp-track: 0;
+}

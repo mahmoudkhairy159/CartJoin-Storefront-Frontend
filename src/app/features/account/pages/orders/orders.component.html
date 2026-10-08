@@ -1,0 +1,26 @@
+<h1 class="display">{{ 'account.invoicesShort' | translate }} <span class="tail">{{ 'account.andOrders' | translate }}</span></h1>
+
+<div class="toolbar">
+  <div class="chips" role="tablist">
+    @for (option of filters; track option) {
+      <button type="button" class="chip" role="tab" [class.on]="filter() === option" [attr.aria-selected]="filter() === option" (click)="filter.set(option)">
+        {{ 'account.filters.' + option | translate }}
+      </button>
+    }
+  </div>
+  <input class="chip" type="search" [placeholder]="'account.searchOrders' | translate" [value]="query()" (input)="onSearch($event)" />
+</div>
+
+@if (store.invoicesLoading() && !store.invoices().length) {
+  <app-skeleton kind="block" [count]="3" />
+} @else if (!visible().length) {
+  <app-empty-state [title]="'account.noInvoicesTitle' | translate" [body]="(query() ? 'account.noInvoicesMatch' : 'account.noInvoicesBody') | translate">
+    <a class="btn sm" routerLink="/shop">{{ 'cart.continueShopping' | translate }}</a>
+  </app-empty-state>
+} @else {
+  <div appRevealStagger>
+    @for (invoice of visible(); track invoice.id) {
+      <app-invoice-card [invoice]="invoice" (changed)="onChanged($event)" appReveal />
+    }
+  </div>
+}

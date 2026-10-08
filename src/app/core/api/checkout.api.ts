@@ -1,0 +1,31 @@
+import { Injectable, inject } from '@angular/core';
+import { Observable, map } from 'rxjs';
+
+import { CheckoutPayload, CheckoutResult, PaymentMethod } from '@domain/models/commerce.model';
+import { ApiClient } from './api-client.service';
+
+/**
+ * `POST checkout` turns the cart into one invoice + one order per vendor. The
+ * `Idempotency-Key` header is generated once per attempt by `CheckoutStore`
+ * and reused on retry so a double click (or a flaky network) never double
+ * charges.
+ */
+@Injectable({ providedIn: 'root' })
+export class CheckoutApi {
+  private readonly api = inject(ApiClient);
+
+  paymentMethods(): Observable<PaymentMethod[]> {
+    return this.api
+      .get<PaymentMethod[] | { data: PaymentMethod[] }>('payment/methods')
+      .pipe(
+        map((result) => (Array.isArray(result) ? result : (result?.data ?? []))),
+        map((methods) => [...methods].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))),
+      );
+  }
+
+  checkout(payload: CheckoutPayload, idempotencyKey: string): Observable<CheckoutResult | undefined> {
+    return this.api.post<CheckoutResult>('checkout', payload, {
+      headers: { 'Idempotency-Key': idempotencyKey },
+    });
+  }
+}

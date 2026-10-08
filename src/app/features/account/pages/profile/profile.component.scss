@@ -1,0 +1,156 @@
+@use '../../acct-page';
+
+.avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+
+  .avatar {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    object-fit: cover;
+
+    &.letter {
+      background: var(--accent);
+      color: var(--accent-ink);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-display);
+      font-size: 28px;
+    }
+  }
+
+  .chip {
+    cursor: pointer;
+  }
+}
+
+.check {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 16px;
+  font-size: 14px;
+}
+
+.save {
+  margin-top: 18px;
+}
+
+.addr-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.addr-skel {
+  height: 150px;
+  border-radius: var(--radius-md);
+}
+
+.addr {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  font-size: 14px;
+  color: var(--ink-2);
+  position: relative;
+  transition: 0.3s var(--ease);
+
+  &.on {
+    border-color: var(--ink);
+    box-shadow: 0 0 0 1px var(--ink);
+  }
+
+  b {
+    color: var(--ink);
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .stamp {
+    position: absolute;
+    top: 12px;
+    inset-inline-end: 12px;
+    font-size: 9px;
+  }
+
+  .mini-map {
+    height: 56px;
+    border-radius: 6px;
+    margin-top: 10px;
+    background:
+      repeating-linear-gradient(0deg, transparent 0 12px, var(--line) 12px 13px),
+      repeating-linear-gradient(90deg, transparent 0 12px, var(--line) 12px 13px),
+      var(--paper-2);
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset-inline-start: 60%;
+      top: 45%;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+    }
+  }
+
+  .addr-acts {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+
+    .chip {
+      font-size: 12px;
+      padding: 4px 10px;
+
+      &.danger:hover {
+        background: var(--danger);
+        border-color: var(--danger);
+      }
+    }
+  }
+}
+
+.edit-box {
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+
+  h4 {
+    font-size: 15px;
+  }
+}
+
+.small {
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+
+.danger-btn {
+  color: var(--danger);
+  border-color: var(--danger);
+
+  &::before {
+    background: var(--danger);
+  }
+
+  &:hover {
+    color: var(--paper);
+  }
+}
+
+@media (max-width: 860px) {
+  .addr-cards {
+    grid-template-columns: 1fr;
+  }
+}

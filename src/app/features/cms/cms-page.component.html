@@ -1,0 +1,20 @@
+@if (notFound()) {
+  <app-not-found />
+} @else if (loading()) {
+  <div class="wrap page">
+    <span class="skel line w30"></span>
+    <span class="skel line h72 w80"></span>
+    <span class="skel line w100"></span>
+    <span class="skel line w90"></span>
+    <span class="skel line w60"></span>
+  </div>
+} @else if (page(); as page) {
+  <article class="wrap page" appReveal>
+    <span class="eyebrow">{{ 'cms.eyebrow' | translate }}</span>
+    <h1 class="display">{{ page.title }}</h1>
+    @if (page.updated_at) {
+      <p class="muted updated">{{ 'cms.updated' | translate: { date: (page.updated_at | date: 'mediumDate') } }}</p>
+    }
+    <div class="body" [innerHTML]="page.body"></div>
+  </article>
+}

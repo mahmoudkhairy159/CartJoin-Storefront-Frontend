@@ -1,0 +1,24 @@
+<div class="wrap page">
+  <span class="eyebrow">{{ 'journal.title' | translate }}</span>
+  <h1 class="display">
+    {{ 'journal.heading1' | translate }}<br />
+    <em>{{ 'journal.heading2' | translate }}</em>
+  </h1>
+
+  <div class="rail wide">
+    @for (card of cards(); track card.key; let i = $index) {
+      <article class="card" appReveal [revealDelay]="i * 90">
+        <div class="ph">
+          <div class="fill photo" [style.--img]="'url(' + card.image + ')'" [style.--c]="card.gradient"></div>
+        </div>
+        <div>
+          <span class="eyebrow">{{ card.eyebrow ?? (card.eyebrowKey! | translate) }}</span>
+          <h3 class="display">{{ card.title ?? (card.titleKey! | translate) }}</h3>
+          @if (card.body) {
+            <p class="muted">{{ card.body }}</p>
+          }
+        </div>
+      </article>
+    }
+  </div>
+</div>

@@ -1,0 +1,331 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
+import { Home, KeyRound, LucideAngularModule, Pencil, Plus, Trash2, TriangleAlert, UserRound } from 'lucide-angular';
+import { finalize } from 'rxjs';
+
+import { AccountApi } from '@core/api/account.api';
+import { AuthService } from '@core/auth/auth.service';
+import { SessionStore } from '@core/auth/session.store';
+import { mapLaravelErrorsToForm } from '@core/forms/laravel-errors';
+import { AppLanguage, I18nService } from '@core/i18n/i18n.service';
+import { ToastService } from '@core/notifications/toast.service';
+import { PreferencesStore } from '@core/preferences/preferences.store';
+import { ThemeService } from '@core/preferences/theme.service';
+import { CustomerAddress } from '@domain/models/customer.model';
+import { SkeletonComponent } from '@shared/components';
+import { RevealDirective } from '@shared/effects';
+import { provideLucideIcons } from '@shared/icons';
+import { AddressFormComponent, AddressFormGroup, createAddressForm } from '../../../commerce-common/address-form/address-form.component';
+import { FieldErrorComponent } from '../../../commerce-common/field-error.component';
+import { maskPhone, passwordsMatch, touchAll } from '../../../commerce-common/form.utils';
+import { addressLine } from '../../../checkout/checkout.store';
+
+/**
+ * Profile & addresses: details form (`me/update` + language + currency),
+ * dark-mode preference (`ThemeService` + `me/update-preferences`), address
+ * book CRUD with the country → state → city cascade, change password and the
+ * delete-account danger zone.
+ */
+@Component({
+  selector: 'app-account-profile',
+  imports: [
+    ReactiveFormsModule,
+    TranslatePipe,
+    SkeletonComponent,
+    RevealDirective,
+    AddressFormComponent,
+    FieldErrorComponent,
+    LucideAngularModule,
+  ],
+  providers: [provideLucideIcons({ Home, KeyRound, Pencil, Plus, Trash2, TriangleAlert, UserRound })],
+  templateUrl: './profile.component.html',
+  styleUrl: './profile.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ProfileComponent {
+  private readonly fb = inject(NonNullableFormBuilder);
+  private readonly api = inject(AccountApi);
+  private readonly auth = inject(AuthService);
+  private readonly session = inject(SessionStore);
+  private readonly i18n = inject(I18nService);
+  private readonly prefs = inject(PreferencesStore);
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly addressFormRef = viewChild(AddressFormComponent);
+
+  readonly theme = inject(ThemeService);
+  readonly maskPhone = maskPhone;
+  readonly addressLine = addressLine;
+  readonly customer = this.session.customer;
+
+  /* ---------- details ---------- */
+  readonly details = this.fb.group({
+    name: [this.customer()?.name ?? '', [Validators.required, Validators.minLength(2)]],
+    phone: [this.customer()?.phone ?? ''],
+    language: [(this.customer()?.language ?? this.i18n.language()) as AppLanguage],
+    currency_id: [this.customer()?.currency_id ?? this.prefs.currencyId() ?? null] as [number | null],
+  });
+  readonly savingDetails = signal(false);
+  readonly currencies = [
+    { id: 1, code: 'EGP' },
+    { id: 2, code: 'USD' },
+    { id: 3, code: 'SAR' },
+  ]; // TODO(currency): read from `GET currencies` once the storefront exposes it here.
+  readonly darkMode = computed(() => this.theme.theme() === 'noir');
+
+  /* ---------- addresses ---------- */
+  readonly addresses = signal<CustomerAddress[]>([]);
+  readonly addressesLoading = signal(true);
+  readonly editing = signal<CustomerAddress | 'new' | null>(null);
+  readonly addressForm = signal<AddressFormGroup>(createAddressForm(this.fb));
+  readonly savingAddress = signal(false);
+  readonly busyAddress = signal<number | null>(null);
+
+  /* ---------- password ---------- */
+  readonly showPassword = signal(false);
+  readonly password = this.fb.group(
+    {
+      current_password: ['', [Validators.required]],
+      password: ['', [Validators.required, Validators.minLength(8)]],
+      password_confirmation: ['', [Validators.required]],
+    },
+    { validators: [passwordsMatch] },
+  );
+  readonly savingPassword = signal(false);
+
+  /* ---------- delete ---------- */
+  readonly confirmingDelete = signal(false);
+  readonly deleting = signal(false);
+
+  constructor() {
+    this.loadAddresses();
+  }
+
+  saveDetails(): void {
+    if (this.savingDetails()) {
+      return;
+    }
+    if (this.details.invalid) {
+      touchAll(this.details);
+      return;
+    }
+    const value = this.details.getRawValue();
+    this.savingDetails.set(true);
+    this.api
+      .updateProfile({ name: value.name.trim(), phone: value.phone.trim() || null })
+      .pipe(
+        finalize(() => this.savingDetails.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (customer) => {
+          if (customer) {
+            this.session.setCustomer({ ...(this.customer() ?? customer), ...customer });
+          }
+          this.toast.show('account.profileSaved', { tone: 'success' });
+          if (value.currency_id !== (this.prefs.currencyId() ?? null)) {
+            this.prefs.patch({ currencyId: value.currency_id });
+            this.api.updatePreferences({ currency_id: value.currency_id }).subscribe({ next: () => undefined, error: () => undefined });
+          }
+          if (value.language !== this.i18n.language()) {
+            this.api
+              .updateLanguage(value.language)
+              .pipe(takeUntilDestroyed(this.destroyRef))
+              .subscribe({ next: () => this.i18n.use(value.language), error: () => this.i18n.use(value.language) });
+          }
+        },
+        error: (error: unknown) => mapLaravelErrorsToForm(error, this.details),
+      });
+  }
+
+  toggleDarkMode(): void {
+    this.theme.toggle();
+    const dark = this.theme.theme() === 'noir';
+    this.api
+      .updatePreferences({ dark_mode: dark })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: () => undefined, error: () => undefined });
+  }
+
+  onImage(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) {
+      return;
+    }
+    this.api
+      .updateImage(file)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (customer) => {
+          if (customer) {
+            this.session.setCustomer({ ...(this.customer() ?? customer), ...customer });
+          }
+          this.toast.show('account.photoUpdated', { tone: 'success' });
+        },
+        error: () => undefined,
+      });
+  }
+
+  /* ---------- address book ---------- */
+  startAdd(): void {
+    this.addressForm.set(createAddressForm(this.fb));
+    this.editing.set('new');
+  }
+
+  startEdit(address: CustomerAddress): void {
+    this.addressForm.set(createAddressForm(this.fb, address));
+    this.editing.set(address);
+  }
+
+  cancelEdit(): void {
+    this.editing.set(null);
+  }
+
+  saveAddress(): void {
+    const form = this.addressForm();
+    const ref = this.addressFormRef();
+    const target = this.editing();
+    if (!ref || !target || this.savingAddress()) {
+      return;
+    }
+    if (form.invalid) {
+      touchAll(form);
+      return;
+    }
+    const payload = ref.toPayload();
+    const request = target === 'new' ? this.api.createAddress(payload) : this.api.updateAddress(target.id, payload);
+    this.savingAddress.set(true);
+    request
+      .pipe(
+        finalize(() => this.savingAddress.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => {
+          this.editing.set(null);
+          this.toast.show('account.addressSaved', { tone: 'success' });
+          this.loadAddresses();
+        },
+        error: (error: unknown) => {
+          const unmapped = mapLaravelErrorsToForm(error, form);
+          if (unmapped[0]) {
+            this.toast.show(unmapped[0], { translate: false, tone: 'danger' });
+          }
+        },
+      });
+  }
+
+  deleteAddress(address: CustomerAddress): void {
+    if (this.busyAddress() !== null) {
+      return;
+    }
+    this.busyAddress.set(address.id);
+    this.api
+      .deleteAddress(address.id)
+      .pipe(
+        finalize(() => this.busyAddress.set(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => {
+          this.addresses.update((list) => list.filter((entry) => entry.id !== address.id));
+          this.toast.show('account.addressRemoved');
+        },
+        error: () => undefined,
+      });
+  }
+
+  setDefault(address: CustomerAddress, kind: 'shipping' | 'billing'): void {
+    if (this.busyAddress() !== null) {
+      return;
+    }
+    this.busyAddress.set(address.id);
+    const request = kind === 'shipping' ? this.api.setDefaultShipping(address.id) : this.api.setDefaultBilling(address.id);
+    request
+      .pipe(
+        finalize(() => this.busyAddress.set(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => {
+          this.toast.show(kind === 'shipping' ? 'account.defaultShippingSet' : 'account.defaultBillingSet');
+          this.loadAddresses();
+        },
+        error: () => undefined,
+      });
+  }
+
+  /* ---------- password ---------- */
+  changePassword(): void {
+    if (this.savingPassword()) {
+      return;
+    }
+    if (this.password.invalid) {
+      touchAll(this.password);
+      return;
+    }
+    this.savingPassword.set(true);
+    this.auth
+      .changePassword(this.password.getRawValue())
+      .pipe(
+        finalize(() => this.savingPassword.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => {
+          this.password.reset();
+          this.showPassword.set(false);
+          this.toast.show('account.passwordChanged', { tone: 'success' });
+        },
+        error: (error: unknown) => {
+          const unmapped = mapLaravelErrorsToForm(error, this.password);
+          if (unmapped[0]) {
+            this.toast.show(unmapped[0], { translate: false, tone: 'danger' });
+          }
+        },
+      });
+  }
+
+  /* ---------- delete account ---------- */
+  deleteAccount(): void {
+    if (!this.confirmingDelete()) {
+      this.confirmingDelete.set(true);
+      return;
+    }
+    if (this.deleting()) {
+      return;
+    }
+    this.deleting.set(true);
+    this.api
+      .deleteAccount()
+      .pipe(
+        finalize(() => this.deleting.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => {
+          this.session.clear();
+          this.toast.show('account.accountDeleted');
+          void this.router.navigate(['/']);
+        },
+        error: () => this.confirmingDelete.set(false),
+      });
+  }
+
+  private loadAddresses(): void {
+    this.addressesLoading.set(true);
+    this.api
+      .addresses()
+      .pipe(
+        finalize(() => this.addressesLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({ next: (list) => this.addresses.set(list), error: () => undefined });
+  }
+}

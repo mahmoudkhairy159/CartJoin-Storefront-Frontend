@@ -1,0 +1,53 @@
+<div class="wrap">
+  <div class="acct">
+    <aside class="acct-nav">
+      <div class="who">
+        @if (session.customer()?.image_url; as avatar) {
+          <img class="av img" [src]="avatar" [alt]="session.customer()?.name ?? ''" />
+        } @else {
+          <div class="av" aria-hidden="true">{{ initial() }}</div>
+        }
+        <div>
+          <b>{{ session.customer()?.name }}</b>
+          @if (tierLine(); as line) {
+            <small>
+              @if (line.tier) {{{ 'account.tierLine' | translate: { tier: line.tier } }} · }
+              {{ 'account.pts' | translate: { points: line.points } }}
+            </small>
+          } @else if (session.customer()?.email) {
+            <small>{{ session.customer()?.email }}</small>
+          }
+        </div>
+      </div>
+
+      <nav [attr.aria-label]="'account.title' | translate">
+        @for (item of primary; track item.path) {
+          <a [routerLink]="['/account', item.path]" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: item.path === '' }" [ariaCurrentWhenActive]="'page'">
+            <span><lucide-icon [name]="item.icon" />{{ item.key | translate }}</span>
+            @if (item.badge && item.badge() > 0) {<small>{{ item.badge() }}</small>}
+          </a>
+        }
+        <h6>{{ 'account.money' | translate }}</h6>
+        @for (item of money; track item.path) {
+          <a [routerLink]="['/account', item.path]" routerLinkActive="on" [ariaCurrentWhenActive]="'page'">
+            <span><lucide-icon [name]="item.icon" />{{ item.key | translate }}</span>
+          </a>
+        }
+        <h6>{{ 'account.settings' | translate }}</h6>
+        @for (item of settings; track item.path) {
+          <a [routerLink]="['/account', item.path]" routerLinkActive="on" [ariaCurrentWhenActive]="'page'">
+            <span><lucide-icon [name]="item.icon" />{{ item.key | translate }}</span>
+            @if (item.badge && item.badge() > 0) {<small>{{ item.badge() }}</small>}
+          </a>
+        }
+        <button type="button" class="signout" (click)="signOut()">
+          <span><lucide-icon name="log-out" />{{ 'common.signOut' | translate }}</span>
+        </button>
+      </nav>
+    </aside>
+
+    <main class="acct-main">
+      <router-outlet />
+    </main>
+  </div>
+</div>
