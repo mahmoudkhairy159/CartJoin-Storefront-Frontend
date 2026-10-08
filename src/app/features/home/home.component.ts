@@ -175,41 +175,21 @@ export class HomeComponent {
   });
 
   readonly departments = computed<Department[]>(() => {
+    // Live catalog categories only (root categories with children) — no
+    // static department stand-ins. Empty catalog → empty section.
     const categories = this.apiCategories();
-    const featuredCategory = this.home()?.featured_category ?? null;
-    if (categories && categories.length) {
-      const list = categories.slice(0, 7);
-      return list.map((c, i) => ({
-        id: c.id,
-        nameKey: null,
-        name: c.name,
-        count: c.products_count ?? null,
-        searchTerm: c.name,
-        image: photoUrl(c.image_url, 'categories', c.id ?? i),
-        gradient: gradientFor(c.id ?? i),
-      }));
+    if (!categories || !categories.length) {
+      return [];
     }
-    const statics: Department[] = STATIC_DEPARTMENTS.map((d, i) => ({
-      id: null,
-      nameKey: `home.dept.${d.key}`,
-      name: null,
-      count: null,
-      searchTerm: d.search,
-      image: photoUrl(null, 'categories', i),
-      gradient: gradientFor(i),
+    return categories.slice(0, 7).map((c, i) => ({
+      id: c.id,
+      nameKey: null,
+      name: c.name,
+      count: c.products_count ?? null,
+      searchTerm: c.name,
+      image: photoUrl(c.image_url, 'categories', c.id ?? i),
+      gradient: gradientFor(c.id ?? i),
     }));
-    if (featuredCategory) {
-      statics.unshift({
-        id: featuredCategory.id,
-        nameKey: null,
-        name: featuredCategory.name,
-        count: featuredCategory.products?.length ?? null,
-        searchTerm: featuredCategory.name,
-        image: productImage(featuredCategory.products?.[0], featuredCategory.id),
-        gradient: gradientFor(featuredCategory.id),
-      });
-    }
-    return statics.slice(0, 7);
   });
 
   readonly flashItems = computed(() => {
@@ -416,33 +396,32 @@ export class HomeComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: (items) => this.trending.set(items.slice(0, 4)), error: () => this.trending.set([]) });
 
-    if (this.session.isAuthenticated()) {
-      this.catalog
-        .vendors()
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({
-          next: (page) =>
-            this.apiVendors.set(
-              page.items.slice(0, 6).map((vendor, i) => ({
-                id: vendor.id,
-                name: vendor.name,
-                slug: vendor.slug ?? null,
-                logo: photoUrl(vendor.logo_url, 'vendors', vendor.id ?? i),
-                gradient: gradientFor(vendor.id ?? i),
-                tag: vendor.description ?? null,
-                rating: vendor.rating ?? null,
-                count: vendor.products_count ?? null,
-                since: vendor.approved_since ? new Date(vendor.approved_since).getFullYear().toString() : null,
-              })),
-            ),
-          error: () => this.apiVendors.set(null),
-        });
+    // Browsing surfaces are public on the backend now — load for guests too.
+    this.catalog
+      .vendors()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (page) =>
+          this.apiVendors.set(
+            page.items.slice(0, 6).map((vendor, i) => ({
+              id: vendor.id,
+              name: vendor.name,
+              slug: vendor.slug ?? null,
+              logo: photoUrl(vendor.logo_url, 'vendors', vendor.id ?? i),
+              gradient: gradientFor(vendor.id ?? i),
+              tag: vendor.description ?? null,
+              rating: vendor.rating ?? null,
+              count: vendor.products_count ?? null,
+              since: vendor.approved_since ? new Date(vendor.approved_since).getFullYear().toString() : null,
+            })),
+          ),
+        error: () => this.apiVendors.set(null),
+      });
 
-      this.catalog
-        .categoriesTree()
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({ next: (tree) => this.apiCategories.set(tree), error: () => this.apiCategories.set(null) });
-    }
+    this.catalog
+      .categoriesTree()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (tree) => this.apiCategories.set(tree), error: () => this.apiCategories.set(null) });
   }
 
   private rowFromSummary(vendor: VendorSummary, index: number): MaisonRow {

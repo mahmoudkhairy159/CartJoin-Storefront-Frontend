@@ -153,16 +153,15 @@ export class ShopComponent {
       });
     });
 
-    if (this.session.isAuthenticated()) {
-      this.catalog
-        .categoriesTree()
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({ next: (tree) => this.categories.set(tree), error: () => this.categories.set([]) });
-      this.catalog
-        .vendors()
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({ next: (page) => this.apiVendors.set(page.items), error: () => this.apiVendors.set([]) });
-    }
+    // Catalog facets load for guests too — the backend user-api endpoints are public.
+    this.catalog
+      .categoriesTree()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (tree) => this.categories.set(tree), error: () => this.categories.set([]) });
+    this.catalog
+      .vendors()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (page) => this.apiVendors.set(page.items), error: () => this.apiVendors.set([]) });
 
     this.catalog
       .recentlyViewed()

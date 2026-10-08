@@ -40,9 +40,13 @@ export class JournalComponent {
   readonly loading = signal(true);
 
   readonly cards = computed<JournalCard[]>(() => {
-    const blocks = this.blocks().filter((b) => b.title || b.body);
-    if (blocks.length) {
-      return blocks.slice(0, 6).map((block, i) => ({
+    // Live CMS content only — a tenant with no blocks shows the empty state,
+    // never seeded fake stories. Placeholder photography remains for blocks
+    // without their own image (content has no image channel yet).
+    return this.blocks()
+      .filter((b) => b.title || b.body)
+      .slice(0, 6)
+      .map((block, i) => ({
         key: block.key,
         eyebrow: block.key.replace(/[-_]/g, ' '),
         eyebrowKey: null,
@@ -52,17 +56,6 @@ export class JournalComponent {
         image: block.image_url || FALLBACK[i % FALLBACK.length]!.image,
         gradient: gradientFor(i),
       }));
-    }
-    return FALLBACK.map((f) => ({
-      key: f.key,
-      eyebrow: null,
-      eyebrowKey: `journal.fallback.${f.key}.by`,
-      title: null,
-      titleKey: `journal.fallback.${f.key}.title`,
-      body: null,
-      image: f.image,
-      gradient: f.gradient,
-    }));
   });
 
   constructor() {

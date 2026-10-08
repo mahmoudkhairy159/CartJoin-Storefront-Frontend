@@ -40,35 +40,28 @@
             <button type="button" class="muted link" (click)="clear('categoryId')">{{ 'shop.clear' | translate }}</button>
           }
         </h4>
-        @if (isAuthenticated()) {
-          @if (categories().length) {
-            @for (category of categories(); track category.id) {
-              <label>
-                <input type="checkbox" [checked]="isSelectedCategory(category.id)" (change)="toggleCategory(category)" />
-                {{ category.name }}
-                @if (category.products_count !== undefined) {
-                  <span class="muted count">{{ category.products_count }}</span>
-                }
+        @if (categories().length) {
+          @for (category of categories(); track category.id) {
+            <label>
+              <input type="checkbox" [checked]="isSelectedCategory(category.id)" (change)="toggleCategory(category)" />
+              {{ category.name }}
+              @if (category.products_count !== undefined) {
+                <span class="muted count">{{ category.products_count }}</span>
+              }
+            </label>
+            @for (child of category.children ?? []; track child.id) {
+              <label class="child">
+                <input type="checkbox" [checked]="isSelectedCategory(child.id)" (change)="toggleCategory(child)" />
+                {{ child.name }}
               </label>
-              @for (child of category.children ?? []; track child.id) {
-                <label class="child">
-                  <input type="checkbox" [checked]="isSelectedCategory(child.id)" (change)="toggleCategory(child)" />
-                  {{ child.name }}
-                </label>
-              }
             }
-          } @else {
-            <div class="skel-list">
-              @for (i of [0, 1, 2, 3]; track i) {
-                <span class="skel"></span>
-              }
-            </div>
           }
         } @else {
-          <p class="nudge">
-            {{ 'shop.categoriesNeedSignIn' | translate }}
-            <a routerLink="/auth/sign-in" [queryParams]="{ returnUrl: '/shop' }">{{ 'common.signIn' | translate }}</a>
-          </p>
+          <div class="skel-list">
+            @for (i of [0, 1, 2, 3]; track i) {
+              <span class="skel"></span>
+            }
+          </div>
         }
       </div>
 
