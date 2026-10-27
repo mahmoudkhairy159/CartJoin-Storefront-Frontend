@@ -119,22 +119,26 @@
         }
 
         @if (walletPreview(); as wallet) {
-          <div class="credit">
-            <div>
-              <b>{{ 'cart.wallet' | translate }}</b>
-              {{ 'cart.useWallet' | translate: { amount: wallet.applicable_amount | money: currency() } }}
+          @if (wallet.eligible) {
+            <div class="credit">
+              <div>
+                <b>{{ 'cart.wallet' | translate }}</b>
+                {{ 'cart.useWallet' | translate: { amount: wallet.wallet_amount | money: currency() } }}
+              </div>
+              <button type="button" class="toggle" [class.on]="walletOn()" role="switch" [attr.aria-checked]="walletOn()" (click)="toggleWallet()" [disabled]="walletBusy()"></button>
             </div>
-            <button type="button" class="toggle" [class.on]="walletOn()" role="switch" [attr.aria-checked]="walletOn()" (click)="toggleWallet()" [disabled]="walletBusy()"></button>
-          </div>
+          }
         }
         @if (loyaltyPreview(); as loyalty) {
-          <div class="credit">
-            <div>
-              <b>{{ 'cart.loyalty' | translate }}</b>
-              {{ 'cart.redeemPoints' | translate: { points: loyalty.points, value: loyalty.value | money: currency() } }}
+          @if (loyalty.applicable_points > 0) {
+            <div class="credit">
+              <div>
+                <b>{{ 'cart.loyalty' | translate }}</b>
+                {{ 'cart.redeemPoints' | translate: { points: loyalty.applicable_points, value: loyalty.applicable_value | money: currency() } }}
+              </div>
+              <button type="button" class="toggle" [class.on]="loyaltyOn()" role="switch" [attr.aria-checked]="loyaltyOn()" (click)="toggleLoyalty()" [disabled]="loyaltyBusy()"></button>
             </div>
-            <button type="button" class="toggle" [class.on]="loyaltyOn()" role="switch" [attr.aria-checked]="loyaltyOn()" (click)="toggleLoyalty()" [disabled]="loyaltyBusy()"></button>
-          </div>
+          }
         }
 
         <div class="hair"></div>

@@ -41,6 +41,7 @@ export interface Cart {
   grand_total: string;
   coupon_code?: string | null;
   gift_card_applications?: GiftCardApplication[];
+  currency_id?: number | null;
   wallet_applied?: string | null;
   loyalty_redemption?: { points: number; value: string } | null;
   currency: string;

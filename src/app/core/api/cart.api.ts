@@ -60,24 +60,52 @@ export class CartApi {
       .pipe(map((result) => (Array.isArray(result) ? result : (result?.data ?? []))));
   }
 
-  walletPreview(): Observable<WalletPreview | undefined> {
-    return this.api.post<WalletPreview>('cart/wallet/preview');
+  /**
+   * `POST cart/wallet/preview` — requires `currency_id` (WalletPreviewRequest).
+   * `currencyId` comes from the customer's selected currency (PreferencesStore).
+   */
+  walletPreview(currencyId: number): Observable<WalletPreview | undefined> {
+    return this.api.post<WalletPreview>('cart/wallet/preview', { currency_id: currencyId });
   }
 
-  applyWallet(amount?: string): Observable<Cart | undefined> {
-    return this.api.put<Cart>('cart/wallet', amount ? { amount } : undefined);
+  /**
+   * `PUT cart/wallet` — ApplyWalletRequest needs `currency_id`,
+   * `policy_checksum` (from the preview) and an Idempotency-Key header.
+   */
+  applyWallet(currencyId: number, policyChecksum: string): Observable<Cart | undefined> {
+    return this.api.put<Cart>(
+      'cart/wallet',
+      { currency_id: currencyId, policy_checksum: policyChecksum },
+      { headers: { 'Idempotency-Key': `wallet-apply-${Date.now()}` } },
+    );
   }
 
   removeWallet(): Observable<Cart | undefined> {
     return this.api.delete<Cart>('cart/wallet');
   }
 
-  loyaltyPreview(points: number): Observable<LoyaltyRedemptionPreview | undefined> {
-    return this.api.post<LoyaltyRedemptionPreview>('cart/loyalty-redemption/preview', { points });
+  /**
+   * `POST cart/loyalty-redemption/preview` — requires `points_requested`
+   * (PreviewLoyaltyRedemptionRequest).
+   */
+  loyaltyPreview(currencyId: number, points: number): Observable<LoyaltyRedemptionPreview | undefined> {
+    return this.api.post<LoyaltyRedemptionPreview>('cart/loyalty-redemption/preview', {
+      currency_id: currencyId,
+      points_requested: points,
+    });
   }
 
-  applyLoyalty(points: number): Observable<Cart | undefined> {
-    return this.api.put<Cart>('cart/loyalty-redemption', { points });
+  /**
+   * `PUT cart/loyalty-redemption` — ApplyLoyaltyRedemptionRequest needs
+   * `points_requested`, `policy_checksum` (from the preview) and an
+   * Idempotency-Key header.
+   */
+  applyLoyalty(points: number, policyChecksum: string): Observable<Cart | undefined> {
+    return this.api.put<Cart>(
+      'cart/loyalty-redemption',
+      { points_requested: points, policy_checksum: policyChecksum },
+      { headers: { 'Idempotency-Key': `loyalty-apply-${Date.now()}` } },
+    );
   }
 
   removeLoyalty(): Observable<Cart | undefined> {

@@ -4,8 +4,10 @@ import {
   DestroyRef,
   OnDestroy,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
@@ -75,6 +77,8 @@ export class CartComponent implements OnDestroy {
   readonly loading = computed(() => this.store.loading() && !this.cart());
   readonly isEmpty = computed(() => !this.loading() && this.store.items().length === 0);
   readonly currency = computed(() => this.cart()?.currency ?? 'EGP');
+  /** The cart's own currency id — the wallet/loyalty previews are cart-scoped. */
+  readonly currencyId = computed(() => this.cart()?.currency_id ?? null);
   readonly threshold = computed(() => this.cart()?.free_shipping_threshold || FREE_SHIPPING_THRESHOLD);
   readonly shipProgress = computed(() => percent(this.cart()?.subtotal, this.threshold()));
   readonly freeShipping = computed(() => compareMoney(this.cart()?.subtotal, this.threshold()) >= 0);
@@ -112,29 +116,43 @@ export class CartComponent implements OnDestroy {
   /* ---------- wallet & loyalty ---------- */
   readonly walletPreview = signal<WalletPreview | null>(null);
   readonly walletBusy = signal(false);
-  readonly walletOn = computed(() => !isZeroMoney(this.cart()?.wallet_applied));
+  readonly walletOn = computed(() => (this.cart()?.wallet_applied ?? 0) > 0);
   readonly loyaltyPoints = signal(0);
   readonly loyaltyPreview = signal<LoyaltyRedemptionPreview | null>(null);
   readonly loyaltyBusy = signal(false);
   readonly loyaltyOn = computed(() => (this.cart()?.loyalty_redemption?.points ?? 0) > 0);
 
   constructor() {
-    this.api
-      .walletPreview()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (preview) => this.walletPreview.set(preview ?? null), error: () => undefined });
+    // Both previews are currency-scoped server-side (WalletPreviewRequest /
+    // PreviewLoyaltyRedemptionRequest require currency_id). The cart carries
+    // its own currency id, so (re)load the previews whenever the cart's
+    // currency becomes known or changes.
+    let loadedFor: number | null = null;
+    effect(() => {
+      const currencyId = this.currencyId();
+      if (!currencyId || currencyId === loadedFor) {
+        return;
+      }
+      loadedFor = currencyId;
+      untracked(() => {
+        this.api
+          .walletPreview(currencyId)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({ next: (preview) => this.walletPreview.set(preview ?? null), error: () => undefined });
 
-    this.money
-      .loyaltyAccount()
-      .pipe(
-        map((account) => account?.available_points ?? 0),
-        switchMap((points) => {
-          this.loyaltyPoints.set(points);
-          return points > 0 ? this.api.loyaltyPreview(points) : of(undefined);
-        }),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({ next: (preview) => this.loyaltyPreview.set(preview ?? null), error: () => undefined });
+        this.money
+          .loyaltyAccount()
+          .pipe(
+            map((account) => account?.available_points ?? 0),
+            switchMap((points) => {
+              this.loyaltyPoints.set(points);
+              return points > 0 ? this.api.loyaltyPreview(currencyId, points) : of(undefined);
+            }),
+            takeUntilDestroyed(this.destroyRef),
+          )
+          .subscribe({ next: (preview) => this.loyaltyPreview.set(preview ?? null), error: () => undefined });
+      });
+    });
   }
 
   ngOnDestroy(): void {
@@ -230,7 +248,9 @@ export class CartComponent implements OnDestroy {
       return;
     }
     this.walletBusy.set(true);
-    const mutation = this.walletOn() ? this.api.removeWallet() : this.api.applyWallet();
+    const mutation = this.walletOn()
+      ? this.api.removeWallet()
+      : this.api.applyWallet(this.walletPreview()!.currency_id, this.walletPreview()!.policy_checksum);
     this.store
       .apply(mutation)
       .pipe(
@@ -241,11 +261,13 @@ export class CartComponent implements OnDestroy {
   }
 
   toggleLoyalty(): void {
-    if (this.loyaltyBusy() || (!this.loyaltyOn() && this.loyaltyPoints() <= 0)) {
+    if (this.loyaltyBusy() || (!this.loyaltyOn() && (this.loyaltyPoints() <= 0 || !this.loyaltyPreview()))) {
       return;
     }
     this.loyaltyBusy.set(true);
-    const mutation = this.loyaltyOn() ? this.api.removeLoyalty() : this.api.applyLoyalty(this.loyaltyPoints());
+    const mutation = this.loyaltyOn()
+      ? this.api.removeLoyalty()
+      : this.api.applyLoyalty(this.loyaltyPoints(), this.loyaltyPreview()!.policy_checksum);
     this.store
       .apply(mutation)
       .pipe(

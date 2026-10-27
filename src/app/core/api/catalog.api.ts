@@ -70,16 +70,22 @@ export class CatalogApi {
       .pipe(map((raw) => firstOf(raw)));
   }
 
+  /**
+   * `GET products/{id}/related` — the backend may answer either a bare list /
+   * paginated envelope or a recommendation rail `{ rail, rail_key, rail_label,
+   * products }`; both unwrap to the product array.
+   */
   related(productId: number): Observable<Product[]> {
     return this.api
-      .get<Product[] | RawPaginated<Product>>(`products/${productId}/related`)
-      .pipe(map(toArray));
+      .get<Product[] | RawPaginated<Product> | { products?: Product[] }>(`products/${productId}/related`)
+      .pipe(map(toArrayOrRail));
   }
 
+  /** `GET products/{id}/frequently-bought-together` — same shapes as `related`. */
   boughtTogether(productId: number): Observable<Product[]> {
     return this.api
-      .get<Product[] | RawPaginated<Product>>(`products/${productId}/frequently-bought-together`)
-      .pipe(map(toArray));
+      .get<Product[] | RawPaginated<Product> | { products?: Product[] }>(`products/${productId}/frequently-bought-together`)
+      .pipe(map(toArrayOrRail));
   }
 
   /** `GET recommendations/trending` (a rail `{ rail_key, rail_label, products }` or a bare list). */
@@ -226,6 +232,23 @@ export function toArray<T>(raw: T[] | RawPaginated<T> | undefined | null): T[] {
     return raw;
   }
   return normalizePaginated(raw).items;
+}
+
+/**
+ * Same contract as `toArray`, plus the recommendation-rail envelope
+ * `{ rail, rail_key, rail_label, products }` some user-api rails answer with.
+ */
+export function toArrayOrRail<T>(raw: T[] | RawPaginated<T> | { products?: T[] } | undefined | null): T[] {
+  if (!raw) {
+    return [];
+  }
+  if (Array.isArray(raw)) {
+    return raw;
+  }
+  if ('products' in raw) {
+    return raw.products ?? [];
+  }
+  return normalizePaginated(raw as RawPaginated<T>).items;
 }
 
 function firstOf<T extends object>(raw: T | T[] | RawPaginated<T> | undefined | null): T | null {

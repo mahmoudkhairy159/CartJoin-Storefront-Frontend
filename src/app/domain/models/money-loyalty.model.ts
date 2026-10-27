@@ -20,9 +20,19 @@ export interface WalletLedgerEntry {
   posted_at: string;
 }
 
+/**
+ * `POST cart/wallet/preview` — mirrors WalletPreviewResult (Modules/Wallet).
+ * `policy_checksum` + `currency_id` are required by `PUT cart/wallet` (apply).
+ */
 export interface WalletPreview {
-  applicable_amount: string;
-  remaining_total: string;
+  eligible: boolean;
+  requested_amount: string;
+  maximum_wallet_amount: string;
+  wallet_amount: string;
+  external_remainder: string;
+  currency_id: number;
+  policy_checksum: string;
+  reason_codes?: string[];
 }
 
 /* ---------- Loyalty (`GET loyalty/account`) ---------- */
@@ -65,10 +75,18 @@ export interface LoyaltyTransaction {
   created_at: string;
 }
 
+/**
+ * `POST cart/loyalty-redemption/preview` — mirrors RedemptionPreviewResult
+ * (Modules/Loyalty). `policy_checksum` is required by the apply call.
+ */
 export interface LoyaltyRedemptionPreview {
-  points: number;
-  value: string;
-  remaining_total: string;
+  requested_points: number;
+  applicable_points: number;
+  applicable_value: string;
+  cap_reason?: string | null;
+  expiry_impact?: Record<string, unknown> | null;
+  policy_checksum: string;
+  payable_remainder: string;
 }
 
 /* ---------- Gift cards ---------- */
