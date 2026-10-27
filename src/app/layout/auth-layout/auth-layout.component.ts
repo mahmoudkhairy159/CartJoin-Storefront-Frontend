@@ -8,6 +8,7 @@ import { ThemeService } from '@core/preferences/theme.service';
 import { RevealDirective } from '@shared/effects/reveal.directive';
 import { provideLucideIcons } from '@shared/icons';
 import { ToastHostComponent } from '../toast-host/toast-host.component';
+import { HeaderComponent } from '../header/header.component';
 
 /**
  * `<app-auth-layout>` — the split auth screen: an ink-dark side with the
@@ -16,7 +17,7 @@ import { ToastHostComponent } from '../toast-host/toast-host.component';
  */
 @Component({
   selector: 'app-auth-layout',
-  imports: [RouterOutlet, RouterLink, TranslatePipe, RevealDirective, ToastHostComponent, LucideAngularModule],
+  imports: [RouterOutlet, RouterLink, TranslatePipe, RevealDirective, ToastHostComponent, LucideAngularModule, HeaderComponent],
   providers: [provideLucideIcons({ Sun, Moon })],
   template: `
     <div class="auth">
@@ -44,6 +45,7 @@ import { ToastHostComponent } from '../toast-host/toast-host.component';
         </div>
       </aside>
       <section class="form">
+        <app-header class="auth-header" />
         <router-outlet />
       </section>
     </div>
@@ -58,6 +60,7 @@ import { ToastHostComponent } from '../toast-host/toast-host.component';
       display: grid;
       grid-template-columns: 1fr 1fr;
       min-height: 100vh;
+      position: relative;
     }
 
     .side {
@@ -169,6 +172,13 @@ import { ToastHostComponent } from '../toast-host/toast-host.component';
       margin: 0 auto;
       width: 100%;
       gap: 18px;
+
+      /* The site header rides above the auth card so guests keep nav/cart. */
+      .auth-header {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline: 0;
+      }
     }
 
     @media (max-width: 860px) {

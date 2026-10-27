@@ -14,7 +14,7 @@ export const environment = {
    * `X-Tenant-ID`; when empty the backend resolves the tenant from the host
    * subdomain (`tenants.code`). Both must agree if both are present.
    */
-  tenantId: '6' as string,
+  tenantId: '1' as string,
   devTools: false as boolean,
   /** Placeholder imagery used until the tenant's own media is available. */
   placeholderImages: true as boolean,
