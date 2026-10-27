@@ -116,7 +116,7 @@ export class CartComponent implements OnDestroy {
   /* ---------- wallet & loyalty ---------- */
   readonly walletPreview = signal<WalletPreview | null>(null);
   readonly walletBusy = signal(false);
-  readonly walletOn = computed(() => (this.cart()?.wallet_applied ?? 0) > 0);
+  readonly walletOn = computed(() => Number(this.cart()?.wallet_applied ?? 0) > 0);
   readonly loyaltyPoints = signal(0);
   readonly loyaltyPreview = signal<LoyaltyRedemptionPreview | null>(null);
   readonly loyaltyBusy = signal(false);
