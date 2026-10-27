@@ -67,6 +67,7 @@ import { HeaderComponent } from '../header/header.component';
       background: var(--ink);
       color: var(--paper);
       padding: var(--gutter);
+      padding-block-start: calc(var(--gutter) + 64px);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -165,6 +166,7 @@ import { HeaderComponent } from '../header/header.component';
 
     .form {
       padding: var(--gutter);
+      padding-block-start: calc(var(--gutter) + 64px);
       display: flex;
       flex-direction: column;
       justify-content: center;
