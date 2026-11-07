@@ -15,16 +15,16 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ArrowLeft, ArrowRight, LucideAngularModule, TriangleAlert } from 'lucide-angular';
 import { finalize } from 'rxjs';
 
+import { ReferenceApi } from '@core/api/reference.api';
 import { AuthService } from '@core/auth/auth.service';
 import { ToastService } from '@core/notifications/toast.service';
 import { provideLucideIcons } from '@shared/icons';
 import { ResetFlowStore } from '../reset-flow.store';
 
-const CODE_LENGTH = 4;
-const RESEND_COOLDOWN_SECONDS = 59;
+const CODE_LENGTH = 6;
 
 /**
- * Step 2: four OTP boxes that auto-advance, accept a pasted code and move
+ * Step 2: six OTP boxes that auto-advance, accept a pasted code and move
  * back on Backspace. `POST auth/reset-password/verify-code {identity, code}`.
  */
 @Component({
@@ -36,11 +36,13 @@ const RESEND_COOLDOWN_SECONDS = 59;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VerifyCodeComponent implements OnDestroy {
+  private readonly reference = inject(ReferenceApi);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly boxes = viewChildren<ElementRef<HTMLInputElement>>('box');
+  private resendCooldownSeconds = 60;
   private cooldownTimer: ReturnType<typeof setInterval> | null = null;
 
   readonly flow = inject(ResetFlowStore);
@@ -56,7 +58,13 @@ export class VerifyCodeComponent implements OnDestroy {
   constructor() {
     if (!this.flow.hasIdentity()) {
       void this.router.navigate(['/auth/forgot']);
+      return;
     }
+
+    this.reference.otpResendCooldown().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (seconds) => { this.resendCooldownSeconds = seconds; },
+      error: () => undefined,
+    });
   }
 
   ngOnDestroy(): void {
@@ -186,7 +194,10 @@ export class VerifyCodeComponent implements OnDestroy {
 
   private startCooldown(): void {
     this.stopCooldown();
-    this.cooldown.set(RESEND_COOLDOWN_SECONDS);
+    this.cooldown.set(this.resendCooldownSeconds);
+    if (this.resendCooldownSeconds === 0) {
+      return;
+    }
     this.cooldownTimer = setInterval(() => {
       const remaining = this.cooldown() - 1;
       this.cooldown.set(Math.max(0, remaining));

@@ -14,7 +14,7 @@ import { touchAll } from '../../commerce-common/form.utils';
 import { ResetFlowStore } from '../reset-flow.store';
 import { provideLucideIcons } from '@shared/icons';
 
-/** Step 1 of the reset flow: `POST auth/forgot-password {identity}` → 4-digit code. */
+/** Step 1 of the reset flow: `POST auth/forgot-password {identity}` → six-digit code. */
 @Component({
   selector: 'app-forgot-password',
   imports: [

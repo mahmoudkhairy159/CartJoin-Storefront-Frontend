@@ -105,10 +105,3 @@ export interface Faq {
   answer: string;
   category_id?: number;
 }
-
-/** `GET configs/terms` */
-export interface TermsConfig {
-  privacy?: string | null;
-  terms?: string | null;
-  cancellation_policy?: string | null;
-}
