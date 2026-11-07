@@ -1,11 +1,12 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ArrowLeft, ArrowRight, LucideAngularModule, TriangleAlert } from 'lucide-angular';
 import { finalize } from 'rxjs';
 
+import { DEFAULT_CUSTOMER_AUTH_CONFIG, ReferenceApi } from '@core/api/reference.api';
 import { AuthService } from '@core/auth/auth.service';
 import { mapLaravelErrorsToForm } from '@core/forms/laravel-errors';
 import { ToastService } from '@core/notifications/toast.service';
@@ -36,6 +37,14 @@ export class ForgotPasswordComponent {
   private readonly toast = inject(ToastService);
   private readonly flow = inject(ResetFlowStore);
   private readonly destroyRef = inject(DestroyRef);
+
+  private readonly authConfig = toSignal(inject(ReferenceApi).customerAuthConfig(), {
+    initialValue: DEFAULT_CUSTOMER_AUTH_CONFIG,
+  });
+  readonly identityMode = computed(() => {
+    const config = this.authConfig();
+    return config.smsOtp ? 'both' : 'email';
+  });
 
   readonly form = this.fb.group({ identity: [this.flow.identity(), [Validators.required]] });
   readonly submitting = signal(false);

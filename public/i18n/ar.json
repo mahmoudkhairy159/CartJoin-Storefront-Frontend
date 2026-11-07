@@ -732,7 +732,7 @@
     "password": "كلمة المرور",
     "forgot": "نسيت كلمة المرور؟",
     "continue": "متابعة",
-    "resetCode": "إعادة التعيين · رمز من 4 أرقام",
+    "resetCode": "إعادة التعيين · رمز من ستة أرقام",
     "resend": "إعادة الإرسال",
     "newPassword": "كلمة مرور جديدة",
     "noRegistration": "جديد هنا؟ الحسابات يُنشئها المتجر — تواصل مع سوق نور أو استخدم تسجيل الدخول الاجتماعي.",
@@ -747,6 +747,13 @@
     "apple": "آبل",
     "or": "أو",
     "identityPlaceholder": "you@email.com أو ‎+20 1…",
+    "identityMode": {
+      "email": "البريد الإلكتروني",
+      "phone": "رقم الهاتف",
+      "emailPlaceholder": "you@email.com",
+      "phonePlaceholder": "+20 1…"
+    },
+    "forgotEmailBody": "أدخل بريد حسابك الإلكتروني وسنرسل رمزًا من ستة أرقام.",
     "showPassword": "إظهار كلمة المرور",
     "hidePassword": "إخفاء كلمة المرور",
     "signingIn": "جارٍ تسجيل الدخول…",

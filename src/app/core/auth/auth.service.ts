@@ -75,7 +75,7 @@ export class AuthService {
   }
 
   resendCode(payload: ForgotPasswordPayload): Observable<void> {
-    return this.api.post<void>('auth/resend-code', payload).pipe(map(() => undefined));
+    return this.api.post<void>('auth/forgot-password/resend-code', payload).pipe(map(() => undefined));
   }
 
   verifyCode(payload: VerifyCodePayload): Observable<void> {

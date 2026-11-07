@@ -13,14 +13,14 @@
   <div class="or">{{ 'auth.or' | translate }}</div>
 
   <div class="field">
-    <label for="identity">{{ 'auth.identity' | translate }}</label>
+    <label for="identity">{{ (identityMode() === 'both' ? 'auth.identity' : 'auth.identityMode.' + identityMode()) | translate }}</label>
     <input
       id="identity"
       type="text"
       formControlName="identity"
       autocomplete="username"
-      inputmode="email"
-      [placeholder]="'auth.identityPlaceholder' | translate"
+      [attr.inputmode]="identityMode() === 'phone' ? 'tel' : 'email'"
+      [placeholder]="(identityMode() === 'both' ? 'auth.identityPlaceholder' : 'auth.identityMode.' + identityMode() + 'Placeholder') | translate"
       [attr.aria-invalid]="form.controls.identity.invalid && form.controls.identity.touched ? 'true' : null"
     />
     <app-field-error [control]="form.controls.identity" />

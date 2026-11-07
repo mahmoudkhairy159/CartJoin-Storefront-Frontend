@@ -1,10 +1,19 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, catchError, map, of } from 'rxjs';
 
 import { AreaEntry, Currency } from '@domain/models/customer.model';
 import { Branch } from '@domain/models/storefront.model';
 import { ApiClient } from './api-client.service';
 import { ListEnvelope, asArray } from './storefront.api';
+
+export const DEFAULT_CUSTOMER_AUTH_CONFIG = {
+  phoneLogin: true,
+  dualLogin: true,
+  smsOtp: true,
+  resendCooldownSeconds: 60,
+};
+
+type CustomerAuthConfig = typeof DEFAULT_CUSTOMER_AUTH_CONFIG;
 
 /**
  * Reference data shared by the layout and the checkout/address forms:
@@ -35,12 +44,27 @@ export class ReferenceApi {
     return this.api.get<ListEnvelope<Branch>>('tenant-branches').pipe(map(asArray));
   }
 
-  otpResendCooldown(): Observable<number> {
-    return this.api.get<{ auth_user_otp_resend_cooldown_seconds?: { value: number | string } }>(
-      'configs/web',
-    ).pipe(map((config) => {
-      const value = Number(config?.auth_user_otp_resend_cooldown_seconds?.value ?? 60);
-      return Number.isSafeInteger(value) && value >= 0 ? value : 60;
-    }));
+  customerAuthConfig(): Observable<CustomerAuthConfig> {
+    return this.api
+      .get<Record<string, { value: number | string }>>('configs/web')
+      .pipe(
+        map((config) => {
+          const defaults = DEFAULT_CUSTOMER_AUTH_CONFIG;
+          const enabled = (key: string, fallback: boolean) =>
+            Number(config?.[key]?.value ?? Number(fallback)) === 1;
+          const cooldown = Number(
+            config?.['auth_user_otp_resend_cooldown_seconds']?.value ?? defaults.resendCooldownSeconds,
+          );
+
+          return {
+            phoneLogin: enabled('auth_user_phone_login_enabled', defaults.phoneLogin),
+            dualLogin: enabled('auth_user_dual_login_enabled', defaults.dualLogin),
+            smsOtp: enabled('auth_user_sms_otp_enabled', defaults.smsOtp),
+            resendCooldownSeconds:
+              Number.isSafeInteger(cooldown) && cooldown >= 0 ? cooldown : defaults.resendCooldownSeconds,
+          };
+        }),
+        catchError(() => of(DEFAULT_CUSTOMER_AUTH_CONFIG)),
+      );
   }
 }

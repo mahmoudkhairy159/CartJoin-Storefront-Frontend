@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -6,6 +6,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ArrowRight, Eye, EyeOff, LucideAngularModule, TriangleAlert } from 'lucide-angular';
 import { finalize, map } from 'rxjs';
 
+import { DEFAULT_CUSTOMER_AUTH_CONFIG, ReferenceApi } from '@core/api/reference.api';
 import { AuthService } from '@core/auth/auth.service';
 import { mapLaravelErrorsToForm } from '@core/forms/laravel-errors';
 import { ToastService } from '@core/notifications/toast.service';
@@ -39,6 +40,14 @@ export class SignInComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+
+  private readonly authConfig = toSignal(inject(ReferenceApi).customerAuthConfig(), {
+    initialValue: DEFAULT_CUSTOMER_AUTH_CONFIG,
+  });
+  readonly identityMode = computed(() => {
+    const config = this.authConfig();
+    return !config.phoneLogin ? 'email' : config.dualLogin ? 'both' : 'phone';
+  });
 
   readonly form = this.fb.group({
     identity: ['', [Validators.required]],

@@ -19,6 +19,13 @@
     "apple": "Apple",
     "or": "or",
     "identityPlaceholder": "you@email.com or +20 1…",
+    "identityMode": {
+      "email": "Email",
+      "phone": "Phone",
+      "emailPlaceholder": "you@email.com",
+      "phonePlaceholder": "+20 1…"
+    },
+    "forgotEmailBody": "Enter your account email and we’ll send a six-digit code.",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
     "signingIn": "Signing in…",

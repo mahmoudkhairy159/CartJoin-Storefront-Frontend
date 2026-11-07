@@ -5,7 +5,7 @@
   <span class="sent-to">{{ 'auth.codeSentTo' | translate }} <b>{{ flow.identity() }}</b></span>
 
   <span class="eyebrow">{{ 'auth.resetCode' | translate }}</span>
-  <div class="otp" role="group" [attr.aria-label]="'auth.codeLabel' | translate">
+  <div class="otp" dir="ltr" role="group" [attr.aria-label]="'auth.codeLabel' | translate">
     @for (slot of slots; track slot) {
       <input
         #box

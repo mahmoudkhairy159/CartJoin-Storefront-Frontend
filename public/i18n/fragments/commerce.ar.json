@@ -19,6 +19,13 @@
     "apple": "آبل",
     "or": "أو",
     "identityPlaceholder": "you@email.com أو ‎+20 1…",
+    "identityMode": {
+      "email": "البريد الإلكتروني",
+      "phone": "رقم الهاتف",
+      "emailPlaceholder": "you@email.com",
+      "phonePlaceholder": "+20 1…"
+    },
+    "forgotEmailBody": "أدخل بريد حسابك الإلكتروني وسنرسل رمزًا من ستة أرقام.",
     "showPassword": "إظهار كلمة المرور",
     "hidePassword": "إخفاء كلمة المرور",
     "signingIn": "جارٍ تسجيل الدخول…",

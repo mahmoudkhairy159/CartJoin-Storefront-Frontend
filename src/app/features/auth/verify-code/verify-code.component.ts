@@ -9,13 +9,13 @@ import {
   signal,
   viewChildren,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ArrowLeft, ArrowRight, LucideAngularModule, TriangleAlert } from 'lucide-angular';
 import { finalize } from 'rxjs';
 
-import { ReferenceApi } from '@core/api/reference.api';
+import { DEFAULT_CUSTOMER_AUTH_CONFIG, ReferenceApi } from '@core/api/reference.api';
 import { AuthService } from '@core/auth/auth.service';
 import { ToastService } from '@core/notifications/toast.service';
 import { provideLucideIcons } from '@shared/icons';
@@ -42,7 +42,9 @@ export class VerifyCodeComponent implements OnDestroy {
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly boxes = viewChildren<ElementRef<HTMLInputElement>>('box');
-  private resendCooldownSeconds = 60;
+  private readonly authConfig = toSignal(this.reference.customerAuthConfig(), {
+    initialValue: DEFAULT_CUSTOMER_AUTH_CONFIG,
+  });
   private cooldownTimer: ReturnType<typeof setInterval> | null = null;
 
   readonly flow = inject(ResetFlowStore);
@@ -58,13 +60,7 @@ export class VerifyCodeComponent implements OnDestroy {
   constructor() {
     if (!this.flow.hasIdentity()) {
       void this.router.navigate(['/auth/forgot']);
-      return;
     }
-
-    this.reference.otpResendCooldown().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (seconds) => { this.resendCooldownSeconds = seconds; },
-      error: () => undefined,
-    });
   }
 
   ngOnDestroy(): void {
@@ -194,8 +190,9 @@ export class VerifyCodeComponent implements OnDestroy {
 
   private startCooldown(): void {
     this.stopCooldown();
-    this.cooldown.set(this.resendCooldownSeconds);
-    if (this.resendCooldownSeconds === 0) {
+    const seconds = this.authConfig().resendCooldownSeconds;
+    this.cooldown.set(seconds);
+    if (seconds === 0) {
       return;
     }
     this.cooldownTimer = setInterval(() => {

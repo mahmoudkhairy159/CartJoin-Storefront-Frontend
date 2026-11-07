@@ -119,11 +119,13 @@
 
 .otp {
   display: flex;
-  gap: 10px;
+  gap: clamp(4px, 2vw, 10px);
   align-items: center;
 
   input {
-    width: 56px;
+    flex: 1 1 56px;
+    min-width: 0;
+    max-width: 56px;
     height: 64px;
     text-align: center;
     font-family: var(--font-display);
