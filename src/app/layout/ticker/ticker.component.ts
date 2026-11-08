@@ -18,8 +18,8 @@ const REPEATS = [0, 1, 2, 3, 4, 5];
           <span>
             @for (i of repeats; track i) {
               <i></i>
-              @if (bar.link_url) {
-                <a [href]="bar.link_url">{{ bar.text }}</a>
+              @if (bar.url) {
+                <a [href]="bar.url">{{ bar.text }}</a>
               } @else {
                 {{ bar.text }}
               }

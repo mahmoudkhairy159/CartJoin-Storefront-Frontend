@@ -2,7 +2,7 @@ import { Product } from './catalog.model';
 
 /** `GET storefront/settings` */
 export interface StorefrontSettings {
-  announcement_bar?: { enabled: boolean; text: string; link_url?: string | null } | null;
+  announcement_bar?: { enabled: boolean; text: string | null; url?: string | null } | null;
   branding?: StorefrontBranding | null;
   social_links?: Record<string, string> | null;
   footer_copyright_text?: string | null;
@@ -12,7 +12,6 @@ export interface StorefrontSettings {
 export interface StorefrontBranding {
   logo_url?: string | null;
   favicon_url?: string | null;
-  og_default_image_url?: string | null;
   /** Not in the backend resource yet — optional tenant accent override. */
   accent_color?: string | null;
 }

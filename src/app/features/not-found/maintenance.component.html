@@ -4,7 +4,7 @@
     <h1 class="display vero">
       {{ 'maintenance.heading1' | translate }} <em class="gold">{{ 'maintenance.heading2' | translate }}</em>
     </h1>
-    <p>{{ 'maintenance.body' | translate }}</p>
+    <p>{{ message ?? ('maintenance.body' | translate) }}</p>
     <button type="button" class="btn" (click)="retry()" appMagnetic>
       <lucide-icon name="rotate-ccw" /> {{ 'maintenance.retry' | translate }}
     </button>

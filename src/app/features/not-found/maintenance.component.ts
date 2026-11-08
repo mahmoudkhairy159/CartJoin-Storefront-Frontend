@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -17,8 +18,17 @@ import { MagneticDirective, RevealDirective } from '@shared/effects';
 })
 export class MaintenanceComponent {
   private readonly router = inject(Router);
+  private readonly location = inject(Location);
+
+  readonly message = this.maintenanceMessage();
 
   retry(): void {
     void this.router.navigateByUrl('/');
+  }
+
+  private maintenanceMessage(): string | null {
+    const state = this.router.currentNavigation()?.extras.state ?? this.location.getState();
+    const message = (state as { maintenanceMessage?: unknown } | null)?.maintenanceMessage;
+    return typeof message === 'string' ? message.trim() || null : null;
   }
 }

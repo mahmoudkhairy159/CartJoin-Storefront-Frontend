@@ -36,9 +36,17 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
         case 404:
         case 422:
           break;
-        case 503:
-          void router.navigate(['/maintenance']);
+        case 503: {
+          const message = (error.error as { message?: unknown } | null)?.message;
+          if (request.url.includes('/storefront/')) {
+            void router.navigate(['/maintenance'], {
+              state: { maintenanceMessage: typeof message === 'string' ? message : null },
+            });
+          } else {
+            toast.show('errors.generic', { translate: true, tone: 'danger' });
+          }
           break;
+        }
         default: {
           const message = (error.error as { message?: string } | null)?.message;
           toast.show(message || 'errors.generic', { translate: !message, tone: 'danger' });
