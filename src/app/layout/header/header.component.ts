@@ -49,11 +49,12 @@ import { PaletteService } from '../palette/palette.service';
           <a class="link" routerLink="/journal" routerLinkActive="active" (mouseenter)="closeMega()">{{ 'nav.journal' | translate }}</a>
         </nav>
 
-        <a class="logo" routerLink="/" [attr.aria-label]="'app.name' | translate">
+        <a class="logo" routerLink="/" [attr.aria-label]="logoUrl() ? ('app.name' | translate) : 'CartJoin'">
           @if (logoUrl(); as url) {
             <img [src]="url" alt="" />
           } @else {
-            Noor<b></b>Market
+            <img class="cartjoin-mark" src="cartjoin-mark.svg" width="32" height="32" alt="" />
+            CartJoin
           }
         </a>
 
@@ -169,6 +170,12 @@ import { PaletteService } from '../palette/palette.service';
       gap: 10px;
     }
 
+    .cartjoin-mark {
+      width: 32px;
+      height: 32px;
+      flex: 0 0 auto;
+    }
+
     .logo {
       font-family: var(--font-display);
       font-size: 26px;
@@ -179,15 +186,6 @@ import { PaletteService } from '../palette/palette.service';
       gap: 8px;
       white-space: nowrap;
 
-      b {
-        display: inline-block;
-        width: 10px;
-        height: 10px;
-        background: var(--accent);
-        border-radius: 50%;
-        position: relative;
-        top: -8px;
-      }
 
       img {
         height: 32px;
