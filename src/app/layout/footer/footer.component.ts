@@ -33,7 +33,10 @@ interface SocialLink {
       <div class="wrap">
         <div class="foot" appRevealStagger>
           <div>
-            <a class="logo" routerLink="/">Noor<b></b>Market</a>
+            <a class="logo" routerLink="/">
+              <img class="cartjoin-mark" src="cartjoin-mark.svg" width="32" height="32" alt="" />
+              CartJoin
+            </a>
             <p class="muted blurb">{{ 'footer.blurb' | translate }}</p>
             @if (socials().length) {
               <div class="chips">
@@ -92,7 +95,7 @@ interface SocialLink {
             }
           </div>
         </div>
-        <div class="giant" aria-hidden="true">Noor Market</div>
+        <div class="giant" aria-hidden="true">CartJoin</div>
         <div class="foot-bottom">
           <span>{{ copyright() }}</span>
           <span>{{ 'app.tagline' | translate }}</span>
@@ -139,6 +142,12 @@ interface SocialLink {
       }
     }
 
+    .cartjoin-mark {
+      width: 32px;
+      height: 32px;
+      flex: 0 0 auto;
+    }
+
     .logo {
       font-family: var(--font-display);
       font-size: 26px;
@@ -148,15 +157,6 @@ interface SocialLink {
       align-items: center;
       gap: 8px;
 
-      b {
-        display: inline-block;
-        width: 10px;
-        height: 10px;
-        background: var(--accent);
-        border-radius: 50%;
-        position: relative;
-        top: -8px;
-      }
     }
 
     .blurb {
@@ -259,7 +259,7 @@ export class FooterComponent {
       .map(([key, url]) => ({ key, url, label: key.charAt(0).toUpperCase() + key.slice(1) })),
   );
   readonly copyright = computed(
-    () => this.settings.settings()?.footer_copyright_text || `© ${new Date().getFullYear()} Noor Market`,
+    () => this.settings.settings()?.footer_copyright_text || `© ${new Date().getFullYear()} CartJoin`,
   );
 
   constructor() {

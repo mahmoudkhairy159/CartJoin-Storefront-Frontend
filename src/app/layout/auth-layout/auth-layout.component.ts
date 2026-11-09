@@ -22,7 +22,9 @@ import { HeaderComponent } from '../header/header.component';
   template: `
     <div class="auth">
       <aside class="side">
-        <a class="logo" routerLink="/">Noor<b></b>Market</a>
+        <a class="logo" routerLink="/"><img class="cartjoin-mark" src="cartjoin-mark.svg" width="32" height="32" alt="" />
+          CartJoin
+        </a>
         <div class="copy" appReveal>
           <span class="eyebrow">{{ 'authLayout.members' | translate }}</span>
           <h2 class="display">
@@ -113,6 +115,12 @@ import { HeaderComponent } from '../header/header.component';
       }
     }
 
+    .cartjoin-mark {
+      width: 32px;
+      height: 32px;
+      flex: 0 0 auto;
+    }
+
     .logo {
       font-family: var(--font-display);
       font-size: 26px;
@@ -123,15 +131,6 @@ import { HeaderComponent } from '../header/header.component';
       gap: 8px;
       color: var(--paper);
 
-      b {
-        display: inline-block;
-        width: 10px;
-        height: 10px;
-        background: var(--accent);
-        border-radius: 50%;
-        position: relative;
-        top: -8px;
-      }
     }
 
     .side-foot {

@@ -28,6 +28,6 @@ export class TranslatedTitleStrategy extends TitleStrategy {
   override updateTitle(snapshot: RouterStateSnapshot): void {
     const key = this.buildTitle(snapshot);
     const page = key ? this.translator.instant(key) : '';
-    this.title.setTitle(page ? `${page} · Noor Market` : 'Noor Market');
+    this.title.setTitle(page ? `${page} · CartJoin` : 'CartJoin');
   }
 }
