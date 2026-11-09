@@ -1,62 +1,63 @@
-# Noor Market — Storefront Frontend
+<div align="center">
 
-Customer-facing storefront for the multitenant marketplace. Angular 22
-(standalone, zoneless, signals), Bun, SCSS design tokens, ngx-translate
-(en / ar, RTL), Lucide icons.
+# CartJoin — Storefront
 
-- Backend: `../Laravel-Multitenancy-Ecommerce-Single-DB` on the **`user-api`**
-  guard → `/api/user/v1` (see `documentation/api-reference.md` there).
-- Design source of truth: `../Laravel-Multitenancy-Ecommerce-Single-DB/design/storefront/index.html`
-  — the "Noir" cinematic-luxury prototype (Ivory light variant, Vero-style
-  mixed-case type, Lucide icons, effects layer). Every screen here mirrors it.
-- Conventions: `CODING-STANDARDS.md` (binding).
+**The customer-facing marketplace, served per-tenant from one Angular 22 app.**
 
-## Run
+[![Angular](https://img.shields.io/badge/Angular-22-0F0F11?style=flat-square&logo=angular&logoColor=white)](https://angular.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Zoneless](https://img.shields.io/badge/change%20detection-zoneless-1F6FEB?style=flat-square)](src/app)
+[● Live](https://img.shields.io/badge/%E2%97%8F%20live-cart--join.mahmoud--khairy.com-2EA043?style=flat-square)](https://cart-join.mahmoud-khairy.com)
 
-```bash
-bun install
-bunx ng serve --port 4400          # dev: API at http://localhost:8000, tenant pinned by id
-```
+*Frontend #1 of 4 in the [CartJoin](https://github.com/mahmoudkhairy159/Laravel-Multitenancy-Ecommerce-Single-DB) platform — one codebase, every tenant's storefront.*
 
-`src/environments/environment.development.ts` pins `tenantId` (sent as
-`X-Tenant-ID`); production resolves the tenant from the host subdomain and
-sends no header.
+</div>
 
-## Verify
+---
 
-```bash
-bun run typecheck   # tsc --noEmit (necessary, not sufficient — templates only fail at build)
-bunx ng build
-bunx ng test
-bun run i18n:check  # en/ar leaf parity across public/i18n + fragments
-```
+## What this is
 
-## Structure
+Every tenant gets their own storefront domain, backed by the same Angular build. The tenant is resolved from the domain (matched against `tenants.code` server-side), so `tenant-a.com` and `tenant-b.com` render isolated catalogs, currencies and branding from one deployment — no per-tenant builds.
 
-```
-src/app
-  core/        api client, interceptors (tenant · bearer · locale · error), auth, guards,
-               i18n, theme, preferences, toast, stores (cart, wishlist, storefront settings)
-  domain/      backend resource types + integer enums
-  shared/      effects directives (reveal, words, magnetic, tilt, count-up, parallax,
-               sticky CTA, peek), UI primitives (photo, product card, section head, …)
-  layout/      storefront shell (preloader, ticker, header, footer, tab bar, ⌘K palette,
-               cursor, toast, cookie, drawer, lightbox), auth shell
-  features/    home · shop · product · vendor · brands · flash · branches · faqs · journal ·
-               cms · auth · cart · checkout · account/* · tracking · not-found
-public/i18n    en.json / ar.json (+ fragments/ merged by `bun run i18n:merge`)
-```
+## The shopping journey
 
-## Route → API map
-
-| Route | Endpoints |
+| Surface | What the customer gets |
 |---|---|
-| `/` | storefront/home · storefront/settings · flash-sales/active · recommendations/trending |
-| `/shop` | storefront/products · search/products · category/categories/tree · brands |
-| `/product/:slug` | storefront/products/{slug} · price-quote · reviews · questions · related · frequently-bought-together · track-view |
-| `/vendor`, `/vendor/:slug` | vendors · vendors/slug/{slug} · vendor-addresses · storefront/products?vendorId |
-| `/brands` · `/flash` · `/branches` · `/faqs` | brands · flash-sales/active · tenant-branches · faq-categories + faqs |
-| `/cart` | cart · cart/items · coupon · gift-cards · wallet · loyalty-redemption · shipping-estimate |
-| `/checkout` | me/addresses · area/* · payment/methods · POST checkout (Idempotency-Key) |
-| `/account/*` | me/* · invoices · orders/cancel · returns · refunds · payments · wallet · loyalty · gift-cards · notifications · support-tickets |
-| `/track/:orderNo` | shipments/orders/{order} · shipments/{id}/track |
+| **Home** | CMS-driven content blocks, hero banners, flash-sale rails |
+| **Shop** | Faceted catalog — category tree, brands, price, vendor filters; server-side paging |
+| **Product** | Variant picker, gallery, related & bought-together rails, live stock |
+| **Cart & checkout** | Wallet balance and loyalty-point redemption, coupons, shipping rates, idempotency-keyed apply calls |
+| **Account** | Orders, wishlist, addresses, profile |
+
+Guests can browse everything public; cart/checkout/wishlist activate on sign-in — mirroring the backend's guard model.
+
+## Engineering notes
+
+- **Zoneless change detection** on Angular 22 signals — no ` zone.js`, no `NgZone`
+- **Typed API layer** — every endpoint behind a feature API service; response envelopes normalized once
+- **Tenant identity** — interceptor pins `X-Tenant-ID` where configured, otherwise the domain decides
+- **Server-side paging everywhere** — the design system was ported from a dashboard template, but paging stays server-side like the API demands
+- **Wallet/loyalty contract** — preview → `policy_checksum` → apply, with `Idempotency-Key` headers to make double-taps safe
+
+## Running locally
+
+```bash
+npm install --legacy-peer-deps
+npx ng serve        # dev proxy points at the API
+```
+
+The tenant for a local run is pinned in `src/environments/environment.ts` (`tenantId`) — set it to any seeded tenant id.
+
+## The platform
+
+This app is one of four Angular clients on the [CartJoin core API](https://github.com/mahmoudkhairy159/Laravel-Multitenancy-Ecommerce-Single-DB):
+
+[Platform core (Laravel 12)](https://github.com/mahmoudkhairy159/Laravel-Multitenancy-Ecommerce-Single-DB) · [Admin dashboard](https://github.com/mahmoudkhairy159/Angular-Multitenancy-Ecommerce-Admin-Dashboard-Frontend) · [Tenant back office](https://github.com/mahmoudkhairy159/Angular-Multitenancy-Ecommerce-Tenant-Dashboard-Frontend) · [Vendor portal](https://github.com/mahmoudkhairy159/Angular-Multitenancy-Ecommerce-Vendor-Dashboard-Frontend)
+
+---
+
+<div align="center">
+
+Built and maintained by [Mahmoud Khairy](https://github.com/mahmoudkhairy159)
+
+</div>
