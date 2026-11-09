@@ -41,14 +41,15 @@ Guests can browse everything public; cart/checkout/wishlist activate on sign-in 
 
 ## Try it — demo accounts
 
-The live storefront and every locally seeded environment share the same demo users (tenant **TEN001 — "Northstar Marketplace"**, 26 seeded products):
+The live storefront and every locally seeded environment share the same demo users. One password for everything: **`Cartjoin@12345`**.
 
-| Role | Login (field `identity`) | Password |
-|---|---|---|
-| Customer | `amina.hassan@northstar-seed.test` | `Mky@123456` |
-| Customer | `omar.salah@northstar-seed.test` | `Mky@123456` |
+| Role | Login (field `identity`) |
+|---|---|
+| Customer | `demo.user@cartjoin.test` |
 
 Sign in from the storefront's sign-in page (or `POST /api/user/v1/auth/login`). Guests can browse catalog, product pages and prices without an account — cart, checkout, wishlist and wallet/loyalty redemption activate on login.
+
+More demo identities (admin / tenant / vendor) in the [core README](https://github.com/mahmoudkhairy159/Laravel-Multitenancy-Ecommerce-Single-DB#try-it--seeded-demo-accounts).
 
 ## Running locally
 
