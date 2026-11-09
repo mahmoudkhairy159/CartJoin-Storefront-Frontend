@@ -39,6 +39,17 @@ Guests can browse everything public; cart/checkout/wishlist activate on sign-in 
 - **Server-side paging everywhere** — the design system was ported from a dashboard template, but paging stays server-side like the API demands
 - **Wallet/loyalty contract** — preview → `policy_checksum` → apply, with `Idempotency-Key` headers to make double-taps safe
 
+## Try it — demo accounts
+
+The live storefront and every locally seeded environment share the same demo users (tenant **TEN001 — "Northstar Marketplace"**, 26 seeded products):
+
+| Role | Login (field `identity`) | Password |
+|---|---|---|
+| Customer | `amina.hassan@northstar-seed.test` | `Mky@123456` |
+| Customer | `omar.salah@northstar-seed.test` | `Mky@123456` |
+
+Sign in from the storefront's sign-in page (or `POST /api/user/v1/auth/login`). Guests can browse catalog, product pages and prices without an account — cart, checkout, wishlist and wallet/loyalty redemption activate on login.
+
 ## Running locally
 
 ```bash
