@@ -187,3 +187,12 @@
     }
   }
 }
+
+@media (width < 768px) {
+  .inv .head b a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+}

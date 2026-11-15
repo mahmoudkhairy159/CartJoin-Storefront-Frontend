@@ -241,3 +241,12 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+@media (width < 768px) {
+  .tbl .num a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+}

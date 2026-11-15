@@ -98,3 +98,13 @@
     margin-block-start: 12px;
   }
 }
+
+@media (width < 768px) {
+  p a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    padding-inline: 4px;
+  }
+}
