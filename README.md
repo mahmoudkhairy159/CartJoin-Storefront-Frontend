@@ -11,7 +11,7 @@
 [![Zoneless](https://img.shields.io/badge/change%20detection-zoneless-1F6FEB?style=flat-square)](src/app)
 [![Live](https://img.shields.io/badge/%E2%97%8F%20live-cart--join.mahmoud--khairy.com-2EA043?style=flat-square)](https://cart-join.mahmoud-khairy.com)
 
-*Frontend #1 of 4 in the [CartJoin](https://github.com/mahmoudkhairy159/Laravel-Multitenancy-Ecommerce-Single-DB) platform — one codebase, every tenant's storefront.*
+*Frontend #1 of 4 in the [CartJoin](https://github.com/mahmoudkhairy159/CartJoin-Backend) platform — one codebase, every tenant's storefront.*
 
 </div>
 
@@ -43,7 +43,7 @@ Guests can browse everything public; cart/checkout/wishlist activate on sign-in 
 
 ## Run locally and try the demo
 
-Start a [locally seeded CartJoin API](https://github.com/mahmoudkhairy159/Laravel-Multitenancy-Ecommerce-Single-DB#running-locally) first. Use Node.js 24.15+ (24.x) and Bun 1.3+ with the checked-in lockfile.
+Start a [locally seeded CartJoin API](https://github.com/mahmoudkhairy159/CartJoin-Backend#running-locally) first. Use Node.js 24.15+ (24.x) and Bun 1.3+ with the checked-in lockfile.
 
 In `src/environments/environment.development.ts`, set `apiBaseUrl` to `http://localhost:8000/api/user/v1`. Set `tenantId` to `1` for a freshly seeded database.
 
@@ -62,9 +62,9 @@ Open your account to see seeded orders and wishlist items, or browse the catalog
 
 ## The platform
 
-This app is one of four Angular clients on the [CartJoin core API](https://github.com/mahmoudkhairy159/Laravel-Multitenancy-Ecommerce-Single-DB):
+This app is one of four Angular clients on the [CartJoin core API](https://github.com/mahmoudkhairy159/CartJoin-Backend):
 
-[Platform core (Laravel 12)](https://github.com/mahmoudkhairy159/Laravel-Multitenancy-Ecommerce-Single-DB) · [Admin dashboard](https://github.com/mahmoudkhairy159/Angular-Multitenancy-Ecommerce-Admin-Dashboard-Frontend) · [Tenant back office](https://github.com/mahmoudkhairy159/Angular-Multitenancy-Ecommerce-Tenant-Dashboard-Frontend) · [Vendor portal](https://github.com/mahmoudkhairy159/Angular-Multitenancy-Ecommerce-Vendor-Dashboard-Frontend)
+[Platform core (Laravel 12)](https://github.com/mahmoudkhairy159/CartJoin-Backend) · [Admin dashboard](https://github.com/mahmoudkhairy159/CartJoin-Admin-Dashboard-Frontend) · [Tenant back office](https://github.com/mahmoudkhairy159/CartJoin-Tenant-Dashboard-Frontend) · [Vendor portal](https://github.com/mahmoudkhairy159/CartJoin-Vendor-Dashboard-Frontend)
 
 ---
 
