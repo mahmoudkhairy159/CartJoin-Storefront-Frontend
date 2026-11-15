@@ -1,5 +1,12 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -14,7 +21,6 @@ import { OrderStatus } from '@domain/enums/order-status.enum';
 import { InvoiceItem, Order } from '@domain/models/commerce.model';
 import { Review } from '@domain/models/engagement.model';
 import { EmptyStateComponent, PhotoComponent, SkeletonComponent } from '@shared/components';
-import { RevealDirective } from '@shared/effects';
 import { provideLucideIcons } from '@shared/icons';
 import { FieldErrorComponent } from '../../../commerce-common/field-error.component';
 import { touchAll } from '../../../commerce-common/form.utils';
@@ -44,7 +50,6 @@ interface Posted extends Awaiting {
     PhotoComponent,
     SkeletonComponent,
     EmptyStateComponent,
-    RevealDirective,
     FieldErrorComponent,
     LucideAngularModule,
   ],
@@ -77,7 +82,9 @@ export class ReviewsComponent {
     const done = this.reviewedIds();
     return this.store
       .invoices()
-      .flatMap((invoice) => (invoice.orders ?? []).filter((order) => order.status === OrderStatus.Delivered))
+      .flatMap((invoice) =>
+        (invoice.orders ?? []).filter((order) => order.status === OrderStatus.Delivered),
+      )
       .flatMap((order) =>
         (order.items ?? [])
           .filter((item) => !item.reviewed && !done.has(item.order_item_id ?? item.id))

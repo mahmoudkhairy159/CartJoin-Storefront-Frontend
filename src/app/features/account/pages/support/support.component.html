@@ -1,12 +1,18 @@
 <h1 class="display">{{ 'account.supportTitle' | translate }}</h1>
 
 <div class="layout">
-  <section class="co-sec tight" appReveal>
-    <h3><span><lucide-icon name="plus" /></span> {{ 'account.newTicket' | translate }}</h3>
+  <section class="co-sec tight">
+    <h3>
+      <span><lucide-icon name="plus" /></span> {{ 'account.newTicket' | translate }}
+    </h3>
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <div class="field">
         <label for="tk-subject">{{ 'account.subject' | translate }}</label>
-        <input id="tk-subject" formControlName="subject" [placeholder]="'account.subjectPlaceholder' | translate" />
+        <input
+          id="tk-subject"
+          formControlName="subject"
+          [placeholder]="'account.subjectPlaceholder' | translate"
+        />
         <app-field-error [control]="form.controls.subject" />
       </div>
       <div class="field gap">
@@ -27,7 +33,9 @@
         {{ attachment()?.name ?? ('account.attachImage' | translate) }}
         <input type="file" accept="image/*" hidden (change)="onAttach($event)" />
       </label>
-      <button type="submit" class="btn block submit" [disabled]="submitting()">{{ (submitting() ? 'account.submitting' : 'account.submitTicket') | translate }}</button>
+      <button type="submit" class="btn block submit" [disabled]="submitting()">
+        {{ (submitting() ? 'account.submitting' : 'account.submitTicket') | translate }}
+      </button>
     </form>
   </section>
 
@@ -35,16 +43,22 @@
     @if (loading()) {
       <app-skeleton kind="block" [count]="2" />
     } @else if (!tickets().length) {
-      <app-empty-state [title]="'account.noTicketsTitle' | translate" [body]="'account.noTicketsBody' | translate" />
+      <app-empty-state
+        [title]="'account.noTicketsTitle' | translate"
+        [body]="'account.noTicketsBody' | translate"
+      />
     } @else {
       @if (selected(); as ticket) {
-        <article class="ticket block" appReveal>
+        <article class="ticket block">
           <div class="head">
             <div>
               <h4>{{ ticket.subject }}</h4>
               <small>
-                #{{ ticket.id }} · {{ ticket.priority_label }} {{ 'account.priorityWord' | translate }}
-                @if (ticket.order_number) { · {{ ticket.order_number }}}
+                #{{ ticket.id }} · {{ ticket.priority_label }}
+                {{ 'account.priorityWord' | translate }}
+                @if (ticket.order_number) {
+                  · {{ ticket.order_number }}
+                }
                 · {{ ticket.created_at | date: 'd MMM · HH:mm' }}
               </small>
             </div>
@@ -61,13 +75,20 @@
                   <img [src]="ticket.image_url" [alt]="'account.attachment' | translate" />
                 </button>
               }
-              <small>{{ 'account.you' | translate }} · {{ ticket.created_at | date: 'd MMM · HH:mm' }}</small>
+              <small
+                >{{ 'account.you' | translate }} ·
+                {{ ticket.created_at | date: 'd MMM · HH:mm' }}</small
+              >
             </div>
             @if (ticket.response) {
               <div class="msg them">
-                <span class="official">{{ 'app.name' | translate }} · {{ 'account.supportTeam' | translate }}</span><br />
+                <span class="official"
+                  >{{ 'app.name' | translate }} · {{ 'account.supportTeam' | translate }}</span
+                ><br />
                 {{ ticket.response }}
-                <small>{{ (ticket.responded_at ?? ticket.updated_at) | date: 'd MMM · HH:mm' }}</small>
+                <small>{{
+                  ticket.responded_at ?? ticket.updated_at | date: 'd MMM · HH:mm'
+                }}</small>
               </div>
             } @else {
               <div class="msg them pending">{{ 'account.awaitingReply' | translate }}</div>
@@ -81,7 +102,11 @@
         <button type="button" class="ticket pick" (click)="select(ticket)">
           <div>
             <h4>{{ ticket.subject }}</h4>
-            <small>#{{ ticket.id }} · {{ ticket.priority_label }} {{ 'account.priorityWord' | translate }} · {{ ticket.created_at | date: 'd MMM' }}</small>
+            <small
+              >#{{ ticket.id }} · {{ ticket.priority_label }}
+              {{ 'account.priorityWord' | translate }} ·
+              {{ ticket.created_at | date: 'd MMM' }}</small
+            >
           </div>
           <app-status-badge [tone]="tone(ticket)" [label]="ticket.status_label" />
         </button>

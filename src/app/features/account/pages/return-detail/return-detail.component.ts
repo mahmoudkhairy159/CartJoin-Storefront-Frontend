@@ -1,5 +1,12 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -13,14 +20,21 @@ import { ToastService } from '@core/notifications/toast.service';
 import { RefundMethod, ReturnStatus } from '@domain/enums/order-status.enum';
 import { OrderReturn } from '@domain/models/commerce.model';
 import { EmptyStateComponent, LightboxService, SkeletonComponent } from '@shared/components';
-import { RevealDirective } from '@shared/effects';
 import { provideLucideIcons } from '@shared/icons';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { FieldErrorComponent } from '../../../commerce-common/field-error.component';
 import { touchAll } from '../../../commerce-common/form.utils';
 
 /** Seven-step return track: Pending → Approved → Label → Shipped → Received → Restocked → Refunded. */
-const TRACK = ['pending', 'approved', 'label', 'shipped', 'received', 'restocked', 'refunded'] as const;
+const TRACK = [
+  'pending',
+  'approved',
+  'label',
+  'shipped',
+  'received',
+  'restocked',
+  'refunded',
+] as const;
 const CARRIERS = ['Bosta', 'Aramex', 'DHL', 'Mylerz', 'Other'];
 
 @Component({
@@ -33,7 +47,6 @@ const CARRIERS = ['Bosta', 'Aramex', 'DHL', 'Mylerz', 'Other'];
     MoneyPipe,
     SkeletonComponent,
     EmptyStateComponent,
-    RevealDirective,
     FieldErrorComponent,
     LucideAngularModule,
   ],
@@ -105,7 +118,10 @@ export class ReturnDetailComponent {
           this.notFound.set(!value);
           this.loading.set(false);
           if (value?.shipment?.carrier) {
-            this.form.patchValue({ carrier: value.shipment.carrier, tracking_number: value.shipment.tracking_number ?? '' });
+            this.form.patchValue({
+              carrier: value.shipment.carrier,
+              tracking_number: value.shipment.tracking_number ?? '',
+            });
           }
         },
         error: () => {
@@ -133,7 +149,12 @@ export class ReturnDetailComponent {
       )
       .subscribe({
         next: (updated) => {
-          this.entry.set(updated ?? { ...value, shipment: { ...(value.shipment ?? {}), ...this.form.getRawValue() } });
+          this.entry.set(
+            updated ?? {
+              ...value,
+              shipment: { ...(value.shipment ?? {}), ...this.form.getRawValue() },
+            },
+          );
           this.toast.show('account.shipmentConfirmed', { tone: 'success' });
         },
         error: (error: unknown) => {

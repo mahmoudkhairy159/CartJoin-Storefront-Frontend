@@ -1,10 +1,27 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { ArrowLeft, ArrowRight, Camera, LucideAngularModule, Minus, Plus, RotateCcw, TriangleAlert } from 'lucide-angular';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Camera,
+  LucideAngularModule,
+  Minus,
+  Plus,
+  RotateCcw,
+  TriangleAlert,
+} from 'lucide-angular';
 import { finalize, map } from 'rxjs';
 
 import { EngagementApi } from '@core/api/engagement.api';
@@ -12,10 +29,20 @@ import { OrdersApi } from '@core/api/orders.api';
 import { ToastService } from '@core/notifications/toast.service';
 import { OrderStatus, RefundMethod, ReturnStatus } from '@domain/enums/order-status.enum';
 import { BadgeTone } from '@domain/enums/order-status.enum';
-import { Order, OrderReturn, ReturnEligibility, ReturnPreview, ReturnRequestPayload } from '@domain/models/commerce.model';
+import {
+  Order,
+  OrderReturn,
+  ReturnEligibility,
+  ReturnPreview,
+  ReturnRequestPayload,
+} from '@domain/models/commerce.model';
 import { addMoney } from '@domain/money';
-import { EmptyStateComponent, PhotoComponent, SkeletonComponent, StatusBadgeComponent } from '@shared/components';
-import { RevealDirective } from '@shared/effects';
+import {
+  EmptyStateComponent,
+  PhotoComponent,
+  SkeletonComponent,
+  StatusBadgeComponent,
+} from '@shared/components';
 import { provideLucideIcons } from '@shared/icons';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { AccountStore } from '../../account.store';
@@ -51,10 +78,11 @@ interface RefundOption {
     SkeletonComponent,
     EmptyStateComponent,
     StatusBadgeComponent,
-    RevealDirective,
     LucideAngularModule,
   ],
-  providers: [provideLucideIcons({ ArrowLeft, ArrowRight, Camera, Minus, Plus, RotateCcw, TriangleAlert })],
+  providers: [
+    provideLucideIcons({ ArrowLeft, ArrowRight, Camera, Minus, Plus, RotateCcw, TriangleAlert }),
+  ],
   templateUrl: './returns.component.html',
   styleUrl: './returns.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -71,12 +99,21 @@ export class ReturnsComponent {
   readonly RefundMethod = RefundMethod;
 
   /* ---------- order selection ---------- */
-  readonly requestedOrder = toSignal(this.route.queryParamMap.pipe(map((params) => params.get('order'))), { initialValue: null });
+  readonly requestedOrder = toSignal(
+    this.route.queryParamMap.pipe(map((params) => params.get('order'))),
+    { initialValue: null },
+  );
   readonly deliveredOrders = computed<Order[]>(() =>
-    this.store.invoices().flatMap((invoice) => (invoice.orders ?? []).filter((order) => order.status === OrderStatus.Delivered)),
+    this.store
+      .invoices()
+      .flatMap((invoice) =>
+        (invoice.orders ?? []).filter((order) => order.status === OrderStatus.Delivered),
+      ),
   );
   readonly selectedOrderId = signal<number | null>(null);
-  readonly selectedOrder = computed(() => this.deliveredOrders().find((order) => order.id === this.selectedOrderId()) ?? null);
+  readonly selectedOrder = computed(
+    () => this.deliveredOrders().find((order) => order.id === this.selectedOrderId()) ?? null,
+  );
 
   /* ---------- wizard ---------- */
   readonly step = signal<1 | 2 | 3>(1);
@@ -105,7 +142,9 @@ export class ReturnsComponent {
         .filter((pick) => pick.selected)
         .map((pick) => {
           const line = this.lines().find((entry) => entry.order_item_id === pick.orderItemId);
-          return line ? String(Number(line.unit_price.replace(/[^\d.-]/g, '')) * pick.quantity) : '0';
+          return line
+            ? String(Number(line.unit_price.replace(/[^\d.-]/g, '')) * pick.quantity)
+            : '0';
         }),
     ),
   );
@@ -116,7 +155,9 @@ export class ReturnsComponent {
     }
     return Math.max(0, Math.ceil((new Date(expires).getTime() - Date.now()) / 86_400_000));
   });
-  readonly selectedReason = computed(() => this.eligibility()?.reasons.find((entry) => entry.code === this.reason()) ?? null);
+  readonly selectedReason = computed(
+    () => this.eligibility()?.reasons.find((entry) => entry.code === this.reason()) ?? null,
+  );
   readonly refundOptions = computed<RefundOption[]>(() => {
     const preview = this.preview();
     const base = preview?.refund_amount ?? this.selectedTotal();
@@ -132,9 +173,24 @@ export class ReturnsComponent {
       return { amount: base, bonus: null };
     };
     return [
-      { method: RefundMethod.OriginalPayment, ...pick(RefundMethod.OriginalPayment), labelKey: 'account.refund.original', hintKey: 'account.refund.originalHint' },
-      { method: RefundMethod.StoreCredit, ...pick(RefundMethod.StoreCredit), labelKey: 'account.refund.storeCredit', hintKey: 'account.refund.storeCreditHint' },
-      { method: RefundMethod.Exchange, ...pick(RefundMethod.Exchange), labelKey: 'account.refund.exchange', hintKey: 'account.refund.exchangeHint' },
+      {
+        method: RefundMethod.OriginalPayment,
+        ...pick(RefundMethod.OriginalPayment),
+        labelKey: 'account.refund.original',
+        hintKey: 'account.refund.originalHint',
+      },
+      {
+        method: RefundMethod.StoreCredit,
+        ...pick(RefundMethod.StoreCredit),
+        labelKey: 'account.refund.storeCredit',
+        hintKey: 'account.refund.storeCreditHint',
+      },
+      {
+        method: RefundMethod.Exchange,
+        ...pick(RefundMethod.Exchange),
+        labelKey: 'account.refund.exchange',
+        hintKey: 'account.refund.exchangeHint',
+      },
     ];
   });
 
@@ -152,7 +208,9 @@ export class ReturnsComponent {
       if (this.selectedOrderId() !== null || !orders.length) {
         return;
       }
-      const match = requested ? orders.find((order) => String(order.id) === requested || order.order_number === requested) : undefined;
+      const match = requested
+        ? orders.find((order) => String(order.id) === requested || order.order_number === requested)
+        : undefined;
       this.pickOrder((match ?? orders[0])!.id);
     });
   }
@@ -198,7 +256,11 @@ export class ReturnsComponent {
   }
 
   toggleLine(orderItemId: number): void {
-    this.picks.update((picks) => picks.map((pick) => (pick.orderItemId === orderItemId ? { ...pick, selected: !pick.selected } : pick)));
+    this.picks.update((picks) =>
+      picks.map((pick) =>
+        pick.orderItemId === orderItemId ? { ...pick, selected: !pick.selected } : pick,
+      ),
+    );
   }
 
   changeQty(orderItemId: number, delta: number, max: number): void {
@@ -252,7 +314,12 @@ export class ReturnsComponent {
     let pending = files.length;
     for (const file of files) {
       this.engagement
-        .presignedUpload({ filename: file.name, mime_type: file.type, size: file.size, purpose: 'return' })
+        .presignedUpload({
+          filename: file.name,
+          mime_type: file.type,
+          size: file.size,
+          purpose: 'return',
+        })
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: (presigned) => {
@@ -261,7 +328,11 @@ export class ReturnsComponent {
               this.uploading.set(pending > 0);
               return;
             }
-            void fetch(presigned.upload_url, { method: 'PUT', body: file, headers: presigned.headers ?? { 'Content-Type': file.type } })
+            void fetch(presigned.upload_url, {
+              method: 'PUT',
+              body: file,
+              headers: presigned.headers ?? { 'Content-Type': file.type },
+            })
               .then((response) => {
                 if (response.ok) {
                   this.photos.update((list) => [...list, presigned.file_url]);

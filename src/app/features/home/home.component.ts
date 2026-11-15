@@ -22,7 +22,7 @@ import {
   LucideAngularModule,
   ReceiptText,
   RotateCcw,
-  Sparkles,
+  Package,
 } from 'lucide-angular';
 import { provideLucideIcons } from '@shared/icons';
 
@@ -30,18 +30,16 @@ import { CatalogApi } from '@core/api/catalog.api';
 import { StorefrontApi } from '@core/api/storefront.api';
 import { SessionStore } from '@core/auth/session.store';
 import { PLACEHOLDER, gradientFor, photoUrl } from '@core/placeholders';
-import { Category, FlashSale, Product, RecommendedProduct, VendorSummary } from '@domain/models/catalog.model';
+import {
+  Category,
+  FlashSale,
+  Product,
+  RecommendedProduct,
+  VendorSummary,
+} from '@domain/models/catalog.model';
 import { StorefrontHome } from '@domain/models/storefront.model';
 import { ProductCardComponent, SectionHeadComponent, SkeletonComponent } from '@shared/components';
-import {
-  CountUpDirective,
-  MagneticDirective,
-  PeekDirective,
-  RevealDirective,
-  RevealStaggerDirective,
-  ScrollService,
-  WordsDirective,
-} from '@shared/effects';
+import { ScrollService } from '@shared/effects';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import {
   initialOf,
@@ -54,13 +52,10 @@ import {
   vendorsFromProducts,
 } from '../catalog-common/product-view';
 
-/** One fanned card in the hero deck: rotation, x offset, stack index and parallax depth. */
+/** One real product in the static hero deck. */
 interface DeckCard {
   product: Product;
-  r: number;
-  x: number;
   i: number;
-  d: number;
 }
 
 /** A row of the departments index (API category or static guest fallback). */
@@ -86,12 +81,6 @@ interface MaisonRow {
   since: string | null;
 }
 
-const DECK_LAYOUT: readonly [number, number][] = [
-  [-14, -150],
-  [9, 160],
-  [-3, 0],
-];
-
 const STATIC_DEPARTMENTS: readonly { key: string; search: string }[] = [
   { key: 'leather', search: 'leather' },
   { key: 'ceramics', search: 'ceramics' },
@@ -111,15 +100,20 @@ const STATIC_DEPARTMENTS: readonly { key: string; search: string }[] = [
     ProductCardComponent,
     SectionHeadComponent,
     SkeletonComponent,
-    RevealDirective,
-    RevealStaggerDirective,
-    WordsDirective,
-    MagneticDirective,
-    CountUpDirective,
-    PeekDirective,
     LucideAngularModule,
   ],
-  providers: [provideLucideIcons({ ArrowRight, ArrowLeft, ArrowDown, ArrowUpRight, ReceiptText, RotateCcw, CreditCard, Sparkles})],
+  providers: [
+    provideLucideIcons({
+      ArrowRight,
+      ArrowLeft,
+      ArrowDown,
+      ArrowUpRight,
+      ReceiptText,
+      RotateCcw,
+      CreditCard,
+      Package,
+    }),
+  ],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -131,7 +125,6 @@ export class HomeComponent {
   private readonly scroll = inject(ScrollService);
   private readonly destroyRef = inject(DestroyRef);
 
-  private readonly stageRef = viewChild<ElementRef<HTMLElement>>('stage');
   private readonly railRef = viewChild<ElementRef<HTMLElement>>('hrail');
   private readonly chapterRefs = viewChildren<ElementRef<HTMLElement>>('chapter');
 
@@ -153,8 +146,7 @@ export class HomeComponent {
   readonly deck = computed<DeckCard[]>(() => {
     const source = this.featured().length >= 3 ? this.featured() : this.newest();
     return source.slice(0, 3).map((product, i) => {
-      const [r, x] = DECK_LAYOUT[i] ?? [0, 0];
-      return { product, r, x, i, d: (i + 1) * 0.6 };
+      return { product, i };
     });
   });
 
@@ -171,7 +163,7 @@ export class HomeComponent {
 
   readonly marquee = computed(() => {
     const names = this.maisons().map((m) => m.name);
-    return names.length ? [...names, ...names] : [];
+    return names;
   });
 
   readonly departments = computed<Department[]>(() => {
@@ -230,18 +222,6 @@ export class HomeComponent {
     { key: 'home.trendingTitle3' },
   ]);
 
-  /* ---------- hero motion ---------- */
-  private readonly pointer = signal({ nx: 0, ny: 0 });
-  readonly glowTranslate = computed(() => `${this.pointer().nx * 40}px ${this.pointer().ny * 30}px`);
-  readonly bodyTransform = computed(() => `translateY(${this.scroll.y() * 0.18}px)`);
-  readonly bodyOpacity = computed(() => Math.max(0, 1 - this.scroll.y() / 650));
-  readonly deckTranslate = computed(() => `0 ${this.scroll.y() * -0.12}px`);
-
-  deckOffset(card: DeckCard): { px: string; py: string } {
-    const { nx, ny } = this.pointer();
-    return { px: `${nx * -28 * card.d}px`, py: `${ny * -18 * card.d}px` };
-  }
-
   /* ---------- rail ---------- */
   readonly railProgress = signal(20);
   readonly railDragging = signal(false);
@@ -254,12 +234,12 @@ export class HomeComponent {
   readonly chapterImages = [PLACEHOLDER.story, PLACEHOLDER.story2, PLACEHOLDER.story3];
   readonly chapters = [0, 1, 2];
   readonly ribbonSteps = [0, 1, 2];
-  readonly wall = Array.from({ length: 6 }, (_, i) => i);
+  readonly wall = [0];
   readonly trustRows = [
     { icon: 'receipt-text', key: 'invoice' },
     { icon: 'rotate-ccw', key: 'returns' },
     { icon: 'credit-card', key: 'pay' },
-    { icon: 'sparkles', key: 'points' },
+    { icon: 'package', key: 'points' },
   ];
   readonly storyImage = PLACEHOLDER.story;
 
@@ -303,25 +283,10 @@ export class HomeComponent {
   }
 
   /* ---------- events ---------- */
-  onStagePointer(event: PointerEvent): void {
-    const stage = this.stageRef()?.nativeElement;
-    if (!stage) {
-      return;
-    }
-    const rect = stage.getBoundingClientRect();
-    this.pointer.set({
-      nx: (event.clientX - rect.left) / rect.width - 0.5,
-      ny: (event.clientY - rect.top) / rect.height - 0.5,
-    });
-  }
-
-  onStageLeave(): void {
-    this.pointer.set({ nx: 0, ny: 0 });
-  }
-
   scrollRail(direction: 1 | -1): void {
     const rail = this.railRef()?.nativeElement;
-    rail?.scrollBy({ left: direction * rail.clientWidth * 0.6, behavior: 'smooth' });
+    const rtl = document.documentElement.dir === 'rtl';
+    rail?.scrollBy({ left: direction * (rtl ? -1 : 1) * rail.clientWidth * 0.6, behavior: 'auto' });
   }
 
   onRailScroll(): void {
@@ -354,6 +319,14 @@ export class HomeComponent {
 
   onRailPointerUp(): void {
     this.railDragging.set(false);
+  }
+
+  /** Attribution only when this recommendation has a matching loaded product. */
+  makerFor(id: number): string | null {
+    return (
+      [...this.featured(), ...this.newest()].find((product) => product.id === id)?.vendor?.name ??
+      null
+    );
   }
 
   /* ---------- helpers ---------- */
@@ -394,7 +367,10 @@ export class HomeComponent {
     this.catalog
       .trending()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (items) => this.trending.set(items.slice(0, 4)), error: () => this.trending.set([]) });
+      .subscribe({
+        next: (items) => this.trending.set(items.slice(0, 4)),
+        error: () => this.trending.set([]),
+      });
 
     // Browsing surfaces are public on the backend now — load for guests too.
     this.catalog
@@ -412,7 +388,9 @@ export class HomeComponent {
               tag: vendor.description ?? null,
               rating: vendor.rating ?? null,
               count: vendor.products_count ?? null,
-              since: vendor.approved_since ? new Date(vendor.approved_since).getFullYear().toString() : null,
+              since: vendor.approved_since
+                ? new Date(vendor.approved_since).getFullYear().toString()
+                : null,
             })),
           ),
         error: () => this.apiVendors.set(null),
@@ -421,7 +399,10 @@ export class HomeComponent {
     this.catalog
       .categoriesTree()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (tree) => this.apiCategories.set(tree), error: () => this.apiCategories.set(null) });
+      .subscribe({
+        next: (tree) => this.apiCategories.set(tree),
+        error: () => this.apiCategories.set(null),
+      });
   }
 
   private rowFromSummary(vendor: VendorSummary, index: number): MaisonRow {
@@ -443,7 +424,10 @@ export class HomeComponent {
     if (!sale) {
       return;
     }
-    const remaining = Math.max(0, Math.floor((new Date(sale.ends_at).getTime() - Date.now()) / 1000));
+    const remaining = Math.max(
+      0,
+      Math.floor((new Date(sale.ends_at).getTime() - Date.now()) / 1000),
+    );
     const h = String(Math.floor(remaining / 3600)).padStart(2, '0');
     const m = String(Math.floor((remaining % 3600) / 60)).padStart(2, '0');
     const s = String(remaining % 60).padStart(2, '0');

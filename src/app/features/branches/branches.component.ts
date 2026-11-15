@@ -9,7 +9,6 @@ import { CatalogApi } from '@core/api/catalog.api';
 import { PLACEHOLDER, gradientFor } from '@core/placeholders';
 import { Branch } from '@domain/models/storefront.model';
 import { EmptyStateComponent, SkeletonComponent, StatusBadgeComponent } from '@shared/components';
-import { RevealDirective } from '@shared/effects';
 import { pad2 } from '../catalog-common/product-view';
 
 /** `/branches` — tenant branches / pick-up points (`GET tenant-branches`, public). */
@@ -21,7 +20,6 @@ import { pad2 } from '../catalog-common/product-view';
     SkeletonComponent,
     EmptyStateComponent,
     StatusBadgeComponent,
-    RevealDirective,
     LucideAngularModule,
   ],
   providers: [provideLucideIcons({ Clock, Phone, ArrowUpRight })],

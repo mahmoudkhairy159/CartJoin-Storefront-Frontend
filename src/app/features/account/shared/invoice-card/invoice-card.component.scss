@@ -6,7 +6,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   overflow: hidden;
-  margin-bottom: 18px;
+  margin-block-end: 16px;
   background: var(--paper-3);
 
   .head {
@@ -23,19 +23,19 @@
       font-size: 20px;
 
       a {
-        border-bottom: 1px solid var(--line);
+        border-block-end: 1px solid var(--line);
       }
     }
 
     small {
-      color: var(--ink-3);
+      color: var(--ink-2);
       display: block;
       font-size: 12px;
     }
 
     .meta {
       display: flex;
-      gap: 14px;
+      gap: 16px;
       align-items: center;
       flex-wrap: wrap;
 
@@ -47,7 +47,7 @@
 
   .ord {
     padding: 20px 24px;
-    border-top: 1px solid var(--line);
+    border-block-start: 1px solid var(--line);
     display: grid;
     grid-template-columns: 1fr auto;
     gap: 16px;
@@ -60,9 +60,9 @@
     h5 {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       font-size: 14px;
-      margin-bottom: 10px;
+      margin-block-end: 8px;
       flex-wrap: wrap;
 
       i {
@@ -101,13 +101,13 @@
 .track {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  margin: 16px 0 6px;
+  margin: 16px 0 8px;
   position: relative;
 
   &::before {
     content: '';
     position: absolute;
-    top: 8px;
+    inset-block-start: 8px;
     inset-inline: 10%;
     height: 2px;
     background: var(--line);
@@ -115,8 +115,8 @@
 
   div {
     text-align: center;
-    font-size: 11px;
-    color: var(--ink-3);
+    font-size: 12px;
+    color: var(--ink-2);
     position: relative;
 
     &::before {
@@ -140,13 +140,13 @@
     &.now::before {
       background: var(--accent);
       border-color: var(--accent);
-      box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 20%, transparent);
+      box-shadow: none;
     }
 
     &.done,
     &.now {
       color: var(--ink);
-      font-weight: 700;
+      font-weight: 500;
     }
   }
 }
@@ -159,6 +159,31 @@
       flex-direction: row;
       flex-wrap: wrap;
       align-items: center;
+    }
+  }
+}
+
+.inv .ord .items {
+  display: grid;
+  gap: 16px;
+}
+.order-item {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+  small {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+@media (max-width: 600px) {
+  .inv .ord {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px;
+    .acts {
+      align-items: stretch;
     }
   }
 }

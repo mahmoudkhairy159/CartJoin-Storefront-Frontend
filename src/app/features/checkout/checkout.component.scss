@@ -13,25 +13,25 @@
 
   h1 {
     font-size: clamp(36px, 5vw, 72px);
-    font-weight: 200;
-    margin-bottom: 8px;
+    font-weight: 400;
+    margin-block-end: 8px;
   }
 
   .lede {
     font-size: 14px;
-    margin-bottom: 24px;
+    margin-block-end: 24px;
   }
 }
 
 .steps {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
   font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  margin-bottom: 28px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-2);
+  margin-block-end: 28px;
   flex-wrap: wrap;
 
   b {
@@ -49,27 +49,31 @@
 .express {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  margin-bottom: 18px;
+  gap: 8px;
+  margin-block-end: 16px;
 
   button {
     border: 1.5px solid var(--ink);
     border-radius: var(--radius-sm);
     padding: 12px;
-    font-weight: 800;
+    font-weight: 500;
     font-size: 14px;
     background: var(--ink);
     color: var(--paper);
-    letter-spacing: 0.02em;
-    transition: 0.25s var(--ease);
+    letter-spacing: 0;
+    transition:
+      color 160ms var(--ease),
+      background-color 160ms var(--ease),
+      border-color 160ms var(--ease),
+      opacity 160ms var(--ease);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
 
     &:hover {
-      transform: translateY(-2px);
-      box-shadow: 4px 4px 0 var(--accent);
+      background: var(--paper-3);
+      box-shadow: none;
     }
 
     &:disabled {
@@ -84,12 +88,12 @@
 .or {
   display: flex;
   align-items: center;
-  gap: 14px;
-  color: var(--ink-3);
+  gap: 16px;
+  color: var(--ink-2);
   font-size: 12px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  margin-bottom: 18px;
+  letter-spacing: 0;
+  text-transform: none;
+  margin-block-end: 16px;
 
   &::before,
   &::after {
@@ -105,7 +109,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-block-end: 16px;
 }
 
 .addr-skel,
@@ -126,73 +130,74 @@
   color: var(--ink-2);
   position: relative;
   cursor: pointer;
-  transition: 0.3s var(--ease);
+  transition:
+    color 160ms var(--ease),
+    background-color 160ms var(--ease),
+    border-color 160ms var(--ease),
+    opacity 160ms var(--ease);
   outline: 0;
 
   &:focus-visible,
   &.on {
     border-color: var(--ink);
-    box-shadow: 0 0 0 1px var(--ink);
+    box-shadow: none;
   }
 
   b {
     color: var(--ink);
     display: block;
-    margin-bottom: 4px;
+    margin-block-end: 4px;
   }
 
   .stamp {
     position: absolute;
-    top: 12px;
+    inset-block-start: 12px;
     inset-inline-end: 12px;
-    font-size: 9px;
+    font-size: 12px;
   }
 
   .mini-map {
     height: 56px;
     border-radius: 6px;
-    margin-top: 10px;
-    background:
-      repeating-linear-gradient(0deg, transparent 0 12px, var(--line) 12px 13px),
-      repeating-linear-gradient(90deg, transparent 0 12px, var(--line) 12px 13px),
-      var(--paper-2);
+    margin-block-start: 8px;
+    background: var(--paper-2);
     position: relative;
 
     &::after {
       content: '';
       position: absolute;
       inset-inline-start: 60%;
-      top: 45%;
+      inset-block-start: 45%;
       width: 10px;
       height: 10px;
       border-radius: 50%;
       background: var(--accent);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+      box-shadow: none;
     }
   }
 }
 
 .details-toggle {
-  font-weight: 700;
+  font-weight: 500;
   font-size: 14px;
   padding: 4px 0;
 
   &:hover {
-    color: var(--accent);
+    color: var(--ink);
   }
 }
 
 .new-address {
-  margin-top: 16px;
+  margin-block-start: 16px;
   display: grid;
-  gap: 14px;
+  gap: 16px;
 }
 
 .check {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
-  margin-top: 16px;
+  margin-block-start: 16px;
   font-size: 14px;
   cursor: pointer;
 
@@ -203,7 +208,7 @@
   }
 
   input {
-    accent-color: var(--accent);
+    accent-color: var(--ink);
     width: 16px;
     height: 16px;
     flex: none;
@@ -211,32 +216,36 @@
 }
 
 .next-btn {
-  margin-top: 18px;
+  margin-block-start: 16px;
 }
 
 /* radios (delivery + payment) */
 .radio-list {
   display: grid;
-  gap: 10px;
+  gap: 8px;
 }
 
 .radio {
   display: grid;
   grid-template-columns: 22px 1fr auto;
-  gap: 14px;
+  gap: 16px;
   align-items: center;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   padding: 16px;
   cursor: pointer;
   background: var(--paper);
-  transition: 0.3s var(--ease);
+  transition:
+    color 160ms var(--ease),
+    background-color 160ms var(--ease),
+    border-color 160ms var(--ease),
+    opacity 160ms var(--ease);
   outline: 0;
 
   &:focus-visible,
   &.on {
     border-color: var(--ink);
-    box-shadow: 0 0 0 1px var(--ink);
+    box-shadow: none;
   }
 
   i {
@@ -266,41 +275,45 @@
   }
 
   small {
-    color: var(--ink-3);
+    color: var(--ink-2);
     font-size: 13px;
   }
 }
 
 .pmark {
   font-family: var(--font-display);
-  font-style: italic;
+  font-style: normal;
   font-size: 15px;
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
 }
 
 /* delivery-day chips */
 .day-lbl {
-  margin-top: 20px;
+  margin-block-start: 20px;
 }
 
 .dates {
   display: flex;
   gap: 8px;
   overflow: auto;
-  padding-bottom: 4px;
-  margin-top: 14px;
+  padding-block-end: 4px;
+  margin-block-start: 16px;
   scrollbar-width: none;
 
   button {
     flex: none;
     width: 76px;
-    padding: 10px 6px;
+    padding: 8px 8px;
     border: 1px solid var(--line);
     border-radius: var(--radius-sm);
     text-align: center;
     font-size: 12px;
     background: var(--paper);
-    transition: 0.2s;
+    transition:
+      color 160ms var(--ease),
+      background-color 160ms var(--ease),
+      border-color 160ms var(--ease),
+      opacity 160ms var(--ease);
 
     b {
       display: block;
@@ -312,11 +325,11 @@
 
     .free-lbl {
       display: block;
-      color: var(--accent);
-      font-weight: 800;
-      font-size: 10px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
+      color: var(--ink);
+      font-weight: 500;
+      font-size: 12px;
+      letter-spacing: 0;
+      text-transform: none;
     }
 
     &.on {
@@ -333,7 +346,7 @@
 
 .hint {
   font-size: 12px;
-  margin-top: 8px;
+  margin-block-start: 8px;
 }
 
 .inline-err {
@@ -342,15 +355,14 @@
   align-items: center;
   color: var(--danger);
   font-size: 12px;
-  margin-top: 10px;
-  animation: up 0.3s var(--ease);
+  margin-block-start: 8px;
 }
 
 .credit {
-  margin-top: 14px;
+  margin-block-start: 16px;
   border: 1px dashed var(--line);
   border-radius: var(--radius-md);
-  padding: 14px;
+  padding: 16px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -360,9 +372,9 @@
   b {
     display: block;
     font-size: 12px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--ink-3);
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--ink-2);
   }
 }
 
@@ -370,14 +382,14 @@
 .review-lede {
   font-size: 15px;
   color: var(--ink-2);
-  margin-bottom: 14px;
+  margin-block-end: 16px;
 }
 
 .ord {
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   padding: 16px;
-  margin-bottom: 10px;
+  margin-block-end: 8px;
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 12px;
@@ -385,10 +397,10 @@
 
   h5 {
     display: flex;
-    gap: 10px;
+    gap: 8px;
     align-items: center;
     font-size: 14px;
-    margin-bottom: 8px;
+    margin-block-end: 8px;
     flex-wrap: wrap;
 
     i {
@@ -411,18 +423,18 @@
 }
 
 .place {
-  margin-top: 18px;
+  margin-block-start: 16px;
   height: 56px;
   font-size: 13px;
 }
 
 .secure {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
   font-size: 12px;
-  color: var(--ink-3);
-  margin-top: 12px;
+  color: var(--ink-2);
+  margin-block-start: 12px;
 
   &.center {
     justify-content: center;
@@ -436,7 +448,7 @@
     grid-template-columns: 56px 1fr auto;
     gap: 12px;
     align-items: center;
-    padding: 10px 0;
+    padding: 8px 0;
     font-size: 14px;
 
     .ph {
@@ -452,14 +464,14 @@
 
       b {
         position: absolute;
-        top: -6px;
+        inset-block-start: -6px;
         inset-inline-end: -6px;
         width: 20px;
         height: 20px;
         border-radius: 50%;
         background: var(--ink);
         color: var(--paper);
-        font-size: 11px;
+        font-size: 12px;
         display: grid;
         place-items: center;
         z-index: 1;
@@ -467,19 +479,23 @@
     }
 
     .name {
-      font-weight: 600;
+      font-weight: 500;
+    }
+
+    small {
+      font-size: 12px;
     }
   }
 
   .split {
     display: grid;
     gap: 8px;
-    margin: 6px 0 10px;
+    margin: 8px 0 8px;
 
     > div {
       display: grid;
       grid-template-columns: 18px 1fr auto;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
       font-size: 13px;
     }
@@ -503,7 +519,11 @@
         height: 100%;
         border-radius: 0;
         background: var(--ink);
-        transition: width 1.2s var(--ease);
+        transition:
+          color 160ms var(--ease),
+          background-color 160ms var(--ease),
+          border-color 160ms var(--ease),
+          opacity 160ms var(--ease);
       }
     }
   }
@@ -525,5 +545,30 @@
 
   .summary {
     position: static;
+  }
+}
+
+.ord .ord-line {
+  line-height: 1.7;
+  margin-block-start: 8px;
+  .maker {
+    display: inline;
+  }
+}
+.co-side .mini {
+  grid-template-columns: 56px minmax(0, 1fr);
+  > .mono {
+    grid-column: 2;
+  }
+}
+@media (max-width: 600px) {
+  .co-sec {
+    padding: 20px;
+  }
+  .summary {
+    padding: 20px;
+  }
+  .dates {
+    flex-wrap: wrap;
   }
 }

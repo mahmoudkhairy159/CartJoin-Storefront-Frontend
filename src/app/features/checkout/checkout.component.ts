@@ -14,7 +14,15 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { ArrowRight, Check, Lock, LucideAngularModule, Sparkles, TriangleAlert, Wallet } from 'lucide-angular';
+import {
+  ArrowRight,
+  Check,
+  Lock,
+  LucideAngularModule,
+  Sparkles,
+  TriangleAlert,
+  Wallet,
+} from 'lucide-angular';
 
 import { AccountApi } from '@core/api/account.api';
 import { mapLaravelErrorsToForm } from '@core/forms/laravel-errors';
@@ -25,9 +33,11 @@ import { CartItem, PaymentProvider } from '@domain/models/commerce.model';
 import { CustomerAddress } from '@domain/models/customer.model';
 import { isZeroMoney } from '@domain/money';
 import { PhotoComponent } from '@shared/components';
-import { RevealDirective } from '@shared/effects';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
-import { AddressFormComponent, createAddressForm } from '../commerce-common/address-form/address-form.component';
+import {
+  AddressFormComponent,
+  createAddressForm,
+} from '../commerce-common/address-form/address-form.component';
 import { touchAll } from '../commerce-common/form.utils';
 import { CheckoutStep, CheckoutStore, addressLine } from './checkout.store';
 import { provideLucideIcons } from '@shared/icons';
@@ -46,7 +56,6 @@ import { provideLucideIcons } from '@shared/icons';
     TranslatePipe,
     MoneyPipe,
     PhotoComponent,
-    RevealDirective,
     AddressFormComponent,
     LucideAngularModule,
   ],
@@ -146,7 +155,10 @@ export class CheckoutComponent {
             },
             error: (error: unknown) => {
               this.savingAddress.set(false);
-              if (mapLaravelErrorsToForm(error, this.newAddressForm).length === 0 && !hasFieldErrors(error)) {
+              if (
+                mapLaravelErrorsToForm(error, this.newAddressForm).length === 0 &&
+                !hasFieldErrors(error)
+              ) {
                 // Not a validation problem: still let the customer check out with the typed address.
                 this.store.useNewAddress(checkoutAddress);
                 this.advanceFromAddress();
@@ -261,7 +273,9 @@ export class CheckoutComponent {
 
   private scrollTo(step: CheckoutStep): void {
     setTimeout(() => {
-      this.host.nativeElement.querySelector(`#co${step}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      this.host.nativeElement
+        .querySelector(`#co${step}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 60);
   }
 }

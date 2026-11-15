@@ -7,9 +7,13 @@
 
   <div class="rail wide">
     @for (card of cards(); track card.key; let i = $index) {
-      <article class="card" appReveal [revealDelay]="i * 90">
+      <article class="card">
         <div class="ph">
-          <div class="fill photo" [style.--img]="'url(' + card.image + ')'" [style.--c]="card.gradient"></div>
+          <div
+            class="fill photo"
+            [style.--img]="'url(' + card.image + ')'"
+            [style.--c]="card.gradient"
+          ></div>
         </div>
         <div>
           <span class="eyebrow">{{ card.eyebrow ?? (card.eyebrowKey! | translate) }}</span>

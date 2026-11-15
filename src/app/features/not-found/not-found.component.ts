@@ -4,8 +4,6 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { LucideAngularModule, Search } from 'lucide-angular';
 import { provideLucideIcons } from '@shared/icons';
 
-import { MagneticDirective, RevealDirective } from '@shared/effects';
-
 /**
  * The giant outlined "4<em>0</em>4". Used both as the wildcard route and
  * inline by PDP / vendor / CMS pages when the API answers 404 (cross-tenant
@@ -13,7 +11,7 @@ import { MagneticDirective, RevealDirective } from '@shared/effects';
  */
 @Component({
   selector: 'app-not-found',
-  imports: [RouterLink, TranslatePipe, RevealDirective, MagneticDirective, LucideAngularModule],
+  imports: [RouterLink, TranslatePipe, LucideAngularModule],
   providers: [provideLucideIcons({ Search })],
   templateUrl: './not-found.component.html',
   styleUrl: './not-found.component.scss',

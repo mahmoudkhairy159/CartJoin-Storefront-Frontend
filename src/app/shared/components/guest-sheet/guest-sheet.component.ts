@@ -9,7 +9,12 @@ import { GuestSheetService } from './guest-sheet.service';
   selector: 'app-guest-sheet',
   imports: [RouterLink, TranslatePipe],
   template: `
-    <div class="guest-sheet" [class.show]="sheet.visible()" role="dialog" [attr.aria-hidden]="!sheet.visible()">
+    <div
+      class="guest-sheet"
+      [class.show]="sheet.visible()"
+      role="dialog"
+      [attr.aria-hidden]="!sheet.visible()"
+    >
       <div>
         <b class="display">{{ 'guest.title' | translate }}</b>
         <small>{{ 'guest.body' | translate }}</small>
@@ -28,24 +33,31 @@ import { GuestSheetService } from './guest-sheet.service';
   styles: `
     .guest-sheet {
       position: fixed;
-      left: 50%;
-      bottom: 24px;
-      transform: translate(-50%, 120%);
+      inset-inline: 16px;
+      margin-inline: auto;
+      inset-block-end: 24px;
+      visibility: hidden;
+      transform: translateY(140%);
       width: min(520px, 92vw);
       background: var(--ink);
       color: var(--paper);
-      padding: 22px 24px;
+      padding: 24px 24px;
       border-radius: var(--radius-lg);
       z-index: 80;
       box-shadow: var(--shadow-2);
-      transition: transform 0.6s var(--ease);
+      transition:
+        color 160ms var(--ease),
+        background-color 160ms var(--ease),
+        border-color 160ms var(--ease),
+        opacity 160ms var(--ease);
       display: grid;
       grid-template-columns: 1fr auto;
-      gap: 18px;
+      gap: 16px;
       align-items: center;
 
       &.show {
-        transform: translate(-50%, 0);
+        visibility: visible;
+        transform: none;
       }
 
       b {
@@ -62,7 +74,7 @@ import { GuestSheetService } from './guest-sheet.service';
 
     @media (max-width: 860px) {
       .guest-sheet {
-        bottom: 86px;
+        inset-block-end: calc(16px + var(--mobile-nav-height, 0px));
         grid-template-columns: 1fr;
       }
     }

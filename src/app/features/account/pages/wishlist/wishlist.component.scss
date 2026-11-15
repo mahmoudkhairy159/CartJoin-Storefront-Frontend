@@ -3,13 +3,13 @@
 .wl {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 22px;
+  gap: 24px;
 }
 
 .acts {
   display: flex;
   gap: 8px;
-  margin-top: 10px;
+  margin-block-start: 8px;
 
   .grow {
     flex: 1;
@@ -17,7 +17,7 @@
 }
 
 .badge {
-  margin-top: 8px;
+  margin-block-start: 8px;
 }
 
 @media (max-width: 860px) {

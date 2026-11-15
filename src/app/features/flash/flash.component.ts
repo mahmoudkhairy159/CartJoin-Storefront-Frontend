@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -7,7 +14,6 @@ import { CatalogApi } from '@core/api/catalog.api';
 import { PLACEHOLDER, gradientFor } from '@core/placeholders';
 import { FlashSale, FlashSaleItem } from '@domain/models/catalog.model';
 import { EmptyStateComponent, ProductCardComponent, SkeletonComponent } from '@shared/components';
-import { RevealDirective } from '@shared/effects';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 
 type FlashChip = 'all' | 'under' | 'almost';
@@ -21,7 +27,14 @@ interface FlashRow {
 /** `/flash` — the active flash sale: hero with live countdown, then a grid with claimed bars per variant. */
 @Component({
   selector: 'app-flash',
-  imports: [RouterLink, TranslatePipe, MoneyPipe, ProductCardComponent, SkeletonComponent, EmptyStateComponent, RevealDirective],
+  imports: [
+    RouterLink,
+    TranslatePipe,
+    MoneyPipe,
+    ProductCardComponent,
+    SkeletonComponent,
+    EmptyStateComponent,
+  ],
   templateUrl: './flash.component.html',
   styleUrl: './flash.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,7 +63,8 @@ export class FlashComponent {
     const rows = sale.products.map((item) => {
       const limit = item.stock_limit || 0;
       const remaining = Math.max(0, item.remaining_stock ?? 0);
-      const claimed = limit > 0 ? Math.min(100, Math.max(0, Math.round(((limit - remaining) / limit) * 100))) : 0;
+      const claimed =
+        limit > 0 ? Math.min(100, Math.max(0, Math.round(((limit - remaining) / limit) * 100))) : 0;
       return { item, claimed, remaining };
     });
     switch (this.chip()) {
@@ -90,7 +104,10 @@ export class FlashComponent {
     if (!sale) {
       return;
     }
-    const remaining = Math.max(0, Math.floor((new Date(sale.ends_at).getTime() - Date.now()) / 1000));
+    const remaining = Math.max(
+      0,
+      Math.floor((new Date(sale.ends_at).getTime() - Date.now()) / 1000),
+    );
     const next = {
       h: String(Math.floor(remaining / 3600)).padStart(2, '0'),
       m: String(Math.floor((remaining % 3600) / 60)).padStart(2, '0'),

@@ -58,7 +58,7 @@ export type SkeletonKind = 'card' | 'line' | 'block';
     .line {
       height: 14px;
       width: 100%;
-      margin-block: 6px;
+      margin-block: 8px;
     }
 
     .block {

@@ -1,5 +1,12 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -7,9 +14,12 @@ import { Check, Lock, LucideAngularModule } from 'lucide-angular';
 import { finalize } from 'rxjs';
 
 import { MoneyApi } from '@core/api/money.api';
-import { LoyaltyExpiringBucket, LoyaltyTier, LoyaltyTransaction } from '@domain/models/money-loyalty.model';
+import {
+  LoyaltyExpiringBucket,
+  LoyaltyTier,
+  LoyaltyTransaction,
+} from '@domain/models/money-loyalty.model';
 import { EmptyStateComponent, SkeletonComponent } from '@shared/components';
-import { CountUpDirective, RevealDirective } from '@shared/effects';
 import { provideLucideIcons } from '@shared/icons';
 import { AccountStore } from '../../account.store';
 
@@ -22,8 +32,6 @@ import { AccountStore } from '../../account.store';
     TranslatePipe,
     SkeletonComponent,
     EmptyStateComponent,
-    CountUpDirective,
-    RevealDirective,
     LucideAngularModule,
   ],
   providers: [provideLucideIcons({ Check, Lock })],
@@ -76,8 +84,11 @@ export class LoyaltyComponent {
       (tier.perks ?? []).map((perk) => ({ perk, tier: tier.name, locked: index > currentIndex })),
     );
   });
-  readonly soonest = computed(() =>
-    [...this.expiring()].sort((a, b) => new Date(a.expires_at).getTime() - new Date(b.expires_at).getTime())[0] ?? null,
+  readonly soonest = computed(
+    () =>
+      [...this.expiring()].sort(
+        (a, b) => new Date(a.expires_at).getTime() - new Date(b.expires_at).getTime(),
+      )[0] ?? null,
   );
 
   constructor() {
@@ -96,7 +107,8 @@ export class LoyaltyComponent {
       .expiringPoints()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (buckets) => this.expiring.set(buckets.length ? buckets : (this.account()?.expiring ?? [])),
+        next: (buckets) =>
+          this.expiring.set(buckets.length ? buckets : (this.account()?.expiring ?? [])),
         error: () => this.expiring.set(this.account()?.expiring ?? []),
       });
   }

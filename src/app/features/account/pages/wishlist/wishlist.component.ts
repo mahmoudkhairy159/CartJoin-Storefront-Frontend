@@ -7,7 +7,6 @@ import { WishlistStore } from '@core/state/wishlist.store';
 import { WishlistItem } from '@domain/models/commerce.model';
 import { compareMoney } from '@domain/money';
 import { EmptyStateComponent, ProductCardComponent } from '@shared/components';
-import { RevealDirective, RevealStaggerDirective } from '@shared/effects';
 import { provideLucideIcons } from '@shared/icons';
 import { wishlistItemToProduct } from '../../../commerce-common/product-adapters';
 
@@ -19,8 +18,6 @@ import { wishlistItemToProduct } from '../../../commerce-common/product-adapters
     TranslatePipe,
     ProductCardComponent,
     EmptyStateComponent,
-    RevealDirective,
-    RevealStaggerDirective,
     LucideAngularModule,
   ],
   providers: [provideLucideIcons({ ShoppingBag, X })],

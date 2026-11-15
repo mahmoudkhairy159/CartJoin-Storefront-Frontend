@@ -13,7 +13,16 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { ArrowLeft, ArrowRight, Lock, LucideAngularModule, Minus, Plus, TriangleAlert, X } from 'lucide-angular';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Lock,
+  LucideAngularModule,
+  Minus,
+  Plus,
+  TriangleAlert,
+  X,
+} from 'lucide-angular';
 import { debounceTime, distinctUntilChanged, filter, finalize, map, of, switchMap } from 'rxjs';
 
 import { CartApi } from '@core/api/cart.api';
@@ -26,7 +35,6 @@ import { CartItem, CouponEvaluation } from '@domain/models/commerce.model';
 import { addMoney, compareMoney, isZeroMoney, percent, subMoney } from '@domain/money';
 import { LoyaltyRedemptionPreview, WalletPreview } from '@domain/models/money-loyalty.model';
 import { EmptyStateComponent, PhotoComponent, SkeletonComponent } from '@shared/components';
-import { RevealDirective } from '@shared/effects';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { provideLucideIcons } from '@shared/icons';
 
@@ -51,7 +59,6 @@ export const FREE_SHIPPING_THRESHOLD = '1500.00';
     PhotoComponent,
     EmptyStateComponent,
     SkeletonComponent,
-    RevealDirective,
     LucideAngularModule,
   ],
   providers: [provideLucideIcons({ ArrowLeft, ArrowRight, Lock, Minus, Plus, TriangleAlert, X })],
@@ -79,9 +86,13 @@ export class CartComponent implements OnDestroy {
   readonly currency = computed(() => this.cart()?.currency ?? 'EGP');
   /** The cart's own currency id — the wallet/loyalty previews are cart-scoped. */
   readonly currencyId = computed(() => this.cart()?.currency_id ?? null);
-  readonly threshold = computed(() => this.cart()?.free_shipping_threshold || FREE_SHIPPING_THRESHOLD);
+  readonly threshold = computed(
+    () => this.cart()?.free_shipping_threshold || FREE_SHIPPING_THRESHOLD,
+  );
   readonly shipProgress = computed(() => percent(this.cart()?.subtotal, this.threshold()));
-  readonly freeShipping = computed(() => compareMoney(this.cart()?.subtotal, this.threshold()) >= 0);
+  readonly freeShipping = computed(
+    () => compareMoney(this.cart()?.subtotal, this.threshold()) >= 0,
+  );
   readonly remainingForFree = computed(() => subMoney(this.threshold(), this.cart()?.subtotal));
   readonly expiresInMinutes = computed(() => {
     const at = this.cart()?.expires_at;
@@ -91,7 +102,9 @@ export class CartComponent implements OnDestroy {
     return Math.max(0, Math.round((new Date(at).getTime() - this.now()) / 60_000));
   });
   readonly giftCardTotal = computed(() =>
-    addMoney(...(this.cart()?.gift_card_applications ?? []).map((application) => application.amount)),
+    addMoney(
+      ...(this.cart()?.gift_card_applications ?? []).map((application) => application.amount),
+    ),
   );
   readonly hasDiscount = computed(() => !isZeroMoney(this.cart()?.discount_total));
   readonly hasTax = computed(() => !isZeroMoney(this.cart()?.tax_total));
@@ -104,7 +117,9 @@ export class CartComponent implements OnDestroy {
       map((value) => value.trim()),
       debounceTime(400),
       distinctUntilChanged(),
-      switchMap((code) => (code.length < 3 ? of(null) : this.api.evaluateCoupon(code).pipe(map((r) => r ?? null)))),
+      switchMap((code) =>
+        code.length < 3 ? of(null) : this.api.evaluateCoupon(code).pipe(map((r) => r ?? null)),
+      ),
     ),
     { initialValue: null },
   );
@@ -138,7 +153,10 @@ export class CartComponent implements OnDestroy {
         this.api
           .walletPreview(currencyId)
           .pipe(takeUntilDestroyed(this.destroyRef))
-          .subscribe({ next: (preview) => this.walletPreview.set(preview ?? null), error: () => undefined });
+          .subscribe({
+            next: (preview) => this.walletPreview.set(preview ?? null),
+            error: () => undefined,
+          });
 
         this.money
           .loyaltyAccount()
@@ -150,7 +168,10 @@ export class CartComponent implements OnDestroy {
             }),
             takeUntilDestroyed(this.destroyRef),
           )
-          .subscribe({ next: (preview) => this.loyaltyPreview.set(preview ?? null), error: () => undefined });
+          .subscribe({
+            next: (preview) => this.loyaltyPreview.set(preview ?? null),
+            error: () => undefined,
+          });
       });
     });
   }
@@ -204,7 +225,11 @@ export class CartComponent implements OnDestroy {
           this.couponControl.setValue('');
           this.toast.show('cart.couponApplied', { tone: 'success' });
         },
-        error: (error: unknown) => this.toast.show(serverMessage(error) ?? 'cart.couponRejected', { translate: !serverMessage(error), tone: 'danger' }),
+        error: (error: unknown) =>
+          this.toast.show(serverMessage(error) ?? 'cart.couponRejected', {
+            translate: !serverMessage(error),
+            tone: 'danger',
+          }),
       });
   }
 
@@ -232,7 +257,11 @@ export class CartComponent implements OnDestroy {
           this.giftCardControl.setValue('');
           this.toast.show('cart.giftCardApplied', { tone: 'success' });
         },
-        error: (error: unknown) => this.toast.show(serverMessage(error) ?? 'cart.giftCardRejected', { translate: !serverMessage(error), tone: 'danger' }),
+        error: (error: unknown) =>
+          this.toast.show(serverMessage(error) ?? 'cart.giftCardRejected', {
+            translate: !serverMessage(error),
+            tone: 'danger',
+          }),
       });
   }
 
@@ -250,7 +279,10 @@ export class CartComponent implements OnDestroy {
     this.walletBusy.set(true);
     const mutation = this.walletOn()
       ? this.api.removeWallet()
-      : this.api.applyWallet(this.walletPreview()!.currency_id, this.walletPreview()!.policy_checksum);
+      : this.api.applyWallet(
+          this.walletPreview()!.currency_id,
+          this.walletPreview()!.policy_checksum,
+        );
     this.store
       .apply(mutation)
       .pipe(
@@ -261,7 +293,10 @@ export class CartComponent implements OnDestroy {
   }
 
   toggleLoyalty(): void {
-    if (this.loyaltyBusy() || (!this.loyaltyOn() && (this.loyaltyPoints() <= 0 || !this.loyaltyPreview()))) {
+    if (
+      this.loyaltyBusy() ||
+      (!this.loyaltyOn() && (this.loyaltyPoints() <= 0 || !this.loyaltyPreview()))
+    ) {
       return;
     }
     this.loyaltyBusy.set(true);
@@ -285,7 +320,11 @@ export class CartComponent implements OnDestroy {
     if (evaluation.eligible) {
       return { ok: true, text: 'cart.couponEligible', translate: true };
     }
-    return { ok: false, text: evaluation.message || 'cart.couponIneligible', translate: !evaluation.message };
+    return {
+      ok: false,
+      text: evaluation.message || 'cart.couponIneligible',
+      translate: !evaluation.message,
+    };
   }
 }
 

@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -8,7 +15,6 @@ import { SessionStore } from '@core/auth/session.store';
 import { gradientFor, photoUrl } from '@core/placeholders';
 import { Brand } from '@domain/models/catalog.model';
 import { EmptyStateComponent, SkeletonComponent } from '@shared/components';
-import { RevealDirective } from '@shared/effects';
 import { pad2 } from '../catalog-common/product-view';
 import { SignInNudgeComponent } from '../catalog-common/sign-in-nudge.component';
 
@@ -17,7 +23,13 @@ const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 /** `/brands` — catalogue labels as an editorial tile grid with an A–Z filter. `GET brands` needs a session. */
 @Component({
   selector: 'app-brands',
-  imports: [RouterLink, TranslatePipe, SkeletonComponent, EmptyStateComponent, SignInNudgeComponent, RevealDirective],
+  imports: [
+    RouterLink,
+    TranslatePipe,
+    SkeletonComponent,
+    EmptyStateComponent,
+    SignInNudgeComponent,
+  ],
   templateUrl: './brands.component.html',
   styleUrl: './brands.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

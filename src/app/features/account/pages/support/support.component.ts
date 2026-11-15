@@ -1,5 +1,12 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -12,8 +19,12 @@ import { mapLaravelErrorsToForm } from '@core/forms/laravel-errors';
 import { ToastService } from '@core/notifications/toast.service';
 import { BadgeTone } from '@domain/enums/order-status.enum';
 import { SupportTicket } from '@domain/models/engagement.model';
-import { EmptyStateComponent, LightboxService, SkeletonComponent, StatusBadgeComponent } from '@shared/components';
-import { RevealDirective } from '@shared/effects';
+import {
+  EmptyStateComponent,
+  LightboxService,
+  SkeletonComponent,
+  StatusBadgeComponent,
+} from '@shared/components';
 import { provideLucideIcons } from '@shared/icons';
 import { FieldErrorComponent } from '../../../commerce-common/field-error.component';
 import { touchAll } from '../../../commerce-common/form.utils';
@@ -40,7 +51,6 @@ const PRIORITIES = [
     SkeletonComponent,
     EmptyStateComponent,
     StatusBadgeComponent,
-    RevealDirective,
     FieldErrorComponent,
     LucideAngularModule,
   ],
@@ -64,7 +74,10 @@ export class SupportComponent {
   readonly selectedLoading = signal(false);
   readonly submitting = signal(false);
   readonly attachment = signal<File | null>(null);
-  readonly orderRef = toSignal(this.route.queryParamMap.pipe(map((params) => params.get('order'))), { initialValue: null });
+  readonly orderRef = toSignal(
+    this.route.queryParamMap.pipe(map((params) => params.get('order'))),
+    { initialValue: null },
+  );
 
   readonly form = this.fb.group({
     subject: ['', [Validators.required, Validators.minLength(4)]],
@@ -72,7 +85,9 @@ export class SupportComponent {
     description: ['', [Validators.required, Validators.minLength(10)]],
   });
 
-  readonly others = computed(() => this.tickets().filter((ticket) => ticket.id !== this.selected()?.id));
+  readonly others = computed(() =>
+    this.tickets().filter((ticket) => ticket.id !== this.selected()?.id),
+  );
   readonly isOpen = computed(() => {
     const ticket = this.selected();
     return !!ticket && !/resolved|closed/i.test(ticket.status_label);
@@ -113,7 +128,9 @@ export class SupportComponent {
         next: (full) => {
           if (full && this.selected()?.id === ticket.id) {
             this.selected.set(full);
-            this.tickets.update((list) => list.map((entry) => (entry.id === full.id ? full : entry)));
+            this.tickets.update((list) =>
+              list.map((entry) => (entry.id === full.id ? full : entry)),
+            );
           }
         },
         error: () => undefined,

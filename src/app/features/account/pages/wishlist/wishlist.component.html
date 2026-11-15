@@ -2,15 +2,25 @@
 <p class="sub">{{ 'account.wishlistBody' | translate }}</p>
 
 @if (cards().length) {
-  <div class="wl" appRevealStagger>
+  <div class="wl">
     @for (entry of cards(); track entry.item.variant.id) {
-      <div appReveal>
+      <div>
         <app-product-card [product]="entry.product" />
         <div class="acts">
-          <button type="button" class="btn sm grow" (click)="moveToCart(entry.item)" [disabled]="!entry.item.is_available">
+          <button
+            type="button"
+            class="btn sm grow"
+            (click)="moveToCart(entry.item)"
+            [disabled]="!entry.item.is_available"
+          >
             <lucide-icon name="shopping-bag" /> {{ 'account.moveToCart' | translate }}
           </button>
-          <button type="button" class="btn sm ghost" (click)="remove(entry.item)" [attr.aria-label]="'common.remove' | translate">
+          <button
+            type="button"
+            class="btn sm ghost"
+            (click)="remove(entry.item)"
+            [attr.aria-label]="'common.remove' | translate"
+          >
             <lucide-icon name="x" />
           </button>
         </div>
@@ -23,7 +33,10 @@
     }
   </div>
 } @else {
-  <app-empty-state [title]="'account.nothingSaved' | translate" [body]="'account.nothingSavedBody' | translate">
+  <app-empty-state
+    [title]="'account.nothingSaved' | translate"
+    [body]="'account.nothingSavedBody' | translate"
+  >
     <a class="btn sm" routerLink="/shop">{{ 'account.browse' | translate }}</a>
   </app-empty-state>
 }

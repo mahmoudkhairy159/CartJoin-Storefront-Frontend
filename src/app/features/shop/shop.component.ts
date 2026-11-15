@@ -19,9 +19,12 @@ import { CatalogApi } from '@core/api/catalog.api';
 import { SessionStore } from '@core/auth/session.store';
 import { Category, Product, RecommendedProduct, VendorSummary } from '@domain/models/catalog.model';
 import { EmptyStateComponent, ProductCardComponent, SkeletonComponent } from '@shared/components';
-import { RevealDirective } from '@shared/effects';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
-import { productGradient, recommendedImage, vendorsFromProducts } from '../catalog-common/product-view';
+import {
+  productGradient,
+  recommendedImage,
+  vendorsFromProducts,
+} from '../catalog-common/product-view';
 import {
   SHOP_PAGE_SIZE,
   SHOP_SORTS,
@@ -49,7 +52,6 @@ interface ActiveChip {
     ProductCardComponent,
     SkeletonComponent,
     EmptyStateComponent,
-    RevealDirective,
     LucideAngularModule,
   ],
   providers: [provideLucideIcons({ SlidersHorizontal, LayoutGrid, List, X })],
@@ -68,7 +70,9 @@ export class ShopComponent {
   readonly isAuthenticated = this.session.isAuthenticated;
 
   /* ---------- url state ---------- */
-  private readonly queryParams = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
+  private readonly queryParams = toSignal(this.route.queryParamMap, {
+    initialValue: this.route.snapshot.queryParamMap,
+  });
   readonly filters = computed<ShopFilters>(() => filtersFromParams(this.queryParams()));
 
   /* ---------- results ---------- */
@@ -83,7 +87,9 @@ export class ShopComponent {
 
   readonly hasMore = computed(() => this.loadedPage < this.lastPage());
   readonly shownCount = computed(() => this.items().length);
-  readonly progress = computed(() => (this.total() ? Math.min(100, (this.shownCount() / this.total()) * 100) : 0));
+  readonly progress = computed(() =>
+    this.total() ? Math.min(100, (this.shownCount() / this.total()) * 100) : 0,
+  );
   readonly skeletons = Array.from({ length: 9 }, (_, i) => i);
 
   /* ---------- facets ---------- */
@@ -117,16 +123,28 @@ export class ShopComponent {
       chips.push({ key: 'search', label: `“${f.search}”`, translate: false });
     }
     if (f.categoryId) {
-      chips.push({ key: 'categoryId', label: this.activeCategory()?.name ?? 'shop.category', translate: !this.activeCategory() });
+      chips.push({
+        key: 'categoryId',
+        label: this.activeCategory()?.name ?? 'shop.category',
+        translate: !this.activeCategory(),
+      });
     }
     if (f.vendorId) {
-      chips.push({ key: 'vendorId', label: this.activeVendor()?.name ?? 'shop.vendor', translate: !this.activeVendor() });
+      chips.push({
+        key: 'vendorId',
+        label: this.activeVendor()?.name ?? 'shop.vendor',
+        translate: !this.activeVendor(),
+      });
     }
     if (f.brandId) {
       chips.push({ key: 'brandId', label: 'shop.brand', translate: true });
     }
     if (f.minPrice || f.maxPrice) {
-      chips.push({ key: 'minPrice', label: `${f.minPrice ?? '0'} – ${f.maxPrice ?? '∞'}`, translate: false });
+      chips.push({
+        key: 'minPrice',
+        label: `${f.minPrice ?? '0'} – ${f.maxPrice ?? '∞'}`,
+        translate: false,
+      });
     }
     if (f.inStock) {
       chips.push({ key: 'inStock', label: 'shop.inStockOnly', translate: true });
@@ -157,16 +175,25 @@ export class ShopComponent {
     this.catalog
       .categoriesTree()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (tree) => this.categories.set(tree), error: () => this.categories.set([]) });
+      .subscribe({
+        next: (tree) => this.categories.set(tree),
+        error: () => this.categories.set([]),
+      });
     this.catalog
       .vendors()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (page) => this.apiVendors.set(page.items), error: () => this.apiVendors.set([]) });
+      .subscribe({
+        next: (page) => this.apiVendors.set(page.items),
+        error: () => this.apiVendors.set([]),
+      });
 
     this.catalog
       .recentlyViewed()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (items) => this.recentlyViewed.set(items.slice(0, 8)), error: () => undefined });
+      .subscribe({
+        next: (items) => this.recentlyViewed.set(items.slice(0, 8)),
+        error: () => undefined,
+      });
   }
 
   /* ---------- actions ---------- */
@@ -256,9 +283,10 @@ export class ShopComponent {
       this.items.set([]);
     }
     const request = filtersToRequest(filters, page);
-    const source = filters.search && !filters.categoryId && !filters.vendorId && !filters.brandId
-      ? this.catalog.search(filters.search, request)
-      : this.catalog.products(request);
+    const source =
+      filters.search && !filters.categoryId && !filters.vendorId && !filters.brandId
+        ? this.catalog.search(filters.search, request)
+        : this.catalog.products(request);
 
     this.request = source.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (result) => {

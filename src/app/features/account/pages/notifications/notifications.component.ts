@@ -1,5 +1,12 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -9,7 +16,6 @@ import { EngagementApi } from '@core/api/engagement.api';
 import { ToastService } from '@core/notifications/toast.service';
 import { AppNotification, NotificationTopic } from '@domain/models/engagement.model';
 import { EmptyStateComponent, SkeletonComponent } from '@shared/components';
-import { RevealDirective } from '@shared/effects';
 import { AccountStore } from '../../account.store';
 
 type Filter = 'all' | 'unread' | string;
@@ -17,7 +23,7 @@ type Filter = 'all' | 'unread' | string;
 /** Notification list with category tag + Open / Mark read / Dismiss, and topic toggles. */
 @Component({
   selector: 'app-account-notifications',
-  imports: [RouterLink, DatePipe, TranslatePipe, SkeletonComponent, EmptyStateComponent, RevealDirective],
+  imports: [RouterLink, DatePipe, TranslatePipe, SkeletonComponent, EmptyStateComponent],
   templateUrl: './notifications.component.html',
   styleUrl: './notifications.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,7 +58,9 @@ export class NotificationsComponent {
     const gone = this.dismissed();
     return this.items()
       .filter((item) => !gone.has(item.id))
-      .filter((item) => (filter === 'all' ? true : filter === 'unread' ? !item.read_at : item.category === filter));
+      .filter((item) =>
+        filter === 'all' ? true : filter === 'unread' ? !item.read_at : item.category === filter,
+      );
   });
 
   constructor() {
@@ -78,7 +86,12 @@ export class NotificationsComponent {
       .subscribe({
         next: ({ topics, subscribed }) => {
           const set = new Set(subscribed);
-          this.topics.set(topics.map((topic) => ({ ...topic, subscribed: set.size ? set.has(topic.key) : topic.subscribed })));
+          this.topics.set(
+            topics.map((topic) => ({
+              ...topic,
+              subscribed: set.size ? set.has(topic.key) : topic.subscribed,
+            })),
+          );
         },
         error: () => undefined,
       });
@@ -102,7 +115,9 @@ export class NotificationsComponent {
       return;
     }
     const readAt = new Date().toISOString();
-    this.items.update((list) => list.map((entry) => (entry.id === item.id ? { ...entry, read_at: readAt } : entry)));
+    this.items.update((list) =>
+      list.map((entry) => (entry.id === item.id ? { ...entry, read_at: readAt } : entry)),
+    );
     this.store.setUnread(this.unreadCount());
     this.api
       .markRead(item.id)
@@ -145,7 +160,10 @@ export class NotificationsComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: () => this.topics.update((list) => list.map((entry) => (entry.key === topic.key ? { ...entry, subscribed: next } : entry))),
+        next: () =>
+          this.topics.update((list) =>
+            list.map((entry) => (entry.key === topic.key ? { ...entry, subscribed: next } : entry)),
+          ),
         error: () => undefined,
       });
   }

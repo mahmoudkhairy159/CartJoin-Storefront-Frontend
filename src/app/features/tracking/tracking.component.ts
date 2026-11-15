@@ -1,5 +1,12 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -11,7 +18,6 @@ import { ToastService } from '@core/notifications/toast.service';
 import { Invoice, Order, Shipment, ShipmentEvent } from '@domain/models/commerce.model';
 import { provideLucideIcons } from '@shared/icons';
 import { EmptyStateComponent, PhotoComponent, SkeletonComponent } from '@shared/components';
-import { RevealDirective } from '@shared/effects';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { ParcelMapComponent } from './parcel-map.component';
 import { ShipmentTimelineComponent } from './shipment-timeline.component';
@@ -32,7 +38,6 @@ import { TimelineStep, buildTimeline, isDelivered, timelineProgress } from './sh
     PhotoComponent,
     SkeletonComponent,
     EmptyStateComponent,
-    RevealDirective,
     ParcelMapComponent,
     ShipmentTimelineComponent,
     LucideAngularModule,
@@ -89,7 +94,9 @@ export class TrackingComponent {
     }
     return address ? [address.label, address.city].filter(Boolean).join(' · ') || null : null;
   });
-  readonly origin = computed(() => this.shipment()?.origin_label ?? this.order()?.vendor?.name ?? null);
+  readonly origin = computed(
+    () => this.shipment()?.origin_label ?? this.order()?.vendor?.name ?? null,
+  );
 
   constructor() {
     const invoiceParam = this.route.snapshot.queryParamMap.get('invoice');
@@ -148,7 +155,9 @@ export class TrackingComponent {
     if (!number) {
       return;
     }
-    void navigator.clipboard?.writeText(number).then(() => this.toast.show('tracking.numberCopied'));
+    void navigator.clipboard
+      ?.writeText(number)
+      .then(() => this.toast.show('tracking.numberCopied'));
   }
 
   todo(key: string): void {
@@ -157,11 +166,15 @@ export class TrackingComponent {
   }
 }
 
-function findOrder(invoices: Invoice[], orderNo: string): { invoice: Invoice; order: Order } | null {
+function findOrder(
+  invoices: Invoice[],
+  orderNo: string,
+): { invoice: Invoice; order: Order } | null {
   const needle = orderNo.toLowerCase();
   for (const invoice of invoices) {
     const order = (invoice.orders ?? []).find(
-      (candidate) => candidate.order_number.toLowerCase() === needle || String(candidate.id) === orderNo,
+      (candidate) =>
+        candidate.order_number.toLowerCase() === needle || String(candidate.id) === orderNo,
     );
     if (order) {
       return { invoice, order };

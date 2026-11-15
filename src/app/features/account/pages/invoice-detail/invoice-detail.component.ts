@@ -1,5 +1,12 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -10,8 +17,12 @@ import { ToastService } from '@core/notifications/toast.service';
 import { InvoiceStatus } from '@domain/enums/order-status.enum';
 import { CreditNote, Invoice } from '@domain/models/commerce.model';
 import { addMoney } from '@domain/money';
-import { EmptyStateComponent, PhotoComponent, SkeletonComponent, StatusBadgeComponent } from '@shared/components';
-import { CountUpDirective, RevealDirective } from '@shared/effects';
+import {
+  EmptyStateComponent,
+  PhotoComponent,
+  SkeletonComponent,
+  StatusBadgeComponent,
+} from '@shared/components';
 import { provideLucideIcons } from '@shared/icons';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { downloadBlob, shortRef } from '../../../commerce-common/download';
@@ -30,8 +41,6 @@ import { InvoiceCardComponent } from '../../shared/invoice-card/invoice-card.com
     SkeletonComponent,
     EmptyStateComponent,
     StatusBadgeComponent,
-    CountUpDirective,
-    RevealDirective,
     InvoiceCardComponent,
     LucideAngularModule,
   ],
@@ -83,7 +92,12 @@ export class InvoiceDetailComponent {
   });
   readonly paymentLabel = computed(() => {
     const invoice = this.invoice();
-    return invoice?.payment_method_label ?? invoice?.payment?.provider_label ?? invoice?.payment?.provider ?? '—';
+    return (
+      invoice?.payment_method_label ??
+      invoice?.payment?.provider_label ??
+      invoice?.payment?.provider ??
+      '—'
+    );
   });
   readonly shortKey = computed(() => shortRef(this.invoice()?.idempotency_key));
 
@@ -137,7 +151,9 @@ export class InvoiceDetailComponent {
   }
 
   share(): void {
-    void navigator.clipboard?.writeText(location.href).then(() => this.toast.show('account.linkCopied'));
+    void navigator.clipboard
+      ?.writeText(location.href)
+      .then(() => this.toast.show('account.linkCopied'));
   }
 
   private loadCreditNotes(invoice: Invoice): void {
@@ -147,7 +163,9 @@ export class InvoiceDetailComponent {
       .subscribe({
         next: (page) =>
           this.creditNotes.set(
-            page.items.filter((note) => !note.invoice_number || note.invoice_number === invoice.invoice_number),
+            page.items.filter(
+              (note) => !note.invoice_number || note.invoice_number === invoice.invoice_number,
+            ),
           ),
         error: () => undefined,
       });

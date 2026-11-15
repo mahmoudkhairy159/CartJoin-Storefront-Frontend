@@ -11,7 +11,6 @@ import { SessionStore } from '@core/auth/session.store';
 import { gradientFor, photoUrl } from '@core/placeholders';
 import { Vendor } from '@domain/models/catalog.model';
 import { EmptyStateComponent, SkeletonComponent } from '@shared/components';
-import { PeekDirective, RevealDirective, RevealStaggerDirective } from '@shared/effects';
 import { initialOf, pad2 } from '../catalog-common/product-view';
 import { SignInNudgeComponent } from '../catalog-common/sign-in-nudge.component';
 
@@ -27,9 +26,6 @@ import { SignInNudgeComponent } from '../catalog-common/sign-in-nudge.component'
     SkeletonComponent,
     EmptyStateComponent,
     SignInNudgeComponent,
-    RevealDirective,
-    RevealStaggerDirective,
-    PeekDirective,
     LucideAngularModule,
   ],
   providers: [provideLucideIcons({ ArrowUpRight, Search })],

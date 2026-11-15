@@ -5,7 +5,6 @@ import { LucideAngularModule, Moon, Sun } from 'lucide-angular';
 
 import { I18nService } from '@core/i18n/i18n.service';
 import { ThemeService } from '@core/preferences/theme.service';
-import { RevealDirective } from '@shared/effects/reveal.directive';
 import { provideLucideIcons } from '@shared/icons';
 import { ToastHostComponent } from '../toast-host/toast-host.component';
 import { HeaderComponent } from '../header/header.component';
@@ -17,30 +16,63 @@ import { HeaderComponent } from '../header/header.component';
  */
 @Component({
   selector: 'app-auth-layout',
-  imports: [RouterOutlet, RouterLink, TranslatePipe, RevealDirective, ToastHostComponent, LucideAngularModule, HeaderComponent],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    TranslatePipe,
+    ToastHostComponent,
+    LucideAngularModule,
+    HeaderComponent,
+  ],
   providers: [provideLucideIcons({ Sun, Moon })],
   template: `
     <div class="auth">
       <aside class="side">
-        <a class="logo" routerLink="/"><img class="cartjoin-mark" src="cartjoin-mark.svg" width="32" height="32" alt="" />
+        <a class="logo" routerLink="/"
+          ><img
+            class="cartjoin-mark"
+            src="cartjoin-mark.svg"
+            width="32"
+            height="32"
+            alt=""
+            aria-hidden="true"
+          />
           CartJoin
         </a>
-        <div class="copy" appReveal>
+        <div class="copy">
           <span class="eyebrow">{{ 'authLayout.members' | translate }}</span>
           <h2 class="display">
-            <span class="ln"><span>{{ 'authLayout.line1' | translate }}</span></span>
-            <span class="ln"><span>{{ 'authLayout.line2' | translate }}</span></span>
-            <span class="ln"><span><em>{{ 'authLayout.line3' | translate }}</em></span></span>
+            <span class="ln"
+              ><span>{{ 'authLayout.line1' | translate }}</span></span
+            >
+            <span class="ln"
+              ><span>{{ 'authLayout.line2' | translate }}</span></span
+            >
+            <span class="ln"
+              ><span
+                ><em>{{ 'authLayout.line3' | translate }}</em></span
+              ></span
+            >
           </h2>
           <p>{{ 'authLayout.blurb' | translate }}</p>
         </div>
         <div class="side-foot">
           <small>{{ 'authLayout.tenantNote' | translate }}</small>
           <div class="ctl">
-            <button type="button" class="icon-btn" (click)="i18n.toggle()" [attr.aria-label]="'nav.language' | translate">
+            <button
+              type="button"
+              class="icon-btn"
+              (click)="i18n.toggle()"
+              [attr.aria-label]="'nav.language' | translate"
+            >
               {{ i18n.language() === 'en' ? 'ع' : 'EN' }}
             </button>
-            <button type="button" class="icon-btn" (click)="theme.toggle()" [attr.aria-label]="'header.toggleTheme' | translate">
+            <button
+              type="button"
+              class="icon-btn"
+              (click)="theme.toggle()"
+              [attr.aria-label]="'header.toggleTheme' | translate"
+            >
               <lucide-icon [name]="theme.theme() === 'noir' ? 'sun' : 'moon'" />
             </button>
           </div>
@@ -78,20 +110,6 @@ import { HeaderComponent } from '../header/header.component';
       gap: 40px;
       isolation: isolate;
 
-      &::after {
-        content: '';
-        position: absolute;
-        width: 70%;
-        aspect-ratio: 1;
-        border-radius: 50%;
-        background: radial-gradient(circle, var(--accent), transparent 70%);
-        opacity: 0.5;
-        bottom: -30%;
-        inset-inline-end: -20%;
-        filter: blur(20px);
-        z-index: -1;
-      }
-
       .eyebrow {
         color: color-mix(in srgb, var(--paper) 60%, transparent);
       }
@@ -99,18 +117,18 @@ import { HeaderComponent } from '../header/header.component';
       h2 {
         font-size: clamp(40px, 5vw, 84px);
         color: var(--paper);
-        margin-top: 12px;
+        margin-block-start: 12px;
 
         em {
-          color: var(--accent);
-          font-style: italic;
-          font-weight: 300;
+          color: inherit;
+          font-style: normal;
+          font-weight: 400;
         }
       }
 
       p {
         opacity: 0.7;
-        margin-top: 18px;
+        margin-block-start: 16px;
         max-width: 40ch;
       }
     }
@@ -124,13 +142,12 @@ import { HeaderComponent } from '../header/header.component';
     .logo {
       font-family: var(--font-display);
       font-size: 26px;
-      font-weight: 800;
-      letter-spacing: -0.04em;
+      font-weight: 500;
+      letter-spacing: 0;
       display: inline-flex;
       align-items: center;
       gap: 8px;
       color: var(--paper);
-
     }
 
     .side-foot {
@@ -154,7 +171,7 @@ import { HeaderComponent } from '../header/header.component';
         border-color: color-mix(in srgb, var(--paper) 25%, transparent);
         color: var(--paper);
         font-size: 12px;
-        font-weight: 700;
+        font-weight: 500;
 
         &:hover {
           background: var(--paper);
@@ -170,9 +187,10 @@ import { HeaderComponent } from '../header/header.component';
       flex-direction: column;
       justify-content: center;
       max-width: 520px;
+      min-inline-size: 0;
       margin: 0 auto;
       width: 100%;
-      gap: 18px;
+      gap: 16px;
 
       /* The site header rides above the auth card so guests keep nav/cart. */
       .auth-header {
@@ -184,7 +202,7 @@ import { HeaderComponent } from '../header/header.component';
 
     @media (max-width: 860px) {
       .auth {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
 
       .side {

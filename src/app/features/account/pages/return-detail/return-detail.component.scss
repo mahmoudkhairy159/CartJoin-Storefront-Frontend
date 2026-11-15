@@ -1,28 +1,28 @@
 @use '../../acct-page';
 
 .head {
-  margin: 10px 0 6px;
+  margin: 8px 0 8px;
 }
 
 .meta {
   font-size: 13px;
-  margin-bottom: 22px;
+  margin-block-end: 24px;
 }
 
 .rejected {
-  margin-bottom: 26px;
+  margin-block-end: 24px;
 }
 
 .track {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  margin: 0 0 26px;
+  margin: 0 0 24px;
   position: relative;
 
   &::before {
     content: '';
     position: absolute;
-    top: 8px;
+    inset-block-start: 8px;
     inset-inline: 7%;
     height: 2px;
     background: var(--line);
@@ -30,8 +30,8 @@
 
   div {
     text-align: center;
-    font-size: 11px;
-    color: var(--ink-3);
+    font-size: 12px;
+    color: var(--ink-2);
     position: relative;
 
     &::before {
@@ -55,23 +55,23 @@
     &.now::before {
       background: var(--accent);
       border-color: var(--accent);
-      box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 20%, transparent);
+      box-shadow: none;
     }
 
     &.done,
     &.now {
       color: var(--ink);
-      font-weight: 700;
+      font-weight: 500;
     }
   }
 }
 
 .credit {
-  margin-top: 14px;
+  margin-block-start: 16px;
 }
 
 .confirm {
-  margin-top: 16px;
+  margin-block-start: 16px;
 }
 
 .row {
@@ -82,13 +82,13 @@
 
 .small {
   font-size: 13px;
-  margin-top: 6px;
+  margin-block-start: 8px;
 }
 
 @media (max-width: 860px) {
   .track {
     grid-template-columns: repeat(4, 1fr);
-    row-gap: 14px;
+    row-gap: 16px;
 
     &::before {
       display: none;

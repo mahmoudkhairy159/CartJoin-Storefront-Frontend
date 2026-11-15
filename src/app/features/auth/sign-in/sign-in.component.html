@@ -13,15 +13,25 @@
   <div class="or">{{ 'auth.or' | translate }}</div>
 
   <div class="field">
-    <label for="identity">{{ (identityMode() === 'both' ? 'auth.identity' : 'auth.identityMode.' + identityMode()) | translate }}</label>
+    <label for="identity">{{
+      (identityMode() === 'both' ? 'auth.identity' : 'auth.identityMode.' + identityMode())
+        | translate
+    }}</label>
     <input
       id="identity"
       type="text"
       formControlName="identity"
       autocomplete="username"
       [attr.inputmode]="identityMode() === 'phone' ? 'tel' : 'email'"
-      [placeholder]="(identityMode() === 'both' ? 'auth.identityPlaceholder' : 'auth.identityMode.' + identityMode() + 'Placeholder') | translate"
-      [attr.aria-invalid]="form.controls.identity.invalid && form.controls.identity.touched ? 'true' : null"
+      [placeholder]="
+        (identityMode() === 'both'
+          ? 'auth.identityPlaceholder'
+          : 'auth.identityMode.' + identityMode() + 'Placeholder'
+        ) | translate
+      "
+      [attr.aria-invalid]="
+        form.controls.identity.invalid && form.controls.identity.touched ? 'true' : null
+      "
     />
     <app-field-error [control]="form.controls.identity" />
   </div>
@@ -38,7 +48,9 @@
         formControlName="password"
         autocomplete="current-password"
         placeholder="••••••••"
-        [attr.aria-invalid]="form.controls.password.invalid && form.controls.password.touched ? 'true' : null"
+        [attr.aria-invalid]="
+          form.controls.password.invalid && form.controls.password.touched ? 'true' : null
+        "
       />
       <button
         type="button"
@@ -61,7 +73,7 @@
 
   <button type="submit" class="btn accent block" [disabled]="submitting()">
     {{ (submitting() ? 'auth.signingIn' : 'auth.continue') | translate }}
-    <lucide-icon name="arrow-right" class="arrow" />
+    <lucide-icon name="arrow-right" class="arrow icon-directional" />
   </button>
 
   <div class="hair"></div>

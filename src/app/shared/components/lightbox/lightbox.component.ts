@@ -14,10 +14,15 @@ import { LightboxService } from './lightbox.service';
   template: `
     @if (lightbox.url(); as url) {
       <div class="lightbox" role="dialog" aria-modal="true" (click)="lightbox.close()">
-        <button type="button" class="x" (click)="lightbox.close()" [attr.aria-label]="'common.close' | translate">
+        <button
+          type="button"
+          class="x"
+          (click)="lightbox.close()"
+          [attr.aria-label]="'common.close' | translate"
+        >
           <lucide-icon name="x" />
         </button>
-        <img class="img" [src]="url" alt="" (click)="$event.stopPropagation()" />
+        <img class="img" [src]="url" [alt]="lightbox.alt()" (click)="$event.stopPropagation()" />
       </div>
     }
   `,
@@ -30,7 +35,6 @@ import { LightboxService } from './lightbox.service';
       display: grid;
       place-items: center;
       padding: 24px;
-      animation: kin 0.4s var(--ease);
     }
 
     .img {
@@ -45,22 +49,15 @@ import { LightboxService } from './lightbox.service';
 
     .x {
       position: absolute;
-      top: 24px;
+      inset-block-start: 24px;
       inset-inline-end: 24px;
       width: 44px;
       height: 44px;
-      border-radius: 50%;
+      border-radius: 8px;
       display: grid;
       place-items: center;
       background: var(--ink);
       color: var(--paper);
-    }
-
-    @keyframes kin {
-      from {
-        opacity: 0;
-        transform: translateY(-14px) scale(0.98);
-      }
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

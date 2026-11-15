@@ -1,7 +1,12 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  FormControl,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LucideAngularModule, Plus } from 'lucide-angular';
 import { finalize } from 'rxjs';
@@ -10,7 +15,6 @@ import { MoneyApi } from '@core/api/money.api';
 import { ToastService } from '@core/notifications/toast.service';
 import { GiftCard, GiftCardValidation } from '@domain/models/money-loyalty.model';
 import { EmptyStateComponent, SkeletonComponent } from '@shared/components';
-import { RevealDirective, RevealStaggerDirective, TiltDirective } from '@shared/effects';
 import { provideLucideIcons } from '@shared/icons';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { AccountStore } from '../../account.store';
@@ -25,9 +29,6 @@ import { AccountStore } from '../../account.store';
     MoneyPipe,
     SkeletonComponent,
     EmptyStateComponent,
-    RevealDirective,
-    RevealStaggerDirective,
-    TiltDirective,
     LucideAngularModule,
   ],
   providers: [provideLucideIcons({ Plus })],
@@ -47,11 +48,16 @@ export class GiftCardsComponent {
   readonly validating = signal(false);
   readonly claiming = signal(false);
   readonly validation = signal<GiftCardValidation | null>(null);
-  readonly codeControl: FormControl<string> = this.fb.control('', [Validators.required, Validators.minLength(6)]);
+  readonly codeControl: FormControl<string> = this.fb.control('', [
+    Validators.required,
+    Validators.minLength(6),
+  ]);
 
   constructor() {
     this.load();
-    this.codeControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.validation.set(null));
+    this.codeControl.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.validation.set(null));
   }
 
   validate(): void {
@@ -98,13 +104,19 @@ export class GiftCardsComponent {
         },
         error: (error: unknown) => {
           const message = (error as { error?: { message?: string } } | null)?.error?.message;
-          this.toast.show(message ?? 'account.giftCardRejected', { translate: !message, tone: 'danger' });
+          this.toast.show(message ?? 'account.giftCardRejected', {
+            translate: !message,
+            tone: 'danger',
+          });
         },
       });
   }
 
   isDepleted(card: GiftCard): boolean {
-    return /depleted|used|redeemed|expired|inactive/i.test(card.status) || Number(card.current_balance) === 0;
+    return (
+      /depleted|used|redeemed|expired|inactive/i.test(card.status) ||
+      Number(card.current_balance) === 0
+    );
   }
 
   private load(): void {

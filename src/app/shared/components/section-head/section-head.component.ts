@@ -2,26 +2,18 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 
-import { RevealDirective } from '@shared/effects/reveal.directive';
-
 export interface TitlePart {
   text: string;
-  /** Render as the one italic serif accent word (`<em>`). */
+  /** Legacy phrase boundary; every part shares the same display treatment. */
   em?: boolean;
 }
 
-/**
- * `<app-section-head [label] [titleParts] [moreLink] [moreLabel]>` — the
- * `.sec-head` block: micro index label, Vero-style mixed-case headline with
- * a masked line rise and accent underline (both fire on reveal), and an
- * optional "View all" link. `titleParts` replaces `<em>` markup so nothing
- * is ever injected as HTML.
- */
+/** Translated section heading with a quiet navigation link. */
 @Component({
   selector: 'app-section-head',
-  imports: [RouterLink, TranslatePipe, RevealDirective],
+  imports: [RouterLink, TranslatePipe],
   template: `
-    <div class="sec-head" appReveal>
+    <div class="sec-head">
       <div>
         @if (label(); as l) {
           <span class="idx-lbl">{{ l }}</span>
@@ -31,7 +23,7 @@ export interface TitlePart {
             <span>
               @for (part of titleParts(); track $index) {
                 @if (part.em) {
-                  <em class="gold">{{ part.text }}</em>
+                  <span>{{ part.text }}</span>
                 } @else {
                   {{ part.text }}
                 }
@@ -55,16 +47,20 @@ export interface TitlePart {
 
     .idx-lbl {
       display: inline-flex;
-      margin-bottom: 14px;
+      margin-block-end: 16px;
     }
 
     .more em {
       display: inline-block;
-      transition: transform 0.4s var(--ease);
+      transition:
+        color 160ms var(--ease),
+        background-color 160ms var(--ease),
+        border-color 160ms var(--ease),
+        opacity 160ms var(--ease);
     }
 
     .more:hover em {
-      transform: translateX(4px);
+      transform: none;
     }
 
     :host-context(html[dir='rtl']) .more em {
@@ -72,7 +68,7 @@ export interface TitlePart {
     }
 
     :host-context(html[dir='rtl']) .more:hover em {
-      transform: scaleX(-1) translateX(4px);
+      transform: scaleX(-1);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

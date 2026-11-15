@@ -11,7 +11,6 @@ import { PreferencesStore } from '@core/preferences/preferences.store';
 import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
 import { Currency } from '@domain/models/customer.model';
 import { NavigationMenuItem } from '@domain/models/storefront.model';
-import { RevealStaggerDirective } from '@shared/effects/reveal.directive';
 
 interface SocialLink {
   key: string;
@@ -27,14 +26,21 @@ interface SocialLink {
  */
 @Component({
   selector: 'app-footer',
-  imports: [RouterLink, TranslatePipe, RevealStaggerDirective],
+  imports: [RouterLink, TranslatePipe],
   template: `
     <footer class="site">
       <div class="wrap">
-        <div class="foot" appRevealStagger>
+        <div class="foot">
           <div>
             <a class="logo" routerLink="/">
-              <img class="cartjoin-mark" src="cartjoin-mark.svg" width="32" height="32" alt="" />
+              <img
+                class="cartjoin-mark"
+                src="cartjoin-mark.svg"
+                width="32"
+                height="32"
+                alt=""
+                aria-hidden="true"
+              />
               CartJoin
             </a>
             <p class="muted blurb">{{ 'footer.blurb' | translate }}</p>
@@ -50,7 +56,9 @@ interface SocialLink {
             <h5>{{ 'footer.shop' | translate }}</h5>
             @for (item of shopLinks(); track item.url + item.label) {
               @if (isExternal(item.url)) {
-                <a [href]="item.url" [target]="item.target || '_self'" rel="noopener">{{ item.label }}</a>
+                <a [href]="item.url" [target]="item.target || '_self'" rel="noopener">{{
+                  item.label
+                }}</a>
               } @else {
                 <a [routerLink]="item.url">{{ item.label }}</a>
               }
@@ -83,13 +91,31 @@ interface SocialLink {
             <h5>{{ 'footer.journal' | translate }}</h5>
             <p class="journal">{{ 'footer.journalBlurb' | translate }}</p>
             <form class="news" (submit)="joinNewsletter($event)">
-              <input type="email" name="email" required [placeholder]="'footer.emailPlaceholder' | translate" [attr.aria-label]="'footer.emailPlaceholder' | translate" />
+              <label for="newsletter-email">{{ 'footer.emailPlaceholder' | translate }}</label>
+              <input
+                id="newsletter-email"
+                type="email"
+                name="email"
+                required
+                [attr.aria-label]="'footer.emailPlaceholder' | translate"
+              />
               <button type="submit">{{ 'footer.join' | translate }}</button>
             </form>
             @if (currencies().length > 1) {
-              <div class="chips currencies" role="group" [attr.aria-label]="'footer.currency' | translate">
+              <div
+                class="chips currencies"
+                role="group"
+                [attr.aria-label]="'footer.currency' | translate"
+              >
                 @for (c of currencies(); track c.id) {
-                  <button type="button" class="chip" [class.on]="isCurrent(c)" (click)="selectCurrency(c)">{{ c.code }}</button>
+                  <button
+                    type="button"
+                    class="chip"
+                    [class.on]="isCurrent(c)"
+                    (click)="selectCurrency(c)"
+                  >
+                    {{ c.code }}
+                  </button>
                 }
               </div>
             }
@@ -109,8 +135,8 @@ interface SocialLink {
     }
 
     footer.site {
-      margin-top: 80px;
-      border-top: 1px solid var(--line);
+      margin-block-start: 80px;
+      border-block-start: 1px solid var(--line);
       background: var(--paper-2);
     }
 
@@ -121,20 +147,24 @@ interface SocialLink {
       padding-block: 64px;
 
       h5 {
-        font-size: 11px;
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-        color: var(--ink-3);
-        margin-bottom: 16px;
-        font-weight: 600;
+        font-size: 12px;
+        letter-spacing: 0;
+        text-transform: none;
+        color: var(--ink-2);
+        margin-block-end: 16px;
+        font-weight: 500;
       }
 
       a:not(.logo):not(.chip) {
         display: block;
-        padding: 5px 0;
+        padding: 4px 0;
         font-size: 14px;
         color: var(--ink-2);
-        transition: color 0.2s;
+        transition:
+          color 160ms var(--ease),
+          background-color 160ms var(--ease),
+          border-color 160ms var(--ease),
+          opacity 160ms var(--ease);
 
         &:hover {
           color: var(--ink);
@@ -151,16 +181,15 @@ interface SocialLink {
     .logo {
       font-family: var(--font-display);
       font-size: 26px;
-      font-weight: 800;
-      letter-spacing: -0.04em;
+      font-weight: 500;
+      letter-spacing: 0;
       display: inline-flex;
       align-items: center;
       gap: 8px;
-
     }
 
     .blurb {
-      margin-top: 14px;
+      margin-block-start: 16px;
       max-width: 34ch;
       font-size: 14px;
     }
@@ -168,63 +197,72 @@ interface SocialLink {
     .journal {
       font-size: 14px;
       color: var(--ink-2);
-      margin-bottom: 14px;
+      margin-block-end: 16px;
     }
 
     .chips {
       display: flex;
       gap: 8px;
-      margin-top: 20px;
+      margin-block-start: 20px;
       flex-wrap: wrap;
     }
 
     .currencies {
-      margin-top: 18px;
+      margin-block-start: 16px;
     }
 
     .news {
+      flex-wrap: wrap;
+      label {
+        flex-basis: 100%;
+        font-size: 14px;
+      }
+      input,
+      button {
+        min-height: 44px;
+      }
       display: flex;
-      border: 1px solid var(--ink);
-      border-radius: var(--radius-pill);
-      overflow: hidden;
+      gap: 8px;
 
       input {
         flex: 1;
-        border: 0;
-        background: transparent;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--paper-3);
         padding: 12px 16px;
         outline: 0;
         min-width: 0;
       }
 
       button {
+        border-radius: 8px;
         background: var(--ink);
         color: var(--paper);
-        padding: 0 18px;
-        font-weight: 700;
+        padding: 0 16px;
+        font-weight: 500;
       }
     }
 
     .giant {
       font-family: var(--font-display);
-      font-size: clamp(60px, 14vw, 220px);
-      line-height: 0.8;
-      letter-spacing: -0.04em;
-      color: var(--paper-3);
+      font-size: clamp(36px, 6vw, 72px);
+      line-height: 1.2;
+      letter-spacing: 0;
+      color: var(--ink-2);
       text-align: center;
-      padding-top: 20px;
+      padding-block-start: 20px;
       user-select: none;
-      -webkit-text-stroke: 1px var(--line);
-      font-weight: 300;
+
+      font-weight: 400;
     }
 
     .foot-bottom {
       display: flex;
       justify-content: space-between;
-      padding-block: 22px;
-      border-top: 1px solid var(--line);
+      padding-block: 24px;
+      border-block-start: 1px solid var(--line);
       font-size: 12px;
-      color: var(--ink-3);
+      color: var(--ink-2);
       flex-wrap: wrap;
       gap: 12px;
     }
@@ -235,7 +273,18 @@ interface SocialLink {
       }
     }
 
-    @media (max-width: 860px) {
+    @media (max-width: 600px) {
+      .foot {
+        grid-template-columns: 1fr;
+      }
+      .foot a {
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+      }
+    }
+
+    @media (min-width: 601px) and (max-width: 860px) {
       .foot {
         grid-template-columns: 1fr 1fr;
         padding-block: 48px;
@@ -252,14 +301,17 @@ export class FooterComponent {
   private readonly document = inject(DOCUMENT);
 
   readonly currencies = signal<Currency[]>([]);
-  readonly shopLinks = computed<NavigationMenuItem[]>(() => this.settings.footerMenu()?.items ?? []);
+  readonly shopLinks = computed<NavigationMenuItem[]>(
+    () => this.settings.footerMenu()?.items ?? [],
+  );
   readonly socials = computed<SocialLink[]>(() =>
     Object.entries(this.settings.settings()?.social_links ?? {})
       .filter(([, url]) => typeof url === 'string' && /^https?:\/\//i.test(url))
       .map(([key, url]) => ({ key, url, label: key.charAt(0).toUpperCase() + key.slice(1) })),
   );
   readonly copyright = computed(
-    () => this.settings.settings()?.footer_copyright_text || `© ${new Date().getFullYear()} CartJoin`,
+    () =>
+      this.settings.settings()?.footer_copyright_text || `© ${new Date().getFullYear()} CartJoin`,
   );
 
   constructor() {

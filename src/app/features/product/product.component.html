@@ -24,17 +24,25 @@
 } @else if (product(); as p) {
   <div class="wrap">
     <div class="crumbs">
-      <a routerLink="/">{{ 'nav.home' | translate }}</a> / <a routerLink="/shop">{{ 'nav.shop' | translate }}</a>
+      <a routerLink="/">{{ 'nav.home' | translate }}</a> /
+      <a routerLink="/shop">{{ 'nav.shop' | translate }}</a>
       @if (p.vendor; as vendor) {
         /
-        <a [routerLink]="vendor.slug ? ['/vendor', vendor.slug] : '/shop'" [queryParams]="vendor.slug ? null : { vendorId: vendor.id }">{{ vendor.name }}</a>
+        <a
+          [routerLink]="vendor.slug ? ['/vendor', vendor.slug] : '/shop'"
+          [queryParams]="vendor.slug ? null : { vendorId: vendor.id }"
+          >{{ 'card.makerPrefix' | translate }} <bdi>{{ vendor.name }}</bdi></a
+        >
       }
-      / <span>{{ p.name }}</span>
+      /
+      <span
+        ><bdi>{{ p.name }}</bdi></span
+      >
     </div>
 
     <div class="pdp">
       <!-- Gallery: thumbs, main image with wipe swap and hover lens -->
-      <div class="gallery" appReveal>
+      <div class="gallery">
         <div class="thumbs">
           @for (img of gallery(); track img.url; let i = $index) {
             <button
@@ -51,48 +59,44 @@
         @if (mainImage(); as main) {
           <div
             class="main-img photo"
-            [class.swap]="swapping()"
-            [class.zoom]="zooming()"
             [style.--img]="'url(' + main.url + ')'"
             [style.--c]="main.gradient"
-            [style.--lx.%]="lens().x"
-            [style.--ly.%]="lens().y"
-            (mousemove)="onLens($event)"
-            (mouseenter)="zooming.set(true)"
-            (mouseleave)="zooming.set(false)"
             (click)="openImage(main.url)"
-            role="img"
+            role="button"
+            tabindex="0"
+            (keydown.enter)="openImage(main.url)"
+            (keydown.space)="$event.preventDefault(); openImage(main.url)"
             [attr.aria-label]="main.alt"
-          >
-            <div class="lens"></div>
-          </div>
+          ></div>
         }
       </div>
 
       <!-- Buy column -->
-      <div class="buy" appReveal [revealDelay]="120">
+      <div class="buy">
         <div class="stamps">
           @if (savePct(); as pct) {
             <span class="stamp accent">{{ 'product.sale' | translate }}</span>
           }
-          @if (p.is_featured) {
-            <span class="stamp basil">{{ 'product.featured' | translate }}</span>
-          }
-          @if (p.vendor; as vendor) {
-            <span class="stamp">{{ 'product.shipsFrom' | translate }} {{ vendor.name }}</span>
-          }
         </div>
-        <h1 class="display">{{ p.name }}</h1>
+        <h1 class="display">
+          <bdi>{{ p.name }}</bdi>
+        </h1>
         <div class="vendor-line">
           @if (p.vendor; as vendor) {
             <a
-              class="vendor-link"
+              class="vendor-link maker"
               [routerLink]="vendor.slug ? ['/vendor', vendor.slug] : '/shop'"
               [queryParams]="vendor.slug ? null : { vendorId: vendor.id }"
-            >{{ vendor.name }}</a>
+              >{{ 'card.makerPrefix' | translate }} <bdi>{{ vendor.name }}</bdi></a
+            >
           }
           @if (reviewCount() > 0) {
-            <span class="stars">{{ stars(rating()) }}<small>{{ rating() }} · {{ reviewCount() }} {{ 'product.reviews' | translate }}</small></span>
+            <span class="stars"
+              >{{ stars(rating())
+              }}<small
+                >{{ rating() }} · {{ reviewCount() }} {{ 'product.reviews' | translate }}</small
+              ></span
+            >
           }
           @if (variant()?.sku; as sku) {
             <span class="muted">SKU {{ sku }}</span>
@@ -138,7 +142,9 @@
           <div class="opt">
             <h4>
               <span>{{ 'product.size' | translate }}</span>
-              <button type="button" class="muted link" (click)="openSizeGuide()">{{ 'product.sizeGuide' | translate }}</button>
+              <button type="button" class="muted link" (click)="openSizeGuide()">
+                {{ 'product.sizeGuide' | translate }}
+              </button>
             </h4>
             <div class="sizes">
               @for (s of sizes(); track s.value) {
@@ -158,11 +164,28 @@
 
         <div class="buyrow" appStickyCta (stickyChange)="stickyVisible.set($event)">
           <div class="qty">
-            <button type="button" (click)="step(-1)" [attr.aria-label]="'product.decrease' | translate"><lucide-icon name="minus" /></button>
+            <button
+              type="button"
+              (click)="step(-1)"
+              [attr.aria-label]="'product.decrease' | translate"
+            >
+              <lucide-icon name="minus" />
+            </button>
             <span>{{ quantity() }}</span>
-            <button type="button" (click)="step(1)" [attr.aria-label]="'product.increase' | translate"><lucide-icon name="plus" /></button>
+            <button
+              type="button"
+              (click)="step(1)"
+              [attr.aria-label]="'product.increase' | translate"
+            >
+              <lucide-icon name="plus" />
+            </button>
           </div>
-          <button type="button" class="btn accent" (click)="addToCart($event)" [disabled]="!available()">
+          <button
+            type="button"
+            class="btn accent"
+            (click)="addToCart($event)"
+            [disabled]="!available()"
+          >
             @if (available()) {
               {{ 'product.addToCart' | translate }} — {{ price() | money }}
             } @else {
@@ -196,65 +219,84 @@
           <div>
             <i><lucide-icon name="truck" /></i>
             {{ 'product.estDelivery' | translate }}
-            <b>{{ deliveryWindow().from | date: 'EEE d MMM' }} – {{ deliveryWindow().to | date: 'EEE d MMM' }}</b>
+            <b
+              >{{ deliveryWindow().from | date: 'EEE d MMM' }} –
+              {{ deliveryWindow().to | date: 'EEE d MMM' }}</b
+            >
           </div>
-          <div><i><lucide-icon name="rotate-ccw" /></i> {{ 'product.returns' | translate }}</div>
-          <div><i><lucide-icon name="sparkles" /></i> {{ 'product.earnPoints' | translate: { points: points() } }}</div>
-        </div>
-
-        <!-- Accordion -->
-        <div class="acc">
-          <details open>
-            <summary>{{ 'product.description' | translate }}</summary>
-            <p>{{ p.description || p.short_description || ('product.noDescription' | translate) }}</p>
-          </details>
-          <details>
-            <summary>{{ 'product.materials' | translate }}</summary>
-            <p>{{ 'product.materialsBody' | translate }}</p>
-          </details>
-          <details>
-            <summary>{{ 'product.shipping' | translate }}</summary>
-            <p>{{ 'product.shippingBody' | translate }}</p>
-          </details>
-          <details>
-            <summary>{{ 'product.questions' | translate }} ({{ questions().length }})</summary>
-            <div class="qa">
-              @for (q of questions(); track q.id) {
-                <div class="q">
-                  <b>{{ q.question }}</b>
-                  <small>{{ q.author_name ?? ('product.customer' | translate) }} · {{ q.created_at | date: 'mediumDate' }}</small>
-                  @for (a of q.answers ?? []; track $index) {
-                    <p>
-                      @if (a.is_official) {
-                        <span class="official">{{ a.author_name ?? p.vendor?.name }} · {{ 'product.vendorTag' | translate }}</span>
-                      }
-                      {{ a.body }}
-                    </p>
-                  }
-                  @if (!q.answers?.length) {
-                    <p><app-status-badge tone="pending" [label]="'product.awaitingVendor' | translate" /></p>
-                  }
-                </div>
-              } @empty {
-                <p class="muted small">{{ 'product.noQuestions' | translate }}</p>
-              }
-            </div>
-            <form class="ask" (submit)="$event.preventDefault(); ask()">
-              <input
-                type="text"
-                [value]="questionText()"
-                (input)="onQuestionInput($event)"
-                [placeholder]="'product.askVendor' | translate: { vendor: p.vendor?.name ?? '' }"
-                maxlength="500"
-              />
-              <button type="submit" class="btn sm" [disabled]="asking() || !questionText().trim()">{{ 'product.ask' | translate }}</button>
-            </form>
-            @if (!isAuthenticated()) {
-              <p class="muted small">{{ 'product.askNeedsSignIn' | translate }}</p>
-            }
-          </details>
+          <div>
+            <i><lucide-icon name="rotate-ccw" /></i> {{ 'product.returns' | translate }}
+          </div>
+          <div>
+            <i><lucide-icon name="sparkles" /></i>
+            {{ 'product.earnPoints' | translate: { points: points() } }}
+          </div>
         </div>
       </div>
+    </div>
+
+    <!-- Accordion -->
+    <div class="acc">
+      <details open>
+        <summary>{{ 'product.description' | translate }}</summary>
+        <p>{{ p.description || p.short_description || ('product.noDescription' | translate) }}</p>
+      </details>
+      <details>
+        <summary>{{ 'product.materials' | translate }}</summary>
+        <p>{{ 'product.materialsBody' | translate }}</p>
+      </details>
+      <details>
+        <summary>{{ 'product.shipping' | translate }}</summary>
+        <p>{{ 'product.shippingBody' | translate }}</p>
+      </details>
+      <details>
+        <summary>{{ 'product.questions' | translate }} ({{ questions().length }})</summary>
+        <div class="qa">
+          @for (q of questions(); track q.id) {
+            <div class="q">
+              <b>{{ q.question }}</b>
+              <small
+                >{{ q.author_name ?? ('product.customer' | translate) }} ·
+                {{ q.created_at | date: 'mediumDate' }}</small
+              >
+              @for (a of q.answers ?? []; track $index) {
+                <p>
+                  @if (a.is_official) {
+                    <span class="official"
+                      >{{ a.author_name ?? p.vendor?.name }} ·
+                      {{ 'product.vendorTag' | translate }}</span
+                    >
+                  }
+                  {{ a.body }}
+                </p>
+              }
+              @if (!q.answers?.length) {
+                <p>
+                  <app-status-badge tone="pending" [label]="'product.awaitingVendor' | translate" />
+                </p>
+              }
+            </div>
+          } @empty {
+            <p class="muted small">{{ 'product.noQuestions' | translate }}</p>
+          }
+        </div>
+        <form class="ask field" (submit)="$event.preventDefault(); ask()">
+          <label for="product-question">{{ 'product.askQuestion' | translate }}</label>
+          <input
+            id="product-question"
+            type="text"
+            [value]="questionText()"
+            (input)="onQuestionInput($event)"
+            maxlength="500"
+          />
+          <button type="submit" class="btn sm" [disabled]="asking() || !questionText().trim()">
+            {{ 'product.ask' | translate }}
+          </button>
+        </form>
+        @if (!isAuthenticated()) {
+          <p class="muted small">{{ 'product.askNeedsSignIn' | translate }}</p>
+        }
+      </details>
     </div>
 
     <!-- Reviews -->
@@ -278,14 +320,21 @@
             </div>
           }
         </div>
-        <a class="btn ghost block write" routerLink="/account/reviews">{{ 'product.writeReview' | translate }}</a>
+        <a class="btn ghost block write" routerLink="/account/reviews">{{
+          'product.writeReview' | translate
+        }}</a>
         <p class="muted small">{{ 'product.reviewsTied' | translate }}</p>
       </div>
       <div>
         <div class="toolbar">
           <div class="chips">
             @for (f of reviewFilters; track f.key) {
-              <button type="button" class="chip" [class.on]="reviewFilter() === f.key" (click)="setReviewFilter(f.key)">
+              <button
+                type="button"
+                class="chip"
+                [class.on]="reviewFilter() === f.key"
+                (click)="setReviewFilter(f.key)"
+              >
                 {{ f.labelKey | translate }}
               </button>
             }
@@ -300,7 +349,7 @@
           }
         } @else {
           @for (review of reviews(); track review.id) {
-            <div class="review" appReveal>
+            <div class="review">
               <div class="av">{{ initialOf(review.author_name) }}</div>
               <div>
                 <div class="rhead">
@@ -316,20 +365,43 @@
                 @if (review.images?.length) {
                   <div class="imgs">
                     @for (img of review.images; track img.url) {
-                      <button type="button" class="photo" [style.--img]="'url(' + img.url + ')'" (click)="openImage(img.url)" [attr.aria-label]="'product.viewPhoto' | translate"></button>
+                      <button
+                        type="button"
+                        class="photo"
+                        [style.--img]="'url(' + img.url + ')'"
+                        (click)="openImage(img.url)"
+                        [attr.aria-label]="'product.viewPhoto' | translate"
+                      ></button>
                     }
                   </div>
                 }
                 @for (response of review.responses ?? []; track $index) {
                   <div class="resp">
-                    <b>{{ response.author_name ?? p.vendor?.name }} · {{ (response.is_official ? 'product.officialResponse' : 'product.response') | translate }}</b><br />
+                    <b
+                      >{{ response.author_name ?? p.vendor?.name }} ·
+                      {{
+                        (response.is_official ? 'product.officialResponse' : 'product.response')
+                          | translate
+                      }}</b
+                    ><br />
                     {{ response.body }}
                   </div>
                 }
                 <div class="foot">
-                  <span>{{ review.author_name ?? ('product.customer' | translate) }} · {{ review.created_at | date: 'mediumDate' }}</span>
-                  <button type="button" class="helpful" [class.on]="hasVoted(review)" (click)="vote(review)" [disabled]="hasVoted(review)">
-                    <lucide-icon name="thumbs-up" /> {{ 'product.helpful' | translate }} ({{ review.helpful_count }})
+                  <span
+                    >{{ review.author_name ?? ('product.customer' | translate) }} ·
+                    {{ review.created_at | date: 'mediumDate' }}</span
+                  >
+                  <button
+                    type="button"
+                    class="helpful"
+                    [class.on]="hasVoted(review)"
+                    (click)="vote(review)"
+                    [disabled]="hasVoted(review)"
+                  >
+                    <lucide-icon name="thumbs-up" /> {{ 'product.helpful' | translate }} ({{
+                      review.helpful_count
+                    }})
                   </button>
                 </div>
               </div>
@@ -343,7 +415,7 @@
 
     <!-- Rails -->
     @if (boughtTogether().length) {
-      <section class="block" appReveal>
+      <section class="block">
         <div class="sec-head">
           <div>
             <span class="eyebrow">{{ 'product.boughtTogetherLabel' | translate }}</span>
@@ -358,14 +430,18 @@
       </section>
     }
     @if (related().length) {
-      <section class="block" appReveal>
+      <section class="block">
         <div class="sec-head">
           <div>
-            <span class="eyebrow">{{ 'product.moreFrom' | translate: { vendor: p.vendor?.name ?? '' } }}</span>
+            <span class="eyebrow"
+              >{{ 'product.moreFromPrefix' | translate }} <bdi>{{ p.vendor?.name }}</bdi></span
+            >
             <h2 class="display">{{ 'product.moreFromVendor' | translate }}</h2>
           </div>
           @if (p.vendor?.slug; as slug) {
-            <a class="more" [routerLink]="['/vendor', slug]">{{ 'product.visitVendor' | translate }}</a>
+            <a class="more" [routerLink]="['/vendor', slug]">{{
+              'product.visitVendor' | translate
+            }}</a>
           }
         </div>
         <div class="rail">
@@ -380,13 +456,24 @@
   <!-- Sticky buy bar -->
   <div class="buybar" [class.show]="stickyVisible()">
     <div class="wrap">
-      <div class="ph photo" [style.--img]="'url(' + (mainImage()?.url ?? '') + ')'" [style.--c]="mainImage()?.gradient"></div>
-      <b>{{ p.name }}</b>
+      <div
+        class="ph photo"
+        [style.--img]="'url(' + (mainImage()?.url ?? '') + ')'"
+        [style.--c]="mainImage()?.gradient"
+      ></div>
+      <b
+        ><bdi>{{ p.name }}</bdi></b
+      >
       @if (variant()?.name; as vname) {
         <span class="muted">{{ vname }}</span>
       }
       <span class="price">{{ price() | money }}</span>
-      <button type="button" class="btn accent sm" (click)="addToCart($event)" [disabled]="!available()">
+      <button
+        type="button"
+        class="btn accent sm"
+        (click)="addToCart($event)"
+        [disabled]="!available()"
+      >
         {{ 'product.addToCart' | translate }}
       </button>
     </div>
@@ -395,7 +482,9 @@
   <!-- Size guide drawer content -->
   <ng-template #sizeGuide>
     <span class="eyebrow">{{ 'product.sizeGuide' | translate }}</span>
-    <h3 class="display">{{ p.name }}</h3>
+    <h3 class="display">
+      <bdi>{{ p.name }}</bdi>
+    </h3>
     <p class="muted">{{ 'product.sizeGuideBody' | translate }}</p>
     <table class="size-tbl">
       <thead>

@@ -1,7 +1,7 @@
 /* Sticky `.summary` panel shared by checkout and the tracking page. */
 .summary {
   position: sticky;
-  top: 100px;
+  inset-block-start: 100px;
   align-self: start;
   background: var(--paper-3);
   border: 1px solid var(--line);
@@ -9,11 +9,11 @@
   padding: 28px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 
   h3 {
     font-size: 22px;
-    font-weight: 300;
+    font-weight: 400;
   }
 
   .row {
@@ -24,10 +24,10 @@
 
     &.total {
       font-size: 20px;
-      font-weight: 700;
-      border-top: 1px solid var(--line);
-      padding-top: 14px;
-      margin-top: 6px;
+      font-weight: 500;
+      border-block-start: 1px solid var(--line);
+      padding-block-start: 16px;
+      margin-block-start: 8px;
     }
 
     &.good {
@@ -37,9 +37,9 @@
 
   .secure {
     display: flex;
-    gap: 10px;
+    gap: 8px;
     align-items: center;
     font-size: 12px;
-    color: var(--ink-3);
+    color: var(--ink-2);
   }
 }

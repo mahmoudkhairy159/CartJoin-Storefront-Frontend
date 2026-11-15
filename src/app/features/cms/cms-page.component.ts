@@ -1,5 +1,13 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -7,7 +15,6 @@ import { Subscription } from 'rxjs';
 
 import { StorefrontApi } from '@core/api/storefront.api';
 import { CmsPage } from '@domain/models/storefront.model';
-import { RevealDirective } from '@shared/effects';
 import { NotFoundComponent } from '../not-found/not-found.component';
 
 /**
@@ -17,7 +24,7 @@ import { NotFoundComponent } from '../not-found/not-found.component';
  */
 @Component({
   selector: 'app-cms-page',
-  imports: [DatePipe, TranslatePipe, RevealDirective, NotFoundComponent],
+  imports: [DatePipe, TranslatePipe, NotFoundComponent],
   templateUrl: './cms-page.component.html',
   styleUrl: './cms-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,7 +33,9 @@ export class CmsPageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly storefront = inject(StorefrontApi);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly params = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
+  private readonly params = toSignal(this.route.paramMap, {
+    initialValue: this.route.snapshot.paramMap,
+  });
   private request: Subscription | null = null;
 
   readonly page = signal<CmsPage | null>(null);

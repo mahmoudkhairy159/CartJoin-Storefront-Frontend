@@ -23,34 +23,26 @@
   --info: #8db4e2;
 
   /* type */
-  --font-display: 'Bricolage Grotesque Variable', 'Readex Pro Variable', system-ui, sans-serif;
+  --font-display: 'Instrument Serif', Georgia, serif;
   --font-accent: 'Instrument Serif', Georgia, serif;
   --font-body: 'Instrument Sans Variable', 'Readex Pro Variable', system-ui, sans-serif;
   --font-ar: 'Readex Pro Variable', sans-serif;
-  --disp-weight: 300;
-  --disp-track: -0.03em;
-  --disp-lh: 0.92;
+  --disp-weight: 400;
+  --disp-track: 0;
+  --disp-lh: 1.08;
 
   /* shape + depth */
   --radius-xs: 4px;
   --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 24px;
-  --radius-pill: 999px;
-  --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 20px 40px -24px rgba(0, 0, 0, 0.8);
-  --shadow-2: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 40px 80px -32px rgba(0, 0, 0, 0.9);
+  --radius-md: 12px;
+  --radius-lg: 12px;
+  --shadow-1: none;
+  --shadow-2: none;
 
   /* layout + motion */
-  --gutter: clamp(18px, 4.5vw, 72px);
+  --gutter: clamp(20px, 4vw, 64px);
   --maxw: 1560px;
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --ease-curtain: cubic-bezier(0.76, 0, 0.24, 1);
-  --grain: 0.18;
-
-  /* hero mesh (fallback when a tenant has no hero media) */
-  --mesh: radial-gradient(70% 80% at 30% 20%, #5a3a22 0%, transparent 60%),
-    radial-gradient(50% 60% at 80% 40%, #d8b978 0%, transparent 55%),
-    radial-gradient(60% 70% at 55% 95%, #2c1d14 0%, transparent 60%), #0b0b0c;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   color-scheme: dark;
 }
@@ -69,12 +61,8 @@ html[data-theme='ivory'] {
   --danger: #b42318;
   --warn: #9a5b12;
   --info: #2b4c7e;
-  --shadow-1: 0 1px 0 rgba(18, 18, 18, 0.04), 0 16px 40px -20px rgba(18, 18, 18, 0.25);
-  --shadow-2: 0 2px 0 rgba(18, 18, 18, 0.04), 0 40px 80px -30px rgba(18, 18, 18, 0.35);
-  --grain: 0.35;
-  --mesh: radial-gradient(70% 80% at 30% 20%, #e9d5b3 0%, transparent 60%),
-    radial-gradient(50% 60% at 80% 40%, #9a7b3c 0%, transparent 55%),
-    radial-gradient(60% 70% at 55% 95%, #c9b79a 0%, transparent 60%), #f4f1ea;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.06);
   color-scheme: light;
 }
 
@@ -82,6 +70,8 @@ html[data-theme='ivory'] {
 html[dir='rtl'] {
   --font-display: 'Readex Pro Variable', sans-serif;
   --font-body: 'Readex Pro Variable', sans-serif;
+  --font-accent: 'Readex Pro Variable', sans-serif;
+  --disp-lh: 1.4;
   --disp-weight: 400;
   --disp-track: 0;
 }

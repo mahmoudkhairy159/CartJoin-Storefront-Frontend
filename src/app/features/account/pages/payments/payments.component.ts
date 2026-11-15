@@ -1,5 +1,13 @@
 import { DOCUMENT, DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, TemplateRef, inject, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  TemplateRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ArrowRight, ImageUp, LucideAngularModule, Upload } from 'lucide-angular';
@@ -9,8 +17,12 @@ import { OrdersApi } from '@core/api/orders.api';
 import { ToastService } from '@core/notifications/toast.service';
 import { BadgeTone, PaymentStatus } from '@domain/enums/order-status.enum';
 import { CreditNote, Payment } from '@domain/models/commerce.model';
-import { DrawerService, EmptyStateComponent, SkeletonComponent, StatusBadgeComponent } from '@shared/components';
-import { RevealDirective } from '@shared/effects';
+import {
+  DrawerService,
+  EmptyStateComponent,
+  SkeletonComponent,
+  StatusBadgeComponent,
+} from '@shared/components';
 import { provideLucideIcons } from '@shared/icons';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 
@@ -24,7 +36,6 @@ import { MoneyPipe } from '@shared/pipes/money.pipe';
     SkeletonComponent,
     EmptyStateComponent,
     StatusBadgeComponent,
-    RevealDirective,
     LucideAngularModule,
   ],
   providers: [provideLucideIcons({ ArrowRight, ImageUp, Upload })],
@@ -85,7 +96,8 @@ export class PaymentsComponent {
     return (
       payment.provider === 'bank_transfer' &&
       !payment.proof_url &&
-      (payment.status === PaymentStatus.Pending || payment.status === PaymentStatus.AwaitingConfirmation)
+      (payment.status === PaymentStatus.Pending ||
+        payment.status === PaymentStatus.AwaitingConfirmation)
     );
   }
 
@@ -143,7 +155,11 @@ export class PaymentsComponent {
       .subscribe({
         next: (updated) => {
           this.payments.update((list) =>
-            list.map((entry) => (entry.id === payment.id ? { ...entry, ...(updated ?? {}), proof_url: updated?.proof_url ?? 'pending' } : entry)),
+            list.map((entry) =>
+              entry.id === payment.id
+                ? { ...entry, ...(updated ?? {}), proof_url: updated?.proof_url ?? 'pending' }
+                : entry,
+            ),
           );
           this.drawer.close();
           this.toast.show('account.proofUploaded', { tone: 'success' });
@@ -176,6 +192,8 @@ export class PaymentsComponent {
   }
 
   sizeLabel(file: File): string {
-    return file.size > 1_048_576 ? `${(file.size / 1_048_576).toFixed(1)} MB` : `${Math.ceil(file.size / 1024)} KB`;
+    return file.size > 1_048_576
+      ? `${(file.size / 1_048_576).toFixed(1)} MB`
+      : `${Math.ceil(file.size / 1024)} KB`;
   }
 }

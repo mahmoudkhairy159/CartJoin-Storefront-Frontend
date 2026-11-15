@@ -2,14 +2,14 @@
 .kpis {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
-  margin-bottom: 32px;
+  gap: 16px;
+  margin-block-end: 32px;
 }
 
 .kpi {
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  padding: 22px;
+  padding: 24px;
   background: var(--paper-3);
   position: relative;
   overflow: hidden;
@@ -21,15 +21,15 @@
   }
 
   &.saffron {
-    background: var(--accent);
-    color: var(--accent-ink);
-    border-color: var(--accent);
+    background: var(--paper-2);
+    color: var(--ink);
+    border-color: var(--line);
   }
 
   small {
-    font-size: 11px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    font-size: 12px;
+    letter-spacing: 0;
+    text-transform: none;
     opacity: 0.7;
   }
 
@@ -37,8 +37,8 @@
     display: block;
     font-family: var(--font-display);
     font-size: 42px;
-    font-weight: 200;
-    margin-top: 8px;
+    font-weight: 400;
+    margin-block-start: 8px;
     line-height: 1;
     font-variant-numeric: tabular-nums;
 
@@ -51,37 +51,7 @@
     font-size: 13px;
     opacity: 0.75;
     display: block;
-    margin-top: 8px;
-  }
-}
-
-/* Art Deco corner brackets */
-.brackets {
-  position: relative;
-
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    width: 26px;
-    height: 26px;
-    border: 1.5px solid var(--accent);
-    pointer-events: none;
-    opacity: 0.9;
-  }
-
-  &::before {
-    top: 14px;
-    inset-inline-start: 14px;
-    border-inline-end: 0;
-    border-bottom: 0;
-  }
-
-  &::after {
-    bottom: 14px;
-    inset-inline-end: 14px;
-    border-inline-start: 0;
-    border-top: 0;
+    margin-block-start: 8px;
   }
 }
 

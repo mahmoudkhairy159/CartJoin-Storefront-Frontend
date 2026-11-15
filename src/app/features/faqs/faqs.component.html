@@ -1,24 +1,32 @@
 <div class="wrap page">
-  <div class="crumbs"><a routerLink="/">{{ 'nav.home' | translate }}</a> / <span>{{ 'faqs.title' | translate }}</span></div>
-  <h1 class="display">{{ 'faqs.heading1' | translate }} <em>{{ 'faqs.heading2' | translate }}</em></h1>
+  <div class="crumbs">
+    <a routerLink="/">{{ 'nav.home' | translate }}</a> / <span>{{ 'faqs.title' | translate }}</span>
+  </div>
+  <h1 class="display">
+    {{ 'faqs.heading1' | translate }} <em>{{ 'faqs.heading2' | translate }}</em>
+  </h1>
 
   @if (!isAuthenticated()) {
     <app-sign-in-nudge title="faqs.signInTitle" body="faqs.signInBody" />
   } @else {
     <div class="faq">
-      <aside class="faq-cats" appReveal>
+      <aside class="faq-cats">
         @if (loading()) {
           @for (i of [0, 1, 2, 3]; track i) {
             <span class="skel line"></span>
           }
         } @else {
           @for (category of categories(); track category.id) {
-            <button type="button" [class.on]="activeCategory() === category.id" (click)="select(category.id)">
+            <button
+              type="button"
+              [class.on]="activeCategory() === category.id"
+              (click)="select(category.id)"
+            >
               {{ category.name }}
               @if (category.faqs_count !== undefined) {
                 <small class="muted">{{ category.faqs_count }}</small>
               }
-              <lucide-icon name="chevron-right" />
+              <lucide-icon class="icon-directional" name="chevron-right" />
             </button>
           }
         }
@@ -28,13 +36,16 @@
         </div>
       </aside>
 
-      <div class="acc" appReveal [revealDelay]="120">
+      <div class="acc">
         @if (faqsLoading()) {
           @for (i of [0, 1, 2, 3, 4]; track i) {
             <span class="skel line tall"></span>
           }
         } @else if (visible().length === 0) {
-          <app-empty-state [title]="'faqs.emptyTitle' | translate" [body]="'faqs.emptyBody' | translate" />
+          <app-empty-state
+            [title]="'faqs.emptyTitle' | translate"
+            [body]="'faqs.emptyBody' | translate"
+          />
         } @else {
           @for (faq of visible(); track faq.id; let first = $first) {
             <details [open]="first">

@@ -18,7 +18,7 @@
     "google": "جوجل",
     "apple": "آبل",
     "or": "أو",
-    "identityPlaceholder": "you@email.com أو ‎+20 1…",
+    "identityPlaceholder": "البريد الإلكتروني أو رقم الهاتف",
     "identityMode": {
       "email": "البريد الإلكتروني",
       "phone": "رقم الهاتف",

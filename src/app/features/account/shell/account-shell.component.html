@@ -11,7 +11,9 @@
           <b>{{ session.customer()?.name }}</b>
           @if (tierLine(); as line) {
             <small>
-              @if (line.tier) {{{ 'account.tierLine' | translate: { tier: line.tier } }} · }
+              @if (line.tier) {
+                {{ 'account.tierPrefix' | translate }} <bdi>{{ line.tier }}</bdi> ·
+              }
               {{ 'account.pts' | translate: { points: line.points } }}
             </small>
           } @else if (session.customer()?.email) {
@@ -22,22 +24,39 @@
 
       <nav [attr.aria-label]="'account.title' | translate">
         @for (item of primary; track item.path) {
-          <a [routerLink]="['/account', item.path]" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: item.path === '' }" [ariaCurrentWhenActive]="'page'">
+          <a
+            [routerLink]="['/account', item.path]"
+            routerLinkActive="on"
+            [routerLinkActiveOptions]="{ exact: item.path === '' }"
+            [ariaCurrentWhenActive]="'page'"
+          >
             <span><lucide-icon [name]="item.icon" />{{ item.key | translate }}</span>
-            @if (item.badge && item.badge() > 0) {<small>{{ item.badge() }}</small>}
+            @if (item.badge && item.badge() > 0) {
+              <small>{{ item.badge() }}</small>
+            }
           </a>
         }
         <h6>{{ 'account.money' | translate }}</h6>
         @for (item of money; track item.path) {
-          <a [routerLink]="['/account', item.path]" routerLinkActive="on" [ariaCurrentWhenActive]="'page'">
+          <a
+            [routerLink]="['/account', item.path]"
+            routerLinkActive="on"
+            [ariaCurrentWhenActive]="'page'"
+          >
             <span><lucide-icon [name]="item.icon" />{{ item.key | translate }}</span>
           </a>
         }
         <h6>{{ 'account.settings' | translate }}</h6>
         @for (item of settings; track item.path) {
-          <a [routerLink]="['/account', item.path]" routerLinkActive="on" [ariaCurrentWhenActive]="'page'">
+          <a
+            [routerLink]="['/account', item.path]"
+            routerLinkActive="on"
+            [ariaCurrentWhenActive]="'page'"
+          >
             <span><lucide-icon [name]="item.icon" />{{ item.key | translate }}</span>
-            @if (item.badge && item.badge() > 0) {<small>{{ item.badge() }}</small>}
+            @if (item.badge && item.badge() > 0) {
+              <small>{{ item.badge() }}</small>
+            }
           </a>
         }
         <button type="button" class="signout" (click)="signOut()">

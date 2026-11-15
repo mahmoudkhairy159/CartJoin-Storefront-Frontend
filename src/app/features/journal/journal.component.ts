@@ -1,11 +1,17 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { CatalogApi } from '@core/api/catalog.api';
 import { PLACEHOLDER, gradientFor } from '@core/placeholders';
 import { ContentBlock } from '@domain/models/storefront.model';
-import { RevealDirective } from '@shared/effects';
 
 interface JournalCard {
   key: string;
@@ -27,7 +33,7 @@ const FALLBACK: readonly { key: string; image: string; gradient: string }[] = [
 /** `/journal` — three editorial cards from `cms/content-blocks`, with a static fallback while a tenant has none. */
 @Component({
   selector: 'app-journal',
-  imports: [TranslatePipe, RevealDirective],
+  imports: [TranslatePipe],
   templateUrl: './journal.component.html',
   styleUrl: './journal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

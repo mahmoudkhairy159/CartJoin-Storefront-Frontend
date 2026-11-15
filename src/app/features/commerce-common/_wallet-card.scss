@@ -1,6 +1,6 @@
 /* `.wallet-card` — the tilting store-credit / gift card with the glare layer. */
 .wallet-card {
-  background: linear-gradient(135deg, var(--paper-2), color-mix(in srgb, var(--accent) 22%, var(--paper-2)) 60%, var(--paper-2));
+  background: var(--paper-2);
   color: var(--ink);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
@@ -12,38 +12,29 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 20px;
-  transform-style: preserve-3d;
-  transition: transform 0.6s var(--ease), box-shadow 0.6s;
-
-  &::after {
-    content: '';
-    position: absolute;
-    width: 280px;
-    height: 280px;
-    border-radius: 50%;
-    border: 1px solid var(--line);
-    inset-inline-end: -80px;
-    top: -100px;
-    pointer-events: none;
-  }
+  transition:
+    color 160ms var(--ease),
+    background-color 160ms var(--ease),
+    border-color 160ms var(--ease),
+    opacity 160ms var(--ease);
 
   &.quiet {
     justify-content: center;
     align-items: center;
-    color: var(--ink-3);
+    color: var(--ink-2);
   }
 
   small {
-    font-size: 11px;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
+    font-size: 12px;
+    letter-spacing: 0;
+    text-transform: none;
     opacity: 0.6;
   }
 
   .bal {
     font-family: var(--font-display);
     font-size: 56px;
-    font-weight: 200;
+    font-weight: 400;
     line-height: 1;
     font-variant-numeric: tabular-nums;
 
@@ -67,7 +58,7 @@
     width: 38px;
     height: 28px;
     border-radius: 6px;
-    background: linear-gradient(135deg, var(--warn), var(--accent));
+    background: var(--paper-2);
     display: block;
     position: relative;
     overflow: hidden;
@@ -80,15 +71,6 @@
       border: 1px solid color-mix(in srgb, var(--accent-ink) 25%, transparent);
       border-radius: 3px;
     }
-  }
-
-  .glare {
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), color-mix(in srgb, var(--ink) 18%, transparent), transparent 55%);
-    pointer-events: none;
-    mix-blend-mode: screen;
   }
 
   .stamp {

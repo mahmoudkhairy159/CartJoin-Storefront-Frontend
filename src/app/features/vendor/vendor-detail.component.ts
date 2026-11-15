@@ -1,8 +1,24 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { BadgeCheck, LucideAngularModule, MapPin, MessageCircle, RotateCcw, Warehouse } from 'lucide-angular';
+import {
+  BadgeCheck,
+  LucideAngularModule,
+  MapPin,
+  MessageCircle,
+  RotateCcw,
+  Warehouse,
+} from 'lucide-angular';
 import { provideLucideIcons } from '@shared/icons';
 import { Subscription, forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -12,7 +28,6 @@ import { SessionStore } from '@core/auth/session.store';
 import { gradientFor, photoUrl } from '@core/placeholders';
 import { Product, Vendor, VendorAddress } from '@domain/models/catalog.model';
 import { EmptyStateComponent, ProductCardComponent, SkeletonComponent } from '@shared/components';
-import { CountUpDirective, RevealDirective } from '@shared/effects';
 import { NotFoundComponent } from '../not-found/not-found.component';
 import { initialOf } from '../catalog-common/product-view';
 import { SignInNudgeComponent } from '../catalog-common/sign-in-nudge.component';
@@ -39,8 +54,6 @@ const ADDRESS_ICONS: Record<string, string> = {
     EmptyStateComponent,
     SignInNudgeComponent,
     NotFoundComponent,
-    RevealDirective,
-    CountUpDirective,
     LucideAngularModule,
   ],
   providers: [provideLucideIcons({ MapPin, Warehouse, RotateCcw, BadgeCheck, MessageCircle })],
@@ -54,7 +67,9 @@ export class VendorDetailComponent {
   private readonly session = inject(SessionStore);
   private readonly destroyRef = inject(DestroyRef);
 
-  private readonly params = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
+  private readonly params = toSignal(this.route.paramMap, {
+    initialValue: this.route.snapshot.paramMap,
+  });
   private request: Subscription | null = null;
 
   readonly isAuthenticated = this.session.isAuthenticated;
@@ -66,7 +81,9 @@ export class VendorDetailComponent {
   readonly productsLoading = signal(false);
   readonly notFound = signal(false);
 
-  readonly logo = computed(() => photoUrl(this.vendor()?.logo_url, 'vendors', this.vendor()?.id ?? 0));
+  readonly logo = computed(() =>
+    photoUrl(this.vendor()?.logo_url, 'vendors', this.vendor()?.id ?? 0),
+  );
   readonly gradient = computed(() => gradientFor(this.vendor()?.id ?? 0));
   readonly since = computed(() => {
     const raw = this.vendor()?.approved_since;
@@ -86,7 +103,13 @@ export class VendorDetailComponent {
   }
 
   addressLine(address: VendorAddress): string {
-    return [address.address_line_1, address.address_line_2, address.city, address.state, address.country]
+    return [
+      address.address_line_1,
+      address.address_line_2,
+      address.city,
+      address.state,
+      address.country,
+    ]
       .filter((part): part is string => !!part)
       .join(', ');
   }
@@ -132,8 +155,12 @@ export class VendorDetailComponent {
   private loadSecondary(vendor: Vendor): void {
     this.productsLoading.set(true);
     forkJoin({
-      addresses: this.catalog.vendorAddresses(vendor.id).pipe(catchError(() => of([] as VendorAddress[]))),
-      products: this.catalog.products({ vendorId: vendor.id, per_page: 24 }).pipe(catchError(() => of(null))),
+      addresses: this.catalog
+        .vendorAddresses(vendor.id)
+        .pipe(catchError(() => of([] as VendorAddress[]))),
+      products: this.catalog
+        .products({ vendorId: vendor.id, per_page: 24 })
+        .pipe(catchError(() => of(null))),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(({ addresses, products }) => {

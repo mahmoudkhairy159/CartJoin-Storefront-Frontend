@@ -9,11 +9,13 @@
     <span class="skel line w60"></span>
   </div>
 } @else if (page(); as page) {
-  <article class="wrap page" appReveal>
+  <article class="wrap page">
     <span class="eyebrow">{{ 'cms.eyebrow' | translate }}</span>
     <h1 class="display">{{ page.title }}</h1>
     @if (page.updated_at) {
-      <p class="muted updated">{{ 'cms.updated' | translate: { date: (page.updated_at | date: 'mediumDate') } }}</p>
+      <p class="muted updated">
+        {{ 'cms.updated' | translate: { date: (page.updated_at | date: 'mediumDate') } }}
+      </p>
     }
     <div class="body" [innerHTML]="page.body"></div>
   </article>

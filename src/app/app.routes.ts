@@ -69,6 +69,11 @@ export const routes: Routes = [
         data: { title: 'journal.title' },
       },
       {
+        path: 'pages/:slug',
+        redirectTo: 'page/:slug',
+        pathMatch: 'full',
+      },
+      {
         path: 'page/:slug',
         loadComponent: () => import('@features/cms/cms-page.component').then((m) => m.CmsPageComponent),
         data: { title: 'cms.title' },

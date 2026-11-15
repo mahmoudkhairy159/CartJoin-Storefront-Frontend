@@ -30,10 +30,10 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
     .actions {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       justify-content: center;
       flex-wrap: wrap;
-      margin-top: 22px;
+      margin-block-start: 24px;
 
       &:empty {
         display: none;

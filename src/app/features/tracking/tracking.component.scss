@@ -10,11 +10,11 @@
 
 .crumbs {
   font-size: 12px;
-  color: var(--ink-3);
+  color: var(--ink-2);
   display: flex;
-  gap: 10px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  gap: 8px;
+  letter-spacing: 0;
+  text-transform: none;
 
   a:hover {
     color: var(--ink);
@@ -25,25 +25,25 @@
   display: grid;
   grid-template-columns: 1.2fr 1fr;
   gap: var(--gutter);
-  margin-top: 20px;
+  margin-block-start: 20px;
   align-items: start;
 
   h1 {
     font-size: clamp(40px, 6vw, 88px);
-    font-weight: 200;
-    margin: 10px 0;
+    font-weight: 400;
+    margin: 8px 0;
   }
 }
 
 .eta {
   font-family: var(--font-display);
   font-size: 28px;
-  font-weight: 200;
+  font-weight: 400;
   line-height: 1.2;
 
   em {
-    color: var(--accent);
-    font-style: italic;
+    color: inherit;
+    font-style: normal;
   }
 }
 
@@ -52,12 +52,12 @@
   border-radius: var(--radius-lg);
   padding: 24px;
   background: var(--paper-3);
-  margin-top: 22px;
+  margin-block-start: 24px;
 }
 
 .note {
   font-size: 13px;
-  margin-top: 14px;
+  margin-block-start: 16px;
 }
 
 .summary {
@@ -84,7 +84,7 @@
 
   .copy {
     padding: 2px 8px;
-    font-size: 11px;
+    font-size: 12px;
     margin-inline-start: 4px;
   }
 

@@ -25,16 +25,29 @@ const ROUTE = 'M40 200 C 120 200, 140 80, 230 90 S 340 60, 360 40';
       <svg [attr.viewBox]="'0 0 ' + viewW + ' ' + viewH" aria-hidden="true">
         <path #route [attr.d]="route" />
       </svg>
-      <span class="pin" [style.left.%]="pin().x" [style.top.%]="pin().y"></span>
-      <span class="dest" style="left: 90%; top: 17%"></span>
+      <span
+        class="pin"
+        [style.inset-inline-start.%]="pin().x"
+        [style.inset-block-start.%]="pin().y"
+      ></span>
+      <span class="dest" style="inset-inline-start: 90%; inset-block-start: 17%"></span>
       @if (origin()) {
-        <span class="lbl" style="left: 6%; top: 78%">{{ origin() }}</span>
+        <span class="lbl" style="inset-inline-start: 6%; inset-block-start: 78%">{{
+          origin()
+        }}</span>
       }
       @if (destination()) {
-        <span class="lbl" style="left: 62%; top: 8%">{{ destination() }}</span>
+        <span class="lbl" style="inset-inline-start: 62%; inset-block-start: 8%">{{
+          destination()
+        }}</span>
       }
       @if (current()) {
-        <span class="lbl ink" [style.left.%]="pin().x + 3" [style.top.%]="pin().y + 12">{{ current() }}</span>
+        <span
+          class="lbl ink"
+          [style.inset-inline-start.%]="pin().x + 3"
+          [style.inset-block-start.%]="pin().y + 12"
+          >{{ current() }}</span
+        >
       }
     </div>
   `,
@@ -46,13 +59,9 @@ const ROUTE = 'M40 200 C 120 200, 140 80, 230 90 S 340 60, 360 40';
     .map {
       border-radius: var(--radius-md);
       min-height: 240px;
-      background:
-        repeating-linear-gradient(0deg, transparent 0 22px, var(--line) 22px 23px),
-        repeating-linear-gradient(90deg, transparent 0 22px, var(--line) 22px 23px),
-        var(--paper-2);
+      background: var(--paper-2);
       position: relative;
       overflow: hidden;
-      direction: ltr;
 
       svg {
         position: absolute;
@@ -66,7 +75,6 @@ const ROUTE = 'M40 200 C 120 200, 140 80, 230 90 S 340 60, 360 40';
         stroke: var(--ink);
         stroke-width: 2;
         stroke-dasharray: 6 6;
-        animation: dash 6s linear infinite;
       }
 
       .pin {
@@ -75,10 +83,13 @@ const ROUTE = 'M40 200 C 120 200, 140 80, 230 90 S 340 60, 360 40';
         height: 14px;
         border-radius: 50%;
         background: var(--accent);
-        box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent);
-        animation: pulse 2s infinite;
+        box-shadow: none;
         transform: translate(-50%, -50%);
-        transition: left 1.6s var(--ease), top 1.6s var(--ease);
+        transition:
+          color 160ms var(--ease),
+          background-color 160ms var(--ease),
+          border-color 160ms var(--ease),
+          opacity 160ms var(--ease);
       }
 
       .dest {
@@ -92,11 +103,11 @@ const ROUTE = 'M40 200 C 120 200, 140 80, 230 90 S 340 60, 360 40';
 
       .lbl {
         position: absolute;
-        font-size: 10px;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
+        font-size: 12px;
+        letter-spacing: 0;
+        text-transform: none;
         background: var(--paper);
-        padding: 3px 7px;
+        padding: 4px 8px;
         border-radius: 4px;
         border: 1px solid var(--line);
         white-space: nowrap;
@@ -109,10 +120,14 @@ const ROUTE = 'M40 200 C 120 200, 140 80, 230 90 S 340 60, 360 40';
       }
     }
 
-    @keyframes dash {
-      to {
-        stroke-dashoffset: -120;
-      }
+    :host-context([dir='rtl']) .map svg {
+      transform: scaleX(-1);
+    }
+    :host-context([dir='rtl']) .map .pin {
+      transform: translate(50%, -50%);
+    }
+    :host-context([dir='rtl']) .map .dest {
+      transform: translate(50%, -50%) rotate(45deg);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -3,25 +3,45 @@
 @if (!store.loyaltyLoaded()) {
   <app-skeleton kind="block" [count]="2" />
 } @else if (!account()) {
-  <app-empty-state [title]="'account.noLoyaltyTitle' | translate" [body]="'account.noLoyaltyBody' | translate" />
+  <app-empty-state
+    [title]="'account.noLoyaltyTitle' | translate"
+    [body]="'account.noLoyaltyBody' | translate"
+  />
 } @else if (account(); as acct) {
-  <div class="tier" appReveal>
-    <div class="ring" [style.--p]="ringPercent() + '%'" role="img" [attr.aria-label]="progress() + '%'">
+  <div class="tier">
+    <div class="ring">
       <div>
-        <b [appCountUp]="acct.available_points">0</b>
+        <b>{{ acct.available_points }}</b>
         <small>{{ 'account.points' | translate }}</small>
+        <progress
+          [value]="progress()"
+          max="100"
+          [attr.aria-label]="'account.points' | translate"
+        ></progress>
       </div>
       @if (nextTier(); as next) {
-        <span class="ring-lbl">{{ 'account.percentTo' | translate: { percent: progress(), tier: next.name } }}</span>
+        <span class="ring-lbl"
+          >{{ 'account.progressToTier' | translate: { percent: progress() } }}
+          <bdi>{{ next.name }}</bdi></span
+        >
       }
     </div>
     <div>
       <span class="eyebrow">
-        @if (acct.tier) {{{ 'account.memberSince' | translate: { tier: acct.tier.name } }}}
-        @if (acct.member_since) { {{ acct.member_since | date: 'MMM yyyy' }}}
+        @if (acct.tier) {
+          {{ 'account.memberPrefix' | translate }} <bdi>{{ acct.tier.name }}</bdi>
+        }
+        @if (acct.member_since) {
+          {{ acct.member_since | date: 'MMM yyyy' }}
+        }
       </span>
       @if (nextTier(); as next) {
-        <h2 class="display big">{{ 'account.ptsTo' | translate: { points: remaining() } }} <em>{{ next.name }}</em></h2>
+        <h2 class="display big">
+          {{ 'account.ptsTo' | translate: { points: remaining() } }}
+          <em
+            ><bdi>{{ next.name }}</bdi></em
+          >
+        </h2>
         <p class="muted">{{ 'account.pointsPostOnDelivery' | translate }}</p>
       } @else {
         <h2 class="display big">{{ 'account.topTier' | translate }}</h2>
@@ -31,9 +51,13 @@
         <div class="tier-ladder">
           @for (tier of ladder(); track tier.id) {
             <div [class.on]="isCurrent(tier)">
-              <b>{{ tier.name }}</b>
+              <b
+                ><bdi>{{ tier.name }}</bdi></b
+              >
               {{ 'account.ptsShortN' | translate: { points: tier.threshold_points } }}
-              @if (tier.multiplier) {<br />{{ tier.multiplier }}× {{ 'account.earn' | translate }}}
+              @if (tier.multiplier) {
+                <br />{{ tier.multiplier }}× {{ 'account.earn' | translate }}
+              }
             </div>
           }
         </div>
@@ -44,7 +68,10 @@
           @for (entry of perks(); track entry.perk) {
             <div [class.lock]="entry.locked">
               <i><lucide-icon [name]="entry.locked ? 'lock' : 'check'" /></i>
-              {{ entry.perk }}@if (entry.locked) { — {{ entry.tier }}}
+              {{ entry.perk }}
+              @if (entry.locked) {
+                — {{ entry.tier }}
+              }
             </div>
           }
         </div>
@@ -54,7 +81,10 @@
         <div class="credit expiring">
           <div>
             <b>{{ 'account.expiringSoon' | translate }}</b>
-            {{ 'account.expireOn' | translate: { points: bucket.points, date: bucket.expires_at | date: 'd MMM yyyy' } }}
+            {{
+              'account.expireOn'
+                | translate: { points: bucket.points, date: bucket.expires_at | date: 'd MMM yyyy' }
+            }}
           </div>
           <a class="btn sm accent" routerLink="/shop">{{ 'account.useThem' | translate }}</a>
         </div>
@@ -73,7 +103,12 @@
         <li>
           <div>
             {{ entry.description || entry.type_label || entry.type }}
-            <small>{{ entry.created_at | date: 'd MMM yyyy' }}@if (entry.reference) { · {{ entry.reference }}}</small>
+            <small
+              >{{ entry.created_at | date: 'd MMM yyyy' }}
+              @if (entry.reference) {
+                · {{ entry.reference }}
+              }
+            </small>
           </div>
           <span [class.plus]="entry.points > 0" [class.minus]="entry.points < 0">
             {{ entry.points > 0 ? '+' : '' }}{{ entry.points }} {{ 'account.ptsShort' | translate }}

@@ -3,8 +3,8 @@
 .avatar-row {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-bottom: 18px;
+  gap: 16px;
+  margin-block-end: 16px;
 
   .avatar {
     width: 64px;
@@ -29,21 +29,21 @@
 
 .check {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
-  margin-top: 16px;
+  margin-block-start: 16px;
   font-size: 14px;
 }
 
 .save {
-  margin-top: 18px;
+  margin-block-start: 16px;
 }
 
 .addr-cards {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-block-end: 16px;
 }
 
 .addr-skel {
@@ -58,58 +58,59 @@
   font-size: 14px;
   color: var(--ink-2);
   position: relative;
-  transition: 0.3s var(--ease);
+  transition:
+    color 160ms var(--ease),
+    background-color 160ms var(--ease),
+    border-color 160ms var(--ease),
+    opacity 160ms var(--ease);
 
   &.on {
     border-color: var(--ink);
-    box-shadow: 0 0 0 1px var(--ink);
+    box-shadow: none;
   }
 
   b {
     color: var(--ink);
     display: block;
-    margin-bottom: 4px;
+    margin-block-end: 4px;
   }
 
   .stamp {
     position: absolute;
-    top: 12px;
+    inset-block-start: 12px;
     inset-inline-end: 12px;
-    font-size: 9px;
+    font-size: 12px;
   }
 
   .mini-map {
     height: 56px;
     border-radius: 6px;
-    margin-top: 10px;
-    background:
-      repeating-linear-gradient(0deg, transparent 0 12px, var(--line) 12px 13px),
-      repeating-linear-gradient(90deg, transparent 0 12px, var(--line) 12px 13px),
-      var(--paper-2);
+    margin-block-start: 8px;
+    background: var(--paper-2);
     position: relative;
 
     &::after {
       content: '';
       position: absolute;
       inset-inline-start: 60%;
-      top: 45%;
+      inset-block-start: 45%;
       width: 10px;
       height: 10px;
       border-radius: 50%;
       background: var(--accent);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+      box-shadow: none;
     }
   }
 
   .addr-acts {
     display: flex;
-    gap: 6px;
+    gap: 8px;
     flex-wrap: wrap;
-    margin-top: 10px;
+    margin-block-start: 8px;
 
     .chip {
       font-size: 12px;
-      padding: 4px 10px;
+      padding: 4px 8px;
 
       &.danger:hover {
         background: var(--danger);
@@ -124,7 +125,7 @@
   border-radius: var(--radius-md);
   padding: 16px;
   display: grid;
-  gap: 14px;
+  gap: 16px;
 
   h4 {
     font-size: 15px;
@@ -133,7 +134,7 @@
 
 .small {
   font-size: 13px;
-  margin-bottom: 14px;
+  margin-block-end: 16px;
 }
 
 .danger-btn {

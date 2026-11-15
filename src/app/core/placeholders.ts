@@ -46,7 +46,11 @@ export const PLACEHOLDER = {
 
 export type PlaceholderKind = 'products' | 'categories' | 'vendors';
 
-export function photoUrl(url: string | null | undefined, kind: PlaceholderKind, seed: number): string {
+export function photoUrl(
+  url: string | null | undefined,
+  kind: PlaceholderKind,
+  seed: number,
+): string {
   if (url) {
     return url;
   }
@@ -57,17 +61,8 @@ export function photoUrl(url: string | null | undefined, kind: PlaceholderKind, 
   return pool[Math.abs(seed) % pool.length] ?? '';
 }
 
-/** Gradient fallbacks (the prototype's `--c`) so a tile is never flat before the photo lands. */
-export const GRADIENTS = [
-  'linear-gradient(160deg,#5B2A17,#B98261)',
-  'linear-gradient(160deg,#1E4D3A,#7FB69A)',
-  'linear-gradient(160deg,#B7791F,#F1D592)',
-  'linear-gradient(160deg,#2B4C7E,#9DB7D9)',
-  'linear-gradient(160deg,#C8552D,#F6B26B)',
-  'linear-gradient(160deg,#274E4A,#8FB8B3)',
-  'linear-gradient(160deg,#8C3A6B,#E3A5C7)',
-  'linear-gradient(160deg,#3D3A34,#A39C8E)',
-] as const;
+/** Retained for photo bindings; empty media uses the neutral surface token. */
+export const GRADIENTS = ['none'] as const;
 
 export function gradientFor(seed: number): string {
   return GRADIENTS[Math.abs(seed) % GRADIENTS.length] ?? GRADIENTS[0];

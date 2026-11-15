@@ -31,9 +31,7 @@
               }
             ],
             "styles": [
-              "node_modules/@fontsource-variable/bricolage-grotesque/index.css",
               "node_modules/@fontsource/instrument-serif/400.css",
-              "node_modules/@fontsource/instrument-serif/400-italic.css",
               "node_modules/@fontsource-variable/instrument-sans/index.css",
               "node_modules/@fontsource-variable/readex-pro/index.css",
               "src/styles.scss"

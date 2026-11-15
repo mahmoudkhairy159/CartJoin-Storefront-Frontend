@@ -17,7 +17,13 @@ import { TimelineStep, timelineProgress } from './shipment-timeline';
           <div>
             <b>{{ step.labelKey | translate }}</b>
             @if (step.description || step.location) {
-              <small>{{ step.description }}@if (step.description && step.location) { · }{{ step.location }}</small>
+              <small
+                >{{ step.description }}
+                @if (step.description && step.location) {
+                  ·
+                }
+                {{ step.location }}</small
+              >
             }
           </div>
           <span class="when">
@@ -39,14 +45,14 @@ import { TimelineStep, timelineProgress } from './shipment-timeline';
     .timeline {
       display: grid;
       gap: 0;
-      margin-top: 20px;
+      margin-block-start: 20px;
       position: relative;
 
       &::before {
         content: '';
         position: absolute;
-        top: 8px;
-        bottom: 8px;
+        inset-block-start: 8px;
+        inset-block-end: 8px;
         inset-inline-start: 9px;
         width: 2px;
         background: var(--line);
@@ -54,12 +60,16 @@ import { TimelineStep, timelineProgress } from './shipment-timeline';
 
       .fill {
         position: absolute;
-        top: 8px;
+        inset-block-start: 8px;
         inset-inline-start: 9px;
         width: 2px;
         height: var(--h, 0%);
         background: var(--accent-2);
-        transition: height 1.6s var(--ease);
+        transition:
+          color 160ms var(--ease),
+          background-color 160ms var(--ease),
+          border-color 160ms var(--ease),
+          opacity 160ms var(--ease);
       }
     }
 
@@ -96,7 +106,6 @@ import { TimelineStep, timelineProgress } from './shipment-timeline';
       &.now i {
         background: var(--accent);
         border-color: var(--accent);
-        animation: pulse 1.8s ease-out infinite;
       }
 
       &.next {
@@ -109,13 +118,13 @@ import { TimelineStep, timelineProgress } from './shipment-timeline';
       }
 
       small {
-        color: var(--ink-3);
+        color: var(--ink-2);
         font-size: 12px;
       }
 
       .when {
         font-size: 12px;
-        color: var(--ink-3);
+        color: var(--ink-2);
         white-space: nowrap;
         font-variant-numeric: tabular-nums;
       }

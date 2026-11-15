@@ -2,7 +2,8 @@
   <div class="plp-head">
     <div>
       <div class="crumbs">
-        <a routerLink="/">{{ 'nav.home' | translate }}</a> / <a routerLink="/shop">{{ 'nav.shop' | translate }}</a>
+        <a routerLink="/">{{ 'nav.home' | translate }}</a> /
+        <a routerLink="/shop">{{ 'nav.shop' | translate }}</a>
         @if (activeCategory(); as category) {
           / <span>{{ category.name }}</span>
         }
@@ -13,7 +14,7 @@
         } @else if (activeCategory(); as category) {
           {{ category.name }}
         } @else if (activeVendor(); as vendor) {
-          {{ vendor.name }}
+          <bdi>{{ vendor.name }}</bdi>
         } @else {
           {{ 'shop.allProducts' | translate }}
         }
@@ -37,13 +38,19 @@
         <h4>
           <span>{{ 'shop.category' | translate }}</span>
           @if (filters().categoryId) {
-            <button type="button" class="muted link" (click)="clear('categoryId')">{{ 'shop.clear' | translate }}</button>
+            <button type="button" class="muted link" (click)="clear('categoryId')">
+              {{ 'shop.clear' | translate }}
+            </button>
           }
         </h4>
         @if (categories().length) {
           @for (category of categories(); track category.id) {
             <label>
-              <input type="checkbox" [checked]="isSelectedCategory(category.id)" (change)="toggleCategory(category)" />
+              <input
+                type="checkbox"
+                [checked]="isSelectedCategory(category.id)"
+                (change)="toggleCategory(category)"
+              />
               {{ category.name }}
               @if (category.products_count !== undefined) {
                 <span class="muted count">{{ category.products_count }}</span>
@@ -51,7 +58,11 @@
             </label>
             @for (child of category.children ?? []; track child.id) {
               <label class="child">
-                <input type="checkbox" [checked]="isSelectedCategory(child.id)" (change)="toggleCategory(child)" />
+                <input
+                  type="checkbox"
+                  [checked]="isSelectedCategory(child.id)"
+                  (change)="toggleCategory(child)"
+                />
                 {{ child.name }}
               </label>
             }
@@ -70,20 +81,28 @@
           <h4>
             <span>{{ 'shop.vendor' | translate }}</span>
             @if (filters().vendorId) {
-              <button type="button" class="muted link" (click)="clear('vendorId')">{{ 'shop.clear' | translate }}</button>
+              <button type="button" class="muted link" (click)="clear('vendorId')">
+                {{ 'shop.clear' | translate }}
+              </button>
             }
           </h4>
           @for (vendor of vendors(); track vendor.id) {
             <label>
-              <input type="checkbox" [checked]="filters().vendorId === vendor.id" (change)="toggleVendor(vendor)" />
-              {{ vendor.name }}
+              <input
+                type="checkbox"
+                [checked]="filters().vendorId === vendor.id"
+                (change)="toggleVendor(vendor)"
+              />
+              <bdi>{{ vendor.name }}</bdi>
             </label>
           }
         </div>
       }
 
       <div class="fgroup">
-        <h4><span>{{ 'shop.price' | translate }}</span></h4>
+        <h4>
+          <span>{{ 'shop.price' | translate }}</span>
+        </h4>
         <div class="price-inputs">
           <input
             type="text"
@@ -105,11 +124,15 @@
             [attr.aria-label]="'shop.max' | translate"
           />
         </div>
-        <button type="button" class="btn ghost sm apply" (click)="applyPrice()">{{ 'shop.apply' | translate }}</button>
+        <button type="button" class="btn ghost sm apply" (click)="applyPrice()">
+          {{ 'shop.apply' | translate }}
+        </button>
       </div>
 
       <div class="fgroup">
-        <h4><span>{{ 'shop.availability' | translate }}</span></h4>
+        <h4>
+          <span>{{ 'shop.availability' | translate }}</span>
+        </h4>
         <label>
           <input type="checkbox" [checked]="filters().inStock" (change)="toggleInStock()" />
           {{ 'shop.inStockOnly' | translate }}
@@ -127,7 +150,9 @@
             </button>
           }
           @if (chips().length > 1) {
-            <button type="button" class="chip" (click)="clearAll()">{{ 'shop.clearAll' | translate }}</button>
+            <button type="button" class="chip" (click)="clearAll()">
+              {{ 'shop.clearAll' | translate }}
+            </button>
           }
         </div>
         <div class="tools">
@@ -136,10 +161,20 @@
           </button>
           <span class="muted">{{ total() }} {{ 'common.results' | translate }}</span>
           <div class="viewtog" role="group">
-            <button type="button" [class.on]="view() === 'grid'" (click)="view.set('grid')" [attr.aria-label]="'shop.gridView' | translate">
+            <button
+              type="button"
+              [class.on]="view() === 'grid'"
+              (click)="view.set('grid')"
+              [attr.aria-label]="'shop.gridView' | translate"
+            >
               <lucide-icon name="layout-grid" />
             </button>
-            <button type="button" [class.on]="view() === 'list'" (click)="view.set('list')" [attr.aria-label]="'shop.listView' | translate">
+            <button
+              type="button"
+              [class.on]="view() === 'list'"
+              (click)="view.set('list')"
+              [attr.aria-label]="'shop.listView' | translate"
+            >
               <lucide-icon name="list" />
             </button>
           </div>
@@ -147,7 +182,9 @@
             {{ 'shop.sort' | translate }}
             <select [value]="filters().sort" (change)="setSort($event)">
               @for (sort of sorts; track sort.value) {
-                <option [value]="sort.value" [selected]="sort.value === filters().sort">{{ sort.labelKey | translate }}</option>
+                <option [value]="sort.value" [selected]="sort.value === filters().sort">
+                  {{ sort.labelKey | translate }}
+                </option>
               }
             </select>
           </label>
@@ -161,13 +198,18 @@
           }
         </div>
       } @else if (items().length === 0) {
-        <app-empty-state [title]="'shop.emptyTitle' | translate" [body]="'shop.emptyBody' | translate">
-          <button type="button" class="btn ghost sm" (click)="clearAll()">{{ 'shop.clearAll' | translate }}</button>
+        <app-empty-state
+          [title]="'shop.emptyTitle' | translate"
+          [body]="'shop.emptyBody' | translate"
+        >
+          <button type="button" class="btn ghost sm" (click)="clearAll()">
+            {{ 'shop.clearAll' | translate }}
+          </button>
         </app-empty-state>
       } @else {
         <div class="rail wide" [class.list]="view() === 'list'">
           @for (product of items(); track product.id; let i = $index) {
-            <app-product-card [product]="product" appReveal [revealDelay]="(i % 8) * 70" />
+            <app-product-card [product]="product" />
           }
           @if (loadingMore()) {
             @for (i of [0, 1, 2]; track i) {
@@ -179,7 +221,12 @@
           <span>{{ 'common.showing' | translate: { shown: shownCount(), total: total() } }}</span>
           <div class="track"><i [style.width.%]="progress()"></i></div>
           @if (hasMore()) {
-            <button type="button" class="btn ghost sm" (click)="loadMore()" [disabled]="loadingMore()">
+            <button
+              type="button"
+              class="btn ghost sm"
+              (click)="loadMore()"
+              [disabled]="loadingMore()"
+            >
               {{ 'common.loadMore' | translate }}
             </button>
           }
@@ -192,8 +239,12 @@
           <div class="recent">
             @for (item of recentlyViewed(); track item.id; let i = $index) {
               <a [routerLink]="['/product', item.slug]">
-                <i class="photo" [style.--img]="'url(' + recommendedImage(item, i) + ')'" [style.--c]="productGradient(item, i)"></i>
-                {{ item.name }}
+                <i
+                  class="photo"
+                  [style.--img]="'url(' + recommendedImage(item, i) + ')'"
+                  [style.--c]="productGradient(item, i)"
+                ></i>
+                <bdi>{{ item.name }}</bdi>
               </a>
             }
           </div>

@@ -26,7 +26,18 @@ import {
   Sparkles,
   Sun,
 } from 'lucide-angular';
-import { catchError, combineLatest, debounceTime, distinctUntilChanged, filter, forkJoin, map, of, switchMap, tap } from 'rxjs';
+import {
+  catchError,
+  combineLatest,
+  debounceTime,
+  distinctUntilChanged,
+  filter,
+  forkJoin,
+  map,
+  of,
+  switchMap,
+  tap,
+} from 'rxjs';
 
 import { SearchApi } from '@core/api/search.api';
 import { SessionStore } from '@core/auth/session.store';
@@ -38,7 +49,6 @@ import { CartStore } from '@core/state/cart.store';
 import { Product, RecommendedProduct, VendorSummary } from '@domain/models/catalog.model';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { GuestSheetService } from '@shared/components/guest-sheet/guest-sheet.service';
-import { CartFxService } from '@shared/effects/cart-fx.service';
 import { provideLucideIcons } from '@shared/icons';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { PaletteService } from './palette.service';
@@ -82,12 +92,29 @@ interface SearchResults {
 @Component({
   selector: 'app-palette',
   imports: [TranslatePipe, MoneyPipe, EmptyStateComponent, LucideAngularModule],
-  providers: [provideLucideIcons({ Search, ShoppingBag, Receipt, RotateCcw, Sparkles, Heart, Sun, Moon, Languages })],
+  providers: [
+    provideLucideIcons({
+      Search,
+      ShoppingBag,
+      Receipt,
+      RotateCcw,
+      Sparkles,
+      Heart,
+      Sun,
+      Moon,
+      Languages,
+    }),
+  ],
   host: { '(document:keydown)': 'onGlobalKey($event)' },
   template: `
     @if (palette.isOpen()) {
       <div class="kbar" (click)="onBackdrop($event)">
-        <div class="box" role="dialog" aria-modal="true" [attr.aria-label]="'palette.title' | translate">
+        <div
+          class="box"
+          role="dialog"
+          aria-modal="true"
+          [attr.aria-label]="'palette.title' | translate"
+        >
           <div class="in">
             <lucide-icon name="search" />
             <input
@@ -115,7 +142,11 @@ interface SearchResults {
                   (mouseenter)="index.set(flat().indexOf(item))"
                   (click)="go(item, $event.metaKey || $event.ctrlKey)"
                 >
-                  <div class="ph" [style.--c]="item.gradient || null" [style.--img]="item.image ? 'url(' + item.image + ')' : null">
+                  <div
+                    class="ph"
+                    [style.--c]="item.gradient || null"
+                    [style.--img]="item.image ? 'url(' + item.image + ')' : null"
+                  >
                     @if (item.icon) {
                       <lucide-icon [name]="item.icon" />
                     }
@@ -162,9 +193,8 @@ interface SearchResults {
       display: flex;
       align-items: flex-start;
       justify-content: center;
-      padding-top: 10vh;
+      padding-block-start: 10vh;
       background: color-mix(in srgb, var(--paper) 45%, transparent);
-      backdrop-filter: blur(8px);
     }
 
     .box {
@@ -173,23 +203,15 @@ interface SearchResults {
       border-radius: var(--radius-lg);
       box-shadow: var(--shadow-2);
       overflow: hidden;
-      animation: kin 0.35s var(--ease);
       border: 1px solid var(--line);
-    }
-
-    @keyframes kin {
-      from {
-        opacity: 0;
-        transform: translateY(-14px) scale(0.98);
-      }
     }
 
     .in {
       display: flex;
       gap: 12px;
       align-items: center;
-      padding: 18px 22px;
-      border-bottom: 1px solid var(--line);
+      padding: 16px 24px;
+      border-block-end: 1px solid var(--line);
       font-size: 18px;
 
       input {
@@ -199,7 +221,7 @@ interface SearchResults {
         outline: 0;
         font-size: 18px;
         font-family: var(--font-display);
-        font-weight: 300;
+        font-weight: 400;
         min-width: 0;
 
         &::-webkit-search-cancel-button {
@@ -208,38 +230,42 @@ interface SearchResults {
       }
 
       kbd {
-        font-size: 10px;
+        font-size: 12px;
         border: 1px solid var(--line);
-        padding: 3px 7px;
+        padding: 3px 8px;
         border-radius: var(--radius-xs);
-        color: var(--ink-3);
+        color: var(--ink-2);
       }
     }
 
     .res {
       max-height: 52vh;
       overflow: auto;
-      padding: 10px;
+      padding: 8px;
     }
 
     h6 {
-      font-size: 10px;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: var(--ink-3);
-      padding: 10px 12px 6px;
-      font-weight: 600;
+      font-size: 12px;
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--ink-2);
+      padding: 8px 12px 8px;
+      font-weight: 500;
     }
 
     .it {
       display: grid;
       grid-template-columns: 44px 1fr auto;
-      gap: 14px;
+      gap: 16px;
       align-items: center;
-      padding: 10px 12px;
+      padding: 8px 12px;
       border-radius: var(--radius-md);
       cursor: pointer;
-      transition: background 0.18s, color 0.18s;
+      transition:
+        color 160ms var(--ease),
+        background-color 160ms var(--ease),
+        border-color 160ms var(--ease),
+        opacity 160ms var(--ease);
 
       &.on {
         background: var(--ink);
@@ -271,10 +297,10 @@ interface SearchResults {
       }
 
       .k {
-        font-size: 11px;
+        font-size: 12px;
         opacity: 0.6;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
+        letter-spacing: 0;
+        text-transform: none;
         white-space: nowrap;
       }
     }
@@ -282,27 +308,27 @@ interface SearchResults {
     .loading {
       padding: 28px;
       text-align: center;
-      color: var(--ink-3);
+      color: var(--ink-2);
       font-size: 13px;
     }
 
     app-empty-state {
       display: block;
-      padding: 10px;
+      padding: 8px;
     }
 
     .foot {
       display: flex;
-      gap: 18px;
-      padding: 10px 22px;
-      border-top: 1px solid var(--line);
-      font-size: 11px;
-      color: var(--ink-3);
+      gap: 16px;
+      padding: 8px 24px;
+      border-block-start: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--ink-2);
       flex-wrap: wrap;
 
       kbd {
         border: 1px solid var(--line);
-        padding: 1px 5px;
+        padding: 1px 4px;
         border-radius: 3px;
         margin-inline-end: 4px;
       }
@@ -315,7 +341,6 @@ export class PaletteComponent {
   private readonly search = inject(SearchApi);
   private readonly session = inject(SessionStore);
   private readonly cart = inject(CartStore);
-  private readonly cartFx = inject(CartFxService);
   private readonly guestSheet = inject(GuestSheetService);
   private readonly toast = inject(ToastService);
   private readonly theme = inject(ThemeService);
@@ -339,15 +364,27 @@ export class PaletteComponent {
     const out: PaletteSection[] = [];
     const products = this.products();
     if (products.length) {
-      out.push({ key: 'products', label: 'palette.products', items: products.map((p) => this.productItem(p)) });
+      out.push({
+        key: 'products',
+        label: 'palette.products',
+        items: products.map((p) => this.productItem(p)),
+      });
     }
     const trending = this.trending();
     if (!q && trending.length) {
-      out.push({ key: 'trending', label: 'palette.trending', items: trending.map((p) => this.trendingItem(p)) });
+      out.push({
+        key: 'trending',
+        label: 'palette.trending',
+        items: trending.map((p) => this.trendingItem(p)),
+      });
     }
     const vendors = this.vendors();
     if (vendors.length) {
-      out.push({ key: 'vendors', label: 'palette.vendors', items: vendors.map((v) => this.vendorItem(v)) });
+      out.push({
+        key: 'vendors',
+        label: 'palette.vendors',
+        items: vendors.map((v) => this.vendorItem(v)),
+      });
     }
     const actions = this.actions().filter((a) => !q || a.title.toLowerCase().includes(q));
     if (actions.length) {
@@ -358,7 +395,10 @@ export class PaletteComponent {
   readonly flat = computed(() => this.sections().flatMap((section) => section.items));
 
   constructor() {
-    combineLatest([toObservable(this.palette.isOpen), toObservable(this.query).pipe(debounceTime(180))])
+    combineLatest([
+      toObservable(this.palette.isOpen),
+      toObservable(this.query).pipe(debounceTime(180)),
+    ])
       .pipe(
         filter(([open]) => open),
         map(([, q]) => q.trim()),
@@ -507,7 +547,6 @@ export class PaletteComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.cartFx.bump();
           this.toast.show('product.added', { tone: 'success' });
         },
         error: () => undefined,
@@ -560,13 +599,62 @@ export class PaletteComponent {
     const t = (key: string): string => String(this.translate.instant(key));
     const isNoir = this.theme.theme() === 'noir';
     return [
-      { id: 'act-cart', kind: 'action', title: t('palette.action.cart'), icon: 'shopping-bag', hint: 'palette.hintAction', link: '/cart' },
-      { id: 'act-orders', kind: 'action', title: t('palette.action.orders'), icon: 'receipt', hint: 'palette.hintAction', link: '/account/orders' },
-      { id: 'act-returns', kind: 'action', title: t('palette.action.returns'), icon: 'rotate-ccw', hint: 'palette.hintAction', link: '/account/returns' },
-      { id: 'act-loyalty', kind: 'action', title: t('palette.action.loyalty'), icon: 'sparkles', hint: 'palette.hintAction', link: '/account/loyalty' },
-      { id: 'act-wishlist', kind: 'action', title: t('palette.action.wishlist'), icon: 'heart', hint: 'palette.hintAction', link: '/account/wishlist' },
-      { id: 'act-theme', kind: 'action', title: t('palette.action.theme'), icon: isNoir ? 'sun' : 'moon', hint: 'palette.hintAction', run: () => this.theme.toggle() },
-      { id: 'act-language', kind: 'action', title: t('palette.action.language'), icon: 'languages', hint: 'palette.hintAction', run: () => this.i18n.toggle() },
+      {
+        id: 'act-cart',
+        kind: 'action',
+        title: t('palette.action.cart'),
+        icon: 'shopping-bag',
+        hint: 'palette.hintAction',
+        link: '/cart',
+      },
+      {
+        id: 'act-orders',
+        kind: 'action',
+        title: t('palette.action.orders'),
+        icon: 'receipt',
+        hint: 'palette.hintAction',
+        link: '/account/orders',
+      },
+      {
+        id: 'act-returns',
+        kind: 'action',
+        title: t('palette.action.returns'),
+        icon: 'rotate-ccw',
+        hint: 'palette.hintAction',
+        link: '/account/returns',
+      },
+      {
+        id: 'act-loyalty',
+        kind: 'action',
+        title: t('palette.action.loyalty'),
+        icon: 'sparkles',
+        hint: 'palette.hintAction',
+        link: '/account/loyalty',
+      },
+      {
+        id: 'act-wishlist',
+        kind: 'action',
+        title: t('palette.action.wishlist'),
+        icon: 'heart',
+        hint: 'palette.hintAction',
+        link: '/account/wishlist',
+      },
+      {
+        id: 'act-theme',
+        kind: 'action',
+        title: t('palette.action.theme'),
+        icon: isNoir ? 'sun' : 'moon',
+        hint: 'palette.hintAction',
+        run: () => this.theme.toggle(),
+      },
+      {
+        id: 'act-language',
+        kind: 'action',
+        title: t('palette.action.language'),
+        icon: 'languages',
+        hint: 'palette.hintAction',
+        run: () => this.i18n.toggle(),
+      },
     ];
   }
 }

@@ -5,17 +5,21 @@
   grid-template-columns: 10px 1fr auto;
   gap: 16px;
   padding: 16px 0;
-  border-bottom: 1px solid var(--line);
+  border-block-end: 1px solid var(--line);
   align-items: start;
   position: relative;
-  transition: 0.35s var(--ease);
+  transition:
+    color 160ms var(--ease),
+    background-color 160ms var(--ease),
+    border-color 160ms var(--ease),
+    opacity 160ms var(--ease);
 
   > i {
     width: 10px;
     height: 10px;
     border-radius: 50%;
     background: var(--accent);
-    margin-top: 6px;
+    margin-block-start: 8px;
   }
 
   &.read > i {
@@ -23,12 +27,12 @@
   }
 
   .cat {
-    font-size: 10px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    font-size: 12px;
+    letter-spacing: 0;
+    text-transform: none;
     color: var(--accent);
-    font-weight: 800;
-    margin-bottom: 2px;
+    font-weight: 500;
+    margin-block-end: 2px;
   }
 
   h4 {
@@ -41,24 +45,28 @@
   }
 
   > small {
-    color: var(--ink-3);
+    color: var(--ink-2);
     font-size: 12px;
     white-space: nowrap;
   }
 
   .act {
     display: flex;
-    gap: 6px;
+    gap: 8px;
     opacity: 0;
-    transition: 0.25s;
-    margin-top: 8px;
+    transition:
+      color 160ms var(--ease),
+      background-color 160ms var(--ease),
+      border-color 160ms var(--ease),
+      opacity 160ms var(--ease);
+    margin-block-start: 8px;
     flex-wrap: wrap;
 
     button:not(.btn) {
-      font-size: 11px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0;
+      text-transform: none;
+      font-weight: 500;
       padding: 4px 8px;
       border: 1px solid var(--line);
       border-radius: 4px;
@@ -83,23 +91,27 @@
 
 .radio-list {
   display: grid;
-  gap: 10px;
+  gap: 8px;
 }
 
 .radio {
   display: grid;
   grid-template-columns: 22px 1fr auto;
-  gap: 14px;
+  gap: 16px;
   align-items: center;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   padding: 16px;
   background: var(--paper);
-  transition: 0.3s var(--ease);
+  transition:
+    color 160ms var(--ease),
+    background-color 160ms var(--ease),
+    border-color 160ms var(--ease),
+    opacity 160ms var(--ease);
 
   &.on {
     border-color: var(--ink);
-    box-shadow: 0 0 0 1px var(--ink);
+    box-shadow: none;
   }
 
   > i {
@@ -129,7 +141,7 @@
   }
 
   small {
-    color: var(--ink-3);
+    color: var(--ink-2);
     font-size: 13px;
   }
 }

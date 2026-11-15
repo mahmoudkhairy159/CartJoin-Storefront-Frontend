@@ -1,6 +1,9 @@
 @if (!isAuthenticated()) {
   <div class="wrap page">
-    <div class="crumbs"><a routerLink="/">{{ 'nav.home' | translate }}</a> / <a routerLink="/vendor">{{ 'nav.vendors' | translate }}</a></div>
+    <div class="crumbs">
+      <a routerLink="/">{{ 'nav.home' | translate }}</a> /
+      <a routerLink="/vendor">{{ 'nav.vendors' | translate }}</a>
+    </div>
     <app-sign-in-nudge title="vendor.signInTitle" body="vendor.signInBody" />
   </div>
 } @else if (notFound()) {
@@ -18,10 +21,15 @@
   </div>
 } @else if (vendor(); as v) {
   <div class="wrap">
-    <div class="crumbs"><a routerLink="/">{{ 'nav.home' | translate }}</a> / <a routerLink="/vendor">{{ 'nav.vendors' | translate }}</a> / <span>{{ v.name }}</span></div>
+    <div class="crumbs">
+      <a routerLink="/">{{ 'nav.home' | translate }}</a> /
+      <a routerLink="/vendor">{{ 'nav.vendors' | translate }}</a> / <span>{{ v.name }}</span>
+    </div>
 
-    <div class="vhero" appReveal>
-      <div class="lg photo" [style.--img]="'url(' + logo() + ')'" [style.--c]="gradient()">{{ initialOf(v.name) }}</div>
+    <div class="vhero">
+      <div class="lg photo" [style.--img]="'url(' + logo() + ')'" [style.--c]="gradient()">
+        {{ initialOf(v.name) }}
+      </div>
       <div>
         <span class="eyebrow">
           {{ 'vendor.approvedVendor' | translate }}
@@ -35,38 +43,58 @@
         }
         <div class="facts">
           @if (v.rating !== undefined) {
-            <div><b>{{ v.rating }}</b>{{ 'vendor.rating' | translate }}</div>
+            <div>
+              <b>{{ v.rating }}</b
+              >{{ 'vendor.rating' | translate }}
+            </div>
           }
-          <div><b [appCountUp]="productsTotal()">{{ productsTotal() }}</b>{{ 'vendor.products' | translate }}</div>
-          <div><b>{{ 'vendor.dispatchDays' | translate }}</b>{{ 'vendor.dispatch' | translate }}</div>
-          <div><b>{{ 'vendor.returnDays' | translate }}</b>{{ 'vendor.returns' | translate }}</div>
+          <div>
+            <b>{{ productsTotal() }}</b
+            >{{ 'vendor.products' | translate }}
+          </div>
+          <div>
+            <b>{{ 'vendor.dispatchDays' | translate }}</b
+            >{{ 'vendor.dispatch' | translate }}
+          </div>
+          <div>
+            <b>{{ 'vendor.returnDays' | translate }}</b
+            >{{ 'vendor.returns' | translate }}
+          </div>
         </div>
       </div>
       <div class="actions">
         @if (v.website) {
-          <a class="btn" [href]="v.website" target="_blank" rel="noopener">{{ 'vendor.website' | translate }}</a>
+          <a class="btn" [href]="v.website" target="_blank" rel="noopener">{{
+            'vendor.website' | translate
+          }}</a>
         }
-        <a class="btn ghost" routerLink="/account/support"><lucide-icon name="message-circle" /> {{ 'vendor.askQuestion' | translate }}</a>
+        <a class="btn ghost" routerLink="/account/support"
+          ><lucide-icon name="message-circle" /> {{ 'vendor.askQuestion' | translate }}</a
+        >
       </div>
     </div>
 
-    <div class="vaddr" appReveal>
+    <div class="vaddr">
       @for (address of addresses(); track address.id) {
         <div>
           <lucide-icon [name]="addressIcon(address)" />
-          <span><b>{{ 'vendor.addressType.' + address.type | translate }}</b><br />{{ addressLine(address) }}</span>
+          <span
+            ><b>{{ 'vendor.addressType.' + address.type | translate }}</b
+            ><br />{{ addressLine(address) }}</span
+          >
         </div>
       }
       <div>
         <lucide-icon name="badge-check" />
         <span>
-          <b>{{ 'vendor.approvedHere' | translate }}</b><br />
+          <b>{{ 'vendor.approvedHere' | translate }}</b
+          ><br />
           {{ 'vendor.approvedHereBody' | translate }}
         </span>
       </div>
     </div>
 
-    <section class="block" appReveal>
+    <section class="block">
       <div class="toolbar">
         <h2 class="display">{{ 'vendor.shelf' | translate }}</h2>
         <span class="muted">{{ productsTotal() }} {{ 'vendor.products' | translate }}</span>
@@ -78,7 +106,10 @@
           }
         </div>
       } @else if (products().length === 0) {
-        <app-empty-state [title]="'vendor.noProducts' | translate" [body]="'vendor.noProductsBody' | translate" />
+        <app-empty-state
+          [title]="'vendor.noProducts' | translate"
+          [body]="'vendor.noProductsBody' | translate"
+        />
       } @else {
         <div class="rail">
           @for (product of products(); track product.id) {
@@ -87,7 +118,9 @@
         </div>
         @if (productsTotal() > products().length) {
           <div class="more-row">
-            <a class="btn ghost sm" routerLink="/shop" [queryParams]="{ vendorId: v.id }">{{ 'common.viewAll' | translate }}</a>
+            <a class="btn ghost sm" routerLink="/shop" [queryParams]="{ vendorId: v.id }">{{
+              'common.viewAll' | translate
+            }}</a>
           </div>
         }
       }

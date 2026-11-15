@@ -1,5 +1,12 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -10,7 +17,6 @@ import { SessionStore } from '@core/auth/session.store';
 import { ToastService } from '@core/notifications/toast.service';
 import { Invoice } from '@domain/models/commerce.model';
 import { SkeletonComponent } from '@shared/components';
-import { CountUpDirective, RevealDirective } from '@shared/effects';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { CheckoutStore } from '../checkout.store';
 import { downloadBlob } from '../../commerce-common/download';
@@ -23,15 +29,7 @@ import { provideLucideIcons } from '@shared/icons';
  */
 @Component({
   selector: 'app-checkout-confirm',
-  imports: [
-    RouterLink,
-    TranslatePipe,
-    MoneyPipe,
-    SkeletonComponent,
-    CountUpDirective,
-    RevealDirective,
-    LucideAngularModule,
-  ],
+  imports: [RouterLink, TranslatePipe, MoneyPipe, SkeletonComponent, LucideAngularModule],
   providers: [provideLucideIcons({ ArrowRight, Download, ExternalLink })],
   templateUrl: './checkout-confirm.component.html',
   styleUrl: './checkout-confirm.component.scss',
@@ -52,7 +50,9 @@ export class CheckoutConfirmComponent {
   readonly downloading = signal(false);
   readonly redirectUrl = signal<string | null>(readRedirect(this.router, this.checkout));
   readonly firstName = computed(() => (this.session.customer()?.name ?? '').split(' ')[0] ?? '');
-  readonly orderCount = computed(() => this.invoice()?.orders?.length ?? this.invoice()?.orders_count ?? 0);
+  readonly orderCount = computed(
+    () => this.invoice()?.orders?.length ?? this.invoice()?.orders_count ?? 0,
+  );
   readonly vendorNames = computed(() =>
     (this.invoice()?.orders ?? [])
       .map((order) => order.vendor?.name)
@@ -61,7 +61,12 @@ export class CheckoutConfirmComponent {
   );
   readonly paymentLabel = computed(() => {
     const invoice = this.invoice();
-    return invoice?.payment_method_label ?? invoice?.payment?.provider_label ?? invoice?.payment?.provider ?? '';
+    return (
+      invoice?.payment_method_label ??
+      invoice?.payment?.provider_label ??
+      invoice?.payment?.provider ??
+      ''
+    );
   });
   readonly pointsEarned = computed(() => this.invoice()?.points_earned ?? null);
 
@@ -115,6 +120,7 @@ export class CheckoutConfirmComponent {
 }
 
 function readRedirect(router: Router, checkout: CheckoutStore): string | null {
-  const state = router.lastSuccessfulNavigation()?.extras.state as { redirectUrl?: string | null } | undefined;
+  const state = router.lastSuccessfulNavigation()?.extras.state as
+    { redirectUrl?: string | null } | undefined;
   return state?.redirectUrl ?? checkout.lastResult()?.payment?.redirect_url ?? null;
 }

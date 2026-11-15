@@ -1,5 +1,13 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -11,7 +19,6 @@ import { SessionStore } from '@core/auth/session.store';
 import { Product } from '@domain/models/catalog.model';
 import { Invoice, Order, Shipment, ShipmentEvent } from '@domain/models/commerce.model';
 import { ProductCardComponent, SkeletonComponent } from '@shared/components';
-import { CountUpDirective, RevealDirective, RevealStaggerDirective } from '@shared/effects';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { recommendedToProduct } from '../../../commerce-common/product-adapters';
 import { ParcelMapComponent } from '../../../tracking/parcel-map.component';
@@ -30,9 +37,6 @@ import { InvoiceCardComponent } from '../../shared/invoice-card/invoice-card.com
     MoneyPipe,
     SkeletonComponent,
     ProductCardComponent,
-    CountUpDirective,
-    RevealDirective,
-    RevealStaggerDirective,
     ParcelMapComponent,
     ShipmentTimelineComponent,
     InvoiceCardComponent,
@@ -53,16 +57,26 @@ export class OverviewComponent {
   readonly firstName = computed(() => (this.session.customer()?.name ?? '').split(' ')[0] ?? '');
   readonly greetingKey = computed(() => {
     const hour = new Date().getHours();
-    return hour < 12 ? 'account.goodMorning' : hour < 18 ? 'account.goodAfternoon' : 'account.goodEvening';
+    return hour < 12
+      ? 'account.goodMorning'
+      : hour < 18
+        ? 'account.goodAfternoon'
+        : 'account.goodEvening';
   });
   readonly wallet = this.store.primaryWallet;
   readonly loyalty = this.store.loyalty;
   readonly expiringSoon = computed(() => {
     const buckets = this.loyalty()?.expiring ?? [];
-    return [...buckets].sort((a, b) => new Date(a.expires_at).getTime() - new Date(b.expires_at).getTime())[0] ?? null;
+    return (
+      [...buckets].sort(
+        (a, b) => new Date(a.expires_at).getTime() - new Date(b.expires_at).getTime(),
+      )[0] ?? null
+    );
   });
   readonly openOrders = this.store.openOrders;
-  readonly shippedCount = computed(() => this.openOrders().filter((order) => order.status === 4).length);
+  readonly shippedCount = computed(
+    () => this.openOrders().filter((order) => order.status === 4).length,
+  );
   readonly processingCount = computed(() => this.openOrders().length - this.shippedCount());
 
   readonly radar = this.store.shippedOrder;
@@ -136,7 +150,12 @@ export class OverviewComponent {
           if (tracking) {
             const current = this.radarShipment();
             if (current) {
-              this.radarShipment.set({ ...current, ...(tracking.shipment ?? {}), estimated_delivery_at: tracking.estimated_delivery_at ?? current.estimated_delivery_at });
+              this.radarShipment.set({
+                ...current,
+                ...(tracking.shipment ?? {}),
+                estimated_delivery_at:
+                  tracking.estimated_delivery_at ?? current.estimated_delivery_at,
+              });
             }
             this.radarEvents.set(tracking.events ?? current?.events ?? []);
           }

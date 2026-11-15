@@ -1,9 +1,11 @@
 <div class="wrap">
   <div class="co">
     <div>
-      <div class="steps" aria-label="Checkout steps">
+      <div class="steps" [attr.aria-label]="'checkout.stepsLabel' | translate">
         @for (step of steps; track step.n; let first = $first) {
-          @if (!first) {<i></i>}
+          @if (!first) {
+            <i></i>
+          }
           @if (store.step() === step.n) {
             <b aria-current="step">{{ step.n }} {{ step.key | translate }}</b>
           } @else {
@@ -20,7 +22,10 @@
           <button type="button" disabled title="TODO">Apple Pay</button>
           <button type="button" disabled title="TODO">G Pay</button>
           <button type="button" disabled title="TODO">
-            <lucide-icon name="wallet" /> {{ 'checkout.payWithWallet' | translate }}@if (hasWallet()) { · {{ walletApplied() | money: currency() : false }}}
+            <lucide-icon name="wallet" /> {{ 'checkout.payWithWallet' | translate }}
+            @if (hasWallet()) {
+              · {{ walletApplied() | money: currency() }}
+            }
           </button>
         </div>
         <div class="or">{{ 'checkout.orNormally' | translate }}</div>
@@ -29,18 +34,34 @@
       <!-- 1 · Shipping address -->
       <section [class]="'co-sec ' + stateOf(1)" id="co1">
         <h3>
-          <span>@if (stateOf(1) === 'done') {<lucide-icon name="check" />} @else {1}</span>
+          <span>
+            @if (stateOf(1) === 'done') {
+              <lucide-icon name="check" />
+            } @else {
+              1
+            }
+          </span>
           {{ 'checkout.shippingAddress' | translate }}
           @if (stateOf(1) === 'done') {
-            <button type="button" class="edit" (click)="edit(1)">{{ 'common.edit' | translate }}</button>
+            <button type="button" class="edit" (click)="edit(1)">
+              {{ 'common.edit' | translate }}
+            </button>
           }
         </h3>
         @if (stateOf(1) === 'done' && store.shippingAddress(); as address) {
-          <div class="sum"><b>{{ address.first_name }} {{ address.last_name }}</b> — {{ addressLine(address) }} · {{ address.phone }}</div>
+          <div class="sum">
+            <b
+              ><bdi>{{ address.first_name }}</bdi> <bdi>{{ address.last_name }}</bdi></b
+            >
+            — {{ addressLine(address) }} · {{ address.phone }}
+          </div>
         } @else if (stateOf(1) === 'active') {
           <div class="body">
             @if (store.addressesLoading() && !store.addresses().length) {
-              <div class="addr-cards"><div class="skel addr-skel"></div><div class="skel addr-skel"></div></div>
+              <div class="addr-cards">
+                <div class="skel addr-skel"></div>
+                <div class="skel addr-skel"></div>
+              </div>
             } @else if (store.addresses().length) {
               <div class="addr-cards" role="radiogroup">
                 @for (address of store.addresses(); track address.id) {
@@ -49,13 +70,26 @@
                     role="radio"
                     tabindex="0"
                     [class.on]="!showNewAddress() && store.selectedAddressId() === address.id"
-                    [attr.aria-checked]="!showNewAddress() && store.selectedAddressId() === address.id"
+                    [attr.aria-checked]="
+                      !showNewAddress() && store.selectedAddressId() === address.id
+                    "
                     (click)="pickAddress(address)"
                     (keydown.enter)="pickAddress(address)"
                     (keydown.space)="pickAddress(address); $event.preventDefault()"
                   >
-                    @if (address.is_default_shipping) {<span class="stamp basil">{{ 'checkout.default' | translate }}</span>}
-                    <b>{{ address.label || address.type_label || ('account.addressTypes.home' | translate) }}@if (address.first_name) { · {{ address.first_name }} {{ address.last_name }}}</b>
+                    @if (address.is_default_shipping) {
+                      <span class="stamp basil">{{ 'checkout.default' | translate }}</span>
+                    }
+                    <b
+                      >{{
+                        address.label ||
+                          address.type_label ||
+                          ('account.addressTypes.home' | translate)
+                      }}
+                      @if (address.first_name) {
+                        · <bdi>{{ address.first_name }}</bdi> <bdi>{{ address.last_name }}</bdi>
+                      }
+                    </b>
                     {{ addressLine(address) }}<br />{{ address.phone }}
                     <div class="mini-map" aria-hidden="true"></div>
                   </div>
@@ -63,25 +97,46 @@
               </div>
             }
 
-            <button type="button" class="details-toggle" (click)="toggleNewAddress()" [attr.aria-expanded]="showNewAddress()">
-              {{ (showNewAddress() ? 'checkout.useSavedAddress' : 'checkout.addAddress') | translate }}
+            <button
+              type="button"
+              class="details-toggle"
+              (click)="toggleNewAddress()"
+              [attr.aria-expanded]="showNewAddress()"
+            >
+              {{
+                (showNewAddress() ? 'checkout.useSavedAddress' : 'checkout.addAddress') | translate
+              }}
             </button>
             @if (showNewAddress()) {
               <div class="new-address">
                 <app-address-form [form]="newAddressForm" />
                 <label class="check">
-                  <input type="checkbox" [checked]="saveNewAddress()" (change)="saveNewAddress.set(!saveNewAddress())" />
+                  <input
+                    type="checkbox"
+                    [checked]="saveNewAddress()"
+                    (change)="saveNewAddress.set(!saveNewAddress())"
+                  />
                   {{ 'checkout.saveAddress' | translate }}
                 </label>
               </div>
             }
 
             <label class="check">
-              <input type="checkbox" [checked]="store.billingSame()" (change)="store.billingSame.set(!store.billingSame())" />
+              <input
+                type="checkbox"
+                [checked]="store.billingSame()"
+                (change)="store.billingSame.set(!store.billingSame())"
+              />
               {{ 'checkout.billingSame' | translate }}
             </label>
-            <button type="button" class="btn block next-btn" (click)="deliverHere()" [disabled]="savingAddress()">
-              {{ 'checkout.deliverHere' | translate }} <lucide-icon name="arrow-right" class="arrow" />
+            <button
+              type="button"
+              class="btn accent block next-btn"
+              (click)="deliverHere()"
+              [disabled]="savingAddress()"
+            >
+              {{ 'checkout.deliverHere' | translate }}
+              <lucide-icon name="arrow-right" class="arrow icon-directional" />
             </button>
           </div>
         }
@@ -90,25 +145,42 @@
       <!-- 2 · Delivery -->
       <section [class]="'co-sec ' + stateOf(2)" id="co2">
         <h3>
-          <span>@if (stateOf(2) === 'done') {<lucide-icon name="check" />} @else {2}</span>
+          <span>
+            @if (stateOf(2) === 'done') {
+              <lucide-icon name="check" />
+            } @else {
+              2
+            }
+          </span>
           {{ 'checkout.delivery' | translate }}
-          @if (stateOf(2) === 'active') {<small class="muted aside">{{ 'checkout.estimatedPerVendor' | translate }}</small>}
+          @if (stateOf(2) === 'active') {
+            <small class="muted aside">{{ 'checkout.estimatedPerVendor' | translate }}</small>
+          }
           @if (stateOf(2) === 'done') {
-            <button type="button" class="edit" (click)="edit(2)">{{ 'common.edit' | translate }}</button>
+            <button type="button" class="edit" (click)="edit(2)">
+              {{ 'common.edit' | translate }}
+            </button>
           }
         </h3>
         @if (stateOf(2) === 'done') {
           <div class="sum">
             <b>{{ store.selectedShipping()?.name }}</b>
-            @if (store.selectedDay(); as day) { · {{ day.date | date: 'EEE d MMM' }}}
-            · {{ (store.selectedShipping()?.cost ?? '0') | money: currency() }}
+            @if (store.selectedDay(); as day) {
+              · {{ day.date | date: 'EEE d MMM' }}
+            }
+            · {{ store.selectedShipping()?.cost ?? '0' | money: currency() }}
           </div>
         } @else if (stateOf(2) === 'active') {
           <div class="body">
             @if (store.shippingLoading()) {
-              <div class="radio-list"><div class="skel radio-skel"></div><div class="skel radio-skel"></div></div>
+              <div class="radio-list">
+                <div class="skel radio-skel"></div>
+                <div class="skel radio-skel"></div>
+              </div>
             } @else if (!store.shippingMethods().length) {
-              <div class="inline-err"><lucide-icon name="triangle-alert" /> {{ 'checkout.noShipping' | translate }}</div>
+              <div class="inline-err">
+                <lucide-icon name="triangle-alert" /> {{ 'checkout.noShipping' | translate }}
+              </div>
             } @else {
               <div class="radio-list" role="radiogroup">
                 @for (method of store.shippingMethods(); track method.id) {
@@ -123,10 +195,34 @@
                   >
                     <i></i>
                     <div>
-                      <b>{{ method.name }}@if (method.eta_min_days || method.eta_max_days) { · {{ 'checkout.etaDays' | translate: { min: method.eta_min_days ?? method.eta_max_days, max: method.eta_max_days ?? method.eta_min_days } }}}</b>
-                      <small>{{ method.description || (method.vendor ? method.vendor.name : ('checkout.shipsSeparatelyPerVendor' | translate)) }}</small>
+                      <b
+                        >{{ method.name }}
+                        @if (method.eta_min_days || method.eta_max_days) {
+                          ·
+                          {{
+                            'checkout.etaDays'
+                              | translate
+                                : {
+                                    min: method.eta_min_days ?? method.eta_max_days,
+                                    max: method.eta_max_days ?? method.eta_min_days,
+                                  }
+                          }}
+                        }
+                      </b>
+                      <small>{{
+                        method.description ||
+                          (method.vendor
+                            ? method.vendor.name
+                            : ('checkout.shipsSeparatelyPerVendor' | translate))
+                      }}</small>
                     </div>
-                    <b>@if (isFree(method.cost)) {{{ 'checkout.free' | translate }}} @else {{{ method.cost | money: currency() }}}</b>
+                    <b>
+                      @if (isFree(method.cost)) {
+                        {{ 'checkout.free' | translate }}
+                      } @else {
+                        {{ method.cost | money: currency() }}
+                      }
+                    </b>
                   </div>
                 }
               </div>
@@ -144,13 +240,16 @@
                   (click)="pickDay(day.iso)"
                 >
                   {{ day.date | date: 'EEE' }}<b>{{ day.date | date: 'd' }}</b>
-                  @if (day.free) {<small class="free-lbl">{{ 'checkout.free' | translate }}</small>}
+                  @if (day.free) {
+                    <small class="free-lbl">{{ 'checkout.free' | translate }}</small>
+                  }
                 </button>
               }
             </div>
             <p class="muted hint">{{ 'checkout.shippingQuoteNote' | translate }}</p>
-            <button type="button" class="btn block next-btn" (click)="continueToPayment()">
-              {{ 'checkout.continueToPayment' | translate }} <lucide-icon name="arrow-right" class="arrow" />
+            <button type="button" class="btn accent block next-btn" (click)="continueToPayment()">
+              {{ 'checkout.continueToPayment' | translate }}
+              <lucide-icon name="arrow-right" class="arrow icon-directional" />
             </button>
           </div>
         }
@@ -159,22 +258,37 @@
       <!-- 3 · Payment -->
       <section [class]="'co-sec ' + stateOf(3)" id="co3">
         <h3>
-          <span>@if (stateOf(3) === 'done') {<lucide-icon name="check" />} @else {3}</span>
+          <span>
+            @if (stateOf(3) === 'done') {
+              <lucide-icon name="check" />
+            } @else {
+              3
+            }
+          </span>
           {{ 'checkout.payment' | translate }}
           @if (stateOf(3) === 'done') {
-            <button type="button" class="edit" (click)="edit(3)">{{ 'common.edit' | translate }}</button>
+            <button type="button" class="edit" (click)="edit(3)">
+              {{ 'common.edit' | translate }}
+            </button>
           }
         </h3>
         @if (stateOf(3) === 'done') {
           <div class="sum">
             <b>{{ store.selectedPaymentMethod()?.label }}</b>
-            @if (hasWallet()) { · {{ 'checkout.walletShort' | translate }} −{{ walletApplied() | money: currency() }}}
-            @for (code of appliedSummary(); track code) { · {{ code }}}
+            @if (hasWallet()) {
+              · {{ 'checkout.walletShort' | translate }} −{{ walletApplied() | money: currency() }}
+            }
+            @for (code of appliedSummary(); track code) {
+              · {{ code }}
+            }
           </div>
         } @else if (stateOf(3) === 'active') {
           <div class="body">
             @if (store.paymentLoading() && !store.paymentMethods().length) {
-              <div class="radio-list"><div class="skel radio-skel"></div><div class="skel radio-skel"></div></div>
+              <div class="radio-list">
+                <div class="skel radio-skel"></div>
+                <div class="skel radio-skel"></div>
+              </div>
             } @else {
               <div class="radio-list" role="radiogroup">
                 @for (method of store.paymentMethods(); track method.provider) {
@@ -192,7 +306,13 @@
                       <b>{{ method.label }}</b>
                       <small>{{ paymentHintKey(method.provider) | translate }}</small>
                     </div>
-                    <span class="pmark">{{ method.provider === 'paymob' ? 'paymob' : method.provider === 'bank_transfer' ? '⇄' : '₤' }}</span>
+                    <span class="pmark">{{
+                      method.provider === 'paymob'
+                        ? 'paymob'
+                        : method.provider === 'bank_transfer'
+                          ? '⇄'
+                          : '₤'
+                    }}</span>
                   </div>
                 }
               </div>
@@ -202,14 +322,21 @@
               <div class="credit">
                 <div>
                   <b>{{ 'checkout.alreadyApplied' | translate }}</b>
-                  @if (hasWallet()) {{{ 'checkout.walletShort' | translate }} −{{ walletApplied() | money: currency() }}}
-                  @for (code of appliedSummary(); track code) { · {{ 'cart.coupon' | translate }} {{ code }}}
+                  @if (hasWallet()) {
+                    {{ 'checkout.walletShort' | translate }} −{{
+                      walletApplied() | money: currency()
+                    }}
+                  }
+                  @for (code of appliedSummary(); track code) {
+                    · {{ 'cart.coupon' | translate }} {{ code }}
+                  }
                 </div>
                 <a class="chip" routerLink="/cart">{{ 'checkout.changeInCart' | translate }}</a>
               </div>
             }
-            <button type="button" class="btn block next-btn" (click)="reviewOrder()">
-              {{ 'checkout.reviewOrder' | translate }} <lucide-icon name="arrow-right" class="arrow" />
+            <button type="button" class="btn accent block next-btn" (click)="reviewOrder()">
+              {{ 'checkout.reviewOrder' | translate }}
+              <lucide-icon name="arrow-right" class="arrow icon-directional" />
             </button>
           </div>
         }
@@ -220,51 +347,94 @@
         <h3><span>4</span> {{ 'checkout.reviewAndPlace' | translate }}</h3>
         @if (stateOf(4) === 'active') {
           <div class="body">
-            <p class="review-lede">{{ 'checkout.onePaymentManyOrders' | translate: { count: store.vendorSplit().length } }}</p>
+            <p class="review-lede">
+              {{
+                'checkout.onePaymentManyOrders' | translate: { count: store.vendorSplit().length }
+              }}
+            </p>
             @for (group of store.vendorSplit(); track group.vendorId) {
               <div class="ord">
                 <div>
                   <h5>
-                    <i [style.background]="gradientFor(group.vendorId)"></i>{{ group.vendorName || ('cart.marketplace' | translate) }}
-                    @if (store.selectedDay(); as day) {<span class="muted">· {{ 'checkout.shipsOn' | translate }} {{ day.date | date: 'EEE d MMM' }}</span>}
+                    <i [style.background]="gradientFor(group.vendorId)"></i
+                    >{{ group.vendorName || ('cart.marketplace' | translate) }}
+                    @if (store.selectedDay(); as day) {
+                      <span class="muted"
+                        >· {{ 'checkout.shipsOn' | translate }}
+                        {{ day.date | date: 'EEE d MMM' }}</span
+                      >
+                    }
                   </h5>
                   @for (item of group.items; track item.id) {
-                    <div class="ord-line">{{ item.quantity }} × {{ item.product.name }} @if (attrs(item)) {<span class="muted">· {{ attrs(item) }}</span>}</div>
+                    <div class="ord-line">
+                      {{ item.quantity }} × {{ item.product.name }}
+                      @if (attrs(item)) {
+                        <span class="muted">· {{ attrs(item) }}</span>
+                      }
+                    </div>
                   }
                 </div>
                 <b class="price">{{ group.total | money: currency() }}</b>
               </div>
             }
             <label class="check agree">
-              <input type="checkbox" [checked]="store.agreed()" (change)="store.agreed.set(!store.agreed())" />
+              <input
+                type="checkbox"
+                [checked]="store.agreed()"
+                (change)="store.agreed.set(!store.agreed())"
+              />
               <span>{{ 'checkout.agree' | translate }}</span>
             </label>
             @if (store.submitError(); as error) {
-              <div class="inline-err" role="alert"><lucide-icon name="triangle-alert" /> {{ error.startsWith('checkout.') ? (error | translate) : error }}</div>
+              <div class="inline-err" role="alert">
+                <lucide-icon name="triangle-alert" />
+                {{ error.startsWith('checkout.') ? (error | translate) : error }}
+              </div>
             }
-            <button type="button" class="btn accent block place" (click)="placeOrder()" [disabled]="store.submitting()">
-              {{ (store.submitting() ? 'checkout.placing' : 'checkout.placeOrder') | translate: { amount: store.payable() | money: currency() } }}
-              <lucide-icon name="arrow-right" class="arrow" />
+            <button
+              type="button"
+              class="btn accent block place"
+              (click)="placeOrder()"
+              [disabled]="store.submitting()"
+            >
+              {{
+                (store.submitting() ? 'checkout.placing' : 'checkout.placeOrder')
+                  | translate: { amount: store.payable() | money: currency() }
+              }}
+              <lucide-icon name="arrow-right" class="arrow icon-directional" />
             </button>
-            <div class="secure center"><lucide-icon name="lock" /> {{ 'checkout.idempotent' | translate }}</div>
+            <div class="secure center">
+              <lucide-icon name="lock" /> {{ 'checkout.idempotent' | translate }}
+            </div>
           </div>
         }
       </section>
     </div>
 
-    <aside class="summary co-side" appReveal>
-      <h3 class="display">{{ 'checkout.ordersInvoice' | translate: { orders: store.vendorSplit().length } }}</h3>
+    <aside class="summary co-side">
+      <h3 class="display">
+        {{ 'checkout.ordersInvoice' | translate: { orders: store.vendorSplit().length } }}
+      </h3>
       @for (item of cart.items(); track item.id) {
         <div class="mini">
           <div class="ph">
-            <app-photo [src]="item.image ?? item.variant.image_url" [seed]="item.product.id" ratio="1" [alt]="item.product.name" />
-            <b>{{ item.quantity }}</b>
+            <app-photo
+              [src]="item.image ?? item.variant.image_url"
+              [seed]="item.product.id"
+              ratio="1"
+              [alt]="item.product.name"
+            />
           </div>
           <div>
             <div class="name">{{ item.product.name }}</div>
-            <small class="muted">{{ item.product.vendor?.name }}@if (attrs(item)) { · {{ attrs(item) }}}</small>
+            <small class="muted"
+              >{{ item.product.vendor?.name }}
+              @if (attrs(item)) {
+                · {{ attrs(item) }}
+              }
+            </small>
           </div>
-          <span class="mono">{{ item.line_total | money: currency() : false }}</span>
+          <span class="mono">{{ item.line_total | money: currency() }}</span>
         </div>
       }
       <div class="hair"></div>
@@ -274,25 +444,49 @@
           <div>
             <i [style.background]="gradientFor(group.vendorId)"></i>
             <span>{{ group.vendorName || ('cart.marketplace' | translate) }}</span>
-            <span class="mono">{{ group.total | money: currency() : false }}</span>
+            <span class="mono">{{ group.total | money: currency() }}</span>
             <div class="barw"><i [style.--w]="group.share + '%'"></i></div>
           </div>
         }
       </div>
       @if (cart.cart(); as basket) {
-        <div class="row"><span>{{ 'cart.subtotal' | translate }}</span><span class="mono">{{ basket.subtotal | money: currency() }}</span></div>
-        <div class="row good"><span>{{ 'checkout.discounts' | translate }}</span><span class="mono">−{{ basket.discount_total | money: currency() }}</span></div>
+        <div class="row">
+          <span>{{ 'cart.subtotal' | translate }}</span
+          ><span class="mono">{{ basket.subtotal | money: currency() }}</span>
+        </div>
+        <div class="row good">
+          <span>{{ 'checkout.discounts' | translate }}</span
+          ><span class="mono">−{{ basket.discount_total | money: currency() }}</span>
+        </div>
         @if (hasWallet()) {
-          <div class="row"><span>{{ 'cart.walletCredit' | translate }}</span><span class="mono">−{{ basket.wallet_applied | money: currency() }}</span></div>
+          <div class="row">
+            <span>{{ 'cart.walletCredit' | translate }}</span
+            ><span class="mono">−{{ basket.wallet_applied | money: currency() }}</span>
+          </div>
         }
-        <div class="row"><span>{{ 'cart.shipping' | translate }}</span><span class="mono">{{ store.selectedShipping() ? (store.selectedShipping()!.cost | money: currency()) : ('checkout.selectDelivery' | translate) }}</span></div>
-        <div class="row"><span>{{ 'cart.tax' | translate }}</span><span class="mono">{{ basket.tax_total | money: currency() }}</span></div>
-        <div class="row total"><span>{{ 'checkout.payNow' | translate }}</span><span class="price">{{ store.payable() | money: currency() }}</span></div>
+        <div class="row">
+          <span>{{ 'cart.shipping' | translate }}</span
+          ><span class="mono">{{
+            store.selectedShipping()
+              ? (store.selectedShipping()!.cost | money: currency())
+              : ('checkout.selectDelivery' | translate)
+          }}</span>
+        </div>
+        <div class="row">
+          <span>{{ 'cart.tax' | translate }}</span
+          ><span class="mono">{{ basket.tax_total | money: currency() }}</span>
+        </div>
+        <div class="row total">
+          <span>{{ 'checkout.payNow' | translate }}</span
+          ><span class="price">{{ store.payable() | money: currency() }}</span>
+        </div>
       }
       <div class="secure">
         <lucide-icon name="sparkles" />
         {{ 'checkout.earnPoints' | translate: { points: pointsToEarn() } }}
-        @if (store.selectedDay(); as day) { · {{ 'checkout.deliveredOn' | translate }} {{ day.date | date: 'EEE d MMM' }}}
+        @if (store.selectedDay(); as day) {
+          · {{ 'checkout.deliveredOn' | translate }} {{ day.date | date: 'EEE d MMM' }}
+        }
       </div>
     </aside>
   </div>

@@ -1,4 +1,4 @@
-<div class="wrap confirm" appReveal>
+<div class="wrap confirm">
   @if (loading()) {
     <app-skeleton kind="line" [count]="4" />
   } @else {
@@ -9,7 +9,7 @@
     }
     <h1 class="display">
       {{ 'checkout.shukran' | translate }}<br />
-      <em>{{ firstName() || ('checkout.friend' | translate) }}.</em>
+      <bdi>{{ firstName() || ('checkout.friend' | translate) }}</bdi>
     </h1>
     <p class="body">{{ 'checkout.confirmBody' | translate: { orders: orderCount() } }}</p>
 
@@ -17,20 +17,27 @@
       <div class="kpis">
         <div class="kpi">
           <small>{{ 'checkout.orders' | translate }}</small>
-          <b [appCountUp]="orderCount()">0</b>
+          <b>{{ orderCount() }}</b>
           <span>{{ vendorNames() || ('checkout.onePerVendor' | translate) }}</span>
         </div>
         <div class="kpi ink">
           <small>{{ (inv.paid_at ? 'checkout.paid' : 'checkout.toPay') | translate }}</small>
-          <b [appCountUp]="inv.grand_total" [decimals]="2">0</b>
-          <span>{{ inv.currency || 'EGP' }}@if (paymentLabel()) { · {{ paymentLabel() }}}</span>
+          <b>{{ inv.grand_total | money: 'EGP' : false }}</b>
+          <span
+            >{{ inv.currency || 'EGP' }}
+            @if (paymentLabel()) {
+              · {{ paymentLabel() }}
+            }
+          </span>
         </div>
         <div class="kpi saffron">
           <small>{{ 'checkout.pointsEarned' | translate }}</small>
           @if (pointsEarned() !== null) {
-            <b>+<span [appCountUp]="pointsEarned() ?? 0">0</span></b>
+            <b
+              >+<span>{{ pointsEarned() ?? 0 }}</span></b
+            >
           } @else {
-            <b>✦</b>
+            <b>—</b>
           }
           <span>{{ 'checkout.pointsAfterDelivery' | translate }}</span>
         </div>
@@ -43,7 +50,10 @@
           {{ 'checkout.continueToGateway' | translate }} <lucide-icon name="external-link" />
         </button>
       }
-      <a class="btn" routerLink="/account/orders">{{ 'checkout.trackOrders' | translate }} <lucide-icon name="arrow-right" class="arrow" /></a>
+      <a class="btn" routerLink="/account/orders"
+        >{{ 'checkout.trackOrders' | translate }}
+        <lucide-icon name="arrow-right" class="arrow icon-directional"
+      /></a>
       @if (invoice()) {
         <button type="button" class="btn ghost" (click)="downloadPdf()" [disabled]="downloading()">
           <lucide-icon name="download" /> {{ 'checkout.downloadInvoice' | translate }}

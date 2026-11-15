@@ -7,30 +7,42 @@ import { SessionStore } from '@core/auth/session.store';
 import { CartStore } from '@core/state/cart.store';
 import { provideLucideIcons } from '@shared/icons';
 
-/** `<app-tabbar>` — mobile bottom bar (≤860px): Home, Shop, Cart, Saved, Me. */
+/** `<app-tabbar>` - mobile shopping navigation below 768px. */
 @Component({
   selector: 'app-tabbar',
   imports: [RouterLink, RouterLinkActive, TranslatePipe, LucideAngularModule],
   providers: [provideLucideIcons({ House, Search, ShoppingBag, Heart, UserRound })],
   template: `
     <nav class="tabbar">
-      <a routerLink="/" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: true }">
-        <b><lucide-icon name="house" /></b>{{ 'nav.home' | translate }}
+      <a
+        routerLink="/"
+        routerLinkActive="on"
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >
+        <span class="icon"><lucide-icon name="house" /></span>{{ 'nav.home' | translate }}
       </a>
-      <a routerLink="/shop" routerLinkActive="on">
-        <b><lucide-icon name="search" /></b>{{ 'nav.shop' | translate }}
+      <a routerLink="/shop" routerLinkActive="on" ariaCurrentWhenActive="page">
+        <span class="icon"><lucide-icon name="search" /></span>{{ 'nav.shop' | translate }}
       </a>
-      <a routerLink="/cart" routerLinkActive="on">
-        <b><lucide-icon name="shopping-bag" /></b>{{ 'nav.cart' | translate }}
-        @if (cart.count(); as n) {
-          <span class="count">{{ n }}</span>
-        }
+      <a routerLink="/account/wishlist" routerLinkActive="on" ariaCurrentWhenActive="page">
+        <span class="icon"><lucide-icon name="heart" /></span>{{ 'nav.saved' | translate }}
       </a>
-      <a routerLink="/account/wishlist" routerLinkActive="on">
-        <b><lucide-icon name="heart" /></b>{{ 'nav.saved' | translate }}
+      <a routerLink="/cart" routerLinkActive="on" ariaCurrentWhenActive="page">
+        <span class="icon">
+          <lucide-icon name="shopping-bag" />
+          @if (cart.count(); as n) {
+            <span class="count">{{ n }}</span>
+          }</span
+        >{{ 'nav.cart' | translate }}
       </a>
-      <a [routerLink]="accountLink()" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: true }">
-        <b><lucide-icon name="user-round" /></b>{{ 'nav.me' | translate }}
+      <a
+        [routerLink]="accountLink()"
+        routerLinkActive="on"
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >
+        <span class="icon"><lucide-icon name="user-round" /></span>{{ 'nav.me' | translate }}
       </a>
     </nav>
   `,
@@ -39,31 +51,38 @@ import { provideLucideIcons } from '@shared/icons';
       display: none;
       position: fixed;
       inset-inline: 0;
-      bottom: 0;
+      inset-block-end: 0;
       z-index: 65;
-      background: color-mix(in srgb, var(--paper) 94%, transparent);
-      backdrop-filter: blur(14px);
-      border-top: 1px solid var(--line);
-      grid-template-columns: repeat(5, 1fr);
-      padding: 8px 0 max(8px, env(safe-area-inset-bottom));
+      background: var(--paper-2);
+      border-block-start: 1px solid var(--line);
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      block-size: calc(56px + env(safe-area-inset-bottom, 0px));
+      padding-block-end: env(safe-area-inset-bottom, 0px);
 
       a {
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 3px;
-        font-size: 10px;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--ink-3);
+        justify-content: center;
+        gap: 4px;
+        min-block-size: 44px;
+        min-inline-size: 0;
+        font-size: 12px;
+        line-height: 16px;
+        font-weight: 400;
+        letter-spacing: 0;
+        color: var(--ink-2);
         position: relative;
+        transition:
+          color 160ms var(--ease),
+          background-color 160ms var(--ease);
 
-        b {
-          font-size: 20px;
-          font-weight: 400;
-          display: grid;
-          place-items: center;
-          height: 24px;
+        &:hover {
+          background: var(--paper-3);
+        }
+
+        &:focus-visible {
+          outline-offset: -4px;
         }
 
         &.on {
@@ -72,32 +91,44 @@ import { provideLucideIcons } from '@shared/icons';
           &::before {
             content: '';
             position: absolute;
-            top: -9px;
-            width: 24px;
-            height: 2px;
+            inset-block-start: 0;
+            inset-inline: 0;
+            margin-inline: auto;
+            inline-size: 24px;
+            block-size: 2px;
             background: var(--accent);
           }
         }
       }
 
+      .icon {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        block-size: 20px;
+        font-size: 20px;
+        line-height: 1;
+      }
+
+      lucide-icon {
+        display: flex;
+        inline-size: 20px;
+        block-size: 20px;
+      }
+
+      ::ng-deep svg.lucide {
+        inline-size: 20px;
+        block-size: 20px;
+      }
+
       .count {
-        position: absolute;
-        top: -4px;
-        inset-inline-end: calc(50% - 20px);
-        min-width: 16px;
-        height: 16px;
-        border-radius: 8px;
-        background: var(--accent);
-        color: var(--accent-ink);
-        font-size: 9px;
-        font-weight: 800;
-        display: grid;
-        place-items: center;
-        padding: 0 4px;
+        font-size: 12px;
+        line-height: 16px;
+        font-variant-numeric: tabular-nums;
       }
     }
 
-    @media (max-width: 860px) {
+    @media (width < 768px) {
       .tabbar {
         display: grid;
       }
@@ -109,5 +140,7 @@ export class TabbarComponent {
   readonly cart = inject(CartStore);
   private readonly session = inject(SessionStore);
 
-  readonly accountLink = computed(() => (this.session.isAuthenticated() ? '/account' : '/auth/sign-in'));
+  readonly accountLink = computed(() =>
+    this.session.isAuthenticated() ? '/account' : '/auth/sign-in',
+  );
 }

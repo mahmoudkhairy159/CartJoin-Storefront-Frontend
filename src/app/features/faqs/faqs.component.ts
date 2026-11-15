@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -9,7 +16,6 @@ import { CatalogApi } from '@core/api/catalog.api';
 import { SessionStore } from '@core/auth/session.store';
 import { Faq, FaqCategory } from '@domain/models/storefront.model';
 import { EmptyStateComponent, SkeletonComponent } from '@shared/components';
-import { RevealDirective } from '@shared/effects';
 import { SignInNudgeComponent } from '../catalog-common/sign-in-nudge.component';
 
 /** `/faqs` — help centre: category rail + accordion. Both endpoints are auth-gated. */
@@ -21,7 +27,6 @@ import { SignInNudgeComponent } from '../catalog-common/sign-in-nudge.component'
     SkeletonComponent,
     EmptyStateComponent,
     SignInNudgeComponent,
-    RevealDirective,
     LucideAngularModule,
   ],
   providers: [provideLucideIcons({ ChevronRight })],

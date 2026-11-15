@@ -6,43 +6,62 @@
 @if (loading()) {
   <app-skeleton kind="block" [count]="3" />
 } @else if (notFound()) {
-  <app-empty-state [title]="'errors.notFound' | translate" [body]="'account.invoiceNotFound' | translate">
+  <app-empty-state
+    [title]="'errors.notFound' | translate"
+    [body]="'account.invoiceNotFound' | translate"
+  >
     <a class="btn sm" routerLink="/account/orders">{{ 'account.orders' | translate }}</a>
   </app-empty-state>
 } @else if (invoice(); as inv) {
-  <div class="head" appReveal>
+  <div class="head">
     <div>
       <h1 class="display">{{ inv.invoice_number }}</h1>
       <p class="muted meta">
         {{ 'account.issued' | translate }} {{ inv.created_at | date: 'd MMM yyyy' }}
-        @if (inv.paid_at) { · {{ 'account.paidOn' | translate }} {{ inv.paid_at | date: 'd MMM' }}}
-        @if (inv.due_at) { · {{ 'account.dueOn' | translate }} {{ inv.due_at | date: 'd MMM' }}}
-        · {{ 'account.ordersCount' | translate: { count: inv.orders?.length ?? inv.orders_count ?? 0 } }}
+        @if (inv.paid_at) {
+          · {{ 'account.paidOn' | translate }} {{ inv.paid_at | date: 'd MMM' }}
+        }
+        @if (inv.due_at) {
+          · {{ 'account.dueOn' | translate }} {{ inv.due_at | date: 'd MMM' }}
+        }
+        ·
+        {{
+          'account.ordersCount' | translate: { count: inv.orders?.length ?? inv.orders_count ?? 0 }
+        }}
       </p>
     </div>
     <div class="actions">
       <app-status-badge [tone]="tone()" [label]="inv.status_label" />
-      <button type="button" class="btn sm" (click)="downloadPdf()" [disabled]="downloading()"><lucide-icon name="file-down" /> PDF</button>
-      <button type="button" class="btn sm ghost" (click)="share()"><lucide-icon name="link" /> {{ 'account.share' | translate }}</button>
+      <button type="button" class="btn sm" (click)="downloadPdf()" [disabled]="downloading()">
+        <lucide-icon name="file-down" /> PDF
+      </button>
+      <button type="button" class="btn sm ghost" (click)="share()">
+        <lucide-icon name="link" /> {{ 'account.share' | translate }}
+      </button>
     </div>
   </div>
 
   <div class="kpis">
     <div class="kpi">
       <small>{{ 'account.grandTotal' | translate }}</small>
-      <b [appCountUp]="inv.grand_total" [decimals]="2">0</b>
-      <span>{{ currency() }} · {{ 'account.vatIncluded' | translate: { amount: inv.tax_total | money: currency() } }}</span>
+      <b>{{ inv.grand_total | money: 'EGP' : false }}</b>
+      <span
+        >{{ currency() }} ·
+        {{ 'account.vatIncluded' | translate: { amount: inv.tax_total | money: currency() } }}</span
+      >
     </div>
     <div class="kpi">
       <small>{{ 'checkout.discounts' | translate }}</small>
-      <b [appCountUp]="discounts()" [decimals]="2">0</b>
+      <b>{{ discounts() | money: 'EGP' : false }}</b>
       <span>{{ 'account.discountsBody' | translate }}</span>
     </div>
     <div class="kpi ink">
       <small>{{ 'checkout.payment' | translate }}</small>
       <b class="text">{{ paymentLabel() }}</b>
       <span>
-        @if (inv.payment?.masked_card) {{{ inv.payment?.masked_card }} · }
+        @if (inv.payment?.masked_card) {
+          {{ inv.payment?.masked_card }} ·
+        }
         {{ inv.payment?.reference || inv.payment?.status_label || '' }}
       </span>
     </div>
@@ -68,18 +87,41 @@
           <tr>
             <td>
               <div class="item">
-                <app-photo [src]="item.image" [seed]="item.product_id ?? item.id" ratio="5/6" [alt]="item.product_name" />
-                <div>{{ item.product_name }}@if (item.variant_name) {<br /><small class="muted">{{ item.variant_name }}</small>}</div>
+                <app-photo
+                  [src]="item.image"
+                  [seed]="item.product_id ?? item.id"
+                  ratio="5/6"
+                  [alt]="item.product_name"
+                />
+                <div>
+                  <bdi>{{ item.product_name }}</bdi>
+                  @if (item.vendor?.name; as vendor) {
+                    <span class="maker"
+                      >{{ 'card.makerPrefix' | translate }} <bdi>{{ vendor }}</bdi></span
+                    >
+                  }
+                  @if (item.variant_name) {
+                    <br /><small class="muted">{{ item.variant_name }}</small>
+                  }
+                </div>
               </div>
             </td>
             <td>{{ item.vendor?.name ?? '—' }}</td>
             <td>{{ item.quantity }}</td>
-            <td>{{ item.unit_price | money: currency() : false }}</td>
-            <td class="muted">@if (item.discount) {−{{ item.discount | money: currency() : false }}} @else {—}</td>
-            <td class="num">{{ item.line_total | money: currency() : false }}</td>
+            <td>{{ item.unit_price | money: currency() }}</td>
+            <td class="muted">
+              @if (item.discount) {
+                −{{ item.discount | money: currency() }}
+              } @else {
+                —
+              }
+            </td>
+            <td class="num">{{ item.line_total | money: currency() }}</td>
           </tr>
         } @empty {
-          <tr><td colspan="6" class="muted">{{ 'account.noItems' | translate }}</td></tr>
+          <tr>
+            <td colspan="6" class="muted">{{ 'account.noItems' | translate }}</td>
+          </tr>
         }
       </tbody>
     </table>
@@ -90,7 +132,12 @@
     <div class="ticket">
       <div>
         <h4>{{ note.number }} · {{ note.amount | money: currency() }}</h4>
-        <small>{{ note.reason }}@if (note.created_at) { · {{ note.created_at | date: 'd MMM yyyy' }}}</small>
+        <small
+          >{{ note.reason }}
+          @if (note.created_at) {
+            · {{ note.created_at | date: 'd MMM yyyy' }}
+          }
+        </small>
       </div>
       <app-status-badge tone="ok" [label]="note.status ?? ('account.applied' | translate)" />
     </div>

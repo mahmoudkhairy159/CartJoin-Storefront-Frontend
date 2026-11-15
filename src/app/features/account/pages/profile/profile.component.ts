@@ -1,9 +1,26 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Home, KeyRound, LucideAngularModule, Pencil, Plus, Trash2, TriangleAlert, UserRound } from 'lucide-angular';
+import {
+  Home,
+  KeyRound,
+  LucideAngularModule,
+  Pencil,
+  Plus,
+  Trash2,
+  TriangleAlert,
+  UserRound,
+} from 'lucide-angular';
 import { finalize } from 'rxjs';
 
 import { AccountApi } from '@core/api/account.api';
@@ -16,9 +33,12 @@ import { PreferencesStore } from '@core/preferences/preferences.store';
 import { ThemeService } from '@core/preferences/theme.service';
 import { CustomerAddress } from '@domain/models/customer.model';
 import { SkeletonComponent } from '@shared/components';
-import { RevealDirective } from '@shared/effects';
 import { provideLucideIcons } from '@shared/icons';
-import { AddressFormComponent, AddressFormGroup, createAddressForm } from '../../../commerce-common/address-form/address-form.component';
+import {
+  AddressFormComponent,
+  AddressFormGroup,
+  createAddressForm,
+} from '../../../commerce-common/address-form/address-form.component';
 import { FieldErrorComponent } from '../../../commerce-common/field-error.component';
 import { maskPhone, passwordsMatch, touchAll } from '../../../commerce-common/form.utils';
 import { addressLine } from '../../../checkout/checkout.store';
@@ -35,12 +55,13 @@ import { addressLine } from '../../../checkout/checkout.store';
     ReactiveFormsModule,
     TranslatePipe,
     SkeletonComponent,
-    RevealDirective,
     AddressFormComponent,
     FieldErrorComponent,
     LucideAngularModule,
   ],
-  providers: [provideLucideIcons({ Home, KeyRound, Pencil, Plus, Trash2, TriangleAlert, UserRound })],
+  providers: [
+    provideLucideIcons({ Home, KeyRound, Pencil, Plus, Trash2, TriangleAlert, UserRound }),
+  ],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,7 +88,9 @@ export class ProfileComponent {
     name: [this.customer()?.name ?? '', [Validators.required, Validators.minLength(2)]],
     phone: [this.customer()?.phone ?? ''],
     language: [(this.customer()?.language ?? this.i18n.language()) as AppLanguage],
-    currency_id: [this.customer()?.currency_id ?? this.prefs.currencyId() ?? null] as [number | null],
+    currency_id: [this.customer()?.currency_id ?? this.prefs.currencyId() ?? null] as [
+      number | null,
+    ],
   });
   readonly savingDetails = signal(false);
   readonly currencies = [
@@ -129,13 +152,18 @@ export class ProfileComponent {
           this.toast.show('account.profileSaved', { tone: 'success' });
           if (value.currency_id !== (this.prefs.currencyId() ?? null)) {
             this.prefs.patch({ currencyId: value.currency_id });
-            this.api.updatePreferences({ currency_id: value.currency_id }).subscribe({ next: () => undefined, error: () => undefined });
+            this.api
+              .updatePreferences({ currency_id: value.currency_id })
+              .subscribe({ next: () => undefined, error: () => undefined });
           }
           if (value.language !== this.i18n.language()) {
             this.api
               .updateLanguage(value.language)
               .pipe(takeUntilDestroyed(this.destroyRef))
-              .subscribe({ next: () => this.i18n.use(value.language), error: () => this.i18n.use(value.language) });
+              .subscribe({
+                next: () => this.i18n.use(value.language),
+                error: () => this.i18n.use(value.language),
+              });
           }
         },
         error: (error: unknown) => mapLaravelErrorsToForm(error, this.details),
@@ -199,7 +227,10 @@ export class ProfileComponent {
       return;
     }
     const payload = ref.toPayload();
-    const request = target === 'new' ? this.api.createAddress(payload) : this.api.updateAddress(target.id, payload);
+    const request =
+      target === 'new'
+        ? this.api.createAddress(payload)
+        : this.api.updateAddress(target.id, payload);
     this.savingAddress.set(true);
     request
       .pipe(
@@ -246,7 +277,10 @@ export class ProfileComponent {
       return;
     }
     this.busyAddress.set(address.id);
-    const request = kind === 'shipping' ? this.api.setDefaultShipping(address.id) : this.api.setDefaultBilling(address.id);
+    const request =
+      kind === 'shipping'
+        ? this.api.setDefaultShipping(address.id)
+        : this.api.setDefaultBilling(address.id);
     request
       .pipe(
         finalize(() => this.busyAddress.set(null)),
@@ -254,7 +288,9 @@ export class ProfileComponent {
       )
       .subscribe({
         next: () => {
-          this.toast.show(kind === 'shipping' ? 'account.defaultShippingSet' : 'account.defaultBillingSet');
+          this.toast.show(
+            kind === 'shipping' ? 'account.defaultShippingSet' : 'account.defaultBillingSet',
+          );
           this.loadAddresses();
         },
         error: () => undefined,

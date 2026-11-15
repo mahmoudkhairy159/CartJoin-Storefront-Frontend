@@ -2,29 +2,16 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 
 import { gradientFor } from '@core/placeholders';
 
-/**
- * `<app-photo>` — the photo slot used by cards, rails, thumbnails and the
- * peek preview. Paints `src` over a gradient fallback (`--img` / `--c`) so a
- * tile is never flat before the image lands, sits muted (`saturate(.45)`) at
- * rest and blooms to full colour over 1.4s on hover (the Luxury reveal), and
- * carries an inset hairline frame. `hoverSrc` crossfades a second image in.
- */
+/** Product photography with an optional second-image crossfade. */
 @Component({
   selector: 'app-photo',
   template: `
-    <div
-      class="photo"
-      [class.has-img]="!!src()"
-      [style.--img]="imgVar()"
-      [style.--img2]="hoverVar()"
-      [style.--c]="gradientValue()"
-      [style.aspect-ratio]="ratio()"
-      [attr.role]="alt() ? 'img' : null"
-      [attr.aria-label]="alt() || null"
-      [attr.aria-hidden]="alt() ? null : true"
-    >
-      @if (hoverVar()) {
-        <div class="alt" aria-hidden="true"></div>
+    <div class="photo" [style.aspect-ratio]="ratio()">
+      @if (src(); as url) {
+        <img [src]="url" [alt]="alt()" loading="lazy" />
+      }
+      @if (hoverSrc(); as url) {
+        <img class="alt" [src]="url" alt="" aria-hidden="true" loading="lazy" />
       }
       <ng-content />
     </div>
@@ -35,57 +22,28 @@ import { gradientFor } from '@core/placeholders';
       position: relative;
       border-radius: inherit;
     }
-
     .photo {
       position: relative;
       width: 100%;
       border-radius: inherit;
       overflow: hidden;
-      isolation: isolate;
-      background-color: var(--paper-2);
-      background-image: var(--img, none), var(--c, none);
-      background-size: cover;
-      background-position: center;
-      filter: saturate(0.45) contrast(1.04);
-      transition:
-        filter 1.4s var(--ease),
-        transform 1.4s var(--ease);
-
-      &::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        border-radius: inherit;
-        box-shadow: inset 0 0 0 1px var(--line);
-        pointer-events: none;
-        z-index: 2;
-      }
+      background: var(--paper-2);
     }
-
-    .alt {
+    img {
       position: absolute;
       inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .alt {
       opacity: 0;
-      transition: opacity 0.9s var(--ease);
-      background-image: var(--img2);
-      background-size: cover;
-      background-position: center;
+      transition: opacity 160ms var(--ease);
     }
-
-    :host(:hover) .photo,
-    :host-context(.card:hover) .photo,
-    :host-context(a.media:hover) .photo {
-      filter: saturate(1) contrast(1);
-
-      .alt {
-        opacity: 1;
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .photo {
-        filter: none;
-      }
+    :host(:hover) .alt,
+    :host-context(.card:hover) .alt,
+    :host-context(.card:focus-within) .alt {
+      opacity: 1;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

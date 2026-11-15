@@ -1,21 +1,38 @@
 <div class="wrap page">
-  <div class="crumbs"><a routerLink="/">{{ 'nav.home' | translate }}</a> / <span>{{ 'nav.branches' | translate }}</span></div>
-  <h1 class="display">{{ 'branches.title1' | translate }} <em>{{ 'branches.title2' | translate }}</em></h1>
+  <div class="crumbs">
+    <a routerLink="/">{{ 'nav.home' | translate }}</a> /
+    <span>{{ 'nav.branches' | translate }}</span>
+  </div>
+  <h1 class="display">
+    {{ 'branches.title1' | translate }} <em>{{ 'branches.title2' | translate }}</em>
+  </h1>
   <p class="muted intro">{{ 'branches.intro' | translate }}</p>
 
   @if (loading()) {
     <div class="branches">
       @for (i of [0, 1, 2]; track i) {
-        <div class="branch"><div class="ph skel"></div><div class="bd"><span class="skel line w40"></span><span class="skel line w80"></span></div></div>
+        <div class="branch">
+          <div class="ph skel"></div>
+          <div class="bd">
+            <span class="skel line w40"></span><span class="skel line w80"></span>
+          </div>
+        </div>
       }
     </div>
   } @else if (branches().length === 0) {
-    <app-empty-state [title]="'branches.emptyTitle' | translate" [body]="'branches.emptyBody' | translate" />
+    <app-empty-state
+      [title]="'branches.emptyTitle' | translate"
+      [body]="'branches.emptyBody' | translate"
+    />
   } @else {
     <div class="branches">
       @for (branch of branches(); track branch.id; let i = $index) {
-        <article class="branch" appReveal [revealDelay]="i * 70">
-          <div class="ph photo" [style.--img]="'url(' + image(branch) + ')'" [style.--c]="gradient(branch, i)"></div>
+        <article class="branch">
+          <div
+            class="ph photo"
+            [style.--img]="'url(' + image(branch) + ')'"
+            [style.--c]="gradient(branch, i)"
+          ></div>
           <div class="bd">
             <span class="idx-lbl">
               {{ 'branches.branchN' | translate: { n: pad2(i) } }}
@@ -23,7 +40,9 @@
                 · {{ 'branches.pickupPoint' | translate }}
               }
             </span>
-            <h3 class="display">{{ branch.name }}</h3>
+            <h3 class="display">
+              <bdi>{{ branch.name }}</bdi>
+            </h3>
             @if (branch.address) {
               <p>{{ branch.address }}</p>
             }
@@ -31,11 +50,15 @@
               <small><lucide-icon name="clock" /> {{ branch.opening_hours }}</small>
             }
             @if (branch.phone) {
-              <small><lucide-icon name="phone" /> <a [href]="'tel:' + branch.phone">{{ branch.phone }}</a></small>
+              <small
+                ><lucide-icon name="phone" />
+                <a [href]="'tel:' + branch.phone">{{ branch.phone }}</a></small
+              >
             }
             <div class="row">
               <a class="btn sm ghost" [href]="directions(branch)" target="_blank" rel="noopener">
-                {{ 'branches.directions' | translate }} <lucide-icon name="arrow-up-right" />
+                {{ 'branches.directions' | translate }}
+                <lucide-icon class="icon-directional" name="arrow-up-right" />
               </a>
               @if (branch.is_pickup_point) {
                 <app-status-badge tone="ok" [label]="'branches.pickupEnabled' | translate" />

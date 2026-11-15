@@ -34,7 +34,12 @@ import { SessionStore } from '@core/auth/session.store';
 import { ToastService } from '@core/notifications/toast.service';
 import { CartStore } from '@core/state/cart.store';
 import { WishlistStore } from '@core/state/wishlist.store';
-import { AttributeValue, Product, ProductVariant, RatingSummary } from '@domain/models/catalog.model';
+import {
+  AttributeValue,
+  Product,
+  ProductVariant,
+  RatingSummary,
+} from '@domain/models/catalog.model';
 import { ProductQuestion, Review } from '@domain/models/engagement.model';
 import {
   DrawerService,
@@ -44,7 +49,7 @@ import {
   SkeletonComponent,
   StatusBadgeComponent,
 } from '@shared/components';
-import { CartFxService, RevealDirective, StickyCtaDirective } from '@shared/effects';
+import { StickyCtaDirective } from '@shared/effects';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { NotFoundComponent } from '../not-found/not-found.component';
 import {
@@ -100,11 +105,12 @@ const REVIEW_FILTERS: readonly { key: ReviewFilter; labelKey: string }[] = [
     SkeletonComponent,
     StatusBadgeComponent,
     NotFoundComponent,
-    RevealDirective,
     StickyCtaDirective,
     LucideAngularModule,
   ],
-  providers: [provideLucideIcons({ Heart, Minus, Plus, PackageCheck, Truck, RotateCcw, Sparkles, ThumbsUp })],
+  providers: [
+    provideLucideIcons({ Heart, Minus, Plus, PackageCheck, Truck, RotateCcw, Sparkles, ThumbsUp }),
+  ],
   templateUrl: './product.component.html',
   styleUrl: './product.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -115,7 +121,6 @@ export class ProductComponent {
   private readonly session = inject(SessionStore);
   private readonly cart = inject(CartStore);
   private readonly wishlist = inject(WishlistStore);
-  private readonly cartFx = inject(CartFxService);
   private readonly guestSheet = inject(GuestSheetService);
   private readonly drawer = inject(DrawerService);
   private readonly lightbox = inject(LightboxService);
@@ -129,7 +134,9 @@ export class ProductComponent {
   readonly distributionRows = [5, 4, 3, 2, 1];
 
   /* ---------- route + product ---------- */
-  private readonly slug = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
+  private readonly slug = toSignal(this.route.paramMap, {
+    initialValue: this.route.snapshot.paramMap,
+  });
   readonly product = signal<Product | null>(null);
   readonly loading = signal(true);
   readonly notFound = signal(false);
@@ -141,7 +148,9 @@ export class ProductComponent {
       return [];
     }
     const urls = (product.images ?? []).map((img) => img.url).filter((u): u is string => !!u);
-    const variantUrls = (product.variants ?? []).map((v) => v.image_url).filter((u): u is string => !!u);
+    const variantUrls = (product.variants ?? [])
+      .map((v) => v.image_url)
+      .filter((u): u is string => !!u);
     const all = [...new Set([...urls, ...variantUrls])];
     if (all.length === 0) {
       all.push(productImage(product));
@@ -153,10 +162,9 @@ export class ProductComponent {
     }));
   });
   readonly activeImage = signal(0);
-  readonly swapping = signal(false);
-  readonly zooming = signal(false);
-  readonly lens = signal({ x: 50, y: 50 });
-  readonly mainImage = computed(() => this.gallery()[this.activeImage()] ?? this.gallery()[0] ?? null);
+  readonly mainImage = computed(
+    () => this.gallery()[this.activeImage()] ?? this.gallery()[0] ?? null,
+  );
 
   /* ---------- variants ---------- */
   readonly variants = computed<ProductVariant[]>(() => this.product()?.variants ?? []);
@@ -168,7 +176,12 @@ export class ProductComponent {
     for (const variant of this.variants()) {
       for (const attr of variant.attribute_values ?? []) {
         if (attr.color_hex && !seen.has(attr.value)) {
-          seen.set(attr.value, { value: attr.value, label: attr.label, hex: attr.color_hex, available: false });
+          seen.set(attr.value, {
+            value: attr.value,
+            label: attr.label,
+            hex: attr.color_hex,
+            available: false,
+          });
         }
       }
     }
@@ -221,7 +234,9 @@ export class ProductComponent {
   readonly stockLeft = computed(() => this.variant()?.quantity_available ?? null);
   readonly lowStock = computed(() => {
     const left = this.stockLeft();
-    return this.variant()?.stock_status === 'low_stock' || (left !== null && left > 0 && left <= 10);
+    return (
+      this.variant()?.stock_status === 'low_stock' || (left !== null && left > 0 && left <= 10)
+    );
   });
   readonly points = computed(() => Math.max(0, Math.round(Number(this.price()) / 10)));
   readonly wished = computed(() => this.wishlist.has(this.variant()?.id));
@@ -301,17 +316,6 @@ export class ProductComponent {
       return;
     }
     this.activeImage.set(index);
-    this.swapping.set(false);
-    requestAnimationFrame(() => this.swapping.set(true));
-  }
-
-  onLens(event: MouseEvent): void {
-    const target = event.currentTarget as HTMLElement;
-    const rect = target.getBoundingClientRect();
-    this.lens.set({
-      x: ((event.clientX - rect.left) / rect.width) * 100,
-      y: ((event.clientY - rect.top) / rect.height) * 100,
-    });
   }
 
   /* ---------- variant events ---------- */
@@ -345,11 +349,13 @@ export class ProductComponent {
       this.guestSheet.show();
       return;
     }
-    this.cartFx.fly(event);
     this.cart
       .add(variant.id, this.quantity())
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: () => this.toast.show('product.added', { tone: 'success' }), error: () => undefined });
+      .subscribe({
+        next: () => this.toast.show('product.added', { tone: 'success' }),
+        error: () => undefined,
+      });
   }
 
   toggleWishlist(): void {
@@ -372,7 +378,7 @@ export class ProductComponent {
   }
 
   openImage(url: string): void {
-    this.lightbox.open(url);
+    this.lightbox.open(url, this.product()?.name ?? '');
   }
 
   /* ---------- Q&A ---------- */
@@ -429,7 +435,11 @@ export class ProductComponent {
         next: (updated) => {
           this.votedIds.update((set) => new Set(set).add(review.id));
           this.reviews.update((list) =>
-            list.map((r) => (r.id === review.id ? { ...r, helpful_count: updated?.helpful_count ?? r.helpful_count + 1 } : r)),
+            list.map((r) =>
+              r.id === review.id
+                ? { ...r, helpful_count: updated?.helpful_count ?? r.helpful_count + 1 }
+                : r,
+            ),
           );
         },
         error: () => undefined,
@@ -485,7 +495,10 @@ export class ProductComponent {
 
   private loadSecondary(product: Product): void {
     const id = product.id;
-    this.catalog.trackView(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => undefined });
+    this.catalog
+      .trackView(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ error: () => undefined });
 
     forkJoin({
       summary: this.catalog.reviewSummary(id).pipe(catchError(() => of(undefined))),
@@ -499,7 +512,9 @@ export class ProductComponent {
         this.questions.set(questions?.items ?? []);
         this.boughtTogether.set(together.filter((p) => p.id !== id).slice(0, 4));
         const fallbackRelated = product.related_products ?? [];
-        this.related.set((related.length ? related : fallbackRelated).filter((p) => p.id !== id).slice(0, 4));
+        this.related.set(
+          (related.length ? related : fallbackRelated).filter((p) => p.id !== id).slice(0, 4),
+        );
       });
   }
 

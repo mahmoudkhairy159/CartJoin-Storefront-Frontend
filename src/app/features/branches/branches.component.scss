@@ -9,28 +9,28 @@
 
 .crumbs {
   font-size: 12px;
-  color: var(--ink-3);
+  color: var(--ink-2);
   display: flex;
-  gap: 10px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  gap: 8px;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 h1 {
   font-size: clamp(40px, 6vw, 88px);
-  font-weight: 200;
+  font-weight: 400;
   margin: 12px 0 8px;
 
   em {
-    color: var(--accent);
-    font-style: italic;
-    font-weight: 300;
+    color: inherit;
+    font-style: normal;
+    font-weight: 400;
   }
 }
 
 .intro {
   max-width: 56ch;
-  margin-bottom: 28px;
+  margin-block-end: 28px;
 }
 
 .branches {
@@ -49,37 +49,36 @@ h1 {
     aspect-ratio: 16 / 10;
     background-color: var(--paper-2);
     background-image: var(--img, none), var(--c, none);
-    filter: saturate(0.5);
-    transition: filter 1.2s;
-  }
-
-  &:hover .ph {
-    filter: none;
+    transition:
+      color 160ms var(--ease),
+      background-color 160ms var(--ease),
+      border-color 160ms var(--ease),
+      opacity 160ms var(--ease);
   }
 
   .bd {
-    padding: 22px;
+    padding: 24px;
   }
 
   h3 {
     font-size: 30px;
-    font-weight: 300;
-    margin: 6px 0 4px;
+    font-weight: 400;
+    margin: 8px 0 4px;
   }
 
   p {
     color: var(--ink-2);
     font-size: 14px;
-    margin-bottom: 8px;
+    margin-block-end: 8px;
   }
 
   small {
     display: flex;
     gap: 8px;
     align-items: center;
-    color: var(--ink-3);
+    color: var(--ink-2);
     font-size: 12px;
-    margin-top: 4px;
+    margin-block-start: 4px;
 
     a:hover {
       color: var(--ink);
@@ -89,7 +88,7 @@ h1 {
   .row {
     display: flex;
     gap: 8px;
-    margin-top: 12px;
+    margin-block-start: 12px;
     align-items: center;
     flex-wrap: wrap;
   }
@@ -98,7 +97,7 @@ h1 {
 .line {
   display: block;
   height: 16px;
-  margin-bottom: 12px;
+  margin-block-end: 12px;
 }
 
 .w40 {
@@ -112,5 +111,14 @@ h1 {
 @media (max-width: 1100px) {
   .branches {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (width < 768px) {
+  .branch a[href^='tel:'] {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    padding-inline: 8px;
   }
 }

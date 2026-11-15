@@ -5,7 +5,6 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { InvoiceStatus, OrderStatus } from '@domain/enums/order-status.enum';
 import { Invoice } from '@domain/models/commerce.model';
 import { EmptyStateComponent, SkeletonComponent } from '@shared/components';
-import { RevealDirective, RevealStaggerDirective } from '@shared/effects';
 import { AccountStore } from '../../account.store';
 import { InvoiceCardComponent } from '../../shared/invoice-card/invoice-card.component';
 
@@ -19,8 +18,6 @@ type Filter = 'all' | 'open' | 'delivered' | 'cancelled';
     TranslatePipe,
     SkeletonComponent,
     EmptyStateComponent,
-    RevealDirective,
-    RevealStaggerDirective,
     InvoiceCardComponent,
   ],
   templateUrl: './orders.component.html',
@@ -58,16 +55,22 @@ function matchesFilter(invoice: Invoice, filter: Filter): boolean {
   const orders = invoice.orders ?? [];
   switch (filter) {
     case 'open':
-      return orders.some(
-        (order) =>
-          order.status !== OrderStatus.Delivered &&
-          order.status !== OrderStatus.Cancelled &&
-          order.status !== OrderStatus.Refunded,
-      ) || (orders.length === 0 && invoice.status !== InvoiceStatus.Cancelled);
+      return (
+        orders.some(
+          (order) =>
+            order.status !== OrderStatus.Delivered &&
+            order.status !== OrderStatus.Cancelled &&
+            order.status !== OrderStatus.Refunded,
+        ) ||
+        (orders.length === 0 && invoice.status !== InvoiceStatus.Cancelled)
+      );
     case 'delivered':
       return orders.some((order) => order.status === OrderStatus.Delivered);
     case 'cancelled':
-      return invoice.status === InvoiceStatus.Cancelled || orders.some((order) => order.status === OrderStatus.Cancelled);
+      return (
+        invoice.status === InvoiceStatus.Cancelled ||
+        orders.some((order) => order.status === OrderStatus.Cancelled)
+      );
     default:
       return true;
   }
@@ -79,6 +82,7 @@ function matchesQuery(invoice: Invoice, needle: string): boolean {
   }
   return (invoice.orders ?? []).some(
     (order) =>
-      order.order_number.toLowerCase().includes(needle) || (order.vendor?.name ?? '').toLowerCase().includes(needle),
+      order.order_number.toLowerCase().includes(needle) ||
+      (order.vendor?.name ?? '').toLowerCase().includes(needle),
   );
 }

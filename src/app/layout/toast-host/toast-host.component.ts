@@ -13,7 +13,9 @@ import { Toast, ToastService } from '@core/notifications/toast.service';
         <i></i>
         <span>{{ t.translate ? (t.message | translate) : t.message }}</span>
         @if (t.undo) {
-          <button type="button" class="undo" (click)="undo(t)">{{ 'common.undo' | translate }}</button>
+          <button type="button" class="undo" (click)="undo(t)">
+            {{ 'common.undo' | translate }}
+          </button>
         }
       </div>
     }
@@ -21,23 +23,22 @@ import { Toast, ToastService } from '@core/notifications/toast.service';
   styles: `
     .toast {
       position: fixed;
-      bottom: 24px;
-      left: 50%;
-      transform: translateX(-50%);
+      inset-block-end: 24px;
+      inset-inline: 16px;
+      margin-inline: auto;
+
       background: var(--ink);
       color: var(--paper);
-      padding: 14px 22px;
-      border-radius: var(--radius-pill);
+      padding: 16px 24px;
+      border-radius: var(--radius-sm);
       font-size: 14px;
-      font-weight: 600;
+      font-weight: 500;
       z-index: 99;
       box-shadow: var(--shadow-2);
       display: flex;
       gap: 12px;
       align-items: center;
       max-width: min(92vw, 560px);
-      animation: toast-in 0.3s var(--ease);
-
       i {
         width: 8px;
         height: 8px;
@@ -60,24 +61,17 @@ import { Toast, ToastService } from '@core/notifications/toast.service';
       gap: 8px;
       align-items: center;
       margin-inline-start: 4px;
-      padding: 4px 10px;
-      border-radius: var(--radius-pill);
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
       background: var(--accent);
       color: var(--accent-ink);
       font-size: 12px;
-      font-weight: 800;
-    }
-
-    @keyframes toast-in {
-      from {
-        opacity: 0;
-        transform: translate(-50%, 20px);
-      }
+      font-weight: 500;
     }
 
     @media (max-width: 860px) {
       .toast {
-        bottom: 86px;
+        inset-block-end: calc(16px + var(--mobile-nav-height, 0px));
       }
     }
   `,

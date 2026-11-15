@@ -10,10 +10,12 @@
 
 .form {
   /* the shell's `.form` column already pads and centres; this is the inner stack */
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   width: 100%;
-  gap: 18px;
+  gap: 16px;
 
   h1 {
     font-size: 40px;
@@ -22,26 +24,30 @@
   > p.lede {
     color: var(--ink-2);
     font-size: 15px;
-    margin-top: -8px;
+    margin-block-start: -8px;
   }
 }
 
 .social {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 8px;
 
   button {
     border: 1px solid var(--line);
     padding: 12px;
     border-radius: var(--radius-sm);
-    font-weight: 700;
+    font-weight: 500;
     font-size: 14px;
     display: flex;
     gap: 8px;
     align-items: center;
     justify-content: center;
-    transition: background 0.2s, color 0.2s, border-color 0.2s;
+    transition:
+      color 160ms var(--ease),
+      background-color 160ms var(--ease),
+      border-color 160ms var(--ease),
+      opacity 160ms var(--ease);
 
     &:hover {
       background: var(--ink);
@@ -59,11 +65,11 @@
 .or {
   display: flex;
   align-items: center;
-  gap: 14px;
-  color: var(--ink-3);
+  gap: 16px;
+  color: var(--ink-2);
   font-size: 12px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
 
   &::before,
   &::after {
@@ -83,7 +89,7 @@
 
 .field .aside {
   font-size: 12px;
-  color: var(--ink-3);
+  color: var(--ink-2);
   text-decoration: underline;
   letter-spacing: 0;
   text-transform: none;
@@ -101,14 +107,14 @@
   .eye {
     position: absolute;
     inset-inline-end: 6px;
-    top: 50%;
+    inset-block-start: 50%;
     transform: translateY(-50%);
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
     display: grid;
     place-items: center;
-    color: var(--ink-3);
+    color: var(--ink-2);
 
     &:hover {
       color: var(--ink);
@@ -119,7 +125,7 @@
 
 .otp {
   display: flex;
-  gap: clamp(4px, 2vw, 10px);
+  gap: clamp(4px, 2vw, 8px);
   align-items: center;
 
   input {
@@ -134,12 +140,16 @@
     border-radius: var(--radius-sm);
     background: var(--paper-3);
     outline: 0;
-    transition: border-color 0.2s, box-shadow 0.2s;
+    transition:
+      color 160ms var(--ease),
+      background-color 160ms var(--ease),
+      border-color 160ms var(--ease),
+      opacity 160ms var(--ease);
 
     &:focus,
     &.on {
       border-color: var(--ink);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+      box-shadow: none;
     }
 
     &[aria-invalid='true'] {
@@ -155,14 +165,18 @@
 .strength {
   display: flex;
   gap: 4px;
-  margin-top: 6px;
+  margin-block-start: 8px;
 
   i {
     flex: 1;
     height: 3px;
     border-radius: 2px;
     background: var(--paper-2);
-    transition: background 0.3s var(--ease);
+    transition:
+      color 160ms var(--ease),
+      background-color 160ms var(--ease),
+      border-color 160ms var(--ease),
+      opacity 160ms var(--ease);
 
     &.on {
       background: var(--accent-2);
@@ -171,11 +185,11 @@
 }
 
 .strength-lbl {
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  margin-top: 4px;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-2);
+  margin-block-start: 4px;
 }
 
 .form-error {
@@ -184,14 +198,13 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  padding: 12px 14px;
+  padding: 12px 16px;
   border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
   border-radius: var(--radius-sm);
-  animation: up 0.3s var(--ease);
 }
 
 .foot {
-  color: var(--ink-3);
+  color: var(--ink-2);
   font-size: 12px;
 
   a {
@@ -204,10 +217,10 @@
   gap: 8px;
   align-items: center;
   font-size: 12px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-2);
+  font-weight: 500;
 
   &:hover {
     color: var(--ink);
@@ -220,12 +233,24 @@
   align-items: center;
   padding: 8px 12px;
   border: 1px dashed var(--line);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   font-size: 13px;
   color: var(--ink-2);
   align-self: flex-start;
 
   b {
     color: var(--ink);
+  }
+}
+
+@media (width < 768px) {
+  .back,
+  .field .aside,
+  .foot a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    padding-inline: 4px;
   }
 }

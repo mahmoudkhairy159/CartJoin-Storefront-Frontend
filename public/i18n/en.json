@@ -10,14 +10,15 @@
     "journal": "Journal",
     "brands": "Brands",
     "branches": "Branches",
-    "search": "Search the souk…",
+    "search": "Search",
     "cart": "Cart",
     "account": "Account",
     "wishlist": "Wishlist",
     "language": "Language",
     "home": "Home",
     "saved": "Saved",
-    "me": "Me"
+    "me": "Me",
+    "menu": "Menu"
   },
   "common": {
     "viewAll": "View all",
@@ -54,9 +55,9 @@
   },
   "home": {
     "title": "Home",
-    "hero1": "EVERY STALL,",
-    "hero2": "one",
-    "hero3": "DOORSTEP.",
+    "hero1": "Every stall, one doorstep",
+    "hero2": "",
+    "hero3": "",
     "lede": "Noor Market gathers independent makers, ateliers and importers into a single storefront. One checkout, one invoice, many hands behind every parcel.",
     "shopEdit": "Shop the edit",
     "meetMaisons": "Meet the maisons",
@@ -75,12 +76,12 @@
     "meetMaisons1": "Meet",
     "meetMaisons2": "the",
     "meetMaisons3": "maisons",
-    "rotText": "NOOR MARKET · CAIRO · AUTUMN EDIT · FIVE MAISONS · ",
+    "rotText": "Noor market · cairo · autumn edit · five maisons · ",
     "statMaisons": "maisons",
     "statInvoice": "invoice per checkout",
-    "deptTitle1": "BROWSE ",
+    "deptTitle1": "Browse ",
     "deptTitle2": "by",
-    "deptTitle3": " CRAFT",
+    "deptTitle3": " craft",
     "browse": "Browse",
     "dept": {
       "leather": "Leather & Bags",
@@ -93,56 +94,56 @@
     },
     "freshTitle1": "NEW ",
     "freshTitle2": "on the",
-    "freshTitle3": " SHELVES",
+    "freshTitle3": " shelves",
     "flashLive": "Flash sale · live",
-    "flashTitle1": "Twelve hours.",
-    "flashTitle2": "Twelve prices.",
-    "flashLede": "Vendor-funded price drops with hard stock limits. When the bar fills, it's gone.",
+    "flashTitle1": "A few pieces,",
+    "flashTitle2": "a little less",
+    "flashLede": "Offers from the makers, while the listed stock lasts.",
     "shopTheDrop": "Shop the drop",
-    "maisonsTitle1": "the",
-    "maisonsTitle2": " MAISONS ",
+    "maisonsTitle1": "The",
+    "maisonsTitle2": " maisons ",
     "maisonsTitle3": "behind the",
-    "maisonsTitle4": " PARCELS",
+    "maisonsTitle4": " parcels",
     "meetThem": "Meet them",
     "maisonTag": "Independent maison",
     "since": "since {{year}}",
     "trendingLabel": "Trending this week",
-    "trendingTitle1": "MOST ",
+    "trendingTitle1": "Most ",
     "trendingTitle2": "wanted",
-    "trendingTitle3": " THIS WEEK",
+    "trendingTitle3": " this week",
     "seeAll": "See all",
     "chapter": "Chapter {{n}}",
     "chapters": {
       "0": {
-        "t1": "MADE",
+        "t1": "Made",
         "t2": "in",
-        "t3": "SMALL ROOMS",
+        "t3": "small rooms",
         "body": "Every product on Noor Market is made or sourced by a named maison — a workshop in Cairo, a kiln in Fayoum, a farm in Siwa."
       },
       "1": {
-        "t1": "SHIPPED",
+        "t1": "Shipped",
         "t2": "from their",
-        "t3": "SHELVES",
+        "t3": "shelves",
         "body": "There is no central warehouse. Vendors pack their own parcels; you see who is sending, and when."
       },
       "2": {
-        "t1": "ONE INVOICE,",
+        "t1": "One invoice,",
         "t2": "many",
-        "t3": "HANDS",
+        "t3": "hands",
         "body": "You pay once. Each vendor confirms, ships and answers for their own parcel — and you can return each one separately."
       }
     },
-    "ribbonLabel1": "a PROCESS built for",
+    "ribbonLabel1": "A process built for",
     "ribbonLabel2": "parcels",
-    "ribbon1a": "FROM",
+    "ribbon1a": "From",
     "ribbon1b": "the",
-    "ribbon1c": "STALL,",
-    "ribbon2a": "TO",
+    "ribbon1c": "stall,",
+    "ribbon2a": "to",
     "ribbon2b": "the",
-    "ribbon2c": "PARCEL,",
-    "ribbon3a": "TO",
+    "ribbon2c": "parcel,",
+    "ribbon3a": "to",
     "ribbon3b": "your",
-    "ribbon3c": "DOORSTEP.",
+    "ribbon3c": "doorstep",
     "steps": {
       "0": {
         "title": "You order",
@@ -157,15 +158,15 @@
         "body": "Every parcel tracked in your account. 14 days to change your mind."
       }
     },
-    "wallWord": "NOOR",
+    "wallWord": "Noor",
     "quote1": "“A marketplace should feel like a street,",
     "quote2a": "not a warehouse — you should",
     "quote2b": "know",
     "quote3": "whose hands packed your parcel.”",
     "quoteCite": "Noor Market · founding note, Cairo 2024",
-    "story1": "A MARKET,",
+    "story1": "A market,",
     "story2a": "not a",
-    "story2b": "WAREHOUSE",
+    "story2b": "warehouse",
     "storyBody": "Every product on Noor Market is sold by a named vendor who sets their own prices, ships from their own shelves and answers their own questions. We just keep the lights on.",
     "storyQuote": "“I glaze on Tuesdays and ship on Thursdays. Noor just tells me where.”",
     "storyQuoteBy": "— Noor Ceramics, Fayoum",
@@ -187,7 +188,8 @@
         "title": "Points on everything",
         "body": "Earn loyalty points per order, redeem at checkout, watch expiries in your account."
       }
-    }
+    },
+    "meetMakers": "Meet the makers"
   },
   "shop": {
     "title": "Shop",
@@ -206,7 +208,7 @@
     "sortPopular": "Popular",
     "recentlyViewed": "Recently viewed",
     "resultsFor": "Results for",
-    "intro": "{{total}} products in this souk. Filters are per-tenant; prices in your selected currency.",
+    "intro": "{{total}} pieces from independent makers and importers.",
     "showResults": "Show {{count}} results ↓",
     "clear": "clear",
     "clearAll": "Clear all",
@@ -275,7 +277,9 @@
     "moreFrom": "More from {{vendor}}",
     "visitVendor": "Visit vendor",
     "sizeGuideBody": "Measured flat. Sizes shown are the variants this vendor stocks for this piece.",
-    "sizeAvailability": "Availability"
+    "sizeAvailability": "Availability",
+    "moreFromPrefix": "More from",
+    "askQuestion": "Ask the maker a question"
   },
   "cart": {
     "title": "Cart",
@@ -308,7 +312,7 @@
     "your": "Your",
     "basket": "basket",
     "groupedByVendor": "Items are grouped by the vendor who ships them.",
-    "freeShippingUnlockedTitle": "Free shipping unlocked",
+    "freeShippingUnlockedTitle": "Free shipping included",
     "freeShippingUnlockedBody": "every parcel in this basket ships free.",
     "marketplace": "Marketplace",
     "estDays": "est. 2–4 days",
@@ -353,12 +357,12 @@
     "splitByVendor": "Split by vendor",
     "payNow": "Pay now",
     "idempotent": "Idempotency-Key attached — a double click can't double charge",
-    "confirmTitle": "Shukran, {{name}}.",
+    "confirmTitle": "Shukran, {{name}}",
     "confirmBody": "Your basket became {{orders}} orders — one per vendor — under a single invoice. Each vendor will confirm and ship independently.",
     "trackOrders": "Track orders",
     "downloadInvoice": "Download PDF invoice",
     "confirmPageTitle": "Order placed",
-    "lede": "Your inputs are kept if anything fails — you never retype a step. Browser back returns to the previous step, not to the cart.",
+    "lede": "Your address, delivery and payment, all in one place.",
     "payWithWallet": "Pay with wallet",
     "orNormally": "or checkout normally",
     "default": "Default",
@@ -414,7 +418,8 @@
     "toPay": "To pay",
     "pointsEarned": "Points earned",
     "pointsAfterDelivery": "Available after delivery",
-    "continueToGateway": "Continue to payment"
+    "continueToGateway": "Continue to payment",
+    "stepsLabel": "Checkout steps"
   },
   "account": {
     "title": "Account",
@@ -465,7 +470,7 @@
       "delivered": "Delivered",
       "cancelled": "Cancelled"
     },
-    "searchOrders": "Search invoice or order no.",
+    "searchOrders": "Search",
     "noInvoicesTitle": "No invoices here",
     "noInvoicesBody": "Orders you place will show up here, one invoice per checkout.",
     "noInvoicesMatch": "Nothing matches that search.",
@@ -724,7 +729,10 @@
     "supportTeam": "support",
     "awaitingReply": "Awaiting a reply from support…",
     "quickAnswer": "Need a quick answer?",
-    "browseFaqs": "Browse FAQs"
+    "browseFaqs": "Browse FAQs",
+    "tierPrefix": "Tier",
+    "progressToTier": "{{percent}}% towards",
+    "memberPrefix": "Member of"
   },
   "auth": {
     "signIn": "Sign in",
@@ -746,7 +754,7 @@
     "google": "Google",
     "apple": "Apple",
     "or": "or",
-    "identityPlaceholder": "you@email.com or +20 1…",
+    "identityPlaceholder": "Email or phone number",
     "identityMode": {
       "email": "Email",
       "phone": "Phone",
@@ -879,7 +887,7 @@
   "faqs": {
     "title": "Help centre",
     "heading1": "Answers,",
-    "heading2": "quickly.",
+    "heading2": "quickly",
     "signInTitle": "Help centre",
     "signInBody": "FAQs are part of your account. Sign in to browse the help centre.",
     "stillStuck": "Still stuck?",
@@ -921,12 +929,12 @@
     "title": "Back soon",
     "body": "This souk is closed for a moment. We'll be back shortly.",
     "eyebrow": "Maintenance",
-    "heading1": "BACK",
-    "heading2": "soon.",
+    "heading1": "Back",
+    "heading2": "soon",
     "retry": "Try again"
   },
   "cookie": {
-    "title": "Cookies, briefly.",
+    "title": "Cookies, briefly",
     "body": "We use essential cookies to run the souk and optional ones to remember your currency and recently viewed.",
     "essential": "Essential only",
     "all": "Allow all"
@@ -939,7 +947,8 @@
   "card": {
     "by": "by {{vendor}}",
     "sale": "Sale",
-    "featured": "Featured"
+    "featured": "Featured",
+    "makerPrefix": "by"
   },
   "header": {
     "openSearch": "Search",
@@ -948,7 +957,7 @@
       "departments": "Departments",
       "collections": "Collections",
       "newArrivals": "New arrivals",
-      "bestsellers": "Bestsellers",
+      "bestsellers": "Popular pieces",
       "brandsAz": "Brands A–Z",
       "flash": "Flash sale ↗",
       "branches": "Pick-up branches",
@@ -983,7 +992,7 @@
   },
   "palette": {
     "title": "Search",
-    "placeholder": "Search products, vendors… or type a command",
+    "placeholder": "Search",
     "products": "Products",
     "trending": "Trending now",
     "vendors": "Vendors",
@@ -1009,7 +1018,7 @@
     }
   },
   "guest": {
-    "title": "Sign in to keep this basket.",
+    "title": "Sign in to keep this basket",
     "body": "Your account basket syncs across devices and can use wallet, points and gift cards."
   },
   "preloader": {
@@ -1036,7 +1045,7 @@
     "listTitle1": "The",
     "listTitle2": "makers",
     "approvedCount": "{{count}} approved vendors",
-    "search": "Search vendors…",
+    "search": "Search",
     "signInTitle": "Meet the maisons",
     "signInBody": "The vendor directory is part of your account. Sign in to browse every maison approved on this souk.",
     "emptyTitle": "No vendors found",

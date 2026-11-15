@@ -1,23 +1,36 @@
 <h1 class="display">{{ 'account.giftCards' | translate }}</h1>
 
 @if (loading()) {
-  <div class="grid2"><div class="skel card-skel"></div><div class="skel card-skel"></div></div>
+  <div class="grid2">
+    <div class="skel card-skel"></div>
+    <div class="skel card-skel"></div>
+  </div>
 } @else if (!cards().length) {
-  <app-empty-state [title]="'account.noGiftCardsTitle' | translate" [body]="'account.noGiftCardsBody' | translate" />
+  <app-empty-state
+    [title]="'account.noGiftCardsTitle' | translate"
+    [body]="'account.noGiftCardsBody' | translate"
+  />
 } @else {
-  <div class="grid2" appRevealStagger>
+  <div class="grid2">
     @for (card of cards(); track card.public_id) {
-      <div class="wallet-card short" appTilt appReveal [class.depleted]="isDepleted(card)">
-        <div class="glare"></div>
+      <div class="wallet-card short" [class.depleted]="isDepleted(card)">
         <div class="row">
           <small>{{ 'account.giftCard' | translate }} {{ card.masked_code }}</small>
           <small>{{ card.status }}</small>
         </div>
         <div>
-          <div class="bal">{{ card.current_balance | money: card.currency : false }} <span class="cur">{{ card.currency }}</span></div>
+          <div class="bal">
+            {{ card.current_balance | money: card.currency : false }}
+            <span class="cur">{{ card.currency }}</span>
+          </div>
           <small>
-            {{ 'account.ofBalance' | translate: { amount: card.initial_balance | money: card.currency : false } }}
-            @if (card.expires_at) { · {{ 'account.expires' | translate }} {{ card.expires_at | date: 'd MMM yyyy' }}}
+            {{
+              'account.ofBalance'
+                | translate: { amount: card.initial_balance | money: card.currency : false }
+            }}
+            @if (card.expires_at) {
+              · {{ 'account.expires' | translate }} {{ card.expires_at | date: 'd MMM yyyy' }}
+            }
           </small>
         </div>
       </div>
@@ -25,17 +38,36 @@
   </div>
 }
 
-<section class="co-sec add" appReveal>
-  <h3><span><lucide-icon name="plus" /></span> {{ 'account.addGiftCard' | translate }}</h3>
+<section class="co-sec add">
+  <h3>
+    <span><lucide-icon name="plus" /></span> {{ 'account.addGiftCard' | translate }}
+  </h3>
   <form class="apply" (submit)="$event.preventDefault(); validate()">
-    <input class="chip code" [formControl]="codeControl" [placeholder]="'account.code' | translate" autocomplete="off" />
-    <button type="submit" class="btn" [disabled]="validating()">{{ (validating() ? 'account.validating' : 'account.validate') | translate }}</button>
-    <button type="button" class="btn ghost" (click)="claim()" [disabled]="claiming() || validation()?.valid === false">{{ 'account.claimToWallet' | translate }}</button>
+    <input
+      class="chip code"
+      [formControl]="codeControl"
+      [placeholder]="'account.code' | translate"
+      autocomplete="off"
+    />
+    <button type="submit" class="btn" [disabled]="validating()">
+      {{ (validating() ? 'account.validating' : 'account.validate') | translate }}
+    </button>
+    <button
+      type="button"
+      class="btn ghost"
+      (click)="claim()"
+      [disabled]="claiming() || validation()?.valid === false"
+    >
+      {{ 'account.claimToWallet' | translate }}
+    </button>
   </form>
   @if (validation(); as result) {
     <p class="result" [class.ok]="result.valid" [class.bad]="!result.valid" role="status">
       @if (result.valid) {
-        {{ 'account.giftCardValid' | translate: { amount: (result.current_balance ?? '0') | money: (result.currency ?? 'EGP') } }}
+        {{
+          'account.giftCardValid'
+            | translate: { amount: result.current_balance ?? '0' | money: result.currency ?? 'EGP' }
+        }}
       } @else {
         {{ result.message || ('account.giftCardInvalid' | translate) }}
       }

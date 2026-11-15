@@ -8,6 +8,10 @@
   font-size: 13px;
 }
 
+.tbl .num small {
+  font-size: 12px;
+}
+
 /* drawer content is projected outside this component's DOM by DrawerService */
 :host ::ng-deep .drop,
 .drop {
@@ -16,11 +20,15 @@
   padding: 28px;
   text-align: center;
   display: grid;
-  gap: 6px;
+  gap: 8px;
   justify-items: center;
   cursor: pointer;
-  margin-top: 16px;
-  transition: 0.3s;
+  margin-block-start: 16px;
+  transition:
+    color 160ms var(--ease),
+    background-color 160ms var(--ease),
+    border-color 160ms var(--ease),
+    opacity 160ms var(--ease);
 
   &:hover,
   &.over,
@@ -37,15 +45,15 @@
   }
 
   small {
-    color: var(--ink-3);
-    font-size: 11px;
+    color: var(--ink-2);
+    font-size: 12px;
   }
 }
 
 .drawer-title {
   font-size: 30px;
   font-weight: 400;
-  margin-bottom: 6px;
+  margin-block-end: 8px;
 }
 
 .drawer-body {
@@ -53,9 +61,9 @@
 }
 
 .drawer-field {
-  margin-top: 14px;
+  margin-block-start: 16px;
 }
 
 .drawer-submit {
-  margin-top: 16px;
+  margin-block-start: 16px;
 }

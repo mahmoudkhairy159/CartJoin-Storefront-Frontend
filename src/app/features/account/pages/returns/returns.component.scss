@@ -2,15 +2,19 @@
 
 .wiz {
   display: flex;
-  gap: 6px;
-  margin-bottom: 18px;
+  gap: 8px;
+  margin-block-end: 16px;
 
   span {
     flex: 1;
     height: 3px;
     border-radius: 2px;
     background: var(--paper-2);
-    transition: background 0.3s var(--ease);
+    transition:
+      color 160ms var(--ease),
+      background-color 160ms var(--ease),
+      border-color 160ms var(--ease),
+      opacity 160ms var(--ease);
 
     &.on {
       background: var(--ink);
@@ -20,12 +24,12 @@
 
 .order-pick {
   max-width: 420px;
-  margin-bottom: 14px;
+  margin-block-end: 16px;
 }
 
 .small {
   font-size: 13px;
-  margin-bottom: 14px;
+  margin-block-end: 16px;
 }
 
 .warn {
@@ -35,17 +39,21 @@
 .line {
   display: grid;
   grid-template-columns: 80px 1fr auto;
-  gap: 18px;
+  gap: 16px;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  padding: 14px;
-  margin-bottom: 10px;
+  padding: 16px;
+  margin-block-end: 8px;
   cursor: pointer;
-  transition: 0.25s var(--ease);
+  transition:
+    color 160ms var(--ease),
+    background-color 160ms var(--ease),
+    border-color 160ms var(--ease),
+    opacity 160ms var(--ease);
 
   &.on {
     border-color: var(--ink);
-    box-shadow: 0 0 0 1px var(--ink);
+    box-shadow: none;
   }
 
   app-photo {
@@ -55,21 +63,21 @@
 
   h3 {
     font-size: 16px;
-    font-weight: 600;
+    font-weight: 500;
     margin: 0;
   }
 
   .attrs {
     font-size: 13px;
-    color: var(--ink-3);
-    margin-top: 4px;
+    color: var(--ink-2);
+    margin-block-start: 4px;
   }
 
   .ctl {
     display: flex;
     gap: 12px;
     align-items: center;
-    margin-top: 12px;
+    margin-block-start: 12px;
 
     .small {
       margin: 0;
@@ -84,7 +92,7 @@
       accent-color: var(--accent);
       width: 18px;
       height: 18px;
-      margin-top: 8px;
+      margin-block-start: 8px;
     }
   }
 }
@@ -93,7 +101,7 @@
   display: inline-flex;
   align-items: center;
   border: 1px solid var(--ink);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   height: 36px;
 
   button {
@@ -106,12 +114,12 @@
   span {
     min-width: 30px;
     text-align: center;
-    font-weight: 700;
+    font-weight: 500;
   }
 }
 
 .next {
-  margin-top: 16px;
+  margin-block-start: 16px;
 }
 
 .reason {
@@ -121,40 +129,44 @@
 
   button {
     text-align: start;
-    padding: 14px;
+    padding: 16px;
     border: 1px solid var(--line);
     border-radius: var(--radius-md);
     font-size: 14px;
     background: var(--paper);
-    transition: 0.25s;
+    transition:
+      color 160ms var(--ease),
+      background-color 160ms var(--ease),
+      border-color 160ms var(--ease),
+      opacity 160ms var(--ease);
 
     &.on {
       border-color: var(--ink);
-      box-shadow: 0 0 0 1px var(--ink);
+      box-shadow: none;
       background: var(--paper-3);
     }
 
     small {
       display: block;
-      color: var(--ink-3);
+      color: var(--ink-2);
       font-size: 12px;
     }
   }
 }
 
 .note {
-  margin-top: 14px;
+  margin-block-start: 16px;
 }
 
 .upload {
-  margin-top: 10px;
+  margin-block-start: 8px;
   cursor: pointer;
 }
 
 .thumbs {
   display: flex;
   gap: 8px;
-  margin-top: 10px;
+  margin-block-start: 8px;
 
   .thumb {
     width: 64px;
@@ -166,7 +178,7 @@
 }
 
 .nav {
-  margin-top: 16px;
+  margin-block-start: 16px;
 
   .grow {
     flex: 1;
@@ -177,22 +189,26 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
-  margin-top: 12px;
+  margin-block-start: 12px;
 
   > div {
-    padding: 14px;
+    padding: 16px;
     border: 1px solid var(--line);
     border-radius: var(--radius-md);
     font-size: 13px;
     cursor: pointer;
     background: var(--paper);
     outline: 0;
-    transition: 0.25s;
+    transition:
+      color 160ms var(--ease),
+      background-color 160ms var(--ease),
+      border-color 160ms var(--ease),
+      opacity 160ms var(--ease);
 
     &:focus-visible,
     &.on {
       border-color: var(--accent-2);
-      box-shadow: 0 0 0 1px var(--accent-2);
+      box-shadow: none;
     }
   }
 
@@ -206,16 +222,16 @@
   .bonus {
     display: block;
     color: var(--accent-2);
-    font-weight: 800;
-    font-size: 11px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-weight: 500;
+    font-size: 12px;
+    letter-spacing: 0;
+    text-transform: none;
     min-height: 1.2em;
   }
 }
 
 .credit {
-  margin-top: 16px;
+  margin-block-start: 16px;
   font-size: 13px;
 }
 

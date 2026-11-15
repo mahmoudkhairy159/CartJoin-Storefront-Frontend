@@ -27,7 +27,7 @@ import { describeControlError } from './form.utils';
       display: block;
     }
     .mark {
-      font-size: 11px;
+      font-size: 12px;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

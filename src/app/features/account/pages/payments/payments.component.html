@@ -3,9 +3,12 @@
 @if (loading()) {
   <app-skeleton kind="line" [count]="4" />
 } @else if (!payments().length) {
-  <app-empty-state [title]="'account.noPaymentsTitle' | translate" [body]="'account.noPaymentsBody' | translate" />
+  <app-empty-state
+    [title]="'account.noPaymentsTitle' | translate"
+    [body]="'account.noPaymentsBody' | translate"
+  />
 } @else {
-  <div class="tbl-wrap" appReveal>
+  <div class="tbl-wrap">
     <table class="tbl">
       <thead>
         <tr>
@@ -20,16 +23,39 @@
       <tbody>
         @for (payment of payments(); track payment.id) {
           <tr>
-            <td class="num">{{ payment.reference || ('PAY-' + payment.id) }}<br /><small class="muted">{{ payment.created_at | date: 'd MMM yyyy' }}</small></td>
+            <td class="num">
+              {{ payment.reference || 'PAY-' + payment.id }}<br /><small class="muted">{{
+                payment.created_at | date: 'd MMM yyyy'
+              }}</small>
+            </td>
             <td>{{ payment.invoice_number ?? '—' }}</td>
-            <td>{{ payment.provider_label ?? payment.provider }}@if (payment.masked_card) { · {{ payment.masked_card }}}</td>
-            <td>{{ payment.amount | money: (payment.currency ?? 'EGP') }}</td>
-            <td><app-status-badge [tone]="tone(payment.status)" [label]="payment.status_label ?? ''" /></td>
+            <td>
+              {{ payment.provider_label ?? payment.provider }}
+              @if (payment.masked_card) {
+                · {{ payment.masked_card }}
+              }
+            </td>
+            <td>{{ payment.amount | money: payment.currency ?? 'EGP' }}</td>
+            <td>
+              <app-status-badge
+                [tone]="tone(payment.status)"
+                [label]="payment.status_label ?? ''"
+              />
+            </td>
             <td class="acts">
               @if (needsProof(payment)) {
-                <button type="button" class="btn sm" (click)="openProof(payment)"><lucide-icon name="upload" /> {{ 'account.uploadProof' | translate }}</button>
+                <button type="button" class="btn sm" (click)="openProof(payment)">
+                  <lucide-icon name="upload" /> {{ 'account.uploadProof' | translate }}
+                </button>
               } @else if (canRetry(payment)) {
-                <button type="button" class="btn sm ghost" (click)="retry(payment)" [disabled]="retrying() === payment.id">{{ 'account.retry' | translate }}</button>
+                <button
+                  type="button"
+                  class="btn sm ghost"
+                  (click)="retry(payment)"
+                  [disabled]="retrying() === payment.id"
+                >
+                  {{ 'account.retry' | translate }}
+                </button>
               }
             </td>
           </tr>
@@ -39,12 +65,20 @@
   </div>
 }
 
-<h2 class="display">{{ 'account.creditNotes' | translate }} <span class="muted">· credit-notes</span></h2>
+<h2 class="display">
+  {{ 'account.creditNotes' | translate }} <span class="muted">· credit-notes</span>
+</h2>
 @for (note of creditNotes(); track note.id) {
   <div class="ticket">
     <div>
       <h4>{{ note.number }} · {{ note.amount | money }}</h4>
-      <small>{{ note.reason }}@if (note.invoice_number) { · {{ note.invoice_number }}} · {{ note.created_at | date: 'd MMM yyyy' }}</small>
+      <small
+        >{{ note.reason }}
+        @if (note.invoice_number) {
+          · {{ note.invoice_number }}
+        }
+        · {{ note.created_at | date: 'd MMM yyyy' }}</small
+      >
     </div>
     <app-status-badge tone="ok" [label]="note.status ?? ('account.applied' | translate)" />
   </div>
@@ -56,13 +90,23 @@
 
 <ng-template #proofDrawer>
   @if (proofFor(); as payment) {
-    <span class="eyebrow">{{ payment.provider_label ?? payment.provider }} · {{ payment.reference || ('PAY-' + payment.id) }}</span>
+    <span class="eyebrow"
+      >{{ payment.provider_label ?? payment.provider }} ·
+      {{ payment.reference || 'PAY-' + payment.id }}</span
+    >
     <h3 class="display drawer-title">{{ 'account.uploadProof' | translate }}</h3>
     <p class="muted drawer-body">
-      {{ payment.amount | money: (payment.currency ?? 'EGP') }}
-      @if (payment.bank_details?.bank_name) { → {{ payment.bank_details?.bank_name }}}
-      @if (payment.bank_details?.iban) { · IBAN {{ payment.bank_details?.iban }}}
-      @if (payment.invoice_number) { · {{ 'account.reference' | translate }} <b>{{ payment.invoice_number }}</b>}.
+      {{ payment.amount | money: payment.currency ?? 'EGP' }}
+      @if (payment.bank_details?.bank_name) {
+        → {{ payment.bank_details?.bank_name }}
+      }
+      @if (payment.bank_details?.iban) {
+        · IBAN {{ payment.bank_details?.iban }}
+      }
+      @if (payment.invoice_number) {
+        · {{ 'account.reference' | translate }} <b>{{ payment.invoice_number }}</b>
+      }
+      .
       {{ 'account.confirmWithin' | translate }}
     </p>
     <label
@@ -75,17 +119,32 @@
     >
       <lucide-icon name="image-up" />
       <span>
-        @if (proofFile(); as file) {{{ file.name }} · {{ sizeLabel(file) }}} @else {{{ 'account.dropReceipt' | translate }}}
+        @if (proofFile(); as file) {
+          {{ file.name }} · {{ sizeLabel(file) }}
+        } @else {
+          {{ 'account.dropReceipt' | translate }}
+        }
       </span>
       <small>payments/{{ payment.id }}/proof</small>
       <input type="file" accept="image/*,.pdf" hidden (change)="onPick($event)" />
     </label>
     <div class="field drawer-field">
       <label for="proof-note">{{ 'account.noteOptional' | translate }}</label>
-      <input id="proof-note" [value]="proofNote()" (input)="onNote($event)" [placeholder]="'account.proofNotePlaceholder' | translate" />
+      <input
+        id="proof-note"
+        [value]="proofNote()"
+        (input)="onNote($event)"
+        [placeholder]="'account.proofNotePlaceholder' | translate"
+      />
     </div>
-    <button type="button" class="btn block drawer-submit" (click)="submitProof()" [disabled]="!proofFile() || uploading()">
-      {{ (uploading() ? 'account.uploading' : 'account.submitProof') | translate }} <lucide-icon name="arrow-right" class="arrow" />
+    <button
+      type="button"
+      class="btn block drawer-submit"
+      (click)="submitProof()"
+      [disabled]="!proofFile() || uploading()"
+    >
+      {{ (uploading() ? 'account.uploading' : 'account.submitProof') | translate }}
+      <lucide-icon name="arrow-right" class="arrow icon-directional" />
     </button>
   }
 </ng-template>

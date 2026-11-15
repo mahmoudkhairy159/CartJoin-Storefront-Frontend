@@ -1,19 +1,26 @@
 <h1 class="display">{{ 'account.wallet' | translate }}</h1>
 
-<div class="grid2 top" appReveal>
+<div class="grid2 top">
   @if (store.walletLoaded()) {
     @if (wallet(); as account) {
-      <div class="wallet-card brackets" appTilt>
-        <div class="glare"></div>
+      <div class="wallet-card brackets">
         <div class="row">
-          <small>{{ 'account.storeCredit' | translate }} · {{ account.currency }} · {{ account.status }}</small>
+          <small
+            >{{ 'account.storeCredit' | translate }} · {{ account.currency }} ·
+            {{ account.status }}</small
+          >
           <span class="chip-mark" aria-hidden="true"></span>
         </div>
         <div>
-          <div class="bal"><span [appCountUp]="account.available_balance" [decimals]="2">0.00</span></div>
+          <div class="bal">
+            <span>{{ account.available_balance | money: 'EGP' : false }}</span>
+          </div>
           <small>
-            {{ 'account.available' | translate }} · {{ account.held_balance | money: account.currency : false }} {{ 'account.held' | translate }}
-            · {{ account.posted_balance | money: account.currency : false }} {{ 'account.posted' | translate }}
+            {{ 'account.available' | translate }} ·
+            {{ account.held_balance | money: account.currency : false }}
+            {{ 'account.held' | translate }} ·
+            {{ account.posted_balance | money: account.currency : false }}
+            {{ 'account.posted' | translate }}
           </small>
         </div>
         <div class="row end">
@@ -22,20 +29,31 @@
         </div>
       </div>
     } @else {
-      <div class="wallet-card quiet"><small>{{ 'account.noWalletYet' | translate }}</small></div>
+      <div class="wallet-card quiet">
+        <small>{{ 'account.noWalletYet' | translate }}</small>
+      </div>
     }
   } @else {
     <div class="skel card-skel"></div>
   }
 
   <section class="co-sec tight">
-    <h3><span><lucide-icon name="plus" /></span> {{ 'account.topUpGiftCard' | translate }}</h3>
+    <h3>
+      <span><lucide-icon name="plus" /></span> {{ 'account.topUpGiftCard' | translate }}
+    </h3>
     <form (submit)="$event.preventDefault(); claim()">
       <div class="field">
         <label for="gc-code">{{ 'cart.giftCard' | translate }}</label>
-        <input id="gc-code" [formControl]="codeControl" placeholder="XXXX-XXXX-XXXX" autocomplete="off" />
+        <input
+          id="gc-code"
+          [formControl]="codeControl"
+          placeholder="XXXX-XXXX-XXXX"
+          autocomplete="off"
+        />
       </div>
-      <button type="submit" class="btn block" [disabled]="claiming()">{{ (claiming() ? 'account.claiming' : 'account.claimToWallet') | translate }}</button>
+      <button type="submit" class="btn block" [disabled]="claiming()">
+        {{ (claiming() ? 'account.claiming' : 'account.claimToWallet') | translate }}
+      </button>
       <p class="muted small">{{ 'account.walletAppliedAtCheckout' | translate }}</p>
     </form>
   </section>
@@ -45,17 +63,26 @@
 @if (ledgerLoading()) {
   <app-skeleton kind="line" [count]="4" />
 } @else if (!ledger().length) {
-  <app-empty-state [title]="'account.noLedgerTitle' | translate" [body]="'account.noLedgerBody' | translate" />
+  <app-empty-state
+    [title]="'account.noLedgerTitle' | translate"
+    [body]="'account.noLedgerBody' | translate"
+  />
 } @else {
   <ul class="ledger">
     @for (entry of ledger(); track entry.id) {
       <li>
         <div>
           {{ entry.description || entry.type_label || entry.type }}
-          <small>{{ entry.posted_at | date: 'd MMM yyyy' }}@if (entry.reference) { · {{ entry.reference }}}</small>
+          <small
+            >{{ entry.posted_at | date: 'd MMM yyyy' }}
+            @if (entry.reference) {
+              · {{ entry.reference }}
+            }
+          </small>
         </div>
         <span [class.plus]="isCredit(entry)" [class.minus]="!isCredit(entry)">
-          {{ isCredit(entry) ? '+' : '−' }}{{ entry.amount | money: (wallet()?.currency ?? 'EGP') : false }}
+          {{ isCredit(entry) ? '+' : '−'
+          }}{{ entry.amount | money: wallet()?.currency ?? 'EGP' : false }}
         </span>
       </li>
     }

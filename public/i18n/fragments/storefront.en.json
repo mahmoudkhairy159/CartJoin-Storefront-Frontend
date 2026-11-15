@@ -12,12 +12,12 @@
     "meetMaisons1": "Meet",
     "meetMaisons2": "the",
     "meetMaisons3": "maisons",
-    "rotText": "NOOR MARKET · CAIRO · AUTUMN EDIT · FIVE MAISONS · ",
+    "rotText": "Noor market · cairo · autumn edit · five maisons · ",
     "statMaisons": "maisons",
     "statInvoice": "invoice per checkout",
-    "deptTitle1": "BROWSE ",
+    "deptTitle1": "Browse ",
     "deptTitle2": "by",
-    "deptTitle3": " CRAFT",
+    "deptTitle3": " craft",
     "browse": "Browse",
     "dept": {
       "leather": "Leather & Bags",
@@ -30,83 +30,109 @@
     },
     "freshTitle1": "NEW ",
     "freshTitle2": "on the",
-    "freshTitle3": " SHELVES",
+    "freshTitle3": " shelves",
     "flashLive": "Flash sale · live",
-    "flashTitle1": "Twelve hours.",
-    "flashTitle2": "Twelve prices.",
-    "flashLede": "Vendor-funded price drops with hard stock limits. When the bar fills, it's gone.",
+    "flashTitle1": "A few pieces,",
+    "flashTitle2": "a little less",
+    "flashLede": "Offers from the makers, while the listed stock lasts.",
     "shopTheDrop": "Shop the drop",
-    "maisonsTitle1": "the",
-    "maisonsTitle2": " MAISONS ",
+    "maisonsTitle1": "The",
+    "maisonsTitle2": " maisons ",
     "maisonsTitle3": "behind the",
-    "maisonsTitle4": " PARCELS",
+    "maisonsTitle4": " parcels",
     "meetThem": "Meet them",
     "maisonTag": "Independent maison",
     "since": "since {{year}}",
     "trendingLabel": "Trending this week",
-    "trendingTitle1": "MOST ",
+    "trendingTitle1": "Most ",
     "trendingTitle2": "wanted",
-    "trendingTitle3": " THIS WEEK",
+    "trendingTitle3": " this week",
     "seeAll": "See all",
     "chapter": "Chapter {{n}}",
     "chapters": {
       "0": {
-        "t1": "MADE",
+        "t1": "Made",
         "t2": "in",
-        "t3": "SMALL ROOMS",
+        "t3": "small rooms",
         "body": "Every product on Noor Market is made or sourced by a named maison — a workshop in Cairo, a kiln in Fayoum, a farm in Siwa."
       },
       "1": {
-        "t1": "SHIPPED",
+        "t1": "Shipped",
         "t2": "from their",
-        "t3": "SHELVES",
+        "t3": "shelves",
         "body": "There is no central warehouse. Vendors pack their own parcels; you see who is sending, and when."
       },
       "2": {
-        "t1": "ONE INVOICE,",
+        "t1": "One invoice,",
         "t2": "many",
-        "t3": "HANDS",
+        "t3": "hands",
         "body": "You pay once. Each vendor confirms, ships and answers for their own parcel — and you can return each one separately."
       }
     },
-    "ribbonLabel1": "a PROCESS built for",
+    "ribbonLabel1": "A process built for",
     "ribbonLabel2": "parcels",
-    "ribbon1a": "FROM",
+    "ribbon1a": "From",
     "ribbon1b": "the",
-    "ribbon1c": "STALL,",
-    "ribbon2a": "TO",
+    "ribbon1c": "stall,",
+    "ribbon2a": "to",
     "ribbon2b": "the",
-    "ribbon2c": "PARCEL,",
-    "ribbon3a": "TO",
+    "ribbon2c": "parcel,",
+    "ribbon3a": "to",
     "ribbon3b": "your",
-    "ribbon3c": "DOORSTEP.",
+    "ribbon3c": "doorstep",
     "steps": {
-      "0": { "title": "You order", "body": "One basket, any number of maisons. One payment, one invoice." },
-      "1": { "title": "They pack", "body": "Each maison confirms and packs from its own shelves — you watch it happen." },
-      "2": { "title": "You receive", "body": "Every parcel tracked in your account. 14 days to change your mind." }
+      "0": {
+        "title": "You order",
+        "body": "One basket, any number of maisons. One payment, one invoice."
+      },
+      "1": {
+        "title": "They pack",
+        "body": "Each maison confirms and packs from its own shelves — you watch it happen."
+      },
+      "2": {
+        "title": "You receive",
+        "body": "Every parcel tracked in your account. 14 days to change your mind."
+      }
     },
-    "wallWord": "NOOR",
+    "wallWord": "Noor",
     "quote1": "“A marketplace should feel like a street,",
     "quote2a": "not a warehouse — you should",
     "quote2b": "know",
     "quote3": "whose hands packed your parcel.”",
     "quoteCite": "Noor Market · founding note, Cairo 2024",
-    "story1": "A MARKET,",
+    "story1": "A market,",
     "story2a": "not a",
-    "story2b": "WAREHOUSE",
+    "story2b": "warehouse",
     "storyBody": "Every product on Noor Market is sold by a named vendor who sets their own prices, ships from their own shelves and answers their own questions. We just keep the lights on.",
     "storyQuote": "“I glaze on Tuesdays and ship on Thursdays. Noor just tells me where.”",
     "storyQuoteBy": "— Noor Ceramics, Fayoum",
     "readJournal": "Read the journal",
     "trust": {
-      "invoice": { "title": "1 invoice", "body": "however many vendors are in your basket. Each ships separately, you pay once." },
-      "returns": { "title": "14 days", "body": "to open a return. Refund to original payment, store credit or exchange." },
-      "pay": { "title": "3 ways to pay", "body": "Card via Paymob, bank transfer with proof upload, or cash on delivery." },
-      "points": { "title": "Points on everything", "body": "Earn loyalty points per order, redeem at checkout, watch expiries in your account." }
-    }
+      "invoice": {
+        "title": "1 invoice",
+        "body": "however many vendors are in your basket. Each ships separately, you pay once."
+      },
+      "returns": {
+        "title": "14 days",
+        "body": "to open a return. Refund to original payment, store credit or exchange."
+      },
+      "pay": {
+        "title": "3 ways to pay",
+        "body": "Card via Paymob, bank transfer with proof upload, or cash on delivery."
+      },
+      "points": {
+        "title": "Points on everything",
+        "body": "Earn loyalty points per order, redeem at checkout, watch expiries in your account."
+      }
+    },
+    "hero1": "Every stall, one doorstep",
+    "hero3": "",
+    "hero2": "",
+    "shopEdit": "Shop the edit",
+    "meetMakers": "Meet the makers"
   },
   "shop": {
-    "intro": "{{total}} products in this souk. Filters are per-tenant; prices in your selected currency.",
+    "intro": "{{total}} pieces from independent makers and importers.",
     "showResults": "Show {{count}} results ↓",
     "clear": "clear",
     "clearAll": "Clear all",
@@ -151,14 +177,16 @@
     "moreFrom": "More from {{vendor}}",
     "visitVendor": "Visit vendor",
     "sizeGuideBody": "Measured flat. Sizes shown are the variants this vendor stocks for this piece.",
-    "sizeAvailability": "Availability"
+    "sizeAvailability": "Availability",
+    "moreFromPrefix": "More from",
+    "askQuestion": "Ask the maker a question"
   },
   "vendor": {
     "title": "Vendors",
     "listTitle1": "The",
     "listTitle2": "makers",
     "approvedCount": "{{count}} approved vendors",
-    "search": "Search vendors…",
+    "search": "Search",
     "signInTitle": "Meet the maisons",
     "signInBody": "The vendor directory is part of your account. Sign in to browse every maison approved on this souk.",
     "emptyTitle": "No vendors found",
@@ -228,7 +256,7 @@
   },
   "faqs": {
     "heading1": "Answers,",
-    "heading2": "quickly.",
+    "heading2": "quickly",
     "signInTitle": "Help centre",
     "signInBody": "FAQs are part of your account. Sign in to browse the help centre.",
     "stillStuck": "Still stuck?",
@@ -240,9 +268,18 @@
     "heading1": "Stories from",
     "heading2": "the stalls",
     "fallback": {
-      "glazing": { "title": "Glazing on Tuesdays", "by": "Noor Ceramics" },
-      "tanning": { "title": "Six weeks in the tanning pit", "by": "Atelier Fahd" },
-      "siwa": { "title": "What Siwa smells like in October", "by": "Siwa Oils" }
+      "glazing": {
+        "title": "Glazing on Tuesdays",
+        "by": "Noor Ceramics"
+      },
+      "tanning": {
+        "title": "Six weeks in the tanning pit",
+        "by": "Atelier Fahd"
+      },
+      "siwa": {
+        "title": "What Siwa smells like in October",
+        "by": "Siwa Oils"
+      }
     }
   },
   "cms": {
@@ -256,8 +293,43 @@
   },
   "maintenance": {
     "eyebrow": "Maintenance",
-    "heading1": "BACK",
-    "heading2": "soon.",
+    "heading1": "Back",
+    "heading2": "soon",
     "retry": "Try again"
+  },
+  "nav": {
+    "search": "Search",
+    "menu": "Menu"
+  },
+  "checkout": {
+    "confirmTitle": "Shukran, {{name}}",
+    "lede": "Your address, delivery and payment, all in one place.",
+    "stepsLabel": "Checkout steps"
+  },
+  "account": {
+    "searchOrders": "Search",
+    "tierPrefix": "Tier",
+    "progressToTier": "{{percent}}% towards",
+    "memberPrefix": "Member of"
+  },
+  "cookie": {
+    "title": "Cookies, briefly"
+  },
+  "palette": {
+    "placeholder": "Search"
+  },
+  "guest": {
+    "title": "Sign in to keep this basket"
+  },
+  "card": {
+    "makerPrefix": "by"
+  },
+  "cart": {
+    "freeShippingUnlockedTitle": "Free shipping included"
+  },
+  "header": {
+    "mega": {
+      "bestsellers": "Popular pieces"
+    }
   }
 }

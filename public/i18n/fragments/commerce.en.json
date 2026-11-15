@@ -18,7 +18,7 @@
     "google": "Google",
     "apple": "Apple",
     "or": "or",
-    "identityPlaceholder": "you@email.com or +20 1…",
+    "identityPlaceholder": "Email or phone number",
     "identityMode": {
       "email": "Email",
       "phone": "Phone",
