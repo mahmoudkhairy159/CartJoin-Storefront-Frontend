@@ -22,10 +22,8 @@
         <h1 class="display">
           {{ 'cart.your' | translate }} <em>{{ 'cart.basket' | translate }}</em>
         </h1>
-        @if (expiresInMinutes() !== null) {
-          <p class="muted lede">
-            {{ 'cart.expires' | translate: { minutes: expiresInMinutes() } }}
-          </p>
+        @if (expiresUntil(); as until) {
+          <p class="muted lede">{{ 'cart.expires' | translate: { until } }}</p>
         } @else {
           <p class="muted lede">{{ 'cart.groupedByVendor' | translate }}</p>
         }
@@ -66,7 +64,7 @@
               <article class="line" [class.unavailable]="!item.is_available">
                 <a class="ph" [routerLink]="['/product', item.product.slug]">
                   <app-photo
-                    [src]="item.image ?? item.variant.image_url"
+                    [src]="item.image ?? item.product.image_url ?? item.variant.image_url"
                     [seed]="item.product.id"
                     ratio="4/5"
                     [alt]="item.product.name"
@@ -305,9 +303,7 @@
           >{{ 'cart.checkout' | translate }}
           <lucide-icon name="arrow-right" class="arrow icon-directional"
         /></a>
-        <div class="secure">
-          <lucide-icon name="lock" /> {{ 'cart.secure' | translate: { count: groups().length } }}
-        </div>
+        <div class="secure"><lucide-icon name="lock" /> {{ 'cart.secure' | translate }}</div>
       </aside>
     </div>
   </div>

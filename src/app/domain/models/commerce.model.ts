@@ -19,7 +19,10 @@ export interface CartItemIssue {
 export interface CartItem {
   id: number;
   variant: ProductVariant;
-  product: Pick<Product, 'id' | 'name' | 'slug'> & { vendor?: VendorSummary | null };
+  product: Pick<Product, 'id' | 'name' | 'slug'> & {
+    vendor?: VendorSummary | null;
+    image_url?: string | null;
+  };
   sku: string;
   image?: string | null;
   quantity: number;

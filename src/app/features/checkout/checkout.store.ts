@@ -1,11 +1,18 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, finalize, tap } from 'rxjs';
+import { Observable, finalize, forkJoin, lastValueFrom, map, of, switchMap, tap } from 'rxjs';
 
 import { AccountApi } from '@core/api/account.api';
 import { CartApi } from '@core/api/cart.api';
 import { CheckoutApi } from '@core/api/checkout.api';
 import { CartStore } from '@core/state/cart.store';
-import { CheckoutPayload, CheckoutResult, PaymentMethod, PaymentProvider, ShippingMethod } from '@domain/models/commerce.model';
+import { SessionStore } from '@core/auth/session.store';
+import {
+  CheckoutPayload,
+  CheckoutResult,
+  PaymentMethod,
+  PaymentProvider,
+  ShippingMethod,
+} from '@domain/models/commerce.model';
 import { CheckoutAddress, CustomerAddress } from '@domain/models/customer.model';
 import { addMoney, percent } from '@domain/money';
 
@@ -30,6 +37,9 @@ export interface DeliveryDay {
 @Injectable({ providedIn: 'root' })
 export class CheckoutStore {
   private readonly accountApi = inject(AccountApi);
+  private readonly session = inject(SessionStore);
+  /** In-flight address-book hydration; completeAddress awaits it. */
+  private hydrating: Promise<void> | null = null;
   private readonly cartApi = inject(CartApi);
   private readonly checkoutApi = inject(CheckoutApi);
   private readonly cartStore = inject(CartStore);
@@ -67,13 +77,14 @@ export class CheckoutStore {
   );
   readonly shippingAddress = computed<CheckoutAddress | null>(() => {
     const saved = this.selectedAddress();
-    return saved ? toCheckoutAddress(saved) : this.newAddress();
+    return saved ? toCheckoutAddress(saved, this.session.customer()?.name) : this.newAddress();
   });
   readonly selectedShipping = computed(
     () => this.shippingMethods().find((method) => method.id === this.selectedShippingId()) ?? null,
   );
   readonly selectedPaymentMethod = computed(
-    () => this.paymentMethods().find((method) => method.provider === this.selectedPayment()) ?? null,
+    () =>
+      this.paymentMethods().find((method) => method.provider === this.selectedPayment()) ?? null,
   );
   readonly deliveryDays = computed<DeliveryDay[]>(() => {
     const today = new Date();
@@ -85,7 +96,9 @@ export class CheckoutStore {
   readonly selectedDay = computed(
     () => this.deliveryDays().find((day) => day.iso === this.preferredDay()) ?? null,
   );
-  readonly payable = computed(() => addMoney(this.cartStore.cart()?.grand_total, this.selectedShipping()?.cost));
+  readonly payable = computed(() =>
+    addMoney(this.cartStore.cart()?.grand_total, this.selectedShipping()?.cost),
+  );
   readonly vendorSplit = computed(() => {
     const subtotal = this.cartStore.cart()?.subtotal ?? '0';
     return this.cartStore.vendorGroups().map((group) => {
@@ -112,12 +125,63 @@ export class CheckoutStore {
         next: (addresses) => {
           this.addresses.set(addresses);
           if (this.selectedAddressId() === null && !this.newAddress()) {
-            const preferred = addresses.find((address) => address.is_default_shipping) ?? addresses[0];
+            const preferred =
+              addresses.find((address) => address.is_default_shipping) ?? addresses[0];
             this.selectedAddressId.set(preferred?.id ?? null);
           }
+          // The resource carries area ids only; resolve the country/state/city
+          // objects (and the street string into address_line_1) so shipping
+          // estimates and the order payload get real names instead of ''.
+          // completeAddress() awaits this promise so the estimate can never
+          // fire on a half-hydrated address.
+          this.hydrating = lastValueFrom(
+            forkJoin(addresses.map((address) => this.hydrateAddress(address))),
+          )
+            .then((hydrated) => this.addresses.set(hydrated))
+            .catch(() => undefined);
         },
         error: () => undefined,
       });
+  }
+
+  /** Resolve country/state/city objects for a saved address (ids only from the API). */
+  private hydrateAddress(address: CustomerAddress): Observable<CustomerAddress> {
+    const { country_id: countryId, state_id: stateId, city_id: cityId } = address;
+    const withStreet = {
+      ...address,
+      address_line_1: address.address ?? address.address_line_1,
+    };
+    if (!countryId) {
+      return of(withStreet);
+    }
+    return this.accountApi.countries().pipe(
+      switchMap((countries) => {
+        const hydrated = {
+          ...withStreet,
+          country: countries.find((c) => c.id === countryId) ?? null,
+        };
+        if (!stateId) {
+          return of(hydrated);
+        }
+        return this.accountApi.states(countryId).pipe(
+          switchMap((states) => {
+            const withState = {
+              ...hydrated,
+              state: states.find((s) => s.id === stateId) ?? null,
+            };
+            if (!cityId) {
+              return of(withState);
+            }
+            return this.accountApi.cities(stateId).pipe(
+              map((cities) => ({
+                ...withState,
+                city: cities.find((c) => c.id === cityId) ?? null,
+              })),
+            );
+          }),
+        );
+      }),
+    );
   }
 
   loadPaymentMethods(): void {
@@ -156,30 +220,40 @@ export class CheckoutStore {
 
   /** Step 1 → 2: quote shipping for the chosen address. */
   completeAddress(): void {
-    const address = this.shippingAddress();
-    if (!address) {
-      return;
-    }
-    this.shippingLoading.set(true);
-    this.cartApi
-      .shippingEstimate({
-        address: { country: address.country, region: address.state, city: address.city, postal_code: address.postal_code },
-      })
-      .pipe(finalize(() => this.shippingLoading.set(false)))
-      .subscribe({
-        next: (methods) => {
-          this.shippingMethods.set(methods);
-          const stillValid = methods.some((method) => method.id === this.selectedShippingId());
-          if (!stillValid) {
-            this.selectedShippingId.set(methods[0]?.id ?? null);
-          }
-        },
-        error: () => this.shippingMethods.set([]),
-      });
-    if (!this.preferredDay()) {
-      this.preferredDay.set(this.deliveryDays()[1]?.iso ?? null);
-    }
-    this.goTo(2);
+    const run = (): void => {
+      const address = this.shippingAddress();
+      if (!address) {
+        return;
+      }
+      this.shippingLoading.set(true);
+      this.cartApi
+        .shippingEstimate({
+          address: {
+            country: address.country,
+            region: address.state,
+            city: address.city,
+            postal_code: address.postal_code,
+          },
+        })
+        .pipe(finalize(() => this.shippingLoading.set(false)))
+        .subscribe({
+          next: (methods) => {
+            this.shippingMethods.set(methods);
+            const stillValid = methods.some((method) => method.id === this.selectedShippingId());
+            if (!stillValid) {
+              this.selectedShippingId.set(methods[0]?.id ?? null);
+            }
+          },
+          error: () => this.shippingMethods.set([]),
+        });
+      if (!this.preferredDay()) {
+        this.preferredDay.set(this.deliveryDays()[1]?.iso ?? null);
+      }
+      this.goTo(2);
+    };
+    // Hydration is async; quoting an un-hydrated address sends an empty
+    // country and lands on "no delivery option". Await it, then quote.
+    void (this.hydrating ?? Promise.resolve()).then(() => run());
   }
 
   goTo(step: CheckoutStep): void {
@@ -231,10 +305,14 @@ export class CheckoutStore {
   }
 }
 
-export function toCheckoutAddress(address: CustomerAddress): CheckoutAddress {
+export function toCheckoutAddress(address: CustomerAddress, holderName?: string): CheckoutAddress {
+  // The backend's address book stores no recipient name, but checkout
+  // validation requires one — fall back to the account holder's name.
+  const [first = '', ...rest] = (holderName ?? address.first_name ?? '').trim().split(/\s+/);
+  const lastName = rest.length ? rest.join(' ') : (address.last_name ?? '');
   return {
-    first_name: address.first_name ?? '',
-    last_name: address.last_name ?? '',
+    first_name: address.first_name || first,
+    last_name: lastName,
     phone: address.phone ?? '',
     address_line_1: address.address_line_1,
     address_line_2: address.address_line_2 ?? undefined,
@@ -247,7 +325,15 @@ export function toCheckoutAddress(address: CustomerAddress): CheckoutAddress {
 
 /** One-line summary used by the collapsed address step and account address cards. */
 export function addressLine(address: CheckoutAddress | CustomerAddress): string {
-  const city = 'city' in address && typeof address.city === 'object' ? address.city?.name : (address as CheckoutAddress).city;
-  const state = 'state' in address && typeof address.state === 'object' ? address.state?.name : (address as CheckoutAddress).state;
-  return [address.address_line_1, address.address_line_2, city, state, address.postal_code].filter(Boolean).join(', ');
+  const city =
+    'city' in address && typeof address.city === 'object'
+      ? address.city?.name
+      : (address as CheckoutAddress).city;
+  const state =
+    'state' in address && typeof address.state === 'object'
+      ? address.state?.name
+      : (address as CheckoutAddress).state;
+  return [address.address_line_1, address.address_line_2, city, state, address.postal_code]
+    .filter(Boolean)
+    .join(', ');
 }

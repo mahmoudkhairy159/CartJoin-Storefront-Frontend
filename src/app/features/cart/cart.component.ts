@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  LOCALE_ID,
   OnDestroy,
   computed,
   effect,
@@ -9,6 +10,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { formatDate } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -72,6 +74,7 @@ export class CartComponent implements OnDestroy {
   private readonly toast = inject(ToastService);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly locale = inject(LOCALE_ID);
   private readonly now = signal(Date.now());
   private readonly clock = setInterval(() => this.now.set(Date.now()), 30_000);
 
@@ -94,12 +97,16 @@ export class CartComponent implements OnDestroy {
     () => compareMoney(this.cart()?.subtotal, this.threshold()) >= 0,
   );
   readonly remainingForFree = computed(() => subMoney(this.threshold(), this.cart()?.subtotal));
-  readonly expiresInMinutes = computed(() => {
+  /** Human, locale-formatted expiry instant — "10080 min" reads like a raw counter. */
+  readonly expiresUntil = computed(() => {
     const at = this.cart()?.expires_at;
     if (!at) {
       return null;
     }
-    return Math.max(0, Math.round((new Date(at).getTime() - this.now()) / 60_000));
+    if (new Date(at).getTime() <= this.now()) {
+      return null;
+    }
+    return formatDate(at, 'MMM d, HH:mm', this.locale);
   });
   readonly giftCardTotal = computed(() =>
     addMoney(

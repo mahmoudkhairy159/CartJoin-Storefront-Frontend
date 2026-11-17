@@ -124,7 +124,7 @@ import { PaletteService } from '../palette/palette.service';
           >
             <lucide-icon name="search" />
             <span class="ph">{{ 'nav.search' | translate }}</span>
-            <kbd>⌘K</kbd>
+            <kbd>{{ searchKbd }}</kbd>
           </button>
           <button
             type="button"
@@ -454,6 +454,8 @@ export class HeaderComponent {
   readonly menuItems = computed<NavigationMenuItem[]>(
     () => this.settings.headerMenu()?.items ?? [],
   );
+  /* the palette binds metaKey || ctrlKey, so the hint follows the platform */
+  readonly searchKbd = /Mac|iPhone|iPad|iPod/.test(navigator.platform) ? '⌘K' : 'Ctrl K';
 
   private closeTimer: ReturnType<typeof setTimeout> | null = null;
 

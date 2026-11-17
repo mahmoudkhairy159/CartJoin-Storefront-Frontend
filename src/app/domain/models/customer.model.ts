@@ -19,15 +19,15 @@ export interface UpdateProfilePayload {
   phone?: string | null;
 }
 
-/** `POST/PUT me/addresses` — area ids, not names; the backend resolves labels. */
+/** `POST/PUT me/addresses` — area ids + one street `address` string; the backend resolves labels. */
 export interface AddressPayload {
   type?: AddressType;
   label?: string | null;
   first_name?: string;
   last_name?: string;
   phone?: string;
-  address_line_1: string;
-  address_line_2?: string | null;
+  /** Required by the backend: the street address as one string (line1 + line2). */
+  address: string;
   country_id: number;
   state_id?: number | null;
   city_id?: number | null;
@@ -45,6 +45,8 @@ export interface CustomerAddress {
   first_name?: string;
   last_name?: string;
   phone?: string;
+  /** The backend stores one street string, not separate lines. */
+  address?: string | null;
   address_line_1: string;
   address_line_2?: string | null;
   country_id?: number;

@@ -91,13 +91,15 @@ interface SocialLink {
             <h5>{{ 'footer.journal' | translate }}</h5>
             <p class="journal">{{ 'footer.journalBlurb' | translate }}</p>
             <form class="news" (submit)="joinNewsletter($event)">
-              <label for="newsletter-email">{{ 'footer.emailPlaceholder' | translate }}</label>
+              <label class="sr-only" for="newsletter-email">{{
+                'footer.emailPlaceholder' | translate
+              }}</label>
               <input
                 id="newsletter-email"
                 type="email"
                 name="email"
                 required
-                [attr.aria-label]="'footer.emailPlaceholder' | translate"
+                [placeholder]="'footer.emailPlaceholder' | translate"
               />
               <button type="submit">{{ 'footer.join' | translate }}</button>
             </form>
@@ -107,7 +109,7 @@ interface SocialLink {
                 role="group"
                 [attr.aria-label]="'footer.currency' | translate"
               >
-                @for (c of currencies(); track c.id) {
+                @for (c of visibleCurrencies(); track c.id) {
                   <button
                     type="button"
                     class="chip"
@@ -115,6 +117,15 @@ interface SocialLink {
                     (click)="selectCurrency(c)"
                   >
                     {{ c.code }}
+                  </button>
+                }
+                @if (currencies().length > visibleCurrencies().length) {
+                  <button
+                    type="button"
+                    class="chip"
+                    (click)="currenciesExpanded.set(!currenciesExpanded())"
+                  >
+                    {{ (currenciesExpanded() ? 'footer.less' : 'footer.more') | translate }}
                   </button>
                 }
               </div>
@@ -213,10 +224,6 @@ interface SocialLink {
 
     .news {
       flex-wrap: wrap;
-      label {
-        flex-basis: 100%;
-        font-size: 14px;
-      }
       input,
       button {
         min-height: 44px;
@@ -294,6 +301,16 @@ interface SocialLink {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FooterComponent {
+  /** Codes surfaced first in the footer strip, in this order. */
+  private static readonly POPULAR_CURRENCIES: readonly string[] = [
+    'EGP',
+    'USD',
+    'EUR',
+    'GBP',
+    'SAR',
+    'AED',
+  ];
+
   private readonly settings = inject(StorefrontSettingsStore);
   private readonly reference = inject(ReferenceApi);
   private readonly prefs = inject(PreferencesStore);
@@ -301,6 +318,7 @@ export class FooterComponent {
   private readonly document = inject(DOCUMENT);
 
   readonly currencies = signal<Currency[]>([]);
+  readonly currenciesExpanded = signal(false);
   readonly shopLinks = computed<NavigationMenuItem[]>(
     () => this.settings.footerMenu()?.items ?? [],
   );
@@ -326,6 +344,29 @@ export class FooterComponent {
 
   isExternal(url: string): boolean {
     return /^https?:\/\//i.test(url);
+  }
+
+  /**
+   * Popular codes lead the strip and everything else follows alphabetically;
+   * collapsed it shows the popular set (plus the active currency when it is
+   * not popular), expanded it shows the whole list.
+   */
+  readonly visibleCurrencies = computed<Currency[]>(() => {
+    const ranked = [...this.currencies()].sort(
+      (a, b) => this.popularityRank(a) - this.popularityRank(b) || a.code.localeCompare(b.code),
+    );
+    if (this.currenciesExpanded()) {
+      return ranked;
+    }
+    const active = ranked.find((c) => this.isCurrent(c));
+    const extra =
+      active && this.popularityRank(active) >= FooterComponent.POPULAR_CURRENCIES.length ? 1 : 0;
+    return ranked.slice(0, FooterComponent.POPULAR_CURRENCIES.length + extra);
+  });
+
+  private popularityRank(currency: Currency): number {
+    const index = FooterComponent.POPULAR_CURRENCIES.indexOf(currency.code);
+    return index === -1 ? FooterComponent.POPULAR_CURRENCIES.length : index;
   }
 
   isCurrent(currency: Currency): boolean {

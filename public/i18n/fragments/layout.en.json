@@ -37,6 +37,8 @@
     "journalBlurb": "Vendor stories, care guides and the occasional recipe. Monthly.",
     "emailPlaceholder": "you@email.com",
     "join": "Join",
+    "more": "More",
+    "less": "Less",
     "newsletterNoted": "Noted — the Journal launches soon.",
     "allProducts": "All products",
     "support": "Support tickets",
@@ -89,7 +91,7 @@
     "l2b": "stall",
     "l3a": "meets",
     "l3b": "your",
-    "l3c": "doorstep."
+    "l3c": "doorstep"
   },
   "cursor": {
     "view": "View"
@@ -98,7 +100,7 @@
     "members": "Members",
     "line1": "Your basket,",
     "line2": "your wallet,",
-    "line3": "your souk.",
+    "line3": "your souk",
     "blurb": "Sign in to sync your cart, redeem points and follow the vendors you love.",
     "tenantNote": "Your store is resolved from this address."
   }

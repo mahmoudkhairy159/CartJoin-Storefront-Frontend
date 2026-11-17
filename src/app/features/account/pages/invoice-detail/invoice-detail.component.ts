@@ -68,12 +68,15 @@ export class InvoiceDetailComponent {
     if (!invoice) {
       return [];
     }
-    if (invoice.items?.length) {
-      return invoice.items;
-    }
-    return (invoice.orders ?? []).flatMap((order) =>
+    // Order items carry the product name + snapshot image; bare invoice
+    // items are the fallback (older invoices without the order breakdown).
+    const orderItems = (invoice.orders ?? []).flatMap((order) =>
       (order.items ?? []).map((item) => ({ ...item, vendor: item.vendor ?? order.vendor ?? null })),
     );
+    if (orderItems.length) {
+      return orderItems;
+    }
+    return invoice.items ?? [];
   });
   readonly discounts = computed(() => {
     const invoice = this.invoice();

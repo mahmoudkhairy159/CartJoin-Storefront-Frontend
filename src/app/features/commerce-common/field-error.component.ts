@@ -2,9 +2,11 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
+import { LucideAngularModule, TriangleAlert } from 'lucide-angular';
 import { map, startWith, switchMap } from 'rxjs';
 
 import { describeControlError } from './form.utils';
+import { provideLucideIcons } from '@shared/icons';
 
 /**
  * Inline validation copy under a field. Listens to the control's unified
@@ -13,11 +15,12 @@ import { describeControlError } from './form.utils';
  */
 @Component({
   selector: 'app-field-error',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, LucideAngularModule],
+  providers: [provideLucideIcons({ TriangleAlert })],
   template: `
     @if (message(); as m) {
       <span class="app-field-error" role="alert">
-        <span class="mark" aria-hidden="true">⚠</span>
+        <lucide-icon name="triangle-alert" aria-hidden="true" />
         {{ m.translate ? (m.text | translate: m.params) : m.text }}
       </span>
     }
@@ -25,9 +28,6 @@ import { describeControlError } from './form.utils';
   styles: `
     :host {
       display: block;
-    }
-    .mark {
-      font-size: 12px;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

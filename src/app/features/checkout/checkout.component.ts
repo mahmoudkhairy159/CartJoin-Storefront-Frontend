@@ -91,6 +91,7 @@ export class CheckoutComponent {
   readonly currency = computed(() => this.cart.cart()?.currency ?? 'EGP');
   readonly walletApplied = computed(() => this.cart.cart()?.wallet_applied ?? null);
   readonly hasWallet = computed(() => !isZeroMoney(this.walletApplied()));
+  readonly isZeroMoney = isZeroMoney;
   readonly appliedSummary = computed(() => {
     const basket = this.cart.cart();
     const parts: string[] = [];

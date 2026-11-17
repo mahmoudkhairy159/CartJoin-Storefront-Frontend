@@ -419,7 +419,7 @@
         <div class="mini">
           <div class="ph">
             <app-photo
-              [src]="item.image ?? item.variant.image_url"
+              [src]="item.image ?? item.product.image_url ?? item.variant.image_url"
               [seed]="item.product.id"
               ratio="1"
               [alt]="item.product.name"
@@ -454,10 +454,12 @@
           <span>{{ 'cart.subtotal' | translate }}</span
           ><span class="mono">{{ basket.subtotal | money: currency() }}</span>
         </div>
-        <div class="row good">
-          <span>{{ 'checkout.discounts' | translate }}</span
-          ><span class="mono">−{{ basket.discount_total | money: currency() }}</span>
-        </div>
+        @if (!isZeroMoney(basket.discount_total)) {
+          <div class="row good">
+            <span>{{ 'checkout.discounts' | translate }}</span
+            ><span class="mono">−{{ basket.discount_total | money: currency() }}</span>
+          </div>
+        }
         @if (hasWallet()) {
           <div class="row">
             <span>{{ 'cart.walletCredit' | translate }}</span

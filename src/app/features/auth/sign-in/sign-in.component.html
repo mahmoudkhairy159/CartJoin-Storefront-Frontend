@@ -4,10 +4,10 @@
 
   <div class="social">
     <button type="button" (click)="social('google')" [disabled]="submitting()">
-      <span aria-hidden="true">G</span> · {{ 'auth.google' | translate }}
+      {{ 'auth.google' | translate }}
     </button>
     <button type="button" (click)="social('apple')" [disabled]="submitting()">
-      <span aria-hidden="true"></span> · {{ 'auth.apple' | translate }}
+      {{ 'auth.apple' | translate }}
     </button>
   </div>
   <div class="or">{{ 'auth.or' | translate }}</div>

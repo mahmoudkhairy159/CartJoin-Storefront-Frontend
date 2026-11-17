@@ -1,12 +1,32 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  FormControl,
+  FormGroup,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { distinctUntilChanged, of, switchMap, tap } from 'rxjs';
 
 import { AccountApi } from '@core/api/account.api';
 import { AddressType } from '@domain/enums/order-status.enum';
-import { AddressPayload, AreaEntry, CheckoutAddress, CustomerAddress } from '@domain/models/customer.model';
+import {
+  AddressPayload,
+  AreaEntry,
+  CheckoutAddress,
+  CustomerAddress,
+} from '@domain/models/customer.model';
 import { FieldErrorComponent } from '../field-error.component';
 
 export type AddressFormGroup = FormGroup<{
@@ -23,16 +43,24 @@ export type AddressFormGroup = FormGroup<{
   postal_code: FormControl<string>;
 }>;
 
-export function createAddressForm(fb: NonNullableFormBuilder, seed?: Partial<CustomerAddress>): AddressFormGroup {
+export function createAddressForm(
+  fb: NonNullableFormBuilder,
+  seed?: Partial<CustomerAddress>,
+): AddressFormGroup {
   return fb.group({
     type: fb.control<number>(seed?.type ?? AddressType.Home),
     label: fb.control(seed?.label ?? ''),
     first_name: fb.control(seed?.first_name ?? '', [Validators.required]),
     last_name: fb.control(seed?.last_name ?? '', [Validators.required]),
     phone: fb.control(seed?.phone ?? '', [Validators.required, Validators.minLength(8)]),
-    address_line_1: fb.control(seed?.address_line_1 ?? '', [Validators.required, Validators.minLength(5)]),
+    address_line_1: fb.control(seed?.address_line_1 ?? seed?.address ?? '', [
+      Validators.required,
+      Validators.minLength(5),
+    ]),
     address_line_2: fb.control(seed?.address_line_2 ?? ''),
-    country_id: fb.control<number | null>(seed?.country_id ?? seed?.country?.id ?? null, [Validators.required]),
+    country_id: fb.control<number | null>(seed?.country_id ?? seed?.country?.id ?? null, [
+      Validators.required,
+    ]),
     state_id: fb.control<number | null>(seed?.state_id ?? seed?.state?.id ?? null),
     city_id: fb.control<number | null>(seed?.city_id ?? seed?.city?.id ?? null),
     postal_code: fb.control(seed?.postal_code ?? ''),
@@ -70,7 +98,9 @@ export class AddressFormComponent implements OnInit {
   readonly loadingCountries = signal(true);
   readonly loadingStates = signal(false);
   readonly loadingCities = signal(false);
-  readonly selectedCountry = computed(() => this.countries().find((c) => c.id === this.form().controls.country_id.value) ?? null);
+  readonly selectedCountry = computed(
+    () => this.countries().find((c) => c.id === this.form().controls.country_id.value) ?? null,
+  );
 
   constructor() {
     this.api
@@ -170,17 +200,17 @@ export class AddressFormComponent implements OnInit {
     };
   }
 
-  /** What `me/addresses` wants: area ids. */
+  /** What `me/addresses` wants: area ids + the street as one `address` string. */
   toPayload(): AddressPayload {
     const value = this.form().getRawValue();
+    const line2 = value.address_line_2.trim();
     return {
       type: value.type as AddressType,
       label: value.label.trim() || null,
       first_name: value.first_name.trim(),
       last_name: value.last_name.trim(),
       phone: value.phone.trim(),
-      address_line_1: value.address_line_1.trim(),
-      address_line_2: value.address_line_2.trim() || null,
+      address: line2 ? `${value.address_line_1.trim()}, ${line2}` : value.address_line_1.trim(),
       country_id: value.country_id ?? 0,
       state_id: value.state_id,
       city_id: value.city_id,

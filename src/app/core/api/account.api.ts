@@ -1,7 +1,13 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
-import { AddressPayload, AreaEntry, Customer, CustomerAddress, UpdateProfilePayload } from '@domain/models/customer.model';
+import {
+  AddressPayload,
+  AreaEntry,
+  Customer,
+  CustomerAddress,
+  UpdateProfilePayload,
+} from '@domain/models/customer.model';
 import { ApiClient } from './api-client.service';
 
 /**
@@ -30,7 +36,10 @@ export class AccountApi {
     return this.api.post<Customer>('me/update-language', { language });
   }
 
-  updatePreferences(preferences: { dark_mode?: boolean; currency_id?: number | null }): Observable<Customer | undefined> {
+  updatePreferences(preferences: {
+    dark_mode?: boolean;
+    currency_id?: number | null;
+  }): Observable<Customer | undefined> {
     return this.api.post<Customer>('me/update-preferences', preferences);
   }
 
@@ -40,14 +49,27 @@ export class AccountApi {
 
   /* ---------- Address book ---------- */
   addresses(): Observable<CustomerAddress[]> {
-    return this.api.list<CustomerAddress>('me/addresses').pipe(map((page) => page.items));
+    // The resource stores the street as one `address` string; surface it as
+    // address_line_1 so every consumer (address book cards, checkout) reads
+    // the same field.
+    return this.api.list<CustomerAddress>('me/addresses').pipe(
+      map((page) =>
+        page.items.map((item) => ({
+          ...item,
+          address_line_1: item.address ?? item.address_line_1,
+        })),
+      ),
+    );
   }
 
   createAddress(payload: AddressPayload): Observable<CustomerAddress | undefined> {
     return this.api.post<CustomerAddress>('me/addresses', payload);
   }
 
-  updateAddress(id: number, payload: Partial<AddressPayload>): Observable<CustomerAddress | undefined> {
+  updateAddress(
+    id: number,
+    payload: Partial<AddressPayload>,
+  ): Observable<CustomerAddress | undefined> {
     return this.api.put<CustomerAddress>(`me/addresses/${id}`, payload);
   }
 
@@ -65,15 +87,24 @@ export class AccountApi {
 
   /* ---------- Areas (country → state → city) ---------- */
   countries(): Observable<AreaEntry[]> {
-    return this.api.list<AreaEntry>('area/countries').pipe(map((page) => page.items));
+    // The Area index paginates at 15 and sorts name-descending — fetch the
+    // whole catalogue and sort ascending, or the picker on an Egyptian
+    // storefront never shows Egypt.
+    return this.api
+      .list<AreaEntry>('area/countries', { params: { per_page: 300 } })
+      .pipe(map((page) => [...page.items].sort((a, b) => a.name.localeCompare(b.name))));
   }
 
   /** The backend filter key is `country_id` (snake_case, like every other list filter). */
   states(countryId: number): Observable<AreaEntry[]> {
-    return this.api.list<AreaEntry>('area/states', { params: { country_id: countryId } }).pipe(map((page) => page.items));
+    return this.api
+      .list<AreaEntry>('area/states', { params: { country_id: countryId, per_page: 300 } })
+      .pipe(map((page) => [...page.items].sort((a, b) => a.name.localeCompare(b.name))));
   }
 
   cities(stateId: number): Observable<AreaEntry[]> {
-    return this.api.list<AreaEntry>('area/cities', { params: { state_id: stateId } }).pipe(map((page) => page.items));
+    return this.api
+      .list<AreaEntry>('area/cities', { params: { state_id: stateId, per_page: 300 } })
+      .pipe(map((page) => [...page.items].sort((a, b) => a.name.localeCompare(b.name))));
   }
 }

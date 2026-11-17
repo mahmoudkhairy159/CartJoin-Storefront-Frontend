@@ -22,6 +22,15 @@
     justify-content: center;
     align-items: center;
     color: var(--ink-2);
+    text-align: center;
+
+    /* the empty card's only content must read as copy, not as faint meta */
+    small {
+      max-width: 30ch;
+      font-size: 14px;
+      line-height: 1.6;
+      opacity: 1;
+    }
   }
 
   small {

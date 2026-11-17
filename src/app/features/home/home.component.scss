@@ -164,6 +164,11 @@
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   padding-block-end: 16px;
+  /* the .rail-prog bar below already shows position — no native scrollbar too */
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
   > app-product-card,
   > app-skeleton {
     flex: 0 0 clamp(240px, 24vw, 360px);

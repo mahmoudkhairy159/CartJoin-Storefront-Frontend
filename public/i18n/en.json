@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "Noor Market",
-    "tagline": "Every stall, one doorstep."
+    "tagline": "Every stall, one doorstep"
   },
   "nav": {
     "shop": "Shop",
@@ -286,7 +286,7 @@
     "yourBasket": "Your basket",
     "lines": "{{count}} lines",
     "vendors": "{{count}} vendors",
-    "expires": "Cart expires in {{minutes}} min · items are grouped by the vendor who ships them.",
+    "expires": "Basket held until {{until}} · items are grouped by the vendor who ships them.",
     "shipsSeparately": "Ships separately",
     "freeShippingUnlocked": "Free shipping unlocked — every parcel in this basket ships free.",
     "addForFreeShipping": "Add {{amount}} more for free shipping",
@@ -334,7 +334,7 @@
     "walletCredit": "Wallet credit",
     "loyaltyCredit": "Loyalty · {{points}} pts",
     "shipping": "Shipping",
-    "secure": "Idempotent checkout · one invoice, {{count}} orders",
+    "secure": "One checkout — one invoice per order",
     "emptyBody": "Your basket lives on this store and expires after a while of inactivity."
   },
   "checkout": {
@@ -356,7 +356,7 @@
     "ordersInvoice": "{{orders}} orders · 1 invoice",
     "splitByVendor": "Split by vendor",
     "payNow": "Pay now",
-    "idempotent": "Idempotency-Key attached — a double click can't double charge",
+    "idempotent": "Double-click safe — you can only be charged once",
     "confirmTitle": "Shukran, {{name}}",
     "confirmBody": "Your basket became {{orders}} orders — one per vendor — under a single invoice. Each vendor will confirm and ship independently.",
     "trackOrders": "Track orders",
@@ -988,7 +988,9 @@
     "wallet": "Wallet",
     "loyalty": "Loyalty",
     "giftCards": "Gift cards",
-    "currency": "Currency"
+    "currency": "Currency",
+    "more": "More",
+    "less": "Less"
   },
   "palette": {
     "title": "Search",
@@ -1027,7 +1029,7 @@
     "l2b": "stall",
     "l3a": "meets",
     "l3b": "your",
-    "l3c": "doorstep."
+    "l3c": "doorstep"
   },
   "cursor": {
     "view": "View"
@@ -1036,7 +1038,7 @@
     "members": "Members",
     "line1": "Your basket,",
     "line2": "your wallet,",
-    "line3": "your souk.",
+    "line3": "your souk",
     "blurb": "Sign in to sync your cart, redeem points and follow the vendors you love.",
     "tenantNote": "Your store is resolved from this address."
   },

@@ -1,12 +1,20 @@
+import { registerLocaleData } from '@angular/common';
+import localeAr from '@angular/common/locales/ar';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import {
   ApplicationConfig,
+  LOCALE_ID,
   inject,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
   provideZonelessChangeDetection,
 } from '@angular/core';
-import { TitleStrategy, provideRouter, withInMemoryScrolling, withViewTransitions } from '@angular/router';
+import {
+  TitleStrategy,
+  provideRouter,
+  withInMemoryScrolling,
+  withViewTransitions,
+} from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 
@@ -20,12 +28,37 @@ import { tenantIdentityInterceptor } from '@core/interceptors/tenant-identity.in
 import { ThemeService } from '@core/preferences/theme.service';
 import { routes } from './app.routes';
 
+// Arabic date/number formatting for DatePipe + formatDate (RTL surfaces).
+registerLocaleData(localeAr);
+
+/**
+ * The stored language at bootstrap. I18nService reloads the document on
+ * switch, so a static read here is enough for `LOCALE_ID` to follow the UI
+ * language (Arabic dates/numerals on RTL surfaces, Latin otherwise).
+ */
+const storedLanguage = (): 'en' | 'ar' => {
+  try {
+    const prefs = JSON.parse(localStorage.getItem('noor.storefront.prefs') ?? '{}') as {
+      language?: 'en' | 'ar';
+    };
+    return prefs.language === 'ar' ? 'ar' : 'en';
+  } catch {
+    return 'en';
+  }
+};
+
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZonelessChangeDetection(),
     provideBrowserGlobalErrorListeners(),
+    { provide: LOCALE_ID, useFactory: storedLanguage },
     provideHttpClient(
-      withInterceptors([tenantIdentityInterceptor, authTokenInterceptor, localeInterceptor, errorInterceptor]),
+      withInterceptors([
+        tenantIdentityInterceptor,
+        authTokenInterceptor,
+        localeInterceptor,
+        errorInterceptor,
+      ]),
     ),
     provideTranslateService({
       fallbackLang: 'en',
