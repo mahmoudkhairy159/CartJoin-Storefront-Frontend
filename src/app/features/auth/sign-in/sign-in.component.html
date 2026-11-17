@@ -1,6 +1,7 @@
 <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
   <h1 class="display">{{ 'auth.signIn' | translate }}</h1>
   <p class="lede">{{ 'auth.signInLede' | translate }}</p>
+  <p class="lede" data-testid="central-customer-login">{{ 'auth.centralCustomerLogin' | translate }}</p>
 
   <div class="social">
     <button type="button" (click)="social('google')" [disabled]="submitting()">

@@ -335,7 +335,7 @@
     "walletCredit": "Wallet credit",
     "loyaltyCredit": "Loyalty · {{points}} pts",
     "shipping": "Shipping",
-    "secure": "One checkout — one invoice per order",
+    "secure": "Idempotent checkout · one invoice, {{count}} orders",
     "emptyBody": "Your basket lives on this store and expires after a while of inactivity."
   },
   "checkout": {
@@ -381,7 +381,7 @@
     "city": "City",
     "postalCode": "Postal code",
     "phone": "Phone",
-    "phoneHint": "Used for delivery contact and optional purchase verification.",
+    "phoneHint": "We'll text delivery updates here",
     "select": "Select…",
     "estimatedPerVendor": "estimated per vendor",
     "noShipping": "No delivery option covers this address yet — try another address.",
@@ -802,7 +802,8 @@
       "good": "Good",
       "strong": "Strong"
     },
-    "invalidEmail": "Enter a valid email address, or leave it blank."
+    "invalidEmail": "Enter a valid email address, or leave it blank.",
+    "centralCustomerLogin": "Use your existing CartJoin customer account in any store. Your basket, purchases and rewards stay private to each store."
   },
   "tracking": {
     "title": "Tracking",
@@ -1041,7 +1042,9 @@
     "benefits": "Sign in for coupons, gift cards, wallet and loyalty benefits. Your guest basket will be added to your account basket.",
     "orderBadge": "Guest purchase",
     "mergeRetry": "Your account is signed in, but the guest basket could not be merged. It is still saved in this browser; review stock and try again.",
-    "emailOptional": "Email (optional)"
+    "emailOptional": "Email (optional)",
+    "title": "Sign in to keep this basket",
+    "body": "Your account basket syncs across devices and can use wallet, points and gift cards."
   },
   "preloader": {
     "l1": "Where",

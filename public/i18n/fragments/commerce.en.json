@@ -64,7 +64,8 @@
       "fair": "Fair",
       "good": "Good",
       "strong": "Strong"
-    }
+    },
+    "centralCustomerLogin": "Use your existing CartJoin customer account in any store. Your basket, purchases and rewards stay private to each store."
   },
   "cart": {
     "your": "Your",
