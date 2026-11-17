@@ -27,6 +27,13 @@ import { wishlistItemToProduct } from '../../../commerce-common/product-adapters
 })
 export class WishlistComponent {
   readonly wishlist = inject(WishlistStore);
+
+  constructor() {
+    // Arriving on the page always syncs from the server — the store can hold
+    // a stale list after SPA sign-in or a mutation answered on another tab.
+    this.wishlist.refresh();
+  }
+
   readonly cards = computed(() =>
     this.wishlist.items().map((item) => ({
       item,

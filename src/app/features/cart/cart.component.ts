@@ -145,6 +145,11 @@ export class CartComponent implements OnDestroy {
   readonly loyaltyOn = computed(() => (this.cart()?.loyalty_redemption?.points ?? 0) > 0);
 
   constructor() {
+    // Arriving on the page always syncs from the server — SPA sign-in or a
+    // mutation on another surface can leave the store a beat stale, and the
+    // basket must never need a manual reload to tell the truth.
+    this.store.refresh();
+
     // Both previews are currency-scoped server-side (WalletPreviewRequest /
     // PreviewLoyaltyRedemptionRequest require currency_id). The cart carries
     // its own currency id, so (re)load the previews whenever the cart's

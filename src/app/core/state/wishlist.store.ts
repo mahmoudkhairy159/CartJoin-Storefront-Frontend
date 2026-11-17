@@ -37,15 +37,20 @@ export class WishlistStore {
     if (!this.session.isAuthenticated()) {
       return;
     }
-    this.api.get().subscribe({ next: (w) => this.wishlistSignal.set(w ?? null), error: () => undefined });
+    this.api
+      .get()
+      .subscribe({ next: (w) => this.wishlistSignal.set(w ?? null), error: () => undefined });
   }
 
   toggle(variantId: number): void {
     const request = this.has(variantId) ? this.api.remove(variantId) : this.api.add(variantId);
     const added = !this.has(variantId);
     request.subscribe({
-      next: (wishlist) => {
-        this.wishlistSignal.set(wishlist ?? this.wishlistSignal());
+      next: () => {
+        // The mutation answers with the whole refreshed wishlist — re-sync
+        // from the server instead of setting it wholesale (an item-shaped
+        // payload here used to wipe items() until a full page reload).
+        this.refresh();
         this.toast.show(added ? 'wishlist.saved' : 'wishlist.removed');
       },
       error: () => undefined,
