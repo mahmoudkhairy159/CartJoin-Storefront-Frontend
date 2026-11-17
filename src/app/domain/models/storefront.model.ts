@@ -2,6 +2,7 @@ import { Product } from './catalog.model';
 
 /** `GET storefront/settings` */
 export interface StorefrontSettings {
+  guest_checkout_enabled?: boolean;
   announcement_bar?: { enabled: boolean; text: string | null; url?: string | null } | null;
   branding?: StorefrontBranding | null;
   social_links?: Record<string, string> | null;

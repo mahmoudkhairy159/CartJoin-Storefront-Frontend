@@ -1,5 +1,8 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, map, of, tap } from 'rxjs';
+import { Observable, catchError, map, of, tap, concatMap } from 'rxjs';
+import { GuestShoppingAccess } from '@core/api/guest-shopping-access.service';
+import { CartStore } from '@core/state/cart.store';
+import { ToastService } from '@core/notifications/toast.service';
 
 import { ApiClient } from '@core/api/api-client.service';
 import { Customer } from '@domain/models/customer.model';
@@ -23,6 +26,9 @@ import { SessionStore } from './session.store';
 export class AuthService {
   private readonly api = inject(ApiClient);
   private readonly session = inject(SessionStore);
+  private readonly guestShopping = inject(GuestShoppingAccess);
+  private readonly basket = inject(CartStore);
+  private readonly toast = inject(ToastService);
 
   /** Called by the app initializer: rehydrate `me` when a token survived a reload. */
   restore(): Observable<Customer | null> {
@@ -42,6 +48,11 @@ export class AuthService {
   login(payload: LoginPayload): Observable<Customer | null> {
     return this.api.post<AuthTokenResponse>('auth/login', payload).pipe(
       tap((response) => this.storeToken(response)),
+      concatMap((response) => this.guestShopping.merge().pipe(
+        catchError(() => { this.toast.show('guest.mergeRetry', { tone: 'danger' }); return of(undefined); }),
+        tap(() => this.basket.refresh()),
+        map(() => response),
+      )),
       map((response) => response?.user ?? null),
       tap((customer) => customer && this.session.setCustomer(customer)),
     );

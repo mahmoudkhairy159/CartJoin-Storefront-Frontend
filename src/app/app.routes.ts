@@ -89,13 +89,11 @@ export const routes: Routes = [
       },
       {
         path: 'cart',
-        canMatch: [authGuard],
         loadComponent: () => import('@features/cart/cart.component').then((m) => m.CartComponent),
         data: { title: 'cart.title' },
       },
       {
         path: 'checkout',
-        canMatch: [authGuard],
         loadChildren: () =>
           import('@features/checkout/checkout.routes').then((m) => m.checkoutRoutes),
       },

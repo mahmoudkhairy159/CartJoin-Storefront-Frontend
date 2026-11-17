@@ -27,6 +27,7 @@ import {
 } from 'lucide-angular';
 import { debounceTime, distinctUntilChanged, filter, finalize, map, of, switchMap } from 'rxjs';
 
+import { SessionStore } from '@core/auth/session.store';
 import { CartApi } from '@core/api/cart.api';
 import { MoneyApi } from '@core/api/money.api';
 import { ToastService } from '@core/notifications/toast.service';
@@ -69,6 +70,7 @@ export const FREE_SHIPPING_THRESHOLD = '1500.00';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CartComponent implements OnDestroy {
+  readonly session = inject(SessionStore);
   private readonly api = inject(CartApi);
   private readonly money = inject(MoneyApi);
   private readonly toast = inject(ToastService);
@@ -157,7 +159,7 @@ export class CartComponent implements OnDestroy {
     let loadedFor: number | null = null;
     effect(() => {
       const currencyId = this.currencyId();
-      if (!currencyId || currencyId === loadedFor) {
+      if (!this.session.isAuthenticated() || !currencyId || currencyId === loadedFor) {
         return;
       }
       loadedFor = currencyId;
@@ -214,6 +216,7 @@ export class CartComponent implements OnDestroy {
   }
 
   saveForLater(item: CartItem): void {
+    if (!this.session.isAuthenticated()) { this.toast.show('guest.benefits'); return; }
     if (!this.wishlist.has(item.variant.id)) {
       this.wishlist.toggle(item.variant.id);
     }

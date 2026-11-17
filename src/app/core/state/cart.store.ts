@@ -1,5 +1,5 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import { Observable, finalize, tap } from 'rxjs';
+import { Observable, finalize, tap, shareReplay } from 'rxjs';
 
 import { CartApi } from '@core/api/cart.api';
 import { SessionStore } from '@core/auth/session.store';
@@ -10,9 +10,8 @@ import { Cart, CartItem } from '@domain/models/commerce.model';
  * Single source of truth for the basket. The header badge, mobile tab bar,
  * cart page, checkout summary and the "flying dot" all read from here.
  *
- * The backend cart is per customer + tenant, so a guest has no cart: the
- * product page shows the "sign in to keep this basket" sheet instead (see
- * `GuestSheetComponent`). `bumpVersion` lets the badge replay its bump.
+ * Guest baskets use a tenant-bound shopping capability; signed-in baskets use JWT.
+ * `bumpVersion` lets the badge replay its bump.
  */
 @Injectable({ providedIn: 'root' })
 export class CartStore {
@@ -42,18 +41,12 @@ export class CartStore {
 
   constructor() {
     effect(() => {
-      if (this.session.isAuthenticated()) {
-        this.refresh();
-      } else {
-        this.cartSignal.set(null);
-      }
+      this.session.isAuthenticated();
+      this.refresh();
     });
   }
 
   refresh(): void {
-    if (!this.session.isAuthenticated()) {
-      return;
-    }
     this.loadingSignal.set(true);
     this.api
       .get()
@@ -67,6 +60,8 @@ export class CartStore {
         this.cartSignal.set(cart ?? this.cartSignal());
         this.bumpSignal.update((v) => v + 1);
       }),
+      // Finish the mutation if the shopper opens Cart before the product card unmounts.
+      shareReplay({ bufferSize: 1, refCount: false }),
     );
   }
 

@@ -90,6 +90,7 @@ export interface PaymentMethod {
 }
 
 export interface CheckoutPayload {
+  email?: string;
   shipping_method_id: number;
   payment_method: PaymentProvider;
   shipping_address: CheckoutAddress;

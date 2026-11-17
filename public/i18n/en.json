@@ -381,7 +381,7 @@
     "city": "City",
     "postalCode": "Postal code",
     "phone": "Phone",
-    "phoneHint": "We'll text delivery updates here",
+    "phoneHint": "Used for delivery contact and optional purchase verification.",
     "select": "Select…",
     "estimatedPerVendor": "estimated per vendor",
     "noShipping": "No delivery option covers this address yet — try another address.",
@@ -801,7 +801,8 @@
       "fair": "Fair",
       "good": "Good",
       "strong": "Strong"
-    }
+    },
+    "invalidEmail": "Enter a valid email address, or leave it blank."
   },
   "tracking": {
     "title": "Tracking",
@@ -1021,8 +1022,26 @@
     }
   },
   "guest": {
-    "title": "Sign in to keep this basket",
-    "body": "Your account basket syncs across devices and can use wallet, points and gift cards."
+    "optional": "Optional — after your purchase",
+    "savePurchases": "Save your purchases to an account",
+    "claimExplanation": "Verify the phone used for this purchase to create an account or attach these purchases to your existing account. No email is required.",
+    "claimed": "Your purchases are saved. Sign in with your phone and password.",
+    "signInPhone": "Sign in with your phone",
+    "sendCode": "Send a verification code",
+    "code": "Six-digit phone code",
+    "password": "Choose a password (new accounts)",
+    "passwordHint": "Use at least 10 characters for a new account. If you already have an account, leave this blank; your password stays unchanged.",
+    "checkoutNotice": "You are checking out as a guest. Your phone is required; email and account creation are optional. Guest purchases use cash on delivery.",
+    "phone": "Phone number",
+    "checkoutTitle": "Guest checkout",
+    "enableCheckout": "Allow eligible guest purchases",
+    "checkoutPolicy": "Guests can build a basket without signing in and buy with cash on delivery. A phone number is required; email is optional. Wallet, loyalty, gift cards and coupons require sign-in. Existing guest receipts remain accessible when this setting is disabled.",
+    "enabled": "Guest checkout enabled",
+    "disabled": "Sign-in required to purchase",
+    "benefits": "Sign in for coupons, gift cards, wallet and loyalty benefits. Your guest basket will be added to your account basket.",
+    "orderBadge": "Guest purchase",
+    "mergeRetry": "Your account is signed in, but the guest basket could not be merged. It is still saved in this browser; review stock and try again.",
+    "emailOptional": "Email (optional)"
   },
   "preloader": {
     "l1": "Where",

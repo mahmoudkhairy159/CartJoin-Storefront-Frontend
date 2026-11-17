@@ -1,6 +1,7 @@
 import { HttpClient, HttpContext, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, map, concatMap } from 'rxjs';
+import { GuestShoppingAccess } from './guest-shopping-access.service';
 
 import { ApiResponse } from '@core/models/api-response.model';
 import { Paginated, RawPaginated, normalizePaginated } from '@core/models/paginated.model';
@@ -26,6 +27,7 @@ export interface ApiRequestOptions {
 @Injectable({ providedIn: 'root' })
 export class ApiClient {
   private readonly http = inject(HttpClient);
+  private readonly guests = inject(GuestShoppingAccess);
   private readonly baseUrl = environment.apiBaseUrl.replace(/\/$/, '');
 
   get<T>(path: string, options: Omit<ApiRequestOptions, 'body'> = {}): Observable<T | undefined> {
@@ -38,12 +40,12 @@ export class ApiClient {
   }
 
   getBlob(path: string, options: Omit<ApiRequestOptions, 'body'> = {}): Observable<Blob> {
-    return this.http.get(this.toUrl(path), {
+    return this.guests.resolve(path, options.headers).pipe(concatMap((access) => this.http.get(this.toUrl(access.path), {
       context: options.context,
-      headers: options.headers,
+      headers: access.headers,
       params: toHttpParams(options.params),
       responseType: 'blob',
-    });
+    })));
   }
 
   post<T>(
@@ -67,14 +69,14 @@ export class ApiClient {
   }
 
   request<T>(method: string, path: string, options: ApiRequestOptions = {}): Observable<T | undefined> {
-    return this.http
-      .request<ApiResponse<T>>(method, this.toUrl(path), {
+    return this.guests.resolve(path, options.headers).pipe(concatMap((access) => this.http
+      .request<ApiResponse<T>>(method, this.toUrl(access.path), {
         body: options.body,
         context: options.context,
-        headers: options.headers,
+        headers: access.headers,
         params: toHttpParams(options.params),
       })
-      .pipe(map((response) => response?.data));
+      .pipe(map((response) => response?.data))));
   }
 
   toUrl(path: string): string {

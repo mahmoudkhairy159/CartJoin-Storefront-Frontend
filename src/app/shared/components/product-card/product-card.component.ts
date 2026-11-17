@@ -277,10 +277,6 @@ export class ProductCardComponent {
     if (!variant || this.adding()) {
       return;
     }
-    if (!this.session.isAuthenticated()) {
-      this.guestSheet.show();
-      return;
-    }
     this.adding.set(true);
     this.cart
       .add(variant.id)

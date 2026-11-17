@@ -21,6 +21,7 @@ import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { CheckoutStore } from '../checkout.store';
 import { downloadBlob } from '../../commerce-common/download';
 import { provideLucideIcons } from '@shared/icons';
+import { GuestAccountComponent } from './guest-account.component';
 
 /**
  * "Shukran, {name}." — one invoice, one order per vendor. When the gateway
@@ -29,7 +30,7 @@ import { provideLucideIcons } from '@shared/icons';
  */
 @Component({
   selector: 'app-checkout-confirm',
-  imports: [RouterLink, TranslatePipe, MoneyPipe, SkeletonComponent, LucideAngularModule],
+  imports: [RouterLink, TranslatePipe, MoneyPipe, SkeletonComponent, LucideAngularModule, GuestAccountComponent],
   providers: [provideLucideIcons({ ArrowRight, Download, ExternalLink })],
   templateUrl: './checkout-confirm.component.html',
   styleUrl: './checkout-confirm.component.scss',
@@ -39,7 +40,7 @@ export class CheckoutConfirmComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly orders = inject(OrdersApi);
-  private readonly session = inject(SessionStore);
+  readonly session = inject(SessionStore);
   private readonly toast = inject(ToastService);
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);

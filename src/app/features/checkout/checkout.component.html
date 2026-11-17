@@ -15,8 +15,11 @@
       </div>
       <h1 class="display">{{ 'checkout.title' | translate }}</h1>
       <p class="muted lede">{{ 'checkout.lede' | translate }}</p>
+      @if (!session.isAuthenticated()) {
+        <p class="guest-notice">{{ 'guest.checkoutNotice' | translate }} <a routerLink="/auth/sign-in">{{ 'guest.signInPhone' | translate }}</a></p>
+      }
 
-      @if (store.step() === 1) {
+      @if (store.step() === 1 && session.isAuthenticated()) {
         <!-- TODO(express): Apple Pay / Google Pay need their SDKs + a backend provider; visual only for now. -->
         <div class="express">
           <button type="button" disabled title="TODO">Apple Pay</button>
@@ -97,6 +100,7 @@
               </div>
             }
 
+            @if (session.isAuthenticated()) {
             <button
               type="button"
               class="details-toggle"
@@ -107,9 +111,14 @@
                 (showNewAddress() ? 'checkout.useSavedAddress' : 'checkout.addAddress') | translate
               }}
             </button>
+            }
             @if (showNewAddress()) {
               <div class="new-address">
                 <app-address-form [form]="newAddressForm" />
+                <label for="checkout-email">{{ 'guest.emailOptional' | translate }}</label>
+                <input id="checkout-email" type="email" autocomplete="email" [formControl]="contactEmail" />
+                @if (contactEmail.touched && contactEmail.invalid) { <p role="alert">{{ 'auth.invalidEmail' | translate }}</p> }
+                @if (session.isAuthenticated()) {
                 <label class="check">
                   <input
                     type="checkbox"
@@ -118,6 +127,7 @@
                   />
                   {{ 'checkout.saveAddress' | translate }}
                 </label>
+                }
               </div>
             }
 
@@ -483,6 +493,7 @@
           ><span class="price">{{ store.payable() | money: currency() }}</span>
         </div>
       }
+      @if (session.isAuthenticated()) {
       <div class="secure">
         <lucide-icon name="sparkles" />
         {{ 'checkout.earnPoints' | translate: { points: pointsToEarn() } }}
@@ -490,6 +501,7 @@
           · {{ 'checkout.deliveredOn' | translate }} {{ day.date | date: 'EEE d MMM' }}
         }
       </div>
+      }
     </aside>
   </div>
 </div>

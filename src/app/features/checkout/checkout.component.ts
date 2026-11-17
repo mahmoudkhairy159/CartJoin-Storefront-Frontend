@@ -6,12 +6,13 @@ import {
   ElementRef,
   afterNextRender,
   computed,
+  effect,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
@@ -25,6 +26,8 @@ import {
 } from 'lucide-angular';
 
 import { AccountApi } from '@core/api/account.api';
+import { SessionStore } from '@core/auth/session.store';
+import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
 import { mapLaravelErrorsToForm } from '@core/forms/laravel-errors';
 import { ToastService } from '@core/notifications/toast.service';
 import { gradientFor } from '@core/placeholders';
@@ -65,6 +68,8 @@ import { provideLucideIcons } from '@shared/icons';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CheckoutComponent {
+  readonly session = inject(SessionStore);
+  private readonly storefront = inject(StorefrontSettingsStore);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly accountApi = inject(AccountApi);
   private readonly router = inject(Router);
@@ -85,6 +90,7 @@ export class CheckoutComponent {
   ];
 
   readonly newAddressForm = createAddressForm(this.fb);
+  readonly contactEmail = new FormControl('', {nonNullable: true, validators: [Validators.email]});
   readonly showNewAddress = signal(false);
   readonly saveNewAddress = signal(true);
   readonly savingAddress = signal(false);
@@ -107,6 +113,15 @@ export class CheckoutComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.session.isAuthenticated() && this.storefront.settings()?.guest_checkout_enabled === false) {
+        void this.router.navigate(['/auth/sign-in'], {queryParams: {returnUrl: '/checkout'}});
+      }
+    });
+    if (!this.session.isAuthenticated()) {
+      this.showNewAddress.set(true);
+      this.saveNewAddress.set(false);
+    }
     this.store.loadAddresses();
     this.store.loadPaymentMethods();
     afterNextRender(() => {
@@ -131,6 +146,8 @@ export class CheckoutComponent {
   }
 
   deliverHere(): void {
+    if (this.contactEmail.invalid) { this.contactEmail.markAsTouched(); return; }
+    this.store.contactEmail.set(this.contactEmail.value);
     if (this.showNewAddress()) {
       const form = this.addressForm();
       if (!form || this.newAddressForm.invalid) {

@@ -361,10 +361,6 @@ export class ProductComponent {
     if (!variant || !this.available() || this.adding()) {
       return;
     }
-    if (!this.session.isAuthenticated()) {
-      this.guestSheet.show();
-      return;
-    }
     clearTimeout(this.addedTimer);
     this.added.set(false);
     this.adding.set(true);

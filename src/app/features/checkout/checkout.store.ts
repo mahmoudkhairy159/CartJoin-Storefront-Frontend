@@ -71,13 +71,14 @@ export class CheckoutStore {
   readonly submitting = signal(false);
   readonly submitError = signal<string | null>(null);
   readonly lastResult = signal<CheckoutResult | null>(null);
+  readonly contactEmail = signal('');
 
   readonly selectedAddress = computed(
     () => this.addresses().find((address) => address.id === this.selectedAddressId()) ?? null,
   );
   readonly shippingAddress = computed<CheckoutAddress | null>(() => {
     const saved = this.selectedAddress();
-    return saved ? toCheckoutAddress(saved, this.session.customer()?.name) : this.newAddress();
+    return saved ? toCheckoutAddress(saved, this.session.customer()?.name, this.session.customer()?.phone) : this.newAddress();
   });
   readonly selectedShipping = computed(
     () => this.shippingMethods().find((method) => method.id === this.selectedShippingId()) ?? null,
@@ -114,6 +115,11 @@ export class CheckoutStore {
   });
 
   loadAddresses(): void {
+    if (!this.session.isAuthenticated()) {
+      this.addresses.set([]);
+      this.addressesLoading.set(false);
+      return;
+    }
     if (this.addressesLoading()) {
       return;
     }
@@ -194,6 +200,7 @@ export class CheckoutStore {
       .pipe(finalize(() => this.paymentLoading.set(false)))
       .subscribe({
         next: (methods) => {
+          methods = this.session.isAuthenticated() ? methods : methods.filter((method) => method.provider === 'cod');
           this.paymentMethods.set(methods);
           if (!this.selectedPayment() && methods[0]) {
             this.selectedPayment.set(methods[0].provider);
@@ -273,6 +280,7 @@ export class CheckoutStore {
       payment_method: payment,
       shipping_address: shipping,
       billing_address: this.billingSame() ? shipping : (this.billingAddress() ?? shipping),
+      email: this.contactEmail().trim() || undefined,
     };
     const day = this.selectedDay();
     if (day) {
@@ -305,7 +313,7 @@ export class CheckoutStore {
   }
 }
 
-export function toCheckoutAddress(address: CustomerAddress, holderName?: string): CheckoutAddress {
+export function toCheckoutAddress(address: CustomerAddress, holderName?: string, holderPhone?: string | null): CheckoutAddress {
   // The backend's address book stores no recipient name, but checkout
   // validation requires one — fall back to the account holder's name.
   const [first = '', ...rest] = (holderName ?? address.first_name ?? '').trim().split(/\s+/);
@@ -313,7 +321,7 @@ export function toCheckoutAddress(address: CustomerAddress, holderName?: string)
   return {
     first_name: address.first_name || first,
     last_name: lastName,
-    phone: address.phone ?? '',
+    phone: address.phone || holderPhone || '',
     address_line_1: address.address_line_1,
     address_line_2: address.address_line_2 ?? undefined,
     city: address.city?.name ?? '',
