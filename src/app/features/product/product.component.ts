@@ -15,6 +15,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
+  Check,
   Heart,
   LucideAngularModule,
   Minus,
@@ -27,7 +28,7 @@ import {
 } from 'lucide-angular';
 import { provideLucideIcons } from '@shared/icons';
 import { Subscription, forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, finalize } from 'rxjs/operators';
 
 import { CatalogApi } from '@core/api/catalog.api';
 import { SessionStore } from '@core/auth/session.store';
@@ -109,7 +110,17 @@ const REVIEW_FILTERS: readonly { key: ReviewFilter; labelKey: string }[] = [
     LucideAngularModule,
   ],
   providers: [
-    provideLucideIcons({ Heart, Minus, Plus, PackageCheck, Truck, RotateCcw, Sparkles, ThumbsUp }),
+    provideLucideIcons({
+      Check,
+      Heart,
+      Minus,
+      Plus,
+      PackageCheck,
+      Truck,
+      RotateCcw,
+      Sparkles,
+      ThumbsUp,
+    }),
   ],
   templateUrl: './product.component.html',
   styleUrl: './product.component.scss',
@@ -128,6 +139,10 @@ export class ProductComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly sizeGuideTpl = viewChild<TemplateRef<unknown>>('sizeGuide');
+
+  readonly adding = signal(false);
+  readonly added = signal(false);
+  private addedTimer: ReturnType<typeof setTimeout> | undefined;
 
   readonly isAuthenticated = this.session.isAuthenticated;
   readonly reviewFilters = REVIEW_FILTERS;
@@ -293,6 +308,7 @@ export class ProductComponent {
   private loadRequest: Subscription | null = null;
 
   constructor() {
+    this.destroyRef.onDestroy(() => clearTimeout(this.addedTimer));
     effect(() => {
       const slug = this.slug().get('slug');
       untracked(() => this.load(slug));
@@ -340,20 +356,30 @@ export class ProductComponent {
   }
 
   /* ---------- commerce ---------- */
-  addToCart(event: Event): void {
+  addToCart(): void {
     const variant = this.variant();
-    if (!variant || !this.available()) {
+    if (!variant || !this.available() || this.adding()) {
       return;
     }
     if (!this.session.isAuthenticated()) {
       this.guestSheet.show();
       return;
     }
+    clearTimeout(this.addedTimer);
+    this.added.set(false);
+    this.adding.set(true);
     this.cart
       .add(variant.id, this.quantity())
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        finalize(() => this.adding.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
-        next: () => this.toast.show('product.added', { tone: 'success' }),
+        next: () => {
+          this.added.set(true);
+          this.addedTimer = setTimeout(() => this.added.set(false), 2200);
+          this.toast.show('product.added', { tone: 'success' });
+        },
         error: () => undefined,
       });
   }

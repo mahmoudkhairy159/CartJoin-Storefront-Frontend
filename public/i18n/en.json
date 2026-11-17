@@ -225,6 +225,7 @@
   "product": {
     "title": "Product",
     "addToCart": "Add to cart",
+    "adding": "Adding…",
     "added": "Added to cart",
     "colour": "Colour",
     "size": "Size",

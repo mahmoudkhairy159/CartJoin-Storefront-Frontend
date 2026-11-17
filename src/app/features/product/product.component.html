@@ -183,10 +183,17 @@
           <button
             type="button"
             class="btn accent"
-            (click)="addToCart($event)"
-            [disabled]="!available()"
+            (click)="addToCart()"
+            [disabled]="!available() || adding()"
+            [attr.aria-busy]="adding()"
+            [class.cart-added]="added()"
           >
-            @if (available()) {
+            @if (adding()) {
+              {{ 'product.adding' | translate }}
+            } @else if (added()) {
+              <lucide-icon name="check" aria-hidden="true" />
+              {{ 'product.added' | translate }}
+            } @else if (available()) {
               {{ 'product.addToCart' | translate }} — {{ price() | money }}
             } @else {
               {{ 'product.outOfStock' | translate }}
@@ -471,10 +478,19 @@
       <button
         type="button"
         class="btn accent sm"
-        (click)="addToCart($event)"
-        [disabled]="!available()"
+        (click)="addToCart()"
+        [disabled]="!available() || adding()"
+        [attr.aria-busy]="adding()"
+        [class.cart-added]="added()"
       >
-        {{ 'product.addToCart' | translate }}
+        @if (adding()) {
+          {{ 'product.adding' | translate }}
+        } @else if (added()) {
+          <lucide-icon name="check" aria-hidden="true" />
+          {{ 'product.added' | translate }}
+        } @else {
+          {{ 'product.addToCart' | translate }}
+        }
       </button>
     </div>
   </div>

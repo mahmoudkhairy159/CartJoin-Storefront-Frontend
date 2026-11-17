@@ -60,9 +60,10 @@ import { PhotoComponent } from '../photo/photo.component';
           type="button"
           class="btn sm quick"
           [disabled]="!firstVariant() || adding()"
+          [attr.aria-busy]="adding()"
           (click)="quickAdd($event)"
         >
-          {{ 'product.addToCart' | translate }}
+          {{ (adding() ? 'product.adding' : 'product.addToCart') | translate }}
         </button>
       </div>
       <a class="meta" [routerLink]="['/product', product().slug]">
@@ -259,7 +260,7 @@ export class ProductCardComponent {
     event.preventDefault();
     event.stopPropagation();
     const variant = this.firstVariant();
-    if (!variant) {
+    if (!variant || this.adding()) {
       return;
     }
     if (!this.session.isAuthenticated()) {
@@ -273,7 +274,7 @@ export class ProductCardComponent {
     event.preventDefault();
     event.stopPropagation();
     const variant = this.firstVariant();
-    if (!variant) {
+    if (!variant || this.adding()) {
       return;
     }
     if (!this.session.isAuthenticated()) {

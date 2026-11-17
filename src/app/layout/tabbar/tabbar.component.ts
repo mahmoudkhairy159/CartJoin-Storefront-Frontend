@@ -5,12 +5,13 @@ import { Heart, House, LucideAngularModule, Search, ShoppingBag, UserRound } fro
 
 import { SessionStore } from '@core/auth/session.store';
 import { CartStore } from '@core/state/cart.store';
+import { CartBumpDirective } from '@shared/effects/cart-bump.directive';
 import { provideLucideIcons } from '@shared/icons';
 
 /** `<app-tabbar>` - mobile shopping navigation below 768px. */
 @Component({
   selector: 'app-tabbar',
-  imports: [RouterLink, RouterLinkActive, TranslatePipe, LucideAngularModule],
+  imports: [RouterLink, RouterLinkActive, TranslatePipe, LucideAngularModule, CartBumpDirective],
   providers: [provideLucideIcons({ House, Search, ShoppingBag, Heart, UserRound })],
   template: `
     <nav class="tabbar">
@@ -28,7 +29,13 @@ import { provideLucideIcons } from '@shared/icons';
       <a routerLink="/account/wishlist" routerLinkActive="on" ariaCurrentWhenActive="page">
         <span class="icon"><lucide-icon name="heart" /></span>{{ 'nav.saved' | translate }}
       </a>
-      <a routerLink="/cart" routerLinkActive="on" ariaCurrentWhenActive="page">
+      <a
+        routerLink="/cart"
+        routerLinkActive="on"
+        ariaCurrentWhenActive="page"
+        [appCartBump]="cart.bumpVersion()"
+        [attr.aria-label]="('nav.cart' | translate) + ': ' + cart.count()"
+      >
         <span class="icon">
           <lucide-icon name="shopping-bag" />
           @if (cart.count(); as n) {

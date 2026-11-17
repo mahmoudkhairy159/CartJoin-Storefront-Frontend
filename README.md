@@ -31,6 +31,8 @@ Every tenant gets their own storefront domain, backed by the same Angular build.
 | **Cart & checkout** | Wallet balance and loyalty-point redemption, coupons, shipping rates, idempotency-keyed apply calls |
 | **Account** | Orders, wishlist, addresses, profile |
 
+Cart item changes reload the server cart so header counts and totals stay in sync. Adding a product shows a pending state, a brief confirmation, and a cart bounce that respects reduced-motion preferences.
+
 Guests can browse everything public; cart/checkout/wishlist activate on sign-in — mirroring the backend's guard model.
 
 ## Engineering notes

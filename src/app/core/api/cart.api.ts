@@ -1,8 +1,9 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, concatMap, map } from 'rxjs';
 
 import {
   Cart,
+  CartItem,
   CouponEvaluation,
   ShippingEstimateRequest,
   ShippingMethod,
@@ -21,16 +22,21 @@ export class CartApi {
   }
 
   addItem(variantId: number, quantity = 1): Observable<Cart | undefined> {
-    return this.api.post<Cart>('cart/items', { variant_id: variantId, quantity });
+    // Item mutations return { item }, not a Cart. Reload server-priced totals and quantities.
+    return this.api
+      .post<{ item: CartItem }>('cart/items', { variant_id: variantId, quantity })
+      .pipe(concatMap(() => this.get()));
   }
 
   /** quantity 0 removes the line. */
   updateItem(itemId: number, quantity: number): Observable<Cart | undefined> {
-    return this.api.put<Cart>(`cart/items/${itemId}`, { quantity });
+    return this.api
+      .put<{ item: CartItem }>(`cart/items/${itemId}`, { quantity })
+      .pipe(concatMap(() => this.get()));
   }
 
   removeItem(itemId: number): Observable<Cart | undefined> {
-    return this.api.delete<Cart>(`cart/items/${itemId}`);
+    return this.api.delete<void>(`cart/items/${itemId}`).pipe(concatMap(() => this.get()));
   }
 
   applyCoupon(code: string): Observable<Cart | undefined> {
@@ -88,7 +94,10 @@ export class CartApi {
    * `POST cart/loyalty-redemption/preview` — requires `points_requested`
    * (PreviewLoyaltyRedemptionRequest).
    */
-  loyaltyPreview(currencyId: number, points: number): Observable<LoyaltyRedemptionPreview | undefined> {
+  loyaltyPreview(
+    currencyId: number,
+    points: number,
+  ): Observable<LoyaltyRedemptionPreview | undefined> {
     return this.api.post<LoyaltyRedemptionPreview>('cart/loyalty-redemption/preview', {
       currency_id: currencyId,
       points_requested: points,

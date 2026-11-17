@@ -30,12 +30,13 @@ import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
 import { WishlistStore } from '@core/state/wishlist.store';
 import { NavigationMenuItem } from '@domain/models/storefront.model';
 import { provideLucideIcons } from '@shared/icons';
+import { CartBumpDirective } from '@shared/effects/cart-bump.directive';
 import { PaletteService } from '../palette/palette.service';
 
 /** Storefront navigation, tenant logo, search, account, language, theme and cart. */
 @Component({
   selector: 'app-header',
-  imports: [RouterLink, RouterLinkActive, TranslatePipe, LucideAngularModule],
+  imports: [RouterLink, RouterLinkActive, TranslatePipe, LucideAngularModule, CartBumpDirective],
   providers: [
     provideLucideIcons({ Search, Heart, UserRound, ShoppingBag, Sun, Moon, Menu, X, Languages }),
   ],
@@ -102,8 +103,14 @@ import { PaletteService } from '../palette/palette.service';
         <a
           class="icon-btn mobile-cart"
           routerLink="/cart"
-          [attr.aria-label]="'nav.cart' | translate"
-          ><lucide-icon name="shopping-bag" /><span class="count">{{ cart.count() }}</span></a
+          [appCartBump]="cart.bumpVersion()"
+          [attr.aria-label]="('nav.cart' | translate) + ': ' + cart.count()"
+          ><lucide-icon name="shopping-bag" /><span
+            class="count"
+            aria-live="polite"
+            aria-atomic="true"
+            >{{ cart.count() }}</span
+          ></a
         >
         <button
           type="button"
@@ -162,14 +169,13 @@ import { PaletteService } from '../palette/palette.service';
           <a
             class="icon-btn"
             routerLink="/cart"
+            [appCartBump]="cart.bumpVersion()"
             #cartAnchor
             data-cart-anchor
-            [attr.aria-label]="'nav.cart' | translate"
+            [attr.aria-label]="('nav.cart' | translate) + ': ' + cart.count()"
           >
             <lucide-icon name="shopping-bag" />
-            @if (cart.count(); as n) {
-              <span class="count">{{ n }}</span>
-            }
+            <span class="count" aria-live="polite" aria-atomic="true">{{ cart.count() }}</span>
           </a>
         </div>
 
