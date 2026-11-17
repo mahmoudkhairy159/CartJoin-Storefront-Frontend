@@ -7,27 +7,19 @@ import { provideLucideIcons } from '@shared/icons';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 
 import { CatalogApi } from '@core/api/catalog.api';
-import { SessionStore } from '@core/auth/session.store';
 import { gradientFor, photoUrl } from '@core/placeholders';
 import { Vendor } from '@domain/models/catalog.model';
 import { EmptyStateComponent, SkeletonComponent } from '@shared/components';
 import { initialOf, pad2 } from '../catalog-common/product-view';
-import { SignInNudgeComponent } from '../catalog-common/sign-in-nudge.component';
 
 /**
- * `/vendor` — the maisons directory as an editorial list. `GET vendors` is
- * behind `auth:user-api`, so guests see a sign-in nudge instead.
+ * `/vendor` — the maisons directory as an editorial list. `GET vendors` is a
+ * public browsing surface, so guests browse the same directory signed-in
+ * customers do.
  */
 @Component({
   selector: 'app-vendor-list',
-  imports: [
-    RouterLink,
-    TranslatePipe,
-    SkeletonComponent,
-    EmptyStateComponent,
-    SignInNudgeComponent,
-    LucideAngularModule,
-  ],
+  imports: [RouterLink, TranslatePipe, SkeletonComponent, EmptyStateComponent, LucideAngularModule],
   providers: [provideLucideIcons({ ArrowUpRight, Search })],
   templateUrl: './vendor-list.component.html',
   styleUrl: './vendor.component.scss',
@@ -35,11 +27,9 @@ import { SignInNudgeComponent } from '../catalog-common/sign-in-nudge.component'
 })
 export class VendorListComponent {
   private readonly catalog = inject(CatalogApi);
-  private readonly session = inject(SessionStore);
   private readonly destroyRef = inject(DestroyRef);
   private readonly search$ = new Subject<string>();
 
-  readonly isAuthenticated = this.session.isAuthenticated;
   readonly vendors = signal<Vendor[]>([]);
   readonly total = signal(0);
   readonly loading = signal(false);
@@ -49,12 +39,10 @@ export class VendorListComponent {
   readonly initialOf = initialOf;
 
   constructor() {
-    if (this.session.isAuthenticated()) {
-      this.load('');
-      this.search$
-        .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
-        .subscribe((term) => this.load(term));
-    }
+    this.load('');
+    this.search$
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe((term) => this.load(term));
   }
 
   onSearch(event: Event): void {

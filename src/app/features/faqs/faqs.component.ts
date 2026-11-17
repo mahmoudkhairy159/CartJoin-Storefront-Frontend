@@ -13,22 +13,13 @@ import { ChevronRight, LucideAngularModule } from 'lucide-angular';
 import { provideLucideIcons } from '@shared/icons';
 
 import { CatalogApi } from '@core/api/catalog.api';
-import { SessionStore } from '@core/auth/session.store';
 import { Faq, FaqCategory } from '@domain/models/storefront.model';
 import { EmptyStateComponent, SkeletonComponent } from '@shared/components';
-import { SignInNudgeComponent } from '../catalog-common/sign-in-nudge.component';
 
-/** `/faqs` — help centre: category rail + accordion. Both endpoints are auth-gated. */
+/** `/faqs` — help centre: category rail + accordion. Both endpoints are public browsing surfaces. */
 @Component({
   selector: 'app-faqs',
-  imports: [
-    RouterLink,
-    TranslatePipe,
-    SkeletonComponent,
-    EmptyStateComponent,
-    SignInNudgeComponent,
-    LucideAngularModule,
-  ],
+  imports: [RouterLink, TranslatePipe, SkeletonComponent, EmptyStateComponent, LucideAngularModule],
   providers: [provideLucideIcons({ ChevronRight })],
   templateUrl: './faqs.component.html',
   styleUrl: './faqs.component.scss',
@@ -36,10 +27,8 @@ import { SignInNudgeComponent } from '../catalog-common/sign-in-nudge.component'
 })
 export class FaqsComponent {
   private readonly catalog = inject(CatalogApi);
-  private readonly session = inject(SessionStore);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly isAuthenticated = this.session.isAuthenticated;
   readonly categories = signal<FaqCategory[]>([]);
   readonly faqs = signal<Faq[]>([]);
   readonly activeCategory = signal<number | null>(null);
@@ -58,23 +47,21 @@ export class FaqsComponent {
   });
 
   constructor() {
-    if (this.session.isAuthenticated()) {
-      this.loading.set(true);
-      this.catalog
-        .faqCategories()
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({
-          next: (categories) => {
-            this.categories.set(categories);
-            this.loading.set(false);
-            this.select(categories[0]?.id ?? null);
-          },
-          error: () => {
-            this.loading.set(false);
-            this.select(null);
-          },
-        });
-    }
+    this.loading.set(true);
+    this.catalog
+      .faqCategories()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (categories) => {
+          this.categories.set(categories);
+          this.loading.set(false);
+          this.select(categories[0]?.id ?? null);
+        },
+        error: () => {
+          this.loading.set(false);
+          this.select(null);
+        },
+      });
   }
 
   select(id: number | null): void {

@@ -6,55 +6,51 @@
     {{ 'faqs.heading1' | translate }} <em>{{ 'faqs.heading2' | translate }}</em>
   </h1>
 
-  @if (!isAuthenticated()) {
-    <app-sign-in-nudge title="faqs.signInTitle" body="faqs.signInBody" />
-  } @else {
-    <div class="faq">
-      <aside class="faq-cats">
-        @if (loading()) {
-          @for (i of [0, 1, 2, 3]; track i) {
-            <span class="skel line"></span>
-          }
-        } @else {
-          @for (category of categories(); track category.id) {
-            <button
-              type="button"
-              [class.on]="activeCategory() === category.id"
-              (click)="select(category.id)"
-            >
-              {{ category.name }}
-              @if (category.faqs_count !== undefined) {
-                <small class="muted">{{ category.faqs_count }}</small>
-              }
-              <lucide-icon class="icon-directional" name="chevron-right" />
-            </button>
-          }
+  <div class="faq">
+    <aside class="faq-cats">
+      @if (loading()) {
+        @for (i of [0, 1, 2, 3]; track i) {
+          <span class="skel line"></span>
         }
-        <div class="empty still">
-          <h3>{{ 'faqs.stillStuck' | translate }}</h3>
-          <a class="btn sm" routerLink="/account/support">{{ 'faqs.openTicket' | translate }}</a>
-        </div>
-      </aside>
-
-      <div class="acc">
-        @if (faqsLoading()) {
-          @for (i of [0, 1, 2, 3, 4]; track i) {
-            <span class="skel line tall"></span>
-          }
-        } @else if (visible().length === 0) {
-          <app-empty-state
-            [title]="'faqs.emptyTitle' | translate"
-            [body]="'faqs.emptyBody' | translate"
-          />
-        } @else {
-          @for (faq of visible(); track faq.id; let first = $first) {
-            <details [open]="first">
-              <summary>{{ faq.question }}</summary>
-              <p>{{ faq.answer }}</p>
-            </details>
-          }
+      } @else {
+        @for (category of categories(); track category.id) {
+          <button
+            type="button"
+            [class.on]="activeCategory() === category.id"
+            (click)="select(category.id)"
+          >
+            {{ category.name }}
+            @if (category.faqs_count !== undefined) {
+              <small class="muted">{{ category.faqs_count }}</small>
+            }
+            <lucide-icon class="icon-directional" name="chevron-right" />
+          </button>
         }
+      }
+      <div class="empty still">
+        <h3>{{ 'faqs.stillStuck' | translate }}</h3>
+        <a class="btn sm" routerLink="/account/support">{{ 'faqs.openTicket' | translate }}</a>
       </div>
+    </aside>
+
+    <div class="acc">
+      @if (faqsLoading()) {
+        @for (i of [0, 1, 2, 3, 4]; track i) {
+          <span class="skel line tall"></span>
+        }
+      } @else if (visible().length === 0) {
+        <app-empty-state
+          [title]="'faqs.emptyTitle' | translate"
+          [body]="'faqs.emptyBody' | translate"
+        />
+      } @else {
+        @for (faq of visible(); track faq.id; let first = $first) {
+          <details [open]="first">
+            <summary>{{ faq.question }}</summary>
+            <p>{{ faq.answer }}</p>
+          </details>
+        }
+      }
     </div>
-  }
+  </div>
 </div>

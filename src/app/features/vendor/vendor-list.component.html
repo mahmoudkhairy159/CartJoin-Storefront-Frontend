@@ -6,7 +6,7 @@
         <span>{{ 'nav.vendors' | translate }}</span>
       </div>
       <span class="eyebrow">
-        @if (isAuthenticated() && !loading()) {
+        @if (!loading()) {
           {{ 'vendor.approvedCount' | translate: { count: total() } }}
         } @else {
           {{ 'nav.vendors' | translate }}
@@ -16,22 +16,18 @@
         {{ 'vendor.listTitle1' | translate }} <em>{{ 'vendor.listTitle2' | translate }}</em>
       </h1>
     </div>
-    @if (isAuthenticated()) {
-      <label class="search">
-        <lucide-icon name="search" />
-        <input
-          type="search"
-          [value]="search()"
-          (input)="onSearch($event)"
-          [placeholder]="'vendor.search' | translate"
-        />
-      </label>
-    }
+    <label class="search">
+      <lucide-icon name="search" />
+      <input
+        type="search"
+        [value]="search()"
+        (input)="onSearch($event)"
+        [placeholder]="'vendor.search' | translate"
+      />
+    </label>
   </div>
 
-  @if (!isAuthenticated()) {
-    <app-sign-in-nudge title="vendor.signInTitle" body="vendor.signInBody" />
-  } @else if (loading()) {
+  @if (loading()) {
     <app-skeleton kind="line" [count]="5" />
   } @else if (vendors().length === 0) {
     <app-empty-state

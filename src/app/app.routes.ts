@@ -9,8 +9,9 @@ import { guestGuard } from '@core/guards/guest.guard';
  *
  * Public: home, shop, product, vendors, brands, flash, branches, faqs, cms
  * pages, journal. Guests can browse; cart/wishlist/checkout/account need a
- * session (`authGuard`), mirroring the backend where `cart`, `wishlist`,
- * `categories`, `brands`, `vendors` and `faqs` all sit behind `auth:user-api`.
+ * session (`authGuard`), mirroring the backend where browsing surfaces
+ * (catalog, brands, vendors, faqs) are public for guests and only
+ * cart/wishlist/checkout/account sit behind `auth:user-api`.
  */
 export const routes: Routes = [
   {
@@ -21,7 +22,9 @@ export const routes: Routes = [
   {
     path: '',
     loadComponent: () =>
-      import('@layout/storefront-layout/storefront-layout.component').then((m) => m.StorefrontLayoutComponent),
+      import('@layout/storefront-layout/storefront-layout.component').then(
+        (m) => m.StorefrontLayoutComponent,
+      ),
     children: [
       {
         path: '',
@@ -36,7 +39,8 @@ export const routes: Routes = [
       },
       {
         path: 'product/:slug',
-        loadComponent: () => import('@features/product/product.component').then((m) => m.ProductComponent),
+        loadComponent: () =>
+          import('@features/product/product.component').then((m) => m.ProductComponent),
         data: { title: 'product.title' },
       },
       {
@@ -45,17 +49,20 @@ export const routes: Routes = [
       },
       {
         path: 'brands',
-        loadComponent: () => import('@features/brands/brands.component').then((m) => m.BrandsComponent),
+        loadComponent: () =>
+          import('@features/brands/brands.component').then((m) => m.BrandsComponent),
         data: { title: 'brands.title' },
       },
       {
         path: 'flash',
-        loadComponent: () => import('@features/flash/flash.component').then((m) => m.FlashComponent),
+        loadComponent: () =>
+          import('@features/flash/flash.component').then((m) => m.FlashComponent),
         data: { title: 'flash.title' },
       },
       {
         path: 'branches',
-        loadComponent: () => import('@features/branches/branches.component').then((m) => m.BranchesComponent),
+        loadComponent: () =>
+          import('@features/branches/branches.component').then((m) => m.BranchesComponent),
         data: { title: 'branches.title' },
       },
       {
@@ -65,7 +72,8 @@ export const routes: Routes = [
       },
       {
         path: 'journal',
-        loadComponent: () => import('@features/journal/journal.component').then((m) => m.JournalComponent),
+        loadComponent: () =>
+          import('@features/journal/journal.component').then((m) => m.JournalComponent),
         data: { title: 'journal.title' },
       },
       {
@@ -75,7 +83,8 @@ export const routes: Routes = [
       },
       {
         path: 'page/:slug',
-        loadComponent: () => import('@features/cms/cms-page.component').then((m) => m.CmsPageComponent),
+        loadComponent: () =>
+          import('@features/cms/cms-page.component').then((m) => m.CmsPageComponent),
         data: { title: 'cms.title' },
       },
       {
@@ -87,7 +96,8 @@ export const routes: Routes = [
       {
         path: 'checkout',
         canMatch: [authGuard],
-        loadChildren: () => import('@features/checkout/checkout.routes').then((m) => m.checkoutRoutes),
+        loadChildren: () =>
+          import('@features/checkout/checkout.routes').then((m) => m.checkoutRoutes),
       },
       {
         path: 'account',
@@ -97,7 +107,8 @@ export const routes: Routes = [
       {
         path: 'track/:orderNo',
         canMatch: [authGuard],
-        loadComponent: () => import('@features/tracking/tracking.component').then((m) => m.TrackingComponent),
+        loadComponent: () =>
+          import('@features/tracking/tracking.component').then((m) => m.TrackingComponent),
         data: { title: 'tracking.title' },
       },
       {
@@ -108,7 +119,8 @@ export const routes: Routes = [
       },
       {
         path: '**',
-        loadComponent: () => import('@features/not-found/not-found.component').then((m) => m.NotFoundComponent),
+        loadComponent: () =>
+          import('@features/not-found/not-found.component').then((m) => m.NotFoundComponent),
         data: { title: 'notFound.title' },
       },
     ],

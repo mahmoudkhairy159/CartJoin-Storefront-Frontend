@@ -12,9 +12,7 @@
     <p class="muted intro">{{ 'brands.intro' | translate }}</p>
   </div>
 
-  @if (!isAuthenticated()) {
-    <app-sign-in-nudge title="brands.signInTitle" body="brands.signInBody" />
-  } @else if (loading()) {
+  @if (loading()) {
     <div class="brand-grid">
       @for (i of [0, 1, 2, 3, 4, 5]; track i) {
         <div class="brand-tile skel"></div>
@@ -47,9 +45,7 @@
         </a>
       }
     </div>
-  }
 
-  @if (isAuthenticated()) {
     <div class="brand-az">
       <span class="eyebrow">A – Z</span>
       @for (l of letters; track l) {

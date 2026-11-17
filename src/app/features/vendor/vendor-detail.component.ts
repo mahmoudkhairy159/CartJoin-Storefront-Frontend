@@ -24,13 +24,11 @@ import { Subscription, forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
 import { CatalogApi } from '@core/api/catalog.api';
-import { SessionStore } from '@core/auth/session.store';
 import { gradientFor, photoUrl } from '@core/placeholders';
 import { Product, Vendor, VendorAddress } from '@domain/models/catalog.model';
 import { EmptyStateComponent, ProductCardComponent, SkeletonComponent } from '@shared/components';
 import { NotFoundComponent } from '../not-found/not-found.component';
 import { initialOf } from '../catalog-common/product-view';
-import { SignInNudgeComponent } from '../catalog-common/sign-in-nudge.component';
 
 const ADDRESS_ICONS: Record<string, string> = {
   returns: 'rotate-ccw',
@@ -41,8 +39,8 @@ const ADDRESS_ICONS: Record<string, string> = {
 
 /**
  * `/vendor/:slug` — vendor hero, addresses and product grid. `vendors/slug/{slug}`
- * and `vendor-addresses` need a session; guests get the nudge (the slug cannot
- * be resolved to an id without the vendor endpoint).
+ * and `vendor-addresses` are public browsing surfaces, so guests browse the
+ * same maker page signed-in customers do.
  */
 @Component({
   selector: 'app-vendor-detail',
@@ -52,7 +50,6 @@ const ADDRESS_ICONS: Record<string, string> = {
     ProductCardComponent,
     SkeletonComponent,
     EmptyStateComponent,
-    SignInNudgeComponent,
     NotFoundComponent,
     LucideAngularModule,
   ],
@@ -64,7 +61,6 @@ const ADDRESS_ICONS: Record<string, string> = {
 export class VendorDetailComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly catalog = inject(CatalogApi);
-  private readonly session = inject(SessionStore);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly params = toSignal(this.route.paramMap, {
@@ -72,7 +68,6 @@ export class VendorDetailComponent {
   });
   private request: Subscription | null = null;
 
-  readonly isAuthenticated = this.session.isAuthenticated;
   readonly vendor = signal<Vendor | null>(null);
   readonly addresses = signal<VendorAddress[]>([]);
   readonly products = signal<Product[]>([]);
@@ -121,10 +116,6 @@ export class VendorDetailComponent {
     this.products.set([]);
     this.notFound.set(false);
 
-    if (!this.session.isAuthenticated()) {
-      this.loading.set(false);
-      return;
-    }
     if (!slug) {
       this.loading.set(false);
       this.notFound.set(true);

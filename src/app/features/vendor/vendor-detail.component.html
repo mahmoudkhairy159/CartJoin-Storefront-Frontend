@@ -1,12 +1,4 @@
-@if (!isAuthenticated()) {
-  <div class="wrap page">
-    <div class="crumbs">
-      <a routerLink="/">{{ 'nav.home' | translate }}</a> /
-      <a routerLink="/vendor">{{ 'nav.vendors' | translate }}</a>
-    </div>
-    <app-sign-in-nudge title="vendor.signInTitle" body="vendor.signInBody" />
-  </div>
-} @else if (notFound()) {
+@if (notFound()) {
   <app-not-found />
 } @else if (loading()) {
   <div class="wrap">

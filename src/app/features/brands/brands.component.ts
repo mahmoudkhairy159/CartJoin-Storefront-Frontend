@@ -11,35 +11,25 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { CatalogApi } from '@core/api/catalog.api';
-import { SessionStore } from '@core/auth/session.store';
 import { gradientFor, photoUrl } from '@core/placeholders';
 import { Brand } from '@domain/models/catalog.model';
 import { EmptyStateComponent, SkeletonComponent } from '@shared/components';
 import { pad2 } from '../catalog-common/product-view';
-import { SignInNudgeComponent } from '../catalog-common/sign-in-nudge.component';
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
-/** `/brands` — catalogue labels as an editorial tile grid with an A–Z filter. `GET brands` needs a session. */
+/** `/brands` — catalogue labels as an editorial tile grid with an A–Z filter. `GET brands` is a public browsing surface. */
 @Component({
   selector: 'app-brands',
-  imports: [
-    RouterLink,
-    TranslatePipe,
-    SkeletonComponent,
-    EmptyStateComponent,
-    SignInNudgeComponent,
-  ],
+  imports: [RouterLink, TranslatePipe, SkeletonComponent, EmptyStateComponent],
   templateUrl: './brands.component.html',
   styleUrl: './brands.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BrandsComponent {
   private readonly catalog = inject(CatalogApi);
-  private readonly session = inject(SessionStore);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly isAuthenticated = this.session.isAuthenticated;
   readonly letters = LETTERS;
   readonly brands = signal<Brand[]>([]);
   readonly loading = signal(false);
@@ -55,19 +45,17 @@ export class BrandsComponent {
   readonly pad2 = pad2;
 
   constructor() {
-    if (this.session.isAuthenticated()) {
-      this.loading.set(true);
-      this.catalog
-        .brands()
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({
-          next: (page) => {
-            this.brands.set(page.items);
-            this.loading.set(false);
-          },
-          error: () => this.loading.set(false),
-        });
-    }
+    this.loading.set(true);
+    this.catalog
+      .brands()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (page) => {
+          this.brands.set(page.items);
+          this.loading.set(false);
+        },
+        error: () => this.loading.set(false),
+      });
   }
 
   pick(letter: string): void {
