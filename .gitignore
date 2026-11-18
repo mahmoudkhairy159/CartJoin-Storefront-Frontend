@@ -53,3 +53,7 @@ desktop.ini
 
 # Local session verification logs
 .session-*.log
+
+# local artifacts — never ship
+package-lock.json
+Laravel-Multitenancy-Ecommerce-Single-DB
