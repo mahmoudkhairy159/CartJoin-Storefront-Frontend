@@ -1,3 +1,4 @@
+import { GuestShoppingAccess } from '@core/api/guest-shopping-access.service';
 import { TestBed } from '@angular/core/testing';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -39,6 +40,15 @@ describe('Customer expired-token requests', () => {
     });
   });
   afterEach(() => http.verify());
+  it('keeps a renewable expired login on the authenticated basket path', () => {
+    let path = '';
+    TestBed.inject(GuestShoppingAccess)
+      .resolve('cart/items')
+      .subscribe((access) => (path = access.path));
+    expect(path).toBe('cart/items');
+    http.expectNone(environment.apiBaseUrl + '/guest/session');
+  });
+
   it('renews an expired access token and replays with the new bearer once', () => {
     auth.refresh.mockImplementation(() => {
       session.setCredential({

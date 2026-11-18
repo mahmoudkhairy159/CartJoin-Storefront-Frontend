@@ -20,7 +20,14 @@ export class SessionStore {
     const credential = this.credentialSignal();
     return credential && credential.expiresAt > Date.now() ? credential.token : null;
   });
-  readonly isAuthenticated = computed(() => this.token() !== null);
+  readonly isAuthenticated = computed(() => {
+    const credential = this.credentialSignal();
+    // Expired access may still be renewable: preserve the authenticated cart
+    // path so its 401 triggers renewal, rather than creating a guest basket.
+    return (
+      credential !== null && (credential.refreshableUntil ?? credential.expiresAt) > Date.now()
+    );
+  });
 
   setCredential(credential: SessionCredential): void {
     this.credentialSignal.set(credential);

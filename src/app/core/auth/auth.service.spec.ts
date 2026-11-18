@@ -36,6 +36,7 @@ describe('Customer session renewal', () => {
   });
   it('shares concurrent refresh and honors backend minute-based expiry', () => {
     session.setCredential(credential());
+    expect(session.isAuthenticated()).toBe(true);
     const response = new Subject<any>();
     api.post.mockReturnValue(response);
     let replies = 0;
