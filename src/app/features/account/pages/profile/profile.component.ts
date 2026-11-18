@@ -42,6 +42,7 @@ import {
 import { FieldErrorComponent } from '../../../commerce-common/field-error.component';
 import { maskPhone, passwordsMatch, touchAll } from '../../../commerce-common/form.utils';
 import { addressLine } from '../../../checkout/checkout.store';
+import { MarketingConsentComponent } from './marketing-consent.component';
 
 /**
  * Profile & addresses: details form (`me/update` + language + currency),
@@ -52,6 +53,7 @@ import { addressLine } from '../../../checkout/checkout.store';
 @Component({
   selector: 'app-account-profile',
   imports: [
+    MarketingConsentComponent,
     ReactiveFormsModule,
     TranslatePipe,
     SkeletonComponent,

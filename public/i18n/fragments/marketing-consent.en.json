@@ -1,0 +1,20 @@
+{
+  "marketingConsent": {
+    "storeOnly": "This store only",
+    "title": "Your marketing choices",
+    "description": "Choose which messages this store may send you. Everything is off until you opt in. Your choices here do not change your preferences at other stores.",
+    "offers": "Store offers",
+    "offersHelp": "News, promotions and offers from this store.",
+    "cart_recovery": "Cart reminders",
+    "cart_recoveryHelp": "Optional reminders about products you leave in your cart at this store.",
+    "email": "Email",
+    "sms": "SMS",
+    "transactional": "You can withdraw permission at any time. Essential messages about orders, payments and account security continue independently. Choosing a channel does not guarantee delivery; reminders are currently being prepared in a test environment.",
+    "loading": "Loading your choices…",
+    "loadFailed": "Your choices could not be loaded. No permission has been changed.",
+    "retry": "Try again",
+    "saving": "Saving your choice…",
+    "saved": "Your choice has been saved for this store.",
+    "saveFailed": "Your choice was not saved. Please try again."
+  }
+}
