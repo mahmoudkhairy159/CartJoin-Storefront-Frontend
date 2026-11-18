@@ -261,7 +261,12 @@ export class CheckoutComponent {
         error: (error: unknown) => {
           const message = (error as { error?: { message?: string } } | null)?.error?.message;
           const status = (error as { status?: number } | null)?.status;
-          // Inputs are preserved; a 409/422 gets its message inline, anything else already toasted.
+          const fields = (error as { error?: { errors?: Record<string, unknown> } } | null)?.error?.errors;
+          if (status === 422 && fields?.['shipping_method_id']) {
+            this.store.selectedShippingId.set(null);
+            this.store.completeAddress();
+            this.scrollTo(2);
+          }
           this.store.submitError.set(message ?? (status === 422 ? 'checkout.failed' : null));
         },
       });

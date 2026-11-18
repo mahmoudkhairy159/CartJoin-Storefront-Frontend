@@ -1,0 +1,174 @@
+$ ng build --configuration development
+> Building...
+√ Building...
+Initial chunk files | Names                       |  Raw size
+chunk-6ZOVBXTN.js   | -                           |   1.10 MB | 
+chunk-4H76H2RU.js   | -                           | 423.85 kB | 
+main.js             | main                        |  20.07 kB | 
+styles.css          | styles                      |  17.59 kB | 
+chunk-BFCFNEVU.js   | -                           |   8.90 kB | 
+chunk-MHDYS7CZ.js   | -                           |   8.68 kB | 
+chunk-PL53TLTK.js   | -                           |   3.49 kB | 
+chunk-DOA2FSUO.js   | -                           |   3.36 kB | 
+chunk-PZL6MP7X.js   | -                           |   2.01 kB | 
+chunk-HFBNPKKE.js   | -                           |   1.50 kB | 
+
+                    | Initial total               |   1.59 MB
+
+Lazy chunk files    | Names                       |  Raw size
+chunk-TS6I35SQ.js   | -                           | 165.23 kB | 
+chunk-JST2QSQ5.js   | product-component           | 127.20 kB | 
+chunk-J2NFYOLW.js   | checkout-component          | 121.10 kB | 
+chunk-RC6JJ66U.js   | home-component              |  94.19 kB | 
+chunk-QW5DEFTI.js   | storefront-layout-component |  91.54 kB | 
+chunk-IM4J7FHG.js   | returns-component           |  89.07 kB | 
+chunk-NVHJBALX.js   | cart-component              |  78.66 kB | 
+chunk-FTN4B5KO.js   | profile-component           |  70.73 kB | 
+chunk-JDUHTJDX.js   | shop-component              |  65.80 kB | 
+chunk-MKMI5XLZ.js   | payments-component          |  48.89 kB | 
+chunk-WUQU65UM.js   | invoice-detail-component    |  47.98 kB | 
+chunk-OEHILWL3.js   | overview-component          |  47.79 kB | 
+chunk-GGKHKHBS.js   | support-component           |  46.85 kB | 
+chunk-MR6VYW7W.js   | -                           |  46.75 kB | 
+chunk-CWW6JUYN.js   | return-detail-component     |  45.31 kB | 
+...and 55 more lazy chunks files. Use "--verbose" to show all the files.
+
+Application bundle generation complete. [4.599 seconds] - 2026-11-17T20:10:14.953Z
+
+▲ [WARNING] NG8113: MoneyPipe is not used within the template of ShopComponent [plugin angular-compiler]
+
+    D:/Personal Projects/CartJoin/CartJoin-Storefront-Frontend/src/app/features/shop/shop.component.ts:51:4:
+      51 │     MoneyPipe,
+         ╵     ~~~~~~~~~
+
+
+▲ [WARNING] NG8113: SkeletonComponent is not used within the template of ProductComponent [plugin angular-compiler]
+
+    D:/Personal Projects/CartJoin/CartJoin-Storefront-Frontend/src/app/features/product/product.component.ts:106:4:
+      106 │     SkeletonComponent,
+          ╵     ~~~~~~~~~~~~~~~~~
+
+
+▲ [WARNING] NG8113: SkeletonComponent is not used within the template of BrandsComponent [plugin angular-compiler]
+
+    D:/Personal Projects/CartJoin/CartJoin-Storefront-Frontend/src/app/features/brands/brands.component.ts:24:39:
+      24 │ ...outerLink, TranslatePipe, SkeletonComponent, EmptyStateComponent],
+         ╵                              ~~~~~~~~~~~~~~~~~
+
+
+▲ [WARNING] NG8113: SkeletonComponent is not used within the template of BranchesComponent [plugin angular-compiler]
+
+    D:/Personal Projects/CartJoin/CartJoin-Storefront-Frontend/src/app/features/branches/branches.component.ts:20:4:
+      20 │     SkeletonComponent,
+         ╵     ~~~~~~~~~~~~~~~~~
+
+
+▲ [WARNING] NG8113: SkeletonComponent is not used within the template of FaqsComponent [plugin angular-compiler]
+
+    D:/Personal Projects/CartJoin/CartJoin-Storefront-Frontend/src/app/features/faqs/faqs.component.ts:22:39:
+      22 │ ...erLink, TranslatePipe, SkeletonComponent, EmptyStateComponent, ...
+         ╵                           ~~~~~~~~~~~~~~~~~
+
+
+▲ [WARNING] NG8107: NG8107: The left side of this optional chain operation does not include 'null' or 'undefined' in its type, therefore the '?.' operator can be replaced with the '.' operator. Find more at https://v22.angular.dev/extended-diagnostics/NG8107 [plugin angular-compiler]
+
+    D:/Personal Projects/CartJoin/CartJoin-Storefront-Frontend/src/app/features/account/pages/invoice-detail/invoice-detail.component.html:63:26:
+      63 │           {{ inv.payment?.masked_card }} ·
+         ╵                           ~~~~~~~~~~~
+
+  Warning occurs in the template of component InvoiceDetailComponent.
+
+    D:/Personal Projects/CartJoin/CartJoin-Storefront-Frontend/src/app/features/account/pages/invoice-detail/invoice-detail.component.ts:48:15:
+      48 │   templateUrl: './invoice-detail.component.html',
+         ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+▲ [WARNING] NG8113: DatePipe is not used within the template of ReturnsComponent [plugin angular-compiler]
+
+    D:/Personal Projects/CartJoin/CartJoin-Storefront-Frontend/src/app/features/account/pages/returns/returns.component.ts:74:4:
+      74 │     DatePipe,
+         ╵     ~~~~~~~~
+
+
+▲ [WARNING] NG8107: NG8107: The left side of this optional chain operation does not include 'null' or 'undefined' in its type, therefore the '?.' operator can be replaced with the '.' operator. Find more at https://v22.angular.dev/extended-diagnostics/NG8107 [plugin angular-compiler]
+
+    D:/Personal Projects/CartJoin/CartJoin-Storefront-Frontend/src/app/features/account/pages/return-detail/return-detail.component.html:85:31:
+      85 │         <span>{{ ret.shipment?.carrier }}</span
+         ╵                                ~~~~~~~
+
+  Warning occurs in the template of component ReturnDetailComponent.
+
+    D:/Personal Projects/CartJoin/CartJoin-Storefront-Frontend/src/app/features/account/pages/return-detail/return-detail.component.ts:54:15:
+      54 │   templateUrl: './return-detail.component.html',
+         ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+▲ [WARNING] NG8107: NG8107: The left side of this optional chain operation does not include 'null' or 'undefined' in its type, therefore the '?.' operator can be replaced with the '.' operator. Find more at https://v22.angular.dev/extended-diagnostics/NG8107 [plugin angular-compiler]
+
+    D:/Personal Projects/CartJoin/CartJoin-Storefront-Frontend/src/app/features/account/pages/return-detail/return-detail.component.html:86:29:
+      86 │         ><b>{{ ret.shipment?.tracking_number }}</b>
+         ╵                              ~~~~~~~~~~~~~~~
+
+  Warning occurs in the template of component ReturnDetailComponent.
+
+    D:/Personal Projects/CartJoin/CartJoin-Storefront-Frontend/src/app/features/account/pages/return-detail/return-detail.component.ts:54:15:
+      54 │   templateUrl: './return-detail.component.html',
+         ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+▲ [WARNING] NG8113: EmptyStateComponent is not used within the template of ReviewsComponent [plugin angular-compiler]
+
+    D:/Personal Projects/CartJoin/CartJoin-Storefront-Frontend/src/app/features/account/pages/reviews/reviews.component.ts:52:4:
+      52 │     EmptyStateComponent,
+         ╵     ~~~~~~~~~~~~~~~~~~~
+
+
+▲ [WARNING] NG8113: SkeletonComponent is not used within the template of GiftCardsComponent [plugin angular-compiler]
+
+    D:/Personal Projects/CartJoin/CartJoin-Storefront-Frontend/src/app/features/account/pages/gift-cards/gift-cards.component.ts:30:4:
+      30 │     SkeletonComponent,
+         ╵     ~~~~~~~~~~~~~~~~~
+
+
+▲ [WARNING] NG8107: NG8107: The left side of this optional chain operation does not include 'null' or 'undefined' in its type, therefore the '?.' operator can be replaced with the '.' operator. Find more at https://v22.angular.dev/extended-diagnostics/NG8107 [plugin angular-compiler]
+
+    D:/Personal Projects/CartJoin/CartJoin-Storefront-Frontend/src/app/features/account/pages/payments/payments.component.html:101:35:
+      101 │         → {{ payment.bank_details?.bank_name }}
+          ╵                                  ~~~~~~~~~
+
+  Warning occurs in the template of component PaymentsComponent.
+
+    D:/Personal Projects/CartJoin/CartJoin-Storefront-Frontend/src/app/features/account/pages/payments/payments.component.ts:42:15:
+      42 │   templateUrl: './payments.component.html',
+         ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+▲ [WARNING] NG8107: NG8107: The left side of this optional chain operation does not include 'null' or 'undefined' in its type, therefore the '?.' operator can be replaced with the '.' operator. Find more at https://v22.angular.dev/extended-diagnostics/NG8107 [plugin angular-compiler]
+
+    D:/Personal Projects/CartJoin/CartJoin-Storefront-Frontend/src/app/features/account/pages/payments/payments.component.html:104:40:
+      104 │         · IBAN {{ payment.bank_details?.iban }}
+          ╵                                        ~~~~
+
+  Warning occurs in the template of component PaymentsComponent.
+
+    D:/Personal Projects/CartJoin/CartJoin-Storefront-Frontend/src/app/features/account/pages/payments/payments.component.ts:42:15:
+      42 │   templateUrl: './payments.component.html',
+         ╵                ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+▲ [WARNING] NG8113: SkeletonComponent is not used within the template of ProfileComponent [plugin angular-compiler]
+
+    D:/Personal Projects/CartJoin/CartJoin-Storefront-Frontend/src/app/features/account/pages/profile/profile.component.ts:57:4:
+      57 │     SkeletonComponent,
+         ╵     ~~~~~~~~~~~~~~~~~
+
+
+▲ [WARNING] NG8113: RouterLink is not used within the template of NotificationsComponent [plugin angular-compiler]
+
+    D:/Personal Projects/CartJoin/CartJoin-Storefront-Frontend/src/app/features/account/pages/notifications/notifications.component.ts:26:12:
+      26 │   imports: [RouterLink, DatePipe, TranslatePipe, SkeletonComponent...
+         ╵             ~~~~~~~~~~
+
+
+Output location: D:\Personal Projects\CartJoin\CartJoin-Storefront-Frontend\dist\Angular-Multitenancy-Ecommerce-Storefront-Frontend
+
