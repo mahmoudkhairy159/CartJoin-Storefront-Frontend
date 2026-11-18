@@ -22,7 +22,20 @@ export class I18nService {
 
   constructor() {
     this.translate.addLangs([...APP_LANGUAGES]);
-    this.apply(this.languageSignal());
+    // A ?lang= query parameter is an explicit share/override signal: it wins
+    // over the stored preference and is persisted, so the choice survives a
+    // reload. Without it the stored preference decides (old behaviour).
+    const requested = new URL(this.document.location.href).searchParams.get('lang');
+    const stored = this.preferences.language();
+    const language: AppLanguage = APP_LANGUAGES.includes(requested as AppLanguage)
+      ? (requested as AppLanguage)
+      : stored;
+
+    if (language !== stored) {
+      this.preferences.patch({ language });
+    }
+    this.languageSignal.set(language);
+    this.apply(language);
   }
 
   use(language: AppLanguage): void {
