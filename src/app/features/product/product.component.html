@@ -104,9 +104,9 @@
         </div>
 
         <div class="pr">
-          <span class="price">{{ price() | money }}</span>
+          <span class="price">{{ price() | money:product()?.currency }}</span>
           @if (compare(); as compare) {
-            <span class="strike">{{ compare | money }}</span>
+            <span class="strike">{{ compare | money:product()?.currency }}</span>
           }
           @if (savePct(); as pct) {
             <span class="save">{{ 'product.save' | translate: { percent: pct } }}</span>
@@ -194,11 +194,14 @@
               <lucide-icon name="check" aria-hidden="true" />
               {{ 'product.added' | translate }}
             } @else if (available()) {
-              {{ 'product.addToCart' | translate }} — {{ price() | money }}
+              {{ 'product.addToCart' | translate }} — {{ price() | money:product()?.currency }}
             } @else {
               {{ 'product.outOfStock' | translate }}
             }
           </button>
+          @if (stockLeft() === 0 && isAuthenticated()) {
+            <button type="button" class="btn ghost" [disabled]="watchBusy()" (click)="toggleStockWatch()">{{ (watching() ? 'discovery.stopWatch' : 'discovery.watch') | translate }}</button>
+          }
           <button
             type="button"
             class="icon-btn wish"
@@ -417,6 +420,9 @@
             <p class="muted empty-reviews">{{ 'product.noReviews' | translate }}</p>
           }
         }
+        @if (moreReviews()) {
+          <button class="btn ghost" type="button" [disabled]="reviewsLoading()" (click)="showMoreReviews()">{{ 'product.moreReviews' | translate }}</button>
+        }
       </div>
     </section>
 
@@ -474,7 +480,7 @@
       @if (variant()?.name; as vname) {
         <span class="muted">{{ vname }}</span>
       }
-      <span class="price">{{ price() | money }}</span>
+      <span class="price">{{ price() | money:product()?.currency }}</span>
       <button
         type="button"
         class="btn accent sm"

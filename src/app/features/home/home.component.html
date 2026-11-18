@@ -31,7 +31,7 @@
                   >{{ 'card.makerPrefix' | translate }} <bdi>{{ vendor }}</bdi></span
                 >
               }
-              <span class="price">{{ productPrice(card.product) | money }}</span>
+              <span class="price">{{ productPrice(card.product) | money:card.product.currency }}</span>
             </div>
           </a>
         } @empty {

@@ -1,3 +1,4 @@
+import { PreferencesStore } from '@core/preferences/preferences.store';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -31,6 +32,7 @@ import { Subscription, forkJoin, of } from 'rxjs';
 import { catchError, finalize } from 'rxjs/operators';
 
 import { CatalogApi } from '@core/api/catalog.api';
+import { ApiClient } from '@core/api/api-client.service';
 import { SessionStore } from '@core/auth/session.store';
 import { ToastService } from '@core/notifications/toast.service';
 import { CartStore } from '@core/state/cart.store';
@@ -127,6 +129,7 @@ const REVIEW_FILTERS: readonly { key: ReviewFilter; labelKey: string }[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProductComponent {
+  private readonly preferences = inject(PreferencesStore);
   private readonly route = inject(ActivatedRoute);
   private readonly catalog = inject(CatalogApi);
   private readonly session = inject(SessionStore);
@@ -246,6 +249,9 @@ export class ProductComponent {
   readonly compare = computed(() => this.variant()?.compare_at_price ?? null);
   readonly savePct = computed(() => savePercent(this.price(), this.compare()));
   readonly available = computed(() => isVariantAvailable(this.variant()));
+  private readonly client = inject(ApiClient);
+  readonly watching = signal(false);
+  readonly watchBusy = signal(false);
   readonly stockLeft = computed(() => this.variant()?.quantity_available ?? null);
   readonly lowStock = computed(() => {
     const left = this.stockLeft();
@@ -277,6 +283,9 @@ export class ProductComponent {
   readonly summary = signal<RatingSummary | null>(null);
   readonly reviews = signal<Review[]>([]);
   readonly reviewsTotal = signal(0);
+  readonly moreReviews = signal(false);
+  private reviewsPage = 1;
+  private reviewRequest?: Subscription;
   readonly reviewsLoading = signal(false);
   readonly reviewFilter = signal<ReviewFilter>('all');
   readonly votedIds = signal<Set<number>>(new Set());
@@ -310,8 +319,21 @@ export class ProductComponent {
   constructor() {
     this.destroyRef.onDestroy(() => clearTimeout(this.addedTimer));
     effect(() => {
+      this.preferences.language();
+      this.preferences.currencyId();
       const slug = this.slug().get('slug');
       untracked(() => this.load(slug));
+    });
+
+    effect((cleanup) => {
+      const variant = this.variant();
+      this.watching.set(false);
+      if (variant?.quantity_available !== 0 || !this.isAuthenticated()) return;
+      const sub = this.client.get<{ watching: boolean }>(`storefront/stock-watches/${variant.id}`).subscribe({
+        next: (data) => this.watching.set(data?.watching === true),
+        error: () => this.watching.set(false),
+      });
+      cleanup(() => sub.unsubscribe());
     });
 
     // Re-run the reviews query when the filter chip changes.
@@ -356,6 +378,18 @@ export class ProductComponent {
   }
 
   /* ---------- commerce ---------- */
+  toggleStockWatch(): void {
+    const id = this.variant()?.id;
+    if (!id || this.watchBusy()) return;
+    this.watchBusy.set(true);
+    const path = `storefront/stock-watches/${id}`;
+    const action = this.watching() ? this.client.delete<{watching: boolean}>(path) : this.client.put<{watching: boolean}>(path);
+    action.pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.watchBusy.set(false))).subscribe({
+      next: (data) => { if (id === this.variant()?.id) this.watching.set(data?.watching === true); },
+      error: () => this.toast.show('discovery.watchFailed', {tone: 'danger'}),
+    });
+  }
+
   addToCart(): void {
     const variant = this.variant();
     if (!variant || !this.available() || this.adding()) {
@@ -540,12 +574,25 @@ export class ProductComponent {
       });
   }
 
-  private loadReviews(productId: number, filter: ReviewFilter): void {
+  showMoreReviews(): void {
+    const product = this.product();
+    if (product && this.moreReviews() && !this.reviewsLoading()) {
+      this.loadReviews(product.id, this.reviewFilter(), this.reviewsPage + 1);
+    }
+  }
+
+  private loadReviews(productId: number, filter: ReviewFilter, pageNumber = 1): void {
+    this.reviewRequest?.unsubscribe();
+    if (pageNumber === 1) {
+      this.moreReviews.set(false);
+      this.reviews.set([]);
+    }
     this.reviewsLoading.set(true);
-    this.catalog
+    this.reviewRequest = this.catalog
       .reviews(productId, {
         rating: filter === 'five' ? 5 : undefined,
         isVerifiedPurchase: filter === 'verified' ? true : undefined,
+        page: pageNumber,
         per_page: 10,
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -557,12 +604,13 @@ export class ProductComponent {
           } else if (filter === 'critical') {
             list = list.filter((r) => r.rating <= 3);
           }
-          this.reviews.set(list);
+          this.reviews.update(previous => pageNumber === 1 ? list : [...previous, ...list]);
+          this.reviewsPage = page.pagination.current_page;
+          this.moreReviews.set(this.reviewsPage < page.pagination.last_page);
           this.reviewsTotal.set(page.pagination.total);
           this.reviewsLoading.set(false);
         },
         error: () => {
-          this.reviews.set([]);
           this.reviewsLoading.set(false);
         },
       });

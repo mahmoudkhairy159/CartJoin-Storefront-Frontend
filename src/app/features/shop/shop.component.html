@@ -103,6 +103,9 @@
         <h4>
           <span>{{ 'shop.price' | translate }}</span>
         </h4>
+        @if (limits(); as range) {
+          <input type="range" [attr.aria-label]="'shop.max' | translate" [min]="range.min" [max]="range.max" step="0.01" [value]="priceMax() || range.max" (input)="onPriceInput('max', $event)" (change)="applyPrice()" />
+        }
         <div class="price-inputs">
           <input
             type="text"
@@ -133,6 +136,22 @@
         <h4>
           <span>{{ 'shop.availability' | translate }}</span>
         </h4>
+        <label>
+          @if (attributes().length) {
+            {{ 'discovery.attribute' | translate }}
+            <select [value]="filters().attributeValueId || ''" (change)="patch({attributeValueId: +$any($event.target).value || null})">
+              <option value="">{{ 'shop.clear' | translate }}</option>
+              @for (attribute of attributes(); track attribute.id) { <option [value]="attribute.id">{{ attribute.label }} ({{ attribute.count }})</option> }
+            </select>
+          }
+        </label>
+        <label>
+          {{ 'discovery.rating' | translate }}
+          <select [value]="filters().minRating || ''" (change)="patch({minRating: +$any($event.target).value || null})">
+            <option value="">{{ 'shop.clear' | translate }}</option>
+            @for (rating of ratings(); track rating.score) { <option [value]="rating.score">{{ rating.score }} ★ ({{ rating.count }})</option> }
+          </select>
+        </label>
         <label>
           <input type="checkbox" [checked]="filters().inStock" (change)="toggleInStock()" />
           {{ 'shop.inStockOnly' | translate }}

@@ -5,6 +5,8 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Download, LucideAngularModule } from 'lucide-angular';
 
+import { ApiClient } from '@core/api/api-client.service';
+import { finalize } from 'rxjs';
 import { OrdersApi } from '@core/api/orders.api';
 import { ToastService } from '@core/notifications/toast.service';
 import { gradientFor } from '@core/placeholders';
@@ -47,6 +49,8 @@ export class InvoiceCardComponent {
   readonly orderStep = orderStep;
   readonly orderStatusTone = orderStatusTone;
   readonly downloading = signal(false);
+  private readonly client = inject(ApiClient);
+  readonly repeating = signal(false);
   readonly cancelling = signal<number | null>(null);
 
   readonly currency = computed(() => this.invoice().currency ?? 'EGP');
@@ -132,25 +136,17 @@ export class InvoiceCardComponent {
   }
 
   buyAgain(order: Order): void {
-    const items = this.itemsOf(order).filter((item) => item.variant_id);
-    if (!items.length) {
-      this.toast.show('account.buyAgainUnavailable', { tone: 'danger' });
-      return;
-    }
-    let remaining = items.length;
-    for (const item of items) {
-      this.cart
-        .add(item.variant_id as number, item.quantity)
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({
-          next: () => {
-            remaining -= 1;
-            if (remaining === 0) {
-              this.toast.show('account.addedAgain', { tone: 'success' });
-            }
-          },
-          error: () => undefined,
-        });
-    }
+    if (this.repeating()) return;
+    this.repeating.set(true);
+    this.client.put(`cart/from-orders/${order.id}`).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.repeating.set(false)),
+    ).subscribe({
+      next: () => {
+        this.cart.refresh();
+        this.toast.show('account.addedAgain', { tone: 'success' });
+      },
+      error: () => this.toast.show('account.buyAgainUnavailable', { tone: 'danger' }),
+    });
   }
 }

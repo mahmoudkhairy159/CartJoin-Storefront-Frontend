@@ -1,6 +1,7 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { Observable, finalize, tap, shareReplay } from 'rxjs';
 
+import { PreferencesStore } from '@core/preferences/preferences.store';
 import { CartApi } from '@core/api/cart.api';
 import { SessionStore } from '@core/auth/session.store';
 import { ToastService } from '@core/notifications/toast.service';
@@ -15,6 +16,7 @@ import { Cart, CartItem } from '@domain/models/commerce.model';
  */
 @Injectable({ providedIn: 'root' })
 export class CartStore {
+  private readonly preferences = inject(PreferencesStore);
   private readonly api = inject(CartApi);
   private readonly session = inject(SessionStore);
   private readonly toast = inject(ToastService);
@@ -42,6 +44,8 @@ export class CartStore {
   constructor() {
     effect(() => {
       this.session.isAuthenticated();
+      this.preferences.language();
+      this.preferences.currencyId();
       this.refresh();
     });
   }

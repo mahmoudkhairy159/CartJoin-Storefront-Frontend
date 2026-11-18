@@ -59,6 +59,7 @@ export interface RatingSummary {
 }
 
 export interface Product {
+  currency?: string;
   id: number;
   sku?: string;
   slug: string;
@@ -161,6 +162,8 @@ export interface ProductListFilters {
   search?: string;
   categoryId?: number;
   brandId?: number;
+  attributeValueId?: number;
+  minRating?: number;
   vendorId?: number;
   minPrice?: string;
   maxPrice?: string;

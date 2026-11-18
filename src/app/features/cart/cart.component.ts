@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  LOCALE_ID,
   OnDestroy,
   computed,
   effect,
@@ -10,6 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { I18nService } from '@core/i18n/i18n.service';
 import { formatDate } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
@@ -76,7 +76,7 @@ export class CartComponent implements OnDestroy {
   private readonly toast = inject(ToastService);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly locale = inject(LOCALE_ID);
+  private readonly language = inject(I18nService).language;
   private readonly now = signal(Date.now());
   private readonly clock = setInterval(() => this.now.set(Date.now()), 30_000);
 
@@ -108,7 +108,7 @@ export class CartComponent implements OnDestroy {
     if (new Date(at).getTime() <= this.now()) {
       return null;
     }
-    return formatDate(at, 'MMM d, HH:mm', this.locale);
+    return formatDate(at, 'MMM d, HH:mm', this.language());
   });
   readonly giftCardTotal = computed(() =>
     addMoney(

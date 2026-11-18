@@ -1,3 +1,4 @@
+import { PreferencesStore } from '@core/preferences/preferences.store';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -60,6 +61,7 @@ interface ActiveChip {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShopComponent {
+  private readonly preferences = inject(PreferencesStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly catalog = inject(CatalogApi);
@@ -93,6 +95,9 @@ export class ShopComponent {
   readonly skeletons = Array.from({ length: 9 }, (_, i) => i);
 
   /* ---------- facets ---------- */
+  readonly ratings = signal<{score: number; count: number}[]>([]);
+  readonly attributes = signal<{id: number; label: string; count: number}[]>([]);
+  readonly limits = signal<{min: string; max: string} | null>(null);
   readonly categories = signal<Category[]>([]);
   readonly apiVendors = signal<VendorSummary[]>([]);
   readonly vendors = computed<VendorSummary[]>(() => {
@@ -146,6 +151,8 @@ export class ShopComponent {
         translate: false,
       });
     }
+    if (f.minRating) chips.push({key: 'minRating', label: `${f.minRating} ★`, translate: false});
+    if (f.attributeValueId) chips.push({key: 'attributeValueId', label: this.attributes().find(a => a.id === f.attributeValueId)?.label ?? 'discovery.attribute', translate: !this.attributes().some(a => a.id === f.attributeValueId)});
     if (f.inStock) {
       chips.push({ key: 'inStock', label: 'shop.inStockOnly', translate: true });
     }
@@ -160,7 +167,7 @@ export class ShopComponent {
     let lastKey = '';
     effect(() => {
       const filters = this.filters();
-      const key = filterKey(filters);
+      const key = JSON.stringify([filterKey(filters), this.preferences.language(), this.preferences.currencyId()]);
       untracked(() => {
         if (key !== lastKey) {
           lastKey = key;
@@ -169,6 +176,21 @@ export class ShopComponent {
           this.loadPage(filters, 1, false);
         }
       });
+    });
+
+    effect((cleanup) => {
+      this.preferences.language();
+      this.preferences.currencyId();
+      const request = filtersToRequest(this.filters());
+      const sub = this.catalog.facets(request).subscribe({
+        next: (data) => {
+          this.attributes.set(data?.attributes ?? []);
+          this.ratings.set(data?.ratings ?? []);
+          this.limits.set(data?.min_price != null && data?.max_price != null ? {min: String(data.min_price), max: String(data.max_price)} : null);
+        },
+        error: () => { this.attributes.set([]); this.ratings.set([]); this.limits.set(null); },
+      });
+      cleanup(() => sub.unsubscribe());
     });
 
     // Catalog facets load for guests too — the backend user-api endpoints are public.

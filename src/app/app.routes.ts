@@ -1,3 +1,5 @@
+import { inject } from '@angular/core';
+import { SessionStore } from '@core/auth/session.store';
 import { Routes } from '@angular/router';
 
 import { authGuard } from '@core/guards/auth.guard';
@@ -101,6 +103,17 @@ export const routes: Routes = [
         path: 'account',
         canMatch: [authGuard],
         loadChildren: () => import('@features/account/account.routes').then((m) => m.accountRoutes),
+      },
+      {
+        path: 'track',
+        loadComponent: () => import('@features/tracking/guest-tracking.component').then(m => m.GuestTrackingComponent),
+        data: { title: 'guestTracking.title' },
+      },
+      {
+        path: 'track/:orderNo',
+        canMatch: [() => !inject(SessionStore).isAuthenticated()],
+        loadComponent: () => import('@features/tracking/guest-tracking.component').then(m => m.GuestTrackingComponent),
+        data: { title: 'guestTracking.title' },
       },
       {
         path: 'track/:orderNo',

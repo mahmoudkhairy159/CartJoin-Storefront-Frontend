@@ -19,6 +19,8 @@ export interface ShopFilters {
   search: string | null;
   categoryId: number | null;
   brandId: number | null;
+  attributeValueId: number | null;
+  minRating: number | null;
   vendorId: number | null;
   minPrice: string | null;
   maxPrice: string | null;
@@ -36,6 +38,8 @@ export function filtersFromParams(params: ParamMap): ShopFilters {
     search: params.get('search') || null,
     categoryId: toInt(params.get('categoryId')),
     brandId: toInt(params.get('brandId')),
+    attributeValueId: toInt(params.get('attributeValueId')),
+    minRating: toInt(params.get('minRating')),
     vendorId: toInt(params.get('vendorId')),
     minPrice: cleanMoney(params.get('minPrice')),
     maxPrice: cleanMoney(params.get('maxPrice')),
@@ -51,6 +55,8 @@ export function filtersToParams(filters: ShopFilters): Params {
     search: filters.search || null,
     categoryId: filters.categoryId ?? null,
     brandId: filters.brandId ?? null,
+    attributeValueId: filters.attributeValueId ?? null,
+    minRating: filters.minRating ?? null,
     vendorId: filters.vendorId ?? null,
     minPrice: filters.minPrice ?? null,
     maxPrice: filters.maxPrice ?? null,
@@ -65,6 +71,8 @@ export function filtersToRequest(filters: ShopFilters, page = filters.page): Pro
     search: filters.search ?? undefined,
     categoryId: filters.categoryId ?? undefined,
     brandId: filters.brandId ?? undefined,
+    attributeValueId: filters.attributeValueId ?? undefined,
+    minRating: filters.minRating ?? undefined,
     vendorId: filters.vendorId ?? undefined,
     minPrice: filters.minPrice ?? undefined,
     maxPrice: filters.maxPrice ?? undefined,

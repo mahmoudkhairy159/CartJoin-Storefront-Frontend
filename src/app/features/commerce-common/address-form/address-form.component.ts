@@ -94,7 +94,9 @@ export class AddressFormComponent implements OnInit {
   ];
   readonly countries = signal<AreaEntry[]>([]);
   readonly states = signal<AreaEntry[]>([]);
+  readonly citySearch = signal('');
   readonly cities = signal<AreaEntry[]>([]);
+  readonly matchingCities = computed(() => this.cities().filter(city => city.id === this.form().controls.city_id.value || city.name.toLowerCase().includes(this.citySearch().trim().toLowerCase())));
   readonly loadingCountries = signal(true);
   readonly loadingStates = signal(false);
   readonly loadingCities = signal(false);
@@ -151,7 +153,7 @@ export class AddressFormComponent implements OnInit {
     controls.state_id.valueChanges
       .pipe(
         distinctUntilChanged(),
-        tap(() => this.cities.set([])),
+        tap(() => { this.cities.set([]); this.citySearch.set(''); }),
         switchMap((stateId) => {
           if (!stateId) {
             return of([] as AreaEntry[]);

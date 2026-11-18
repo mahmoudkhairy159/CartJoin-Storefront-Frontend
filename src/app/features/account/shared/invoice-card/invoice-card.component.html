@@ -104,7 +104,7 @@
           <a class="btn sm ghost" routerLink="/account/reviews">{{
             'account.writeReview' | translate
           }}</a>
-          <button type="button" class="btn sm" (click)="buyAgain(order)">
+          <button type="button" class="btn sm" [disabled]="repeating()" (click)="buyAgain(order)">
             {{ 'account.buyAgain' | translate }}
           </button>
         }

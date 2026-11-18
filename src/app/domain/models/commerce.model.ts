@@ -88,12 +88,14 @@ export interface PaymentMethod {
   label: string;
   sort_order?: number;
   is_test_adapter?: boolean;
+  hosted_methods?: string[];
 }
 
 export interface CheckoutPayload {
   email?: string;
   shipping_method_id: number;
-  payment_method: PaymentProvider;
+  quoted_shipping_cost?: string;
+  payment_method: PaymentProvider | 'paymob_apple_pay';
   shipping_address: CheckoutAddress;
   billing_address?: CheckoutAddress;
   notes?: string;

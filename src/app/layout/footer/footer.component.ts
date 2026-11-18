@@ -1,4 +1,3 @@
-import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -73,6 +72,7 @@ interface SocialLink {
           <div>
             <h5>{{ 'footer.help' | translate }}</h5>
             <a routerLink="/account/support">{{ 'footer.support' | translate }}</a>
+            <a routerLink="/track">{{ 'guestTracking.title' | translate }}</a>
             <a routerLink="/faqs">{{ 'footer.helpCentre' | translate }}</a>
             <a routerLink="/account/returns">{{ 'footer.returns' | translate }}</a>
             <a routerLink="/branches">{{ 'footer.branches' | translate }}</a>
@@ -315,7 +315,6 @@ export class FooterComponent {
   private readonly reference = inject(ReferenceApi);
   private readonly prefs = inject(PreferencesStore);
   private readonly toast = inject(ToastService);
-  private readonly document = inject(DOCUMENT);
 
   readonly currencies = signal<Currency[]>([]);
   readonly currenciesExpanded = signal(false);
@@ -379,7 +378,7 @@ export class FooterComponent {
       return;
     }
     this.prefs.patch({ currencyId: currency.id });
-    this.document.location.reload();
+
   }
 
   joinNewsletter(event: Event): void {

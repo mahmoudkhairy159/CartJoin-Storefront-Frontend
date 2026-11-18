@@ -19,21 +19,6 @@
         <p class="guest-notice">{{ 'guest.checkoutNotice' | translate }} <a routerLink="/auth/sign-in">{{ 'guest.signInPhone' | translate }}</a></p>
       }
 
-      @if (store.step() === 1 && session.isAuthenticated()) {
-        <!-- TODO(express): Apple Pay / Google Pay need their SDKs + a backend provider; visual only for now. -->
-        <div class="express">
-          <button type="button" disabled title="TODO">Apple Pay</button>
-          <button type="button" disabled title="TODO">G Pay</button>
-          <button type="button" disabled title="TODO">
-            <lucide-icon name="wallet" /> {{ 'checkout.payWithWallet' | translate }}
-            @if (hasWallet()) {
-              · {{ walletApplied() | money: currency() }}
-            }
-          </button>
-        </div>
-        <div class="or">{{ 'checkout.orNormally' | translate }}</div>
-      }
-
       <!-- 1 · Shipping address -->
       <section [class]="'co-sec ' + stateOf(1)" id="co1">
         <h3>
@@ -182,6 +167,9 @@
           </div>
         } @else if (stateOf(2) === 'active') {
           <div class="body">
+            @if (store.submitError(); as error) {
+              <p class="inline-err" role="alert">{{ error.startsWith('checkout.') ? (error | translate) : error }}</p>
+            }
             @if (store.shippingLoading()) {
               <div class="radio-list">
                 <div class="skel radio-skel"></div>
@@ -245,18 +233,19 @@
                   type="button"
                   role="radio"
                   [class.on]="store.preferredDay() === day.iso"
-                  [class.free]="day.free"
                   [attr.aria-checked]="store.preferredDay() === day.iso"
                   (click)="pickDay(day.iso)"
                 >
                   {{ day.date | date: 'EEE' }}<b>{{ day.date | date: 'd' }}</b>
-                  @if (day.free) {
-                    <small class="free-lbl">{{ 'checkout.free' | translate }}</small>
-                  }
                 </button>
               }
             </div>
             <p class="muted hint">{{ 'checkout.shippingQuoteNote' | translate }}</p>
+            @if (applePayAvailable() && store.selectedShippingId() !== null) {
+              <button type="button" class="btn block" (click)="reviewWithApplePay()">
+                {{ 'checkout.reviewWithApplePay' | translate }}
+              </button>
+            }
             <button type="button" class="btn accent block next-btn" (click)="continueToPayment()">
               {{ 'checkout.continueToPayment' | translate }}
               <lucide-icon name="arrow-right" class="arrow icon-directional" />
@@ -284,7 +273,7 @@
         </h3>
         @if (stateOf(3) === 'done') {
           <div class="sum">
-            <b>{{ store.selectedPaymentMethod()?.label }}</b>
+            <b>{{ store.expressApplePay() ? 'Apple Pay' : store.selectedPaymentMethod()?.label }}</b>
             @if (hasWallet()) {
               · {{ 'checkout.walletShort' | translate }} −{{ walletApplied() | money: currency() }}
             }
@@ -314,6 +303,9 @@
                     <i></i>
                     <div>
                       <b>{{ method.label }} @if (method.is_test_adapter) { · {{ 'testPayment.label' | translate }} }</b>
+                      @if (method.hosted_methods?.length) {
+                        <small>{{ method.hosted_methods?.join(' · ') }}</small>
+                      }
                       <small>{{ paymentHintKey(method.provider) | translate }}</small>
                     </div>
                     <span class="pmark">{{

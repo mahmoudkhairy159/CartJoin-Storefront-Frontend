@@ -9,12 +9,7 @@ export type AppDirection = 'ltr' | 'rtl';
 
 export const APP_LANGUAGES: readonly AppLanguage[] = ['en', 'ar'] as const;
 
-/**
- * Language + direction. Arabic flips `<html dir>` to `rtl`; every layout uses
- * logical properties so no per-direction overrides exist. Switching reloads the
- * document so server-translated content (product names, enum labels) agrees
- * with the UI catalogue — the JWT lives in localStorage so nothing is lost.
- */
+/** Applies the selected language and direction immediately and preserves the current page. */
 @Injectable({ providedIn: 'root' })
 export class I18nService {
   private readonly translate = inject(TranslateService);
@@ -35,7 +30,11 @@ export class I18nService {
       return;
     }
     this.preferences.patch({ language });
-    this.document.location.reload();
+    this.languageSignal.set(language);
+    this.apply(language);
+    const url = new URL(this.document.location.href);
+    url.searchParams.set('lang', language);
+    this.document.defaultView?.history.replaceState(this.document.defaultView.history.state, '', url);
   }
 
   toggle(): void {

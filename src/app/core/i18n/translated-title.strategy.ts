@@ -26,6 +26,13 @@ export class TranslatedTitleStrategy extends TitleStrategy {
   }
 
   override updateTitle(snapshot: RouterStateSnapshot): void {
+    const canonical = document.querySelector<HTMLLinkElement>('link[data-storefront-seo][rel="canonical"]');
+    if (canonical) {
+      // Keep the first response's product title through bootstrap. Remove head tags when leaving that URL.
+      const initial = document.documentElement.dataset['storefrontUrl'];
+      if (initial === snapshot.url) return;
+      document.querySelectorAll('[data-storefront-seo]').forEach(node => node.remove());
+    }
     const key = this.buildTitle(snapshot);
     const page = key ? this.translator.instant(key) : '';
     this.title.setTitle(page ? `${page} · CartJoin` : 'CartJoin');

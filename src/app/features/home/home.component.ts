@@ -6,6 +6,7 @@ import {
   computed,
   effect,
   inject,
+  untracked,
   signal,
   viewChild,
   viewChildren,
@@ -26,6 +27,8 @@ import {
 } from 'lucide-angular';
 import { provideLucideIcons } from '@shared/icons';
 
+import { Subject, takeUntil } from 'rxjs';
+import { PreferencesStore } from '@core/preferences/preferences.store';
 import { CatalogApi } from '@core/api/catalog.api';
 import { StorefrontApi } from '@core/api/storefront.api';
 import { SessionStore } from '@core/auth/session.store';
@@ -251,7 +254,11 @@ export class HomeComponent {
   readonly initialOf = initialOf;
 
   constructor() {
-    this.load();
+    effect(() => {
+      this.preferences.language();
+      this.preferences.currencyId();
+      untracked(() => { this.reload.next(); this.load(); });
+    });
 
     // Which chapter sits nearest the viewport centre drives the pinned image + numeral.
     effect(() => {
@@ -335,15 +342,18 @@ export class HomeComponent {
     return productImage(item?.product, item?.variant_id ?? index);
   }
 
+  private readonly preferences = inject(PreferencesStore);
+  private readonly reload = new Subject<void>();
+
   private load(): void {
     this.storefront
       .home()
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(takeUntil(this.reload), takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: (home) => this.home.set(home ?? null), error: () => this.home.set(null) });
 
     this.catalog
       .products({ sort: 'newest', per_page: 8 })
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(takeUntil(this.reload), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (page) => {
           this.newest.set(page.items);
@@ -355,7 +365,7 @@ export class HomeComponent {
 
     this.catalog
       .flashSale()
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(takeUntil(this.reload), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (sale) => {
           this.flash.set(sale && sale.products?.length ? sale : null);
@@ -366,7 +376,7 @@ export class HomeComponent {
 
     this.catalog
       .trending()
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(takeUntil(this.reload), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (items) => this.trending.set(items.slice(0, 4)),
         error: () => this.trending.set([]),
@@ -375,7 +385,7 @@ export class HomeComponent {
     // Browsing surfaces are public on the backend now — load for guests too.
     this.catalog
       .vendors()
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(takeUntil(this.reload), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (page) =>
           this.apiVendors.set(
@@ -398,7 +408,7 @@ export class HomeComponent {
 
     this.catalog
       .categoriesTree()
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(takeUntil(this.reload), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (tree) => this.apiCategories.set(tree),
         error: () => this.apiCategories.set(null),

@@ -45,7 +45,9 @@ export class PreferencesStore {
 
 function read(): StoredPreferences {
   try {
-    return JSON.parse(localStorage.getItem(KEY) ?? '{}') as StoredPreferences;
+    const stored = JSON.parse(localStorage.getItem(KEY) ?? '{}') as StoredPreferences;
+    const locale = new URL(location.href).searchParams.get('lang');
+    return locale === 'en' || locale === 'ar' ? { ...stored, language: locale } : stored;
   } catch {
     return {};
   }

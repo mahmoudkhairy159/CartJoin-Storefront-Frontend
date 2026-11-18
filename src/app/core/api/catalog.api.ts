@@ -42,6 +42,10 @@ export class CatalogApi {
   /* ---------- public ---------- */
 
   /** `GET storefront/products` (tenant-scoped, filterable, max 48 per page). */
+  facets(filters: ProductListFilters) {
+    return this.api.get<{attributes: {id: number; label: string; count: number}[]; ratings: {score: number; count: number}[]; min_price: string | null; max_price: string | null}>('storefront/facets', {params: productParams(filters)});
+  }
+
   products(filters: ProductListFilters = {}): Observable<Paginated<Product>> {
     return this.api.list<Product>('storefront/products', { params: productParams(filters) });
   }
@@ -213,6 +217,8 @@ function productParams(filters: ProductListFilters): QueryParams {
     search: filters.search,
     categoryId: filters.categoryId,
     brandId: filters.brandId,
+    attributeValueId: filters.attributeValueId,
+    minRating: filters.minRating,
     vendorId: filters.vendorId,
     minPrice: filters.minPrice,
     maxPrice: filters.maxPrice,

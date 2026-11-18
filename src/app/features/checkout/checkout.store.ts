@@ -21,8 +21,6 @@ export type CheckoutStep = 1 | 2 | 3 | 4;
 export interface DeliveryDay {
   iso: string;
   date: Date;
-  /** Later slots consolidate parcels, so they ship free (Baymard pattern). */
-  free: boolean;
 }
 
 /**
@@ -63,6 +61,7 @@ export class CheckoutStore {
   /* ---------- 3 · payment ---------- */
   readonly paymentMethods = signal<PaymentMethod[]>([]);
   readonly paymentLoading = signal(false);
+  readonly expressApplePay = signal(false);
   readonly selectedPayment = signal<PaymentProvider | null>(null);
 
   /* ---------- 4 · review ---------- */
@@ -91,7 +90,7 @@ export class CheckoutStore {
     const today = new Date();
     return Array.from({ length: 6 }, (_, index) => {
       const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + index + 1);
-      return { iso: date.toISOString().slice(0, 10), date, free: index >= 3 };
+      return { iso: date.toISOString().slice(0, 10), date };
     });
   });
   readonly selectedDay = computed(
@@ -226,7 +225,7 @@ export class CheckoutStore {
   }
 
   /** Step 1 → 2: quote shipping for the chosen address. */
-  completeAddress(): void {
+  completeAddress(message: string | null = null): void {
     const run = (): void => {
       const address = this.shippingAddress();
       if (!address) {
@@ -257,6 +256,7 @@ export class CheckoutStore {
         this.preferredDay.set(this.deliveryDays()[1]?.iso ?? null);
       }
       this.goTo(2);
+      this.submitError.set(message);
     };
     // Hydration is async; quoting an un-hydrated address sends an empty
     // country and lands on "no delivery option". Await it, then quote.
@@ -277,7 +277,8 @@ export class CheckoutStore {
     }
     const payload: CheckoutPayload = {
       shipping_method_id: shippingMethodId,
-      payment_method: payment,
+      quoted_shipping_cost: this.selectedShipping()?.cost,
+      payment_method: this.expressApplePay() && payment === 'paymob' ? 'paymob_apple_pay' : payment,
       shipping_address: shipping,
       billing_address: this.billingSame() ? shipping : (this.billingAddress() ?? shipping),
       email: this.contactEmail().trim() || undefined,

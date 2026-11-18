@@ -79,10 +79,10 @@ import { PhotoComponent } from '../photo/photo.component';
         </div>
         <div class="side">
           @if (price(); as p) {
-            <span class="price">{{ p | money }}</span>
+            <span class="price">{{ p | money:product().currency }}</span>
           }
           @if (compare(); as c) {
-            <div class="strike">{{ c | money }}</div>
+            <div class="strike">{{ c | money:product().currency }}</div>
           }
         </div>
       </a>

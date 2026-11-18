@@ -83,3 +83,11 @@ When the backend runs in local/testing with `PAYMENT_TEST_ADAPTER_ENABLED=true`,
 Payment retries send `payment_gateway` and use the server-provided retry eligibility and order target. The current Payment API uses string statuses (legacy numeric responses remain supported). Credit notes display `credit_note_number`, `grand_total` and the invoice currency; issuance alone does not prove funds were returned.
 
 Validated with focused outcome-retry UI coverage, Angular development/production builds, bilingual key parity, and browser checks of English/Arabic success and decline screens. Live provider activation and deployment remain separate.
+
+## Serving crawlable storefront pages
+
+Build with `bun run build`, set `STOREFRONT_API_ORIGIN` to the trusted Laravel origin and set `STOREFRONT_SITES` to a JSON list of public origins and their resolved tenant IDs. For example, a local entry can use `[{"origin":"http://demo.localhost:8080","tenantId":1}]`. The API origin must use the neutral backend host recognized by Laravel. The local seeded backend uses `http://localhost:8000`. Configure an entry for each allowed storefront host and keep its mapping aligned with Laravel tenancy.
+
+Run `bun run serve:ssr` next to the built Angular browser assets. The renderer listens on loopback port 4305 by default. Forward public page requests for `/`, `/shop`, `/product/:slug` and `/page/:slug` with the original Host header. Serve static assets and private SPA routes from the Angular build and forward `/api/`, `/robots.txt` and sitemap XML requests to Laravel. `PORT` and `STOREFRONT_INDEX` override the listener port and built index file. Unknown hosts return 404 and upstream outages return 503. This renders crawlable HTML before Angular bootstraps in the browser.
+
+Run `node --test scripts/render-storefront.test.mjs` to check the host boundary and HTML responses.

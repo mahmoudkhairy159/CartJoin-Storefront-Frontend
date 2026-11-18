@@ -80,6 +80,9 @@
   </div>
   <div class="field" [class.ok]="isOk('city_id')">
     <label for="addr-city">{{ 'checkout.city' | translate }}</label>
+    @if (cities().length > 6) {
+      <input type="search" [attr.aria-label]="'discovery.findCity' | translate" [placeholder]="'discovery.findCity' | translate" [value]="citySearch()" (input)="citySearch.set($any($event.target).value)" />
+    }
     <select
       id="addr-city"
       formControlName="city_id"
@@ -89,7 +92,7 @@
       <option [ngValue]="null">
         {{ (loadingCities() ? 'common.loading' : 'checkout.select') | translate }}
       </option>
-      @for (city of cities(); track city.id) {
+      @for (city of matchingCities(); track city.id) {
         <option [ngValue]="city.id">{{ city.name }}</option>
       }
     </select>

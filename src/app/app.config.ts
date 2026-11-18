@@ -31,13 +31,11 @@ import { routes } from './app.routes';
 // Arabic date/number formatting for DatePipe + formatDate (RTL surfaces).
 registerLocaleData(localeAr);
 
-/**
- * The stored language at bootstrap. I18nService reloads the document on
- * switch, so a static read here is enough for `LOCALE_ID` to follow the UI
- * language (Arabic dates/numerals on RTL surfaces, Latin otherwise).
- */
+/** Initial language for Angular pipes at bootstrap. */
 const storedLanguage = (): 'en' | 'ar' => {
   try {
+    const requested = new URL(location.href).searchParams.get('lang');
+    if (requested === 'ar' || requested === 'en') return requested;
     const prefs = JSON.parse(localStorage.getItem('noor.storefront.prefs') ?? '{}') as {
       language?: 'en' | 'ar';
     };

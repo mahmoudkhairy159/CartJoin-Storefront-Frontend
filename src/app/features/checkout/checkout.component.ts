@@ -89,6 +89,9 @@ export class CheckoutComponent {
     { n: 4, key: 'checkout.review' },
   ];
 
+  private readonly applePayDevice = signal(false);
+  readonly applePayAvailable = computed(() => this.applePayDevice() && this.session.isAuthenticated() &&
+    this.store.paymentMethods().some(method => method.provider === 'paymob' && method.hosted_methods?.includes('Apple Pay')));
   readonly newAddressForm = createAddressForm(this.fb);
   readonly contactEmail = new FormControl('', {nonNullable: true, validators: [Validators.email]});
   readonly showNewAddress = signal(false);
@@ -125,6 +128,8 @@ export class CheckoutComponent {
     this.store.loadAddresses();
     this.store.loadPaymentMethods();
     afterNextRender(() => {
+      const device = (window as Window & {ApplePaySession?: {canMakePayments(): boolean}}).ApplePaySession;
+      this.applePayDevice.set(window.isSecureContext && !!device?.canMakePayments());
       if (this.cart.cart() && this.cart.items().length === 0) {
         void this.router.navigate(['/cart']);
       }
@@ -214,11 +219,20 @@ export class CheckoutComponent {
       this.toast.show('checkout.pickShipping', { tone: 'danger' });
       return;
     }
+    this.store.expressApplePay.set(false);
     this.store.goTo(3);
     this.scrollTo(3);
   }
 
+  reviewWithApplePay(): void {
+    if (!this.applePayAvailable() || this.store.selectedShippingId() === null) return;
+    this.store.selectedPayment.set('paymob');
+    this.store.expressApplePay.set(true);
+    this.reviewOrder();
+  }
+
   pickPayment(provider: PaymentProvider): void {
+    this.store.expressApplePay.set(false);
     this.store.selectedPayment.set(provider);
   }
 
@@ -264,8 +278,9 @@ export class CheckoutComponent {
           const fields = (error as { error?: { errors?: Record<string, unknown> } } | null)?.error?.errors;
           if (status === 422 && fields?.['shipping_method_id']) {
             this.store.selectedShippingId.set(null);
-            this.store.completeAddress();
+            this.store.completeAddress(message ?? 'checkout.noShipping');
             this.scrollTo(2);
+            return;
           }
           this.store.submitError.set(message ?? (status === 422 ? 'checkout.failed' : null));
         },

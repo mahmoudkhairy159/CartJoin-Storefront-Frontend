@@ -1,0 +1,24 @@
+{
+  "guestTracking": {
+    "title": "Track a guest order",
+    "order": "Order number",
+    "phone": "Purchase phone with country code",
+    "sent": "If the details match, a verification code will arrive at the purchase phone.",
+    "code": "Verification code",
+    "show": "Show status",
+    "send": "Request code",
+    "change": "Change details or request a new code",
+    "error": "Check your details and try again."
+  },
+  "product": {
+    "moreReviews": "More reviews"
+  },
+  "discovery": {
+    "rating": "Minimum rating",
+    "watch": "Notify me when available",
+    "stopWatch": "Cancel stock alert",
+    "watchFailed": "Could not update the stock alert. Refresh the product and try again.",
+    "attribute": "Product option",
+    "findCity": "Find a city"
+  }
+}
