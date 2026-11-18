@@ -32,8 +32,8 @@ export class SessionStore {
   }
 
   clear(): void {
+    this.storage.clear(this.credentialSignal());
     this.credentialSignal.set(null);
     this.customerSignal.set(null);
-    this.storage.clear();
   }
 }

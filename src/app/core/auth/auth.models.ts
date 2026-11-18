@@ -16,10 +16,14 @@ export interface AuthTokenResponse {
   access_token?: string;
   token_type?: string;
   expires_in?: number;
+  expires_in_minutes?: number;
+  refresh_expires_in_minutes?: number;
   user?: Customer;
 }
 
 export interface SessionCredential {
+  sessionId?: string;
+  refreshableUntil?: number;
   token: string;
   expiresAt: number;
 }

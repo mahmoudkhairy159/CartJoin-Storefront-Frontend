@@ -50,3 +50,6 @@ desktop.ini
 
 # Local verification output
 /.payment-*.log
+
+# Local session verification logs
+.session-*.log

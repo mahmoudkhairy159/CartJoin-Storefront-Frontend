@@ -18,7 +18,7 @@ export function isUnauthenticatedAuthPath(url: string): boolean {
 
 /** Adds the customer JWT (`user-api` guard) to authenticated API calls. */
 export const authTokenInterceptor: HttpInterceptorFn = (request, next) => {
-  const token = inject(SessionStore).token();
+  const token = inject(SessionStore).credential()?.token;
   if (!token || !isApiRequest(request) || isUnauthenticatedAuthPath(request.url)) {
     return next(request);
   }

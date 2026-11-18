@@ -1,9 +1,11 @@
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
-import { inject } from '@angular/core';
+import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { inject, Injector } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, throwError } from 'rxjs';
+import { catchError, throwError, switchMap } from 'rxjs';
 
 import { SessionStore } from '@core/auth/session.store';
+import { AuthService } from '@core/auth/auth.service';
+const RENEWED = new HttpContextToken<boolean>(() => false);
 import { ToastService } from '@core/notifications/toast.service';
 import { isApiRequest } from './api-request';
 import { isUnauthenticatedAuthPath } from './auth-token.interceptor';
@@ -18,6 +20,7 @@ import { isUnauthenticatedAuthPath } from './auth-token.interceptor';
  */
 export const errorInterceptor: HttpInterceptorFn = (request, next) => {
   const session = inject(SessionStore);
+  const injector = inject(Injector);
   const router = inject(Router);
   const toast = inject(ToastService);
 
@@ -28,7 +31,37 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
       }
       switch (error.status) {
         case 401:
-          if (!isUnauthenticatedAuthPath(request.url)) {
+          if (
+            !isUnauthenticatedAuthPath(request.url) &&
+            !request.url.includes('/auth/token/refresh') &&
+            !request.context.get(RENEWED) &&
+            session.credential()
+          ) {
+            return injector
+              .get(AuthService)
+              .refresh()
+              .pipe(
+                catchError((refreshError: unknown) => {
+                  session.clear();
+                  void router.navigate(['/auth/sign-in'], {
+                    queryParams: { returnUrl: router.url },
+                  });
+                  return throwError(() => refreshError);
+                }),
+                switchMap(() =>
+                  next(
+                    request.clone({
+                      context: request.context.set(RENEWED, true),
+                      setHeaders: { Authorization: `Bearer ${session.credential()!.token}` },
+                    }),
+                  ),
+                ),
+              );
+          }
+          if (
+            !isUnauthenticatedAuthPath(request.url) &&
+            !request.url.includes('/auth/token/refresh')
+          ) {
             session.clear();
             void router.navigate(['/auth/sign-in'], { queryParams: { returnUrl: router.url } });
           }
