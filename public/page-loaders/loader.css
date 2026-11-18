@@ -1,0 +1,10 @@
+cj-page-loader {
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+app-root > cj-page-loader, body > cj-page-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+}
