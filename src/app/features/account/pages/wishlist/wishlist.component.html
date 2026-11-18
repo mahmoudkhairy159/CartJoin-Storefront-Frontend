@@ -1,5 +1,8 @@
 <h1 class="display">{{ 'account.wishlist' | translate }}</h1>
 <p class="sub">{{ 'account.wishlistBody' | translate }}</p>
+@if (wishlist.addMessageKey(); as message) {
+  <p class="sub" role="status" data-testid="wishlist-add-access-note">{{ message | translate }}</p>
+}
 
 @if (cards().length) {
   <div class="wl">

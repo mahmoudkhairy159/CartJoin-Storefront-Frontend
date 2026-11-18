@@ -34,13 +34,13 @@ interface SocialLink {
             <a class="logo" routerLink="/">
               <img
                 class="cartjoin-mark"
-                src="cartjoin-mark.svg"
+                [src]="designLogo() || 'cartjoin-mark.svg'"
                 width="32"
                 height="32"
                 alt=""
                 aria-hidden="true"
               />
-              CartJoin
+              <bdi>{{ siteName() }}</bdi>
             </a>
             <p class="muted blurb">{{ 'footer.blurb' | translate }}</p>
             @if (socials().length) {
@@ -132,7 +132,7 @@ interface SocialLink {
             }
           </div>
         </div>
-        <div class="giant" aria-hidden="true">CartJoin</div>
+        <div class="giant" aria-hidden="true">{{ siteName() }}</div>
         <div class="foot-bottom">
           <span>{{ copyright() }}</span>
           <span>{{ 'app.tagline' | translate }}</span>
@@ -312,6 +312,8 @@ export class FooterComponent {
   ];
 
   private readonly settings = inject(StorefrontSettingsStore);
+  readonly siteName = this.settings.siteName;
+  readonly designLogo = this.settings.designLogo;
   private readonly reference = inject(ReferenceApi);
   private readonly prefs = inject(PreferencesStore);
   private readonly toast = inject(ToastService);
@@ -328,7 +330,8 @@ export class FooterComponent {
   );
   readonly copyright = computed(
     () =>
-      this.settings.settings()?.footer_copyright_text || `© ${new Date().getFullYear()} CartJoin`,
+      this.settings.settings()?.footer_copyright_text ||
+      `© ${new Date().getFullYear()} ${this.siteName()}`,
   );
 
   constructor() {

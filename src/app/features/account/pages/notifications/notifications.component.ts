@@ -14,6 +14,7 @@ import { finalize, forkJoin } from 'rxjs';
 
 import { EngagementApi } from '@core/api/engagement.api';
 import { ToastService } from '@core/notifications/toast.service';
+import { FeatureAccessStore, STOCK_WATCH_SUBSCRIBE } from '@core/state/feature-access.store';
 import { AppNotification, NotificationTopic } from '@domain/models/engagement.model';
 import { EmptyStateComponent, SkeletonComponent } from '@shared/components';
 import { AccountStore } from '../../account.store';
@@ -34,6 +35,11 @@ export class NotificationsComponent {
   private readonly toast = inject(ToastService);
   private readonly store = inject(AccountStore);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly featureAccess = inject(FeatureAccessStore);
+
+  readonly stockWatchMessageKey = computed(() =>
+    this.featureAccess.messageKey(STOCK_WATCH_SUBSCRIBE),
+  );
 
   readonly items = signal<AppNotification[]>([]);
   readonly loading = signal(true);

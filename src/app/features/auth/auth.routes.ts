@@ -16,24 +16,24 @@ export const authRoutes: Routes = [
       {
         path: 'sign-in',
         loadComponent: () => import('./sign-in/sign-in.component').then((m) => m.SignInComponent),
-        data: { title: 'auth.titles.signIn' },
+        data: { title: 'auth.titles.signIn', storefrontTemplate: 'sign_in' },
       },
       {
         path: 'forgot',
         loadComponent: () =>
           import('./forgot-password/forgot-password.component').then((m) => m.ForgotPasswordComponent),
-        data: { title: 'auth.titles.forgot' },
+        data: { title: 'auth.titles.forgot', storefrontTemplate: 'forgot' },
       },
       {
         path: 'verify',
         loadComponent: () => import('./verify-code/verify-code.component').then((m) => m.VerifyCodeComponent),
-        data: { title: 'auth.titles.verify' },
+        data: { title: 'auth.titles.verify', storefrontTemplate: 'verify' },
       },
       {
         path: 'reset',
         loadComponent: () =>
           import('./reset-password/reset-password.component').then((m) => m.ResetPasswordComponent),
-        data: { title: 'auth.titles.reset' },
+        data: { title: 'auth.titles.reset', storefrontTemplate: 'reset_password' },
       },
     ],
   },

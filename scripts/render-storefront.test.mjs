@@ -26,6 +26,50 @@ test('rejects unknown tenants and private routes without making any backend requ
   assert.equal((await render('unknown.test','/',noFetch)).code,404);
   assert.equal((await render('a.test','/account',noFetch)).code,404);
 });
+test('home uses the published design for the configured tenant and requested locale', async () => {
+  const response = await render('b.test', '/?lang=ar', async (url, { headers }) => {
+    assert.equal(url.pathname, '/api/user/v1/storefront/home');
+    assert.equal(headers['X-Tenant-ID'], '2');
+    return Response.json({
+      data: {
+        settings: {
+          design: {
+            site_name: 'متجر & سوق',
+            hero: {
+              en: { heading: 'English heading' },
+              ar: { heading: 'أهلاً <وسهلاً>', description: 'تسوّق الآن' },
+            },
+          },
+        },
+      },
+    });
+  });
+  assert.equal(response.code, 200);
+  assert.match(response.body, /<title>متجر &amp; سوق<\/title>/);
+  assert.match(response.body, /<h1>أهلاً &lt;وسهلاً&gt;<\/h1>/);
+  assert.match(response.body, /<p>تسوّق الآن<\/p>/);
+  assert.doesNotMatch(response.body, /English heading/);
+});
+test('shop metadata uses published tenant copy and share image', async () => {
+  for (const [host, tenantId, heading] of [['a.test', '1', 'First collection'], ['b.test', '2', 'Second collection']]) {
+    const response = await render(host, '/shop', async (url, { headers }) => {
+      assert.equal(headers['X-Tenant-ID'], tenantId);
+      if (url.pathname.endsWith('/products')) {
+        return Response.json({ data: { data: [] } });
+      }
+      assert.equal(url.pathname, '/api/user/v1/storefront/design');
+      return Response.json({ data: { design: {
+        templates: { shop: { en: { heading, description: '<Shop the edit>' } } },
+        chrome: { share_image_url: `https://${host}/share.jpg`, favicon_url: `https://${host}/icon.png` },
+      } } });
+    });
+    assert.equal(response.code, 200);
+    assert.ok(response.body.includes('<h1>'+heading+'</h1>'));
+    assert.ok(response.body.includes('<p>&lt;Shop the edit&gt;</p>'));
+    assert.ok(response.body.includes(`property="og:image" content="https://${host}/share.jpg"`));
+    assert.ok(response.body.includes(`rel="icon" href="https://${host}/icon.png"`));
+  }
+});
 test('distinguishes missing public products from backend outages',async()=>{
   for (const [upstream,expected] of [[404,404],[500,503]]) {
     assert.equal((await render('a.test','/product/item',()=>new Response(null,{status:upstream}))).code,expected);

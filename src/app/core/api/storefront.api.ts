@@ -5,6 +5,7 @@ import {
   CmsPage,
   ContentBlock,
   NavigationMenu,
+  PublishedStorefrontDesign,
   StorefrontHome,
   StorefrontSettings,
 } from '@domain/models/storefront.model';
@@ -31,6 +32,10 @@ export class StorefrontApi {
 
   settings(): Observable<StorefrontSettings | undefined> {
     return this.api.get<StorefrontSettings>('storefront/settings');
+  }
+
+  publishedDesign(): Observable<PublishedStorefrontDesign | undefined> {
+    return this.api.get<PublishedStorefrontDesign>('storefront/design');
   }
 
   home(): Observable<StorefrontHome | undefined> {

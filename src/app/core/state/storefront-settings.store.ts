@@ -1,16 +1,20 @@
 import { DOCUMENT } from '@angular/common';
-import { Injectable, computed, inject, signal } from '@angular/core';
-import { catchError, forkJoin, of } from 'rxjs';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { catchError, forkJoin, of, switchMap } from 'rxjs';
 
 import { StorefrontApi } from '@core/api/storefront.api';
 import { ThemeService } from '@core/preferences/theme.service';
-import { NavigationMenu, StorefrontSettings } from '@domain/models/storefront.model';
+import {
+  NavigationMenu,
+  StorefrontDesign,
+  StorefrontSectionKey,
+  StorefrontSettings,
+} from '@domain/models/storefront.model';
 
 /**
  * Tenant-level storefront configuration, fetched once per page load:
  * `storefront/settings` (announcement bar, branding, socials, footer text,
- * cookie flag) plus the CMS `header` / `footer` navigation menus. Branding is
- * pushed into `ThemeService.applyBranding` as soon as it lands.
+ * cookie flag) plus the CMS `header` / `footer` navigation menus.
  */
 @Injectable({ providedIn: 'root' })
 export class StorefrontSettingsStore {
@@ -20,14 +24,22 @@ export class StorefrontSettingsStore {
   private readonly settingsSignal = signal<StorefrontSettings | null>(null);
   private readonly headerMenuSignal = signal<NavigationMenu | null>(null);
   private readonly footerMenuSignal = signal<NavigationMenu | null>(null);
-  private readonly loadedSignal = signal(false);
+  private readonly menusLoaded = signal(false);
+  private readonly settingsLoadedSignal = signal(false);
+  private readonly draftDesign = signal<StorefrontDesign | null>(null);
   private started = false;
 
   readonly settings = this.settingsSignal.asReadonly();
+  readonly design = computed(() => this.draftDesign() ?? this.settings()?.design);
+  readonly siteName = computed(() => this.design()?.site_name || 'CartJoin');
+  readonly designLogo = computed(() => this.design()?.logo_url || null);
+  readonly logoUrl = computed(() => this.designLogo() ?? this.settings()?.branding?.logo_url);
+  readonly previewTenantKey = computed(() => this.settings()?.preview_tenant_key);
   readonly headerMenu = this.headerMenuSignal.asReadonly();
   readonly footerMenu = this.footerMenuSignal.asReadonly();
   /** True once all three requests have settled (successfully or not). */
-  readonly loaded = this.loadedSignal.asReadonly();
+  readonly loaded = computed(() => this.settingsLoaded() && this.menusLoaded());
+  readonly settingsLoaded = this.settingsLoadedSignal.asReadonly();
   /** The announcement bar when enabled and non-empty, else `null`. */
   readonly announcement = computed(() => {
     const bar = this.settingsSignal()?.announcement_bar;
@@ -35,7 +47,19 @@ export class StorefrontSettingsStore {
   });
 
   constructor() {
+    effect(() => {
+      this.theme.applyColors(this.design()?.colors, this.settings()?.branding?.accent_color);
+      this.applyFavicon(this.design()?.chrome?.favicon_url ?? this.settings()?.branding?.favicon_url);
+    });
     this.load();
+  }
+
+  sectionVisible(key: StorefrontSectionKey): boolean {
+    return this.design()?.sections?.[key] !== false;
+  }
+
+  previewDesign(design: StorefrontDesign): void {
+    this.draftDesign.set(design);
   }
 
   /** Idempotent — the first caller triggers the fetch, later calls are no-ops. */
@@ -44,17 +68,25 @@ export class StorefrontSettingsStore {
       return;
     }
     this.started = true;
+    this.api
+      .settings()
+      .pipe(
+        catchError(() => of(undefined)),
+        switchMap((settings) =>
+          settings ? of(settings) : this.api.publishedDesign().pipe(catchError(() => of(undefined))),
+        ),
+      )
+      .subscribe((settings) => {
+        this.settingsSignal.set(settings ?? null);
+        this.settingsLoadedSignal.set(true);
+      });
     forkJoin({
-      settings: this.api.settings().pipe(catchError(() => of(undefined))),
       header: this.api.navigation('header').pipe(catchError(() => of(undefined))),
       footer: this.api.navigation('footer').pipe(catchError(() => of(undefined))),
-    }).subscribe(({ settings, header, footer }) => {
-      this.settingsSignal.set(settings ?? null);
+    }).subscribe(({ header, footer }) => {
       this.headerMenuSignal.set(header ?? null);
       this.footerMenuSignal.set(footer ?? null);
-      this.theme.applyBranding(settings?.branding);
-      this.applyFavicon(settings?.branding?.favicon_url);
-      this.loadedSignal.set(true);
+      this.menusLoaded.set(true);
     });
   }
 
@@ -64,12 +96,14 @@ export class StorefrontSettingsStore {
   }
 
   private applyFavicon(url: string | null | undefined): void {
-    if (!url) {
-      return;
-    }
     const link = this.document.querySelector<HTMLLinkElement>('link[rel="icon"]');
     if (link) {
-      link.href = url;
+      link.href = url || 'cartjoin-mark.svg';
+      if (url) {
+        link.removeAttribute('type');
+      } else {
+        link.type = 'image/svg+xml';
+      }
     }
   }
 }

@@ -37,13 +37,13 @@ export const routes: Routes = [
       {
         path: 'shop',
         loadComponent: () => import('@features/shop/shop.component').then((m) => m.ShopComponent),
-        data: { title: 'shop.title' },
+        data: { title: 'shop.title', storefrontTemplate: 'shop' },
       },
       {
         path: 'product/:slug',
         loadComponent: () =>
           import('@features/product/product.component').then((m) => m.ProductComponent),
-        data: { title: 'product.title' },
+        data: { title: 'product.title', storefrontTemplate: 'product' },
       },
       {
         path: 'vendor',
@@ -53,30 +53,30 @@ export const routes: Routes = [
         path: 'brands',
         loadComponent: () =>
           import('@features/brands/brands.component').then((m) => m.BrandsComponent),
-        data: { title: 'brands.title' },
+        data: { title: 'brands.title', storefrontTemplate: 'brands' },
       },
       {
         path: 'flash',
         loadComponent: () =>
           import('@features/flash/flash.component').then((m) => m.FlashComponent),
-        data: { title: 'flash.title' },
+        data: { title: 'flash.title', storefrontTemplate: 'flash' },
       },
       {
         path: 'branches',
         loadComponent: () =>
           import('@features/branches/branches.component').then((m) => m.BranchesComponent),
-        data: { title: 'branches.title' },
+        data: { title: 'branches.title', storefrontTemplate: 'branches' },
       },
       {
         path: 'faqs',
         loadComponent: () => import('@features/faqs/faqs.component').then((m) => m.FaqsComponent),
-        data: { title: 'faqs.title' },
+        data: { title: 'faqs.title', storefrontTemplate: 'faqs' },
       },
       {
         path: 'journal',
         loadComponent: () =>
           import('@features/journal/journal.component').then((m) => m.JournalComponent),
-        data: { title: 'journal.title' },
+        data: { title: 'journal.title', storefrontTemplate: 'journal' },
       },
       {
         path: 'pages/:slug',
@@ -87,12 +87,12 @@ export const routes: Routes = [
         path: 'page/:slug',
         loadComponent: () =>
           import('@features/cms/cms-page.component').then((m) => m.CmsPageComponent),
-        data: { title: 'cms.title' },
+        data: { title: 'cms.title', storefrontTemplate: 'page' },
       },
       {
         path: 'cart',
         loadComponent: () => import('@features/cart/cart.component').then((m) => m.CartComponent),
-        data: { title: 'cart.title' },
+        data: { title: 'cart.title', storefrontTemplate: 'cart' },
       },
       {
         path: 'checkout',
@@ -107,32 +107,32 @@ export const routes: Routes = [
       {
         path: 'track',
         loadComponent: () => import('@features/tracking/guest-tracking.component').then(m => m.GuestTrackingComponent),
-        data: { title: 'guestTracking.title' },
+        data: { title: 'guestTracking.title', storefrontTemplate: 'tracking' },
       },
       {
         path: 'track/:orderNo',
         canMatch: [() => !inject(SessionStore).isAuthenticated()],
         loadComponent: () => import('@features/tracking/guest-tracking.component').then(m => m.GuestTrackingComponent),
-        data: { title: 'guestTracking.title' },
+        data: { title: 'guestTracking.title', storefrontTemplate: 'tracking' },
       },
       {
         path: 'track/:orderNo',
         canMatch: [authGuard],
         loadComponent: () =>
           import('@features/tracking/tracking.component').then((m) => m.TrackingComponent),
-        data: { title: 'tracking.title' },
+        data: { title: 'tracking.title', storefrontTemplate: 'tracking' },
       },
       {
         path: 'maintenance',
         loadComponent: () =>
           import('@features/not-found/maintenance.component').then((m) => m.MaintenanceComponent),
-        data: { title: 'maintenance.title' },
+        data: { title: 'maintenance.title', storefrontTemplate: 'maintenance' },
       },
       {
         path: '**',
         loadComponent: () =>
           import('@features/not-found/not-found.component').then((m) => m.NotFoundComponent),
-        data: { title: 'notFound.title' },
+        data: { title: 'notFound.title', storefrontTemplate: 'not_found' },
       },
     ],
   },

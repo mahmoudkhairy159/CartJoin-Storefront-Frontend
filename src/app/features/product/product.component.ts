@@ -36,6 +36,13 @@ import { ApiClient } from '@core/api/api-client.service';
 import { SessionStore } from '@core/auth/session.store';
 import { ToastService } from '@core/notifications/toast.service';
 import { CartStore } from '@core/state/cart.store';
+import {
+  FeatureAccessStore,
+  QUESTION_ASK,
+  REVIEW_CREATE,
+  REVIEW_VOTE,
+  STOCK_WATCH_SUBSCRIBE,
+} from '@core/state/feature-access.store';
 import { WishlistStore } from '@core/state/wishlist.store';
 import {
   AttributeValue,
@@ -135,6 +142,7 @@ export class ProductComponent {
   private readonly session = inject(SessionStore);
   private readonly cart = inject(CartStore);
   private readonly wishlist = inject(WishlistStore);
+  private readonly featureAccess = inject(FeatureAccessStore);
   private readonly guestSheet = inject(GuestSheetService);
   private readonly drawer = inject(DrawerService);
   private readonly lightbox = inject(LightboxService);
@@ -148,6 +156,9 @@ export class ProductComponent {
   private addedTimer: ReturnType<typeof setTimeout> | undefined;
 
   readonly isAuthenticated = this.session.isAuthenticated;
+  readonly questionRestriction = computed(() => this.featureAccess.messageKey(QUESTION_ASK));
+  readonly reviewRestriction = computed(() => this.featureAccess.messageKey(REVIEW_CREATE));
+  readonly voteRestriction = computed(() => this.featureAccess.messageKey(REVIEW_VOTE));
   readonly reviewFilters = REVIEW_FILTERS;
   readonly distributionRows = [5, 4, 3, 2, 1];
 
@@ -250,9 +261,29 @@ export class ProductComponent {
   readonly savePct = computed(() => savePercent(this.price(), this.compare()));
   readonly available = computed(() => isVariantAvailable(this.variant()));
   private readonly client = inject(ApiClient);
-  readonly watching = signal(false);
+  private readonly watchState = signal<{ scope: string; variantId: number; watching: boolean } | null>(
+    null,
+  );
+  private readonly currentWatch = computed(() => {
+    const state = this.watchState();
+    return state?.scope === this.featureAccess.scope() && state.variantId === this.variant()?.id
+      ? state
+      : null;
+  });
+  readonly watching = computed(() => this.currentWatch()?.watching === true);
   readonly watchBusy = signal(false);
   readonly stockLeft = computed(() => this.variant()?.quantity_available ?? null);
+  readonly watchDisabled = computed(
+    () =>
+      this.watchBusy() ||
+      !this.currentWatch() ||
+      (!this.watching() && !this.featureAccess.isAvailable(STOCK_WATCH_SUBSCRIBE)),
+  );
+  readonly watchSubscribeMessage = computed(() =>
+    this.stockLeft() === 0 && !this.watching()
+      ? this.featureAccess.messageKey(STOCK_WATCH_SUBSCRIBE)
+      : null,
+  );
   readonly lowStock = computed(() => {
     const left = this.stockLeft();
     return (
@@ -261,6 +292,9 @@ export class ProductComponent {
   });
   readonly points = computed(() => Math.max(0, Math.round(Number(this.price()) / 10)));
   readonly wished = computed(() => this.wishlist.has(this.variant()?.id));
+  readonly wishlistAddRestriction = computed(() =>
+    this.wished() ? null : this.wishlist.addMessageKey(),
+  );
   readonly rating = computed(() => (this.product() ? ratingOf(this.product()!) : 0));
   readonly reviewCount = computed(() => (this.product() ? reviewCountOf(this.product()!) : 0));
   readonly deliveryWindow = computed(() => {
@@ -326,12 +360,13 @@ export class ProductComponent {
     });
 
     effect((cleanup) => {
-      const variant = this.variant();
-      this.watching.set(false);
-      if (variant?.quantity_available !== 0 || !this.isAuthenticated()) return;
-      const sub = this.client.get<{ watching: boolean }>(`storefront/stock-watches/${variant.id}`).subscribe({
-        next: (data) => this.watching.set(data?.watching === true),
-        error: () => this.watching.set(false),
+      const variantId = this.variant()?.id;
+      const scope = this.featureAccess.scope();
+      this.watchState.set(null);
+      if (!variantId || !scope) return;
+      const sub = this.client.get<{ watching: boolean }>(`storefront/stock-watches/${variantId}`).subscribe({
+        next: (data) => this.watchState.set({ scope, variantId, watching: data?.watching === true }),
+        error: () => this.watchState.set(null),
       });
       cleanup(() => sub.unsubscribe());
     });
@@ -379,14 +414,26 @@ export class ProductComponent {
 
   /* ---------- commerce ---------- */
   toggleStockWatch(): void {
-    const id = this.variant()?.id;
-    if (!id || this.watchBusy()) return;
+    const current = this.currentWatch();
+    if (!current || this.watchDisabled()) return;
+    const { scope, variantId, watching } = current;
     this.watchBusy.set(true);
-    const path = `storefront/stock-watches/${id}`;
-    const action = this.watching() ? this.client.delete<{watching: boolean}>(path) : this.client.put<{watching: boolean}>(path);
+    const path = `storefront/stock-watches/${variantId}`;
+    const action = watching ? this.client.delete<{watching: boolean}>(path) : this.client.put<{watching: boolean}>(path);
     action.pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.watchBusy.set(false))).subscribe({
-      next: (data) => { if (id === this.variant()?.id) this.watching.set(data?.watching === true); },
-      error: () => this.toast.show('discovery.watchFailed', {tone: 'danger'}),
+      next: (data) => {
+        if (scope === this.featureAccess.scope() && variantId === this.variant()?.id) {
+          this.watchState.set({ scope, variantId, watching: data?.watching === true });
+        }
+      },
+      error: (error: unknown) => {
+        if (!watching && this.featureAccess.refreshAfterDenial(error, STOCK_WATCH_SUBSCRIBE, scope)) {
+          return;
+        }
+        if (scope === this.featureAccess.scope()) {
+          this.toast.show('discovery.watchFailed', { tone: 'danger' });
+        }
+      },
     });
   }
 
@@ -452,21 +499,27 @@ export class ProductComponent {
       this.guestSheet.show();
       return;
     }
+    const scope = this.featureAccess.scope();
+    if (!scope || !this.featureAccess.isAvailable(QUESTION_ASK) || this.asking()) {
+      return;
+    }
     this.asking.set(true);
     this.catalog
       .askQuestion(product.id, text)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.asking.set(false)))
       .subscribe({
         next: (question) => {
+          if (scope !== this.featureAccess.scope() || product.id !== this.product()?.id) {
+            return;
+          }
           this.questions.update((list) => [
             question ?? { id: Date.now(), question: text, created_at: new Date().toISOString() },
             ...list,
           ]);
           this.questionText.set('');
-          this.asking.set(false);
           this.toast.show('product.questionSent', { tone: 'success' });
         },
-        error: () => this.asking.set(false),
+        error: (error: unknown) => this.featureAccess.refreshAfterDenial(error, QUESTION_ASK, scope),
       });
   }
 
@@ -484,11 +537,18 @@ export class ProductComponent {
       this.guestSheet.show();
       return;
     }
+    const scope = this.featureAccess.scope();
+    if (!scope || !this.featureAccess.isAvailable(REVIEW_VOTE)) {
+      return;
+    }
     this.catalog
       .vote(product.id, review.id, true)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (updated) => {
+          if (scope !== this.featureAccess.scope() || product.id !== this.product()?.id) {
+            return;
+          }
           this.votedIds.update((set) => new Set(set).add(review.id));
           this.reviews.update((list) =>
             list.map((r) =>
@@ -498,7 +558,7 @@ export class ProductComponent {
             ),
           );
         },
-        error: () => undefined,
+        error: (error: unknown) => this.featureAccess.refreshAfterDenial(error, REVIEW_VOTE, scope),
       });
   }
 

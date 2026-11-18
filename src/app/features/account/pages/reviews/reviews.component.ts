@@ -17,6 +17,7 @@ import { finalize } from 'rxjs';
 import { EngagementApi } from '@core/api/engagement.api';
 import { mapLaravelErrorsToForm } from '@core/forms/laravel-errors';
 import { ToastService } from '@core/notifications/toast.service';
+import { FeatureAccessStore, REVIEW_CREATE } from '@core/state/feature-access.store';
 import { OrderStatus } from '@domain/enums/order-status.enum';
 import { InvoiceItem, Order } from '@domain/models/commerce.model';
 import { Review } from '@domain/models/engagement.model';
@@ -63,6 +64,7 @@ export class ReviewsComponent {
   private readonly api = inject(EngagementApi);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly featureAccess = inject(FeatureAccessStore);
 
   readonly store = inject(AccountStore);
   readonly stars = [1, 2, 3, 4, 5];
@@ -71,6 +73,7 @@ export class ReviewsComponent {
   readonly active = signal<Awaiting | null>(null);
   readonly submitting = signal(false);
   readonly hover = signal(0);
+  readonly reviewRestriction = computed(() => this.featureAccess.messageKey(REVIEW_CREATE));
 
   readonly form = this.fb.group({
     rating: [0, [Validators.required, Validators.min(1), Validators.max(5)]],
@@ -97,6 +100,9 @@ export class ReviewsComponent {
   }
 
   start(entry: Awaiting): void {
+    if (!this.featureAccess.isAvailable(REVIEW_CREATE)) {
+      return;
+    }
     this.active.set(entry);
     this.form.reset({ rating: 0, title: '', body: '' });
   }
@@ -112,7 +118,8 @@ export class ReviewsComponent {
 
   submit(): void {
     const entry = this.active();
-    if (!entry || this.submitting()) {
+    const scope = this.featureAccess.scope();
+    if (!entry || !scope || this.submitting() || !this.featureAccess.isAvailable(REVIEW_CREATE)) {
       return;
     }
     if (this.form.invalid) {
@@ -139,6 +146,9 @@ export class ReviewsComponent {
       )
       .subscribe({
         next: (review) => {
+          if (scope !== this.featureAccess.scope()) {
+            return;
+          }
           const key = entry.item.order_item_id ?? entry.item.id;
           this.reviewedIds.update((set) => new Set([...set, key]));
           if (review) {
@@ -148,6 +158,9 @@ export class ReviewsComponent {
           this.toast.show('account.reviewPosted', { tone: 'success' });
         },
         error: (error: unknown) => {
+          if (this.featureAccess.refreshAfterDenial(error, REVIEW_CREATE, scope)) {
+            return;
+          }
           const unmapped = mapLaravelErrorsToForm(error, this.form);
           if (unmapped[0]) {
             this.toast.show(unmapped[0], { translate: false, tone: 'danger' });

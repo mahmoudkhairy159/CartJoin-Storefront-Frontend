@@ -1153,5 +1153,19 @@
     "saving": "Saving your choice…",
     "saved": "Your choice has been saved for this store.",
     "saveFailed": "Your choice was not saved. Please try again."
+  },
+  "designPreview": {
+    "pending": "Loading your private draft preview…",
+    "applied": "Private draft preview",
+    "unavailable": "Preview unavailable. Open it again from your tenant dashboard."
+  },
+  "featureAccess": {
+    "checking": "Checking feature access…",
+    "checkFailed": "Could not check feature access. Reload to try again.",
+    "wishlistUnavailable": "New wishlist additions are unavailable in this store.",
+    "stockUnavailable": "New stock alerts are unavailable in this store.",
+    "reviewUnavailable": "Posting new reviews is unavailable in this store.",
+    "voteUnavailable": "Voting on reviews is unavailable in this store.",
+    "questionUnavailable": "Asking product questions is unavailable in this store."
   }
 }

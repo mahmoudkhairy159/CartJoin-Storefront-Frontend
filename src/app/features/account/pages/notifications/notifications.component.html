@@ -1,4 +1,7 @@
 <h1 class="display">{{ 'account.notifications' | translate }}</h1>
+@if (stockWatchMessageKey(); as message) {
+  <p class="sub" role="status" data-testid="stock-watch-access-note">{{ message | translate }}</p>
+}
 
 <div class="toolbar">
   <div class="chips" role="tablist">

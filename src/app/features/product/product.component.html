@@ -199,20 +199,42 @@
               {{ 'product.outOfStock' | translate }}
             }
           </button>
-          @if (stockLeft() === 0 && isAuthenticated()) {
-            <button type="button" class="btn ghost" [disabled]="watchBusy()" (click)="toggleStockWatch()">{{ (watching() ? 'discovery.stopWatch' : 'discovery.watch') | translate }}</button>
+          @if ((stockLeft() === 0 || watching()) && isAuthenticated()) {
+            <button
+              type="button"
+              class="btn ghost"
+              data-testid="product-stock-watch"
+              [disabled]="watchDisabled()"
+              [attr.aria-describedby]="watchSubscribeMessage() ? 'stock-watch-restriction' : null"
+              (click)="toggleStockWatch()"
+            >
+              {{ (watching() ? 'discovery.stopWatch' : 'discovery.watch') | translate }}
+            </button>
           }
           <button
             type="button"
             class="icon-btn wish"
+            data-testid="product-wishlist-toggle"
             [class.on]="wished()"
+            [disabled]="!!wishlistAddRestriction()"
             (click)="toggleWishlist()"
             [attr.aria-pressed]="wished()"
             [attr.aria-label]="'nav.wishlist' | translate"
+            [attr.aria-describedby]="wishlistAddRestriction() ? 'wishlist-add-restriction' : null"
           >
             <lucide-icon name="heart" />
           </button>
         </div>
+        @if (wishlistAddRestriction(); as message) {
+          <p class="feature-restriction" role="status" id="wishlist-add-restriction">{{ message | translate }}</p>
+        }
+        @if (watchSubscribeMessage(); as message) {
+          @if (message === wishlistAddRestriction()) {
+            <span id="stock-watch-restriction" class="sr-only">{{ message | translate }}</span>
+          } @else {
+            <p class="feature-restriction" role="status" id="stock-watch-restriction">{{ message | translate }}</p>
+          }
+        }
 
         <div class="pdp-notes">
           <div>
@@ -296,13 +318,23 @@
             id="product-question"
             type="text"
             [value]="questionText()"
+            [disabled]="!!questionRestriction()"
             (input)="onQuestionInput($event)"
             maxlength="500"
           />
-          <button type="submit" class="btn sm" [disabled]="asking() || !questionText().trim()">
+          <button
+            type="submit"
+            class="btn sm"
+            data-testid="product-question-submit"
+            [disabled]="asking() || !questionText().trim() || !!questionRestriction()"
+            [attr.aria-describedby]="questionRestriction() ? 'question-restriction' : null"
+          >
             {{ 'product.ask' | translate }}
           </button>
         </form>
+        @if (questionRestriction(); as message) {
+          <p id="question-restriction" class="muted small" role="status">{{ message | translate }}</p>
+        }
         @if (!isAuthenticated()) {
           <p class="muted small">{{ 'product.askNeedsSignIn' | translate }}</p>
         }
@@ -331,9 +363,12 @@
           }
         </div>
         <a class="btn ghost block write" routerLink="/account/reviews">{{
-          'product.writeReview' | translate
+          (reviewRestriction() ? 'account.reviews' : 'product.writeReview') | translate
         }}</a>
         <p class="muted small">{{ 'product.reviewsTied' | translate }}</p>
+        @if (reviewRestriction(); as message) {
+          <p class="muted small" role="status">{{ message | translate }}</p>
+        }
       </div>
       <div>
         <div class="toolbar">
@@ -350,6 +385,9 @@
             }
           </div>
         </div>
+        @if (voteRestriction(); as message) {
+          <p id="review-vote-restriction" class="muted small" role="status">{{ message | translate }}</p>
+        }
         @if (reviewsLoading()) {
           @for (i of [0, 1, 2]; track i) {
             <div class="review">
@@ -405,9 +443,11 @@
                   <button
                     type="button"
                     class="helpful"
+                    data-testid="product-review-vote"
                     [class.on]="hasVoted(review)"
                     (click)="vote(review)"
-                    [disabled]="hasVoted(review)"
+                    [disabled]="hasVoted(review) || !!voteRestriction()"
+                    [attr.aria-describedby]="voteRestriction() ? 'review-vote-restriction' : null"
                   >
                     <lucide-icon name="thumbs-up" /> {{ 'product.helpful' | translate }} ({{
                       review.helpful_count

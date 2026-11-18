@@ -5,9 +5,11 @@ import { LucideAngularModule, Moon, Sun } from 'lucide-angular';
 
 import { I18nService } from '@core/i18n/i18n.service';
 import { ThemeService } from '@core/preferences/theme.service';
+import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
 import { provideLucideIcons } from '@shared/icons';
 import { ToastHostComponent } from '../toast-host/toast-host.component';
 import { HeaderComponent } from '../header/header.component';
+import { TemplateCopyComponent } from '../template-copy/template-copy.component';
 
 /**
  * `<app-auth-layout>` — the split auth screen: an ink-dark side with the
@@ -18,6 +20,7 @@ import { HeaderComponent } from '../header/header.component';
   selector: 'app-auth-layout',
   imports: [
     RouterOutlet,
+    TemplateCopyComponent,
     RouterLink,
     TranslatePipe,
     ToastHostComponent,
@@ -31,13 +34,13 @@ import { HeaderComponent } from '../header/header.component';
         <a class="logo" routerLink="/"
           ><img
             class="cartjoin-mark"
-            src="cartjoin-mark.svg"
+            [src]="designLogo() || 'cartjoin-mark.svg'"
             width="32"
             height="32"
             alt=""
             aria-hidden="true"
           />
-          CartJoin
+          <bdi>{{ siteName() }}</bdi>
         </a>
         <div class="copy">
           <span class="eyebrow">{{ 'authLayout.members' | translate }}</span>
@@ -80,6 +83,7 @@ import { HeaderComponent } from '../header/header.component';
       </aside>
       <section class="form">
         <app-header class="auth-header" />
+        <app-storefront-template-copy />
         <router-outlet />
       </section>
     </div>
@@ -213,6 +217,9 @@ import { HeaderComponent } from '../header/header.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AuthLayoutComponent {
+  private readonly settings = inject(StorefrontSettingsStore);
+  readonly siteName = this.settings.siteName;
+  readonly designLogo = this.settings.designLogo;
   readonly i18n = inject(I18nService);
   readonly theme = inject(ThemeService);
 }

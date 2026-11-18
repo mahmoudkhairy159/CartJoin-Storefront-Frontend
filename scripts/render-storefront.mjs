@@ -53,14 +53,30 @@ export function createRenderer({ apiOrigin, sites, shell, fetcher = fetch }) {
           if (url.searchParams.has(key)) endpoint.searchParams.set(key, url.searchParams.get(key));
         }
       }
-      const api = await fetcher(endpoint, { redirect: 'error', signal: AbortSignal.timeout(6000),
-        headers: { Accept: 'application/json', 'Accept-Language': lang, 'X-Tenant-ID': String(site.tenantId) } });
+      const headers = { Accept: 'application/json', 'Accept-Language': lang, 'X-Tenant-ID': String(site.tenantId) };
+      const api = await fetcher(endpoint, { redirect: 'error', signal: AbortSignal.timeout(6000), headers });
       if (!api.ok) return finish(api.status === 404 ? 404 : 503, '');
       const { data } = await api.json();
       const item = product ? data.product : page ? data : null;
       const seo = data.seo ?? {};
-      const name = plain(seo.title || item?.meta_title || item?.title || item?.name || (home ? site.base.hostname : '') || (lang === 'ar' ? 'تسوق المنتجات' : 'Shop products'));
-      const description = plain(seo.description || item?.meta_description || item?.short_description || item?.description || item?.content || (home ? data.content_blocks?.[0]?.body : null));
+      let design = data.settings?.design;
+      if (!design && !home) {
+        // Presentation is optional here. A missing or unreachable design does not
+        // change the canonical catalog or CMS response.
+        try {
+          const presentation = await fetcher(new URL('/api/user/v1/storefront/design', apiOrigin), {
+            redirect: 'error', signal: AbortSignal.timeout(1500), headers,
+          });
+          if (presentation.ok) design = (await presentation.json()).data?.design;
+        } catch {
+          design = null;
+        }
+      }
+      const hero = design?.sections?.hero === false ? null : design?.hero?.[lang];
+      const introduction = home ? null : design?.templates?.[product ? 'product' : page ? 'page' : 'shop']?.[lang];
+      const siteName = design?.site_name;
+      const name = plain(seo.title || item?.meta_title || item?.title || item?.name || (home ? siteName || site.base.hostname : introduction?.heading) || (lang === 'ar' ? 'تسوق المنتجات' : 'Shop products'));
+      const description = plain(seo.description || item?.meta_description || item?.short_description || item?.description || item?.content || (home ? hero?.description || data.content_blocks?.[0]?.body : introduction?.description));
       const canonical = new URL(safeUrl(seo.canonical_url, site.base, true) || publicUrl.href);
       canonical.searchParams.delete('lang');
       if (lang === 'ar') canonical.searchParams.set('lang', 'ar');
@@ -69,10 +85,12 @@ export function createRenderer({ apiOrigin, sites, shell, fetcher = fetch }) {
         translated.searchParams.set('lang', locale);
         return '<link data-storefront-seo rel="alternate" hreflang="'+locale+'" href="'+htmlEscape(translated.href)+'">';
       }).join('');
-      const image = safeUrl(seo.og_image || item?.image_url, site.base);
+      const image = safeUrl(seo.og_image || item?.image_url, site.base) || safeUrl(design?.chrome?.share_image_url, site.base);
+      const favicon = safeUrl(design?.chrome?.favicon_url, site.base);
       const head = '<link data-storefront-seo rel="canonical" href="'+htmlEscape(canonical.href)+'">'+alternates+
         '<meta data-storefront-seo property="og:type" content="'+(product ? 'product' : 'website')+'">'+
         '<meta data-storefront-seo property="og:title" content="'+htmlEscape(name)+'">'+
+        (siteName ? '<meta data-storefront-seo property="og:site_name" content="'+htmlEscape(siteName)+'">' : '')+
         '<meta data-storefront-seo property="og:url" content="'+htmlEscape(canonical.href)+'">'+
         (description ? '<meta data-storefront-seo name="description" content="'+htmlEscape(description)+'"><meta data-storefront-seo property="og:description" content="'+htmlEscape(description)+'">' : '')+
         (image ? '<meta data-storefront-seo property="og:image" content="'+htmlEscape(image)+'">' : '')+
@@ -80,10 +98,19 @@ export function createRenderer({ apiOrigin, sites, shell, fetcher = fetch }) {
         (seo.json_ld ? '<script data-storefront-seo type="application/ld+json">'+JSON.stringify(seo.json_ld).replace(/</g,'\\u003c')+'</script>' : '');
       const products = home ? (data.sections ?? []).flatMap(section => section.products ?? []) : (data.data ?? []);
       const links = listing ? products.filter(p => p.slug).map(p => '<li><a href="/product/'+htmlEscape(encodeURIComponent(p.slug))+'?lang='+lang+'">'+htmlEscape(p.name || p.slug)+'</a></li>').join('') : '';
-      const visible = '<main><h1>'+htmlEscape(name)+'</h1><p>'+htmlEscape(description)+'</p>'+(links ? '<ul>'+links+'</ul>' : '')+'</main>';
-      finish(200, shell.replace(/<html[^>]*>/i, '<html data-storefront-url="'+htmlEscape(publicUrl.pathname+publicUrl.search)+'" lang="'+lang+'" dir="'+(lang==='ar'?'rtl':'ltr')+'">')
+      const introductionMarkup = item && (introduction?.heading || introduction?.description) ?
+        '<div data-storefront-copy>' +
+          (introduction.heading ? '<p>'+htmlEscape(introduction.heading)+'</p>' : '') +
+          (introduction.description ? '<p>'+htmlEscape(introduction.description)+'</p>' : '') +
+        '</div>' : '';
+      const visibleHeading = hero?.heading || (!home && !item ? introduction?.heading : null) || name;
+      const visibleDescription = hero?.description || (!home && !item ? introduction?.description : null) || description;
+      const visible = '<main>'+introductionMarkup+'<h1>'+htmlEscape(visibleHeading)+'</h1><p>'+htmlEscape(visibleDescription)+'</p>'+(links ? '<ul>'+links+'</ul>' : '')+'</main>';
+      const icon = favicon ? '<link rel="icon" href="'+htmlEscape(favicon)+'">' : '';
+      const index = icon ? shell.replace(/<link\b[^>]*\brel=["']icon["'][^>]*>/iu, '') : shell;
+      finish(200, index.replace(/<html[^>]*>/i, '<html data-storefront-url="'+htmlEscape(publicUrl.pathname+publicUrl.search)+'" lang="'+lang+'" dir="'+(lang==='ar'?'rtl':'ltr')+'">')
         .replace(/<title>.*?<\/title>/is, () => '<title>'+htmlEscape(name)+'</title>')
-        .replace('</head>', () => head+'</head>').replace('<app-root></app-root>', () => '<app-root>'+visible+'</app-root>'));
+        .replace('</head>', () => icon+head+'</head>').replace('<app-root></app-root>', () => '<app-root>'+visible+'</app-root>'));
     } catch {
       finish(503, '');
     }

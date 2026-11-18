@@ -1,5 +1,11 @@
 <h1 class="display">{{ 'account.reviews' | translate }}</h1>
 
+@if (reviewRestriction(); as message) {
+  <p id="account-review-restriction" class="muted" role="status" data-testid="review-create-access-note">
+    {{ message | translate }}
+  </p>
+}
+
 <section class="co-sec" [class.active]="active()">
   <h3>
     <span><lucide-icon name="star" /></span> {{ 'account.awaitingReview' | translate }}
@@ -32,7 +38,13 @@
           </small>
         </div>
         @if (active()?.item.id !== entry.item.id) {
-          <button type="button" class="btn sm" (click)="start(entry)">
+          <button
+            type="button"
+            class="btn sm"
+            (click)="start(entry)"
+            [disabled]="!!reviewRestriction()"
+            [attr.aria-describedby]="reviewRestriction() ? 'account-review-restriction' : null"
+          >
             {{ 'account.rateReview' | translate }}
           </button>
         } @else {
@@ -80,7 +92,12 @@
               ></textarea>
               <app-field-error [control]="form.controls.body" />
             </div>
-            <button type="submit" class="btn" [disabled]="submitting()">
+            <button
+              type="submit"
+              class="btn"
+              [disabled]="submitting() || !!reviewRestriction()"
+              [attr.aria-describedby]="reviewRestriction() ? 'account-review-restriction' : null"
+            >
               {{ (submitting() ? 'account.posting' : 'account.postReview') | translate }}
             </button>
           </form>

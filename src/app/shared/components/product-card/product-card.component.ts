@@ -50,8 +50,10 @@ import { PhotoComponent } from '../photo/photo.component';
           type="button"
           class="wish"
           [class.on]="saved()"
+          [disabled]="!!wishlistAddRestriction()"
+          [attr.title]="wishlistAddRestriction() ? (wishlistAddRestriction()! | translate) : null"
           [attr.aria-pressed]="saved()"
-          [attr.aria-label]="'nav.wishlist' | translate"
+          [attr.aria-label]="(wishlistAddRestriction() ?? 'nav.wishlist') | translate"
           (click)="toggleWish($event)"
         >
           <lucide-icon name="heart" [style.fill]="saved() ? 'currentColor' : 'none'" />
@@ -141,6 +143,10 @@ import { PhotoComponent } from '../photo/photo.component';
       &.on {
         color: var(--ink);
         background: var(--paper-3);
+      }
+      &:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
       }
     }
     .quick {
@@ -251,6 +257,9 @@ export class ProductCardComponent {
     return [...seen].slice(0, 4);
   });
   readonly saved = computed(() => this.wishlist.has(this.firstVariant()?.id));
+  readonly wishlistAddRestriction = computed(() =>
+    this.saved() ? null : this.wishlist.addMessageKey(),
+  );
 
   starsFor(rating: number): string {
     return '★'.repeat(Math.min(5, Math.max(1, Math.round(rating))));

@@ -1,40 +1,63 @@
-import { Injectable, inject, INJECTOR } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { Injectable, effect, inject, Injector, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { RouterStateSnapshot, TitleStrategy } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
+import { map } from 'rxjs';
+
+import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
 
 /** Route `title` values are translation keys; the tenant name is appended. */
 @Injectable({ providedIn: 'root' })
 export class TranslatedTitleStrategy extends TitleStrategy {
   private readonly title = inject(Title);
-  private readonly injector = inject(INJECTOR);
-  private translate: TranslateService | null = null;
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
+  private readonly routeTitle = signal({ seo: '', key: '' });
+  private started = false;
 
   /**
-   * `TranslateService` is resolved LAZILY, on first title update. Eager
-   * injection makes the Router → TitleStrategy → TranslateService chain
-   * construct the translate service while the Router itself is being built;
-   * when the translate loader then fires an HTTP request during boot,
-   * `errorInterceptor → Router` re-enters the half-built Router → NG0200
-   * (circular DI) that blanks the whole app.
+   * Start after the router is constructed. Loading settings or translations
+   * during router construction would re-enter it through the HTTP interceptors.
    */
-  private get translator(): TranslateService {
-    if (!this.translate) {
-      this.translate = this.injector.get(TranslateService);
-    }
-    return this.translate;
-  }
-
   override updateTitle(snapshot: RouterStateSnapshot): void {
-    const canonical = document.querySelector<HTMLLinkElement>('link[data-storefront-seo][rel="canonical"]');
-    if (canonical) {
-      // Keep the first response's product title through bootstrap. Remove head tags when leaving that URL.
-      const initial = document.documentElement.dataset['storefrontUrl'];
-      if (initial === snapshot.url) return;
-      document.querySelectorAll('[data-storefront-seo]').forEach(node => node.remove());
+    const initialUrl = this.document.documentElement.dataset['storefrontUrl'];
+    const tags = this.document.querySelectorAll('[data-storefront-seo]');
+    const seo =
+      tags.length && initialUrl === snapshot.url
+        ? this.document
+            .querySelector('meta[data-storefront-seo][property="og:title"]')
+            ?.getAttribute('content') || ''
+        : '';
+    if (!seo) {
+      tags.forEach((node) => node.remove());
     }
-    const key = this.buildTitle(snapshot);
-    const page = key ? this.translator.instant(key) : '';
-    this.title.setTitle(page ? `${page} · CartJoin` : 'CartJoin');
+    this.routeTitle.set({ seo, key: this.buildTitle(snapshot) ?? '' });
+    if (this.started) {
+      return;
+    }
+    this.started = true;
+    const translator = this.injector.get(TranslateService);
+    const settings = this.injector.get(StorefrontSettingsStore);
+    const translationRefresh = toSignal(translator.onTranslationRefresh.pipe(map(() => ({}))), {
+      injector: this.injector,
+    });
+    effect(
+      () => {
+        translationRefresh();
+        const { seo, key } = this.routeTitle();
+        const siteName = settings.siteName();
+        const page = seo || (key && translator.instant(key));
+        this.title.setTitle(
+          seo && !settings.design()?.site_name
+            ? seo
+            : page && page !== siteName && !page.endsWith(` · ${siteName}`)
+              ? `${page} · ${siteName}`
+              : siteName,
+        );
+      },
+      { injector: this.injector },
+    );
   }
 }

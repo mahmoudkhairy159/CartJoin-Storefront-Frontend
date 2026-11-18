@@ -5,6 +5,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ArrowUp, LucideAngularModule } from 'lucide-angular';
 
 import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
+import { StorefrontDesignPreviewService } from '@core/state/storefront-design-preview.service';
 import { DrawerComponent } from '@shared/components/drawer/drawer.component';
 import { GuestSheetComponent } from '@shared/components/guest-sheet/guest-sheet.component';
 import { LightboxComponent } from '@shared/components/lightbox/lightbox.component';
@@ -18,12 +19,14 @@ import { ScrollProgressComponent } from '../scroll-progress/scroll-progress.comp
 import { TabbarComponent } from '../tabbar/tabbar.component';
 import { TickerComponent } from '../ticker/ticker.component';
 import { ToastHostComponent } from '../toast-host/toast-host.component';
+import { TemplateCopyComponent } from '../template-copy/template-copy.component';
 
 /** Storefront shell and shared shopping overlays. */
 @Component({
   selector: 'app-storefront-layout',
   imports: [
     RouterOutlet,
+    TemplateCopyComponent,
     TranslatePipe,
     LucideAngularModule,
     ScrollProgressComponent,
@@ -45,6 +48,7 @@ import { ToastHostComponent } from '../toast-host/toast-host.component';
 })
 export class StorefrontLayoutComponent {
   readonly scroll = inject(ScrollService);
+  readonly preview = inject(StorefrontDesignPreviewService);
   private readonly document = inject(DOCUMENT);
 
   constructor() {

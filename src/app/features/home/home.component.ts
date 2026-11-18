@@ -29,9 +29,11 @@ import { provideLucideIcons } from '@shared/icons';
 
 import { Subject, takeUntil } from 'rxjs';
 import { PreferencesStore } from '@core/preferences/preferences.store';
+import { I18nService } from '@core/i18n/i18n.service';
 import { CatalogApi } from '@core/api/catalog.api';
 import { StorefrontApi } from '@core/api/storefront.api';
 import { SessionStore } from '@core/auth/session.store';
+import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
 import { PLACEHOLDER, gradientFor, photoUrl } from '@core/placeholders';
 import {
   Category,
@@ -40,7 +42,11 @@ import {
   RecommendedProduct,
   VendorSummary,
 } from '@domain/models/catalog.model';
-import { StorefrontHome } from '@domain/models/storefront.model';
+import {
+  StorefrontHome,
+  StorefrontSectionKey,
+  StorefrontTemplateKey,
+} from '@domain/models/storefront.model';
 import { ProductCardComponent, SectionHeadComponent, SkeletonComponent } from '@shared/components';
 import { ScrollService } from '@shared/effects';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
@@ -122,6 +128,18 @@ const STATIC_DEPARTMENTS: readonly { key: string; search: string }[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomeComponent {
+  private readonly settings = inject(StorefrontSettingsStore);
+  private readonly i18n = inject(I18nService);
+  readonly hero = computed(() => this.settings.design()?.hero?.[this.i18n.language()]);
+
+  sectionVisible(key: StorefrontSectionKey): boolean {
+    return this.settings.sectionVisible(key);
+  }
+
+  editorialCopy(key: StorefrontTemplateKey) {
+    return this.settings.design()?.templates?.[key]?.[this.i18n.language()];
+  }
+
   private readonly storefront = inject(StorefrontApi);
   private readonly catalog = inject(CatalogApi);
   private readonly session = inject(SessionStore);

@@ -1,0 +1,11 @@
+{
+  "featureAccess": {
+    "checking": "Checking feature access…",
+    "checkFailed": "Could not check feature access. Reload to try again.",
+    "wishlistUnavailable": "New wishlist additions are unavailable in this store.",
+    "stockUnavailable": "New stock alerts are unavailable in this store.",
+    "reviewUnavailable": "Posting new reviews is unavailable in this store.",
+    "voteUnavailable": "Voting on reviews is unavailable in this store.",
+    "questionUnavailable": "Asking product questions is unavailable in this store."
+  }
+}

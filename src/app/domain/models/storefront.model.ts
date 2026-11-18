@@ -8,6 +8,94 @@ export interface StorefrontSettings {
   social_links?: Record<string, string> | null;
   footer_copyright_text?: string | null;
   cookie_consent_enabled?: boolean;
+  design?: StorefrontDesign | null;
+  preview_tenant_key?: string;
+}
+
+export interface StorefrontDesign {
+  site_name?: string | null;
+  logo_url?: string | null;
+  hero?: Partial<Record<'en' | 'ar', StorefrontHero | null>> | null;
+  colors?: Partial<Record<'noir' | 'ivory', StorefrontColors | null>> | null;
+  templates?: Partial<Record<StorefrontTemplateKey, StorefrontTemplateCopy | null>> | null;
+  sections?: Partial<Record<StorefrontSectionKey, boolean | null>> | null;
+  chrome?: { favicon_url?: string | null; share_image_url?: string | null } | null;
+}
+
+export type StorefrontTemplateKey =
+  | 'shop'
+  | 'product'
+  | 'vendors'
+  | 'vendor'
+  | 'brands'
+  | 'flash'
+  | 'branches'
+  | 'faqs'
+  | 'journal'
+  | 'page'
+  | 'cart'
+  | 'checkout'
+  | 'account'
+  | 'orders'
+  | 'invoice'
+  | 'returns'
+  | 'wishlist'
+  | 'reviews'
+  | 'wallet'
+  | 'loyalty'
+  | 'gift_cards'
+  | 'payments'
+  | 'profile'
+  | 'notifications'
+  | 'support'
+  | 'tracking'
+  | 'sign_in'
+  | 'forgot'
+  | 'verify'
+  | 'reset_password'
+  | 'maintenance'
+  | 'not_found'
+  | 'home_quote'
+  | 'home_story'
+  | 'home_chapters'
+  | 'home_ribbon'
+  | 'home_brand_wall';
+
+export type StorefrontTemplateCopy = Partial<
+  Record<'en' | 'ar', { heading?: string | null; description?: string | null } | null>
+>;
+
+export type StorefrontSectionKey =
+  | 'hero'
+  | 'makers'
+  | 'departments'
+  | 'newest'
+  | 'promotions'
+  | 'featured'
+  | 'chapters'
+  | 'ribbon'
+  | 'brand_wall'
+  | 'quote'
+  | 'story'
+  | 'trust';
+
+export interface PublishedStorefrontDesign {
+  design?: StorefrontDesign | null;
+  preview_tenant_key?: string;
+}
+
+export interface StorefrontHero {
+  heading?: string | null;
+  description?: string | null;
+  primary_label?: string | null;
+  secondary_label?: string | null;
+}
+
+export interface StorefrontColors {
+  background?: string | null;
+  text?: string | null;
+  accent?: string | null;
+  accent_text?: string | null;
 }
 
 export interface StorefrontBranding {

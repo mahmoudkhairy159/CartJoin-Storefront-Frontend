@@ -83,7 +83,7 @@ import { PaletteService } from '../palette/palette.service';
         <a
           class="logo"
           routerLink="/"
-          [attr.aria-label]="logoUrl() ? ('app.name' | translate) : 'CartJoin'"
+          [attr.aria-label]="customName() || (logoUrl() ? ('app.name' | translate) : siteName())"
         >
           @if (logoUrl(); as url) {
             <img [src]="url" alt="" />
@@ -96,7 +96,9 @@ import { PaletteService } from '../palette/palette.service';
               alt=""
               aria-hidden="true"
             />
-            CartJoin
+          }
+          @if (!logoUrl() || customName()) {
+            <bdi>{{ siteName() }}</bdi>
           }
         </a>
 
@@ -257,6 +259,12 @@ import { PaletteService } from '../palette/palette.service';
       gap: 8px;
       font: 400 28px/1 var(--font-display);
       white-space: nowrap;
+      min-width: 0;
+      bdi {
+        max-width: min(25vw, 220px);
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
       img {
         height: 32px;
         width: auto;
@@ -453,7 +461,9 @@ export class HeaderComponent {
   readonly mobileOpen = signal(false);
   readonly toggle = (value: boolean): boolean => !value;
   readonly megaOpen = signal(false);
-  readonly logoUrl = computed(() => this.settings.settings()?.branding?.logo_url ?? null);
+  readonly logoUrl = this.settings.logoUrl;
+  readonly siteName = this.settings.siteName;
+  readonly customName = computed(() => this.settings.design()?.site_name);
   readonly accountLink = computed(() =>
     this.session.isAuthenticated() ? '/account' : '/auth/sign-in',
   );

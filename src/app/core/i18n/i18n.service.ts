@@ -38,13 +38,16 @@ export class I18nService {
     this.apply(language);
   }
 
-  use(language: AppLanguage): void {
+  use(language: AppLanguage, persist = true): void {
     if (language === this.languageSignal()) {
       return;
     }
-    this.preferences.patch({ language });
     this.languageSignal.set(language);
     this.apply(language);
+    if (!persist) {
+      return;
+    }
+    this.preferences.patch({ language });
     const url = new URL(this.document.location.href);
     url.searchParams.set('lang', language);
     this.document.defaultView?.history.replaceState(this.document.defaultView.history.state, '', url);

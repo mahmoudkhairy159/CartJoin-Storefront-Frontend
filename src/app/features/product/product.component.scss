@@ -270,6 +270,11 @@
     height: 52px;
     flex: none;
 
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
     &.on {
       color: var(--accent);
       border-color: var(--accent);
@@ -279,6 +284,12 @@
       }
     }
   }
+}
+
+.feature-restriction {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  margin-block-start: 8px;
 }
 
 .pdp-notes {

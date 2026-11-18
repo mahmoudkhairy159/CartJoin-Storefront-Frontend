@@ -580,3 +580,11 @@
     padding-block: 48px;
   }
 }
+.editorial-introduction {
+  margin: 16px auto 0;
+  max-inline-size: 65ch;
+  padding-inline: var(--gutter);
+  text-align: center;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}

@@ -15,6 +15,7 @@ export const environment = {
    * subdomain (`tenants.code`). Both must agree if both are present.
    */
   tenantId: '' as string,
+  designPreviewOrigins: ['https://tenant-cart-join.mahmoud-khairy.com'] as readonly string[],
   devTools: false as boolean,
   /** Placeholder imagery used until the tenant's own media is available. */
   placeholderImages: true as boolean,

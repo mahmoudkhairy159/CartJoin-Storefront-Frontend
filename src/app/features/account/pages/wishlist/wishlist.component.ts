@@ -47,6 +47,6 @@ export class WishlistComponent {
   }
 
   remove(item: WishlistItem): void {
-    this.wishlist.toggle(item.variant.id);
+    this.wishlist.remove(item.variant.id);
   }
 }
