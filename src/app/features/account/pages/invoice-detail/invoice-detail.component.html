@@ -131,15 +131,15 @@
   @for (note of creditNotes(); track note.id) {
     <div class="ticket">
       <div>
-        <h4>{{ note.number }} · {{ note.amount | money: currency() }}</h4>
+        <h4>{{ note.credit_note_number }} · {{ note.grand_total | money: currency() }}</h4>
         <small
-          >{{ note.reason }}
+          >{{ 'account.issued' | translate }}
           @if (note.created_at) {
             · {{ note.created_at | date: 'd MMM yyyy' }}
           }
         </small>
       </div>
-      <app-status-badge tone="ok" [label]="note.status ?? ('account.applied' | translate)" />
+      <app-status-badge tone="ok" [label]="'account.issued' | translate" />
     </div>
   } @empty {
     <p class="muted small">{{ 'account.noCreditNotes' | translate }}</p>

@@ -87,6 +87,7 @@ export interface PaymentMethod {
   provider: PaymentProvider;
   label: string;
   sort_order?: number;
+  is_test_adapter?: boolean;
 }
 
 export interface CheckoutPayload {
@@ -104,6 +105,8 @@ export interface CheckoutResult {
     status: string;
     redirect_url?: string | null;
     gateway_reference?: string | null;
+    is_test?: boolean;
+    payment_id?: number | null;
   };
 }
 
@@ -184,12 +187,17 @@ export interface Payment {
   reference?: string | null;
   provider: PaymentProvider;
   provider_label?: string;
-  status: PaymentStatus;
+  status: PaymentStatus | string;
   status_label?: string;
   amount: string;
   currency?: string;
   invoice_id?: number;
   invoice_number?: string;
+  retry_order_id?: number | null;
+  retry_available?: boolean;
+  has_proof?: boolean;
+  is_test?: boolean;
+  test_actions_available?: boolean;
   order_id?: number;
   order_number?: string;
   masked_card?: string | null;
@@ -201,6 +209,8 @@ export interface Payment {
 
 /** `POST orders/{order}/pay` — a gateway may hand back a redirect. */
 export interface PayOrderResult {
+  is_test?: boolean;
+  payment_id?: number | null;
   payment?: Payment;
   redirect_url?: string | null;
   status?: string;
@@ -208,11 +218,13 @@ export interface PayOrderResult {
 
 export interface CreditNote {
   id: number;
-  number: string;
-  amount: string;
-  reason?: string | null;
+  credit_note_number: string;
+  grand_total: string;
+  currency?: string | null;
+  invoice_id?: number;
   invoice_number?: string;
-  status?: string;
+  issued_at?: string;
+  pdf_ready?: boolean;
   created_at: string;
 }
 

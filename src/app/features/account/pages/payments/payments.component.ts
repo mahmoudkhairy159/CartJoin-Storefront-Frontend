@@ -13,6 +13,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ArrowRight, ImageUp, LucideAngularModule, Upload } from 'lucide-angular';
 import { finalize } from 'rxjs';
 
+import { TestPaymentComponent } from '../../../commerce-common/test-payment.component';
 import { OrdersApi } from '@core/api/orders.api';
 import { ToastService } from '@core/notifications/toast.service';
 import { BadgeTone, PaymentStatus } from '@domain/enums/order-status.enum';
@@ -31,6 +32,7 @@ import { MoneyPipe } from '@shared/pipes/money.pipe';
   selector: 'app-account-payments',
   imports: [
     DatePipe,
+    TestPaymentComponent,
     TranslatePipe,
     MoneyPipe,
     SkeletonComponent,
@@ -78,14 +80,14 @@ export class PaymentsComponent {
       .subscribe({ next: (page) => this.creditNotes.set(page.items), error: () => undefined });
   }
 
-  tone(status: PaymentStatus): BadgeTone {
-    switch (status) {
-      case PaymentStatus.Paid:
+  tone(status: PaymentStatus | string): BadgeTone {
+    switch (paymentStatusKey(status)) {
+      case 'paid':
         return 'ok';
-      case PaymentStatus.Failed:
+      case 'failed':
         return 'bad';
-      case PaymentStatus.Refunded:
-      case PaymentStatus.PartialRefund:
+      case 'refunded':
+      case 'partial_refund':
         return 'info';
       default:
         return 'pending';
@@ -95,14 +97,13 @@ export class PaymentsComponent {
   needsProof(payment: Payment): boolean {
     return (
       payment.provider === 'bank_transfer' &&
-      !payment.proof_url &&
-      (payment.status === PaymentStatus.Pending ||
-        payment.status === PaymentStatus.AwaitingConfirmation)
+      !payment.has_proof && !payment.proof_url &&
+      ['pending', 'awaiting_confirmation'].includes(paymentStatusKey(payment.status))
     );
   }
 
   canRetry(payment: Payment): boolean {
-    return payment.status === PaymentStatus.Failed && !!payment.order_id;
+    return payment.retry_available === true && paymentStatusKey(payment.status) === 'failed' && !!(payment.retry_order_id ?? payment.order_id);
   }
 
   openProof(payment: Payment): void {
@@ -169,12 +170,13 @@ export class PaymentsComponent {
   }
 
   retry(payment: Payment): void {
-    if (!payment.order_id || this.retrying() !== null) {
+    const orderId = payment.retry_order_id ?? payment.order_id;
+    if (!orderId || this.retrying() !== null) {
       return;
     }
     this.retrying.set(payment.id);
     this.api
-      .payOrder(payment.order_id, payment.provider)
+      .payOrder(orderId, payment.provider)
       .pipe(
         finalize(() => this.retrying.set(null)),
         takeUntilDestroyed(this.destroyRef),
@@ -185,10 +187,15 @@ export class PaymentsComponent {
             this.document.location.assign(result.redirect_url);
             return;
           }
+          this.api.payments({ per_page: 25 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: (page) => this.payments.set(page.items), error: () => undefined });
           this.toast.show('account.paymentRetried');
         },
         error: () => undefined,
       });
+  }
+
+  paymentSimulated(updated: Payment): void {
+    this.payments.update((list) => list.map((payment) => payment.id === updated.id ? { ...payment, ...updated } : payment));
   }
 
   sizeLabel(file: File): string {
@@ -196,4 +203,13 @@ export class PaymentsComponent {
       ? `${(file.size / 1_048_576).toFixed(1)} MB`
       : `${Math.ceil(file.size / 1024)} KB`;
   }
+}
+
+/** Payment currently emits string statuses; accept older numeric responses too. */
+export function paymentStatusKey(status: PaymentStatus | string): string {
+  return typeof status === 'string' ? status : ({
+    [PaymentStatus.Pending]: 'pending', [PaymentStatus.AwaitingConfirmation]: 'awaiting_confirmation',
+    [PaymentStatus.PendingApproval]: 'pending_approval', [PaymentStatus.Paid]: 'paid',
+    [PaymentStatus.Failed]: 'failed', [PaymentStatus.Refunded]: 'refunded', [PaymentStatus.PartialRefund]: 'partial_refund',
+  }[status] ?? '');
 }

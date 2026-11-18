@@ -8,10 +8,10 @@
       </span>
     }
     <h1 class="display">
-      {{ 'checkout.shukran' | translate }}<br />
-      <bdi>{{ firstName() || ('checkout.friend' | translate) }}</bdi>
+      @if (invoiceClosed()) { {{ 'testPayment.orderCancelled' | translate }} } @else { {{ 'checkout.shukran' | translate }}<br />
+      <bdi>{{ firstName() || ('checkout.friend' | translate) }}</bdi> }
     </h1>
-    <p class="body">{{ 'checkout.confirmBody' | translate: { orders: orderCount() } }}</p>
+    <p class="body">{{ (invoiceClosed() ? 'testPayment.closedBody' : 'checkout.confirmBody') | translate: { orders: orderCount() } }}</p>
 
     @if (invoice(); as inv) {
       <div class="kpis">
@@ -21,7 +21,7 @@
           <span>{{ vendorNames() || ('checkout.onePerVendor' | translate) }}</span>
         </div>
         <div class="kpi ink">
-          <small>{{ (inv.paid_at ? 'checkout.paid' : 'checkout.toPay') | translate }}</small>
+          <small>{{ (inv.paid_at ? 'checkout.paid' : invoiceClosed() ? 'testPayment.originalTotal' : 'checkout.toPay') | translate }}</small>
           <b>{{ inv.grand_total | money: inv.currency || 'EGP' : false }}</b>
           <span
             >{{ inv.currency || 'EGP' }}
@@ -30,7 +30,7 @@
             }
           </span>
         </div>
-        @if (session.isAuthenticated()) {
+        @if (session.isAuthenticated() && !invoiceClosed()) {
         <div class="kpi saffron">
           <small>{{ 'checkout.pointsEarned' | translate }}</small>
           @if (pointsEarned() !== null) {
@@ -46,6 +46,10 @@
       </div>
     }
 
+    @if (session.isAuthenticated() && testPaymentId(); as paymentId) {
+      <app-test-payment [paymentId]="paymentId" (completed)="paymentSimulated($event)" />
+    }
+    @if (paymentOutcome(); as outcome) { <p role="status" class="body">{{ outcome | translate }}</p> }
     <div class="ctas">
       @if (redirectUrl()) {
         <button type="button" class="btn accent" (click)="continueToPayment()">

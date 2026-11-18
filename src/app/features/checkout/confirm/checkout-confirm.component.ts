@@ -15,12 +15,15 @@ import { ArrowRight, Download, ExternalLink, LucideAngularModule } from 'lucide-
 import { OrdersApi } from '@core/api/orders.api';
 import { SessionStore } from '@core/auth/session.store';
 import { ToastService } from '@core/notifications/toast.service';
+import { InvoiceStatus } from '@domain/enums/order-status.enum';
 import { Invoice } from '@domain/models/commerce.model';
 import { SkeletonComponent } from '@shared/components';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { CheckoutStore } from '../checkout.store';
 import { downloadBlob } from '../../commerce-common/download';
 import { provideLucideIcons } from '@shared/icons';
+import { TestPaymentComponent } from '../../commerce-common/test-payment.component';
+import { Payment } from '@domain/models/commerce.model';
 import { GuestAccountComponent } from './guest-account.component';
 
 /**
@@ -30,7 +33,7 @@ import { GuestAccountComponent } from './guest-account.component';
  */
 @Component({
   selector: 'app-checkout-confirm',
-  imports: [RouterLink, TranslatePipe, MoneyPipe, SkeletonComponent, LucideAngularModule, GuestAccountComponent],
+  imports: [RouterLink, TranslatePipe, MoneyPipe, SkeletonComponent, LucideAngularModule, GuestAccountComponent, TestPaymentComponent],
   providers: [provideLucideIcons({ ArrowRight, Download, ExternalLink })],
   templateUrl: './checkout-confirm.component.html',
   styleUrl: './checkout-confirm.component.scss',
@@ -47,6 +50,9 @@ export class CheckoutConfirmComponent {
   private readonly checkout = inject(CheckoutStore);
 
   readonly invoice = signal<Invoice | null>(this.checkout.lastResult()?.invoice ?? null);
+  readonly invoiceClosed = computed(() => this.invoice()?.status === InvoiceStatus.Cancelled);
+  readonly paymentOutcome = signal<string | null>(null);
+  readonly testPaymentId = signal<number | null>(this.checkout.lastResult()?.payment?.is_test ? this.checkout.lastResult()?.payment?.payment_id ?? null : null);
   readonly loading = signal(!this.invoice());
   readonly downloading = signal(false);
   readonly redirectUrl = signal<string | null>(readRedirect(this.router, this.checkout));
@@ -58,7 +64,7 @@ export class CheckoutConfirmComponent {
     (this.invoice()?.orders ?? [])
       .map((order) => order.vendor?.name)
       .filter((name): name is string => !!name)
-      .join(' · '),
+      .join(' Â· '),
   );
   readonly paymentLabel = computed(() => {
     const invoice = this.invoice();
@@ -74,6 +80,7 @@ export class CheckoutConfirmComponent {
   constructor() {
     const id = this.route.snapshot.paramMap.get('invoiceId');
     if (id && id !== 'latest') {
+      if (String(this.checkout.lastResult()?.invoice?.id) !== id) this.testPaymentId.set(null);
       this.orders
         .invoice(id)
         .pipe(takeUntilDestroyed(this.destroyRef))
@@ -81,6 +88,7 @@ export class CheckoutConfirmComponent {
           next: (invoice) => {
             if (invoice) {
               this.invoice.set(invoice);
+              this.testPaymentId.set(invoice.payment?.test_actions_available ? invoice.payment.id : null);
             }
             this.loading.set(false);
           },
@@ -89,6 +97,17 @@ export class CheckoutConfirmComponent {
     } else {
       this.loading.set(false);
     }
+  }
+
+  paymentSimulated(payment: Payment): void {
+    this.testPaymentId.set(null);
+    this.paymentOutcome.set(payment.status === 'paid' ? 'testPayment.succeeded' : 'testPayment.failed');
+    const invoice = this.invoice();
+    if (!invoice) return;
+    this.orders.invoice(invoice.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (updated) => { if (updated) this.invoice.set(updated); }, error: () => undefined,
+    });
+    this.toast.show(payment.status === 'paid' ? 'testPayment.succeeded' : 'testPayment.failed');
   }
 
   continueToPayment(): void {

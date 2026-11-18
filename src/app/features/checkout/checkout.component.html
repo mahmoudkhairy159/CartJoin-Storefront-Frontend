@@ -313,7 +313,7 @@
                   >
                     <i></i>
                     <div>
-                      <b>{{ method.label }}</b>
+                      <b>{{ method.label }} @if (method.is_test_adapter) { · {{ 'testPayment.label' | translate }} }</b>
                       <small>{{ paymentHintKey(method.provider) | translate }}</small>
                     </div>
                     <span class="pmark">{{

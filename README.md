@@ -75,3 +75,11 @@ This app is one of four Angular clients on the [CartJoin core API](https://githu
 Built and maintained by [Mahmoud Khairy](https://github.com/mahmoudkhairy159)
 
 </div>
+
+### Local payment outcome preview
+
+When the backend runs in local/testing with `PAYMENT_TEST_ADAPTER_ENABLED=true`, its Paymob method is marked as a test adapter. Checkout confirmation and Account → Payments show **Simulate success / Simulate decline** only for eligible local test attempts. No card data or real funds are involved. Simulation results use the existing order/invoice events; a definitive decline cancels unpaid orders and releases their holds, so the customer checks out again at current stock/prices. Protected ownership and current-store checks remain mandatory.
+
+Payment retries send `payment_gateway` and use the server-provided retry eligibility and order target. The current Payment API uses string statuses (legacy numeric responses remain supported). Credit notes display `credit_note_number`, `grand_total` and the invoice currency; issuance alone does not prove funds were returned.
+
+Validated with focused outcome-retry UI coverage, Angular development/production builds, bilingual key parity, and browser checks of English/Arabic success and decline screens. Live provider activation and deployment remain separate.

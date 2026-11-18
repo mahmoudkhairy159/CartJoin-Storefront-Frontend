@@ -60,7 +60,11 @@ export class OrdersApi {
 
   /** Retry / initiate payment for one order — gateways answer with `redirect_url`. */
   payOrder(orderId: number | string, paymentMethod?: string): Observable<PayOrderResult | undefined> {
-    return this.api.post<PayOrderResult>(`orders/${orderId}/pay`, paymentMethod ? { payment_method: paymentMethod } : undefined);
+    return this.api.post<PayOrderResult>(`orders/${orderId}/pay`, paymentMethod ? { payment_gateway: paymentMethod } : undefined);
+  }
+
+  simulatePayment(paymentId: number, eventId: string, outcome: 'succeeded' | 'failed'): Observable<Payment | undefined> {
+    return this.api.post<Payment>(`payments/${paymentId}/simulate`, { event_id: eventId, outcome });
   }
 
   uploadProof(paymentId: number | string, proof: File, note?: string): Observable<Payment | undefined> {

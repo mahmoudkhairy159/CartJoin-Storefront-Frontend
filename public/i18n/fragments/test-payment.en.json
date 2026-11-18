@@ -1,0 +1,15 @@
+{
+  "testPayment": {
+    "label": "Test payment",
+    "title": "Try a payment outcome",
+    "body": "Development simulation. No money is collected and no card details are needed. The result updates this test order and invoice.",
+    "success": "Simulate success",
+    "decline": "Simulate decline",
+    "retry": "The outcome could not be confirmed. Retry the same choice or check Payments before starting a new attempt.",
+    "succeeded": "Test payment succeeded. No real charge was made.",
+    "failed": "Test payment declined. The order is cancelled and its stock and credit holds are released. Shop again to check out at current prices and availability.",
+    "orderCancelled": "Order cancelled",
+    "closedBody": "This invoice is closed. No further payment is needed on it. Stock and credit holds have been released; choose your items again to create a new checkout.",
+    "originalTotal": "Original invoice total"
+  }
+}

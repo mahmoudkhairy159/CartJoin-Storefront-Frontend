@@ -31,6 +31,7 @@
             <td>{{ payment.invoice_number ?? '—' }}</td>
             <td>
               {{ payment.provider_label ?? payment.provider }}
+              @if (payment.is_test) { <small> · {{ 'testPayment.label' | translate }}</small> }
               @if (payment.masked_card) {
                 · {{ payment.masked_card }}
               }
@@ -59,6 +60,9 @@
               }
             </td>
           </tr>
+          @if (payment.test_actions_available) {
+            <tr><td colspan="6"><app-test-payment [paymentId]="payment.id" (completed)="paymentSimulated($event)" /></td></tr>
+          }
         }
       </tbody>
     </table>
@@ -66,21 +70,21 @@
 }
 
 <h2 class="display">
-  {{ 'account.creditNotes' | translate }} <span class="muted">· credit-notes</span>
+  {{ 'account.creditNotes' | translate }}
 </h2>
 @for (note of creditNotes(); track note.id) {
   <div class="ticket">
     <div>
-      <h4>{{ note.number }} · {{ note.amount | money }}</h4>
+      <h4>{{ note.credit_note_number }} · {{ note.grand_total | money: note.currency ?? undefined }}</h4>
       <small
-        >{{ note.reason }}
+        >{{ 'account.issued' | translate }}
         @if (note.invoice_number) {
           · {{ note.invoice_number }}
         }
         · {{ note.created_at | date: 'd MMM yyyy' }}</small
       >
     </div>
-    <app-status-badge tone="ok" [label]="note.status ?? ('account.applied' | translate)" />
+    <app-status-badge tone="ok" [label]="'account.issued' | translate" />
   </div>
 } @empty {
   <p class="muted small">{{ 'account.noCreditNotes' | translate }}</p>
