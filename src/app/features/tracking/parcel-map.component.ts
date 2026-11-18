@@ -156,6 +156,8 @@ export class ParcelMapComponent {
         return;
       }
       const length = element.getTotalLength();
+      // A route can exist before Angular sets its d attribute during navigation.
+      if (!Number.isFinite(length) || length <= 0 || !Number.isFinite(fraction)) return;
       const at = element.getPointAtLength(length * fraction);
       this.point.set({ x: (at.x / VIEW_W) * 100, y: (at.y / VIEW_H) * 100 });
     });

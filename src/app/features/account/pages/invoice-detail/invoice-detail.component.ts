@@ -1,3 +1,4 @@
+import { OrderFulfillmentProgressComponent } from '../../shared/order-fulfillment-progress.component';
 import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -33,6 +34,7 @@ import { InvoiceCardComponent } from '../../shared/invoice-card/invoice-card.com
 @Component({
   selector: 'app-invoice-detail',
   imports: [
+    OrderFulfillmentProgressComponent,
     RouterLink,
     DatePipe,
     TranslatePipe,

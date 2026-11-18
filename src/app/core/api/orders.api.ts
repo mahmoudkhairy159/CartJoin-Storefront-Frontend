@@ -19,6 +19,14 @@ import {
 } from '@domain/models/commerce.model';
 import { ApiClient, QueryParams } from './api-client.service';
 
+export interface PhysicalProgress {
+  packing_complete: boolean; all_dispatched: boolean; all_delivered: boolean; is_test: boolean;
+  required_quantity: number; dispatched_quantity: number; delivered_quantity: number;
+  dispatched_at: string | null; delivered_at: string | null;
+  parcels: { shipment_id: number; quantity: number; dispatched: boolean; delivered: boolean;
+    dispatched_at: string | null; delivered_at: string | null }[];
+}
+
 /**
  * Post-purchase surface: invoices (the customer-facing "order" is one invoice
  * that fans out into one order per vendor), payments, shipments and the
@@ -74,6 +82,10 @@ export class OrdersApi {
       body.append('note', note);
     }
     return this.api.post<Payment>(`payments/${paymentId}/proof`, body);
+  }
+
+  fulfillmentProgress(orderId: number): Observable<PhysicalProgress | undefined> {
+    return this.api.get<PhysicalProgress>(`shipments/orders/${orderId}/progress`);
   }
 
   /* ---------- Shipments ---------- */

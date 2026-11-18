@@ -69,6 +69,10 @@
 
   <app-invoice-card [invoice]="inv" [compact]="true" (changed)="onChanged($event)" />
 
+  @for (order of inv.orders ?? []; track order.id) {
+    <app-order-fulfillment-progress [orderId]="order.id" [orderNumber]="order.order_number" />
+  }
+
   <h2 class="display">{{ 'account.items' | translate }}</h2>
   <div class="tbl-wrap">
     <table class="tbl">
