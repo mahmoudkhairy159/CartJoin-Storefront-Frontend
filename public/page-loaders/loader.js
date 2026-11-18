@@ -12,7 +12,12 @@
       icon.alt = document.documentElement.lang.startsWith('ar') ? 'جارٍ التحميل' : 'Loading page';
       icon.src = new URL(previous + '.svg', directory).href;
       this.setAttribute('role', 'status');
-      this.append(icon);
+      const picture = document.createElement('picture');
+      const still = document.createElement('source');
+      still.media = '(prefers-reduced-motion: reduce)';
+      still.srcset = new URL('still.svg', directory).href;
+      picture.append(still, icon);
+      this.append(picture);
     }
   }
   customElements.define('cj-page-loader', CartJoinLoader);
