@@ -1152,7 +1152,9 @@
     "retry": "Try again",
     "saving": "Saving your choice…",
     "saved": "Your choice has been saved for this store.",
-    "saveFailed": "Your choice was not saved. Please try again."
+    "saveFailed": "Your choice was not saved. Please try again.",
+    "purchase_feedback": "Purchase feedback",
+    "purchase_feedbackHelp": "Optional requests to review products you bought from this store. This permission is separate from offers and cart reminders. External reminders currently use a guarded SMS test adapter; choosing email does not activate email delivery."
   },
   "designPreview": {
     "pending": "Loading your private draft preview…",

@@ -16,6 +16,18 @@ import {
 } from '@domain/models/engagement.model';
 import { ApiClient, QueryParams } from './api-client.service';
 
+/** Shared NotificationResource emits `message`; older storefront payloads used `body`. */
+type NotificationWire = AppNotification & { message?: string | null };
+
+function normalizeNotification(notification: NotificationWire): AppNotification {
+  return {
+    ...notification,
+    body: typeof notification.body === 'string'
+      ? notification.body
+      : typeof notification.message === 'string' ? notification.message : null,
+  };
+}
+
 /** Notifications, support tickets, uploads, reviews and personal recommendations. */
 @Injectable({ providedIn: 'root' })
 export class EngagementApi {
@@ -23,15 +35,21 @@ export class EngagementApi {
 
   /* ---------- Notifications (`{ items: [], pagination }`) ---------- */
   notifications(params: QueryParams = {}): Observable<Paginated<AppNotification>> {
-    return this.api.list<AppNotification>('notifications', { params });
+    return this.api.list<NotificationWire>('notifications', { params }).pipe(
+      map((page) => ({ ...page, items: page.items.map(normalizeNotification) })),
+    );
   }
 
   notification(id: string): Observable<AppNotification | undefined> {
-    return this.api.get<AppNotification>(`notifications/${id}`);
+    return this.api.get<NotificationWire>(`notifications/${id}`).pipe(
+      map((notification) => notification ? normalizeNotification(notification) : undefined),
+    );
   }
 
   markRead(id: string): Observable<AppNotification | undefined> {
-    return this.api.post<AppNotification>(`notifications/${id}/mark-as-read`);
+    return this.api.post<NotificationWire>(`notifications/${id}/mark-as-read`).pipe(
+      map((notification) => notification ? normalizeNotification(notification) : undefined),
+    );
   }
 
   markAllRead(): Observable<void> {

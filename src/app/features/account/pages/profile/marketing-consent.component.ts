@@ -5,7 +5,7 @@ import { finalize } from 'rxjs';
 import { ApiClient } from '@core/api/api-client.service';
 
 interface ConsentPreference {
-  purpose: 'offers' | 'cart_recovery';
+  purpose: 'offers' | 'cart_recovery' | 'purchase_feedback';
   channel: 'email' | 'sms';
   granted: boolean;
 }
@@ -72,7 +72,7 @@ interface ConsentState {
 export class MarketingConsentComponent {
   private readonly api = inject(ApiClient);
   private readonly destroyRef = inject(DestroyRef);
-  readonly purposes = ['offers', 'cart_recovery'] as const;
+  readonly purposes = ['offers', 'cart_recovery', 'purchase_feedback'] as const;
   readonly state = signal<ConsentState | null>(null);
   readonly loading = signal(true);
   readonly failed = signal(false);
