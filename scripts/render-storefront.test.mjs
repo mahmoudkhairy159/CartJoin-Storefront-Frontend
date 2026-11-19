@@ -26,6 +26,23 @@ test('rejects unknown tenants and private routes without making any backend requ
   assert.equal((await render('unknown.test','/',noFetch)).code,404);
   assert.equal((await render('a.test','/account',noFetch)).code,404);
 });
+test('a configured channel uses its trusted upstream and hands private product URLs to the signed-in app', async () => {
+  const handler = createRenderer({
+    apiOrigin: 'https://api.test',
+    sites: [{ origin: 'https://trade.test', tenantId: 41, apiOrigin: 'https://trade-api.test' }],
+    shell: '<html><head><title>Trade</title></head><body><app-root></app-root></body></html>',
+    fetcher: async (url, { headers }) => {
+      assert.equal(url.href, 'https://trade-api.test/api/user/v1/storefront/products/restricted');
+      assert.deepEqual(headers, { Accept: 'application/json', 'Accept-Language': 'en', 'X-Tenant-ID': '41' });
+      return new Response('Private product details', { status: 404 });
+    },
+  });
+  const response = { writeHead(code) { this.code = code; }, end(body) { this.body = body; } };
+  await handler({ url: '/product/restricted', method: 'GET', headers: { host: 'trade.test', authorization: 'private' } }, response);
+  assert.equal(response.code, 200);
+  assert.match(response.body, /noindex,follow/);
+  assert.ok(!response.body.includes('Private product details'));
+});
 test('home uses the published design for the configured tenant and requested locale', async () => {
   const response = await render('b.test', '/?lang=ar', async (url, { headers }) => {
     assert.equal(url.pathname, '/api/user/v1/storefront/home');
@@ -69,6 +86,19 @@ test('shop metadata uses published tenant copy and share image', async () => {
     assert.ok(response.body.includes(`property="og:image" content="https://${host}/share.jpg"`));
     assert.ok(response.body.includes(`rel="icon" href="https://${host}/icon.png"`));
   }
+});
+test('guest home HTML includes the eligible banner destination and escapes translated copy', async () => {
+  const response = await render('b.test', '/?lang=ar', async () =>
+    Response.json({ data: { banners: {
+      homepage_hero: [{ title: 'أهلاً <وسهلاً>', link_url: '/shop', link_target: '_blank' }],
+      homepage_promo: [{ title: 'Seasonal promotion', link_url: '//outside.test/path' }],
+    } } }),
+  );
+
+  assert.equal(response.code, 200);
+  assert.ok(response.body.includes('<h1><a href="https://b.test/shop" target="_blank" rel="noopener noreferrer">أهلاً &lt;وسهلاً&gt;</a></h1>'));
+  assert.ok(response.body.includes('<h2>Seasonal promotion</h2>'));
+  assert.ok(!response.body.includes('outside.test'));
 });
 test('distinguishes missing public products from backend outages',async()=>{
   for (const [upstream,expected] of [[404,404],[500,503]]) {

@@ -1,9 +1,12 @@
+import { HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
+import { SILENT_BACKGROUND_REQUEST, SKIP_LEGACY_SESSION_ID } from '@core/interceptors/api-request';
 import { Paginated, RawPaginated, normalizePaginated } from '@core/models/paginated.model';
 import {
   Brand,
+  BuyerDisplayQuote,
   Category,
   FlashSale,
   PriceQuote,
@@ -17,7 +20,13 @@ import {
 } from '@domain/models/catalog.model';
 import { Currency } from '@domain/models/customer.model';
 import { ProductQuestion, Review } from '@domain/models/engagement.model';
-import { Branch, ContentBlock, Faq, FaqCategory } from '@domain/models/storefront.model';
+import {
+  Branch,
+  ContentBlock,
+  Faq,
+  FaqCategory,
+  StorefrontProduct,
+} from '@domain/models/storefront.model';
 import { ApiClient, QueryParams } from './api-client.service';
 
 export interface ReviewListFilters {
@@ -52,14 +61,22 @@ export class CatalogApi {
 
   /**
    * `GET storefront/products/{slug}` (404 for unknown or cross-tenant slugs).
-   * The endpoint composes a PDP bundle — `{ product, rating_summary,
-   * related_products, seo, banners }` — while older callers expect the flat
-   * product; unwrap `product` when the composite shape comes back.
+   * Preserve the flat product interface and attach the merchandising shipped
+   * alongside it in the composed response.
    */
-  product(slug: string): Observable<Product | undefined> {
+  product(slug: string, context?: HttpContext): Observable<StorefrontProduct | undefined> {
     return this.api
-      .get<Product & { product?: Product }>(`storefront/products/${encodeURIComponent(slug)}`)
-      .pipe(map((payload) => (payload && typeof payload === 'object' && 'product' in payload ? (payload.product as Product) : payload)));
+      .get<StorefrontProduct | ({ product: Product | null } & Pick<StorefrontProduct, 'banners' | 'banner_schedule'>)>(
+        `storefront/products/${encodeURIComponent(slug)}`,
+        { context },
+      )
+      .pipe(
+        map((payload) => {
+          if (!payload || !('product' in payload)) return payload;
+          const { product, banners, banner_schedule } = payload;
+          return product ? { ...product, banners, banner_schedule } : undefined;
+        }),
+      );
   }
 
   /** `GET search/products?q=` */
@@ -154,6 +171,31 @@ export class CatalogApi {
     return this.api.get<PriceQuote>(`products/${variantId}/price-quote`, {
       params: { quantity, coupon_code: couponCode },
     });
+  }
+
+  displayQuote(
+    variantId: number,
+    quantity: number,
+    currencyId: number | null,
+  ): Observable<BuyerDisplayQuote | undefined> {
+    return this.api.get<BuyerDisplayQuote>(`products/${variantId}/price-quote`, {
+      params: { mode: 'display', quantity, currency_id: currencyId },
+      context: this.priceRequestContext(),
+    });
+  }
+
+  displayQuotes(variantIds: number[], currencyId: number | null): Observable<BuyerDisplayQuote[]> {
+    return this.api
+      .post<{ quotes: BuyerDisplayQuote[] }>(
+        'price-quotes/display',
+        { variant_ids: variantIds, quantity: 1 },
+        { params: { currency_id: currencyId }, context: this.priceRequestContext() },
+      )
+      .pipe(map((response) => response?.quotes ?? []));
+  }
+
+  private priceRequestContext(): HttpContext {
+    return new HttpContext().set(SILENT_BACKGROUND_REQUEST, true).set(SKIP_LEGACY_SESSION_ID, true);
   }
 
   /** `GET tenant-branches` */

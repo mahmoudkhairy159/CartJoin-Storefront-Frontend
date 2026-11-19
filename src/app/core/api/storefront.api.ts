@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { HttpContext } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 
 import {
@@ -38,8 +39,8 @@ export class StorefrontApi {
     return this.api.get<PublishedStorefrontDesign>('storefront/design');
   }
 
-  home(): Observable<StorefrontHome | undefined> {
-    return this.api.get<StorefrontHome>('storefront/home');
+  home(context?: HttpContext): Observable<StorefrontHome | undefined> {
+    return this.api.get<StorefrontHome>('storefront/home', { context });
   }
 
   navigation(location: 'header' | 'footer'): Observable<NavigationMenu | undefined> {

@@ -1,0 +1,13 @@
+{
+  "buyerPrices": {
+    "catalog": "Catalog price",
+    "quantityBreaks": "Quantity prices per unit",
+    "breakQuantity": "{{ quantity }}+ units",
+    "catalogFrom": "Catalog starting price",
+    "estimate": "Estimate",
+    "estimateWithPayable": "Estimated display price. Cart price per unit: {{amount}}.",
+    "perUnit": "Per unit",
+    "sortCatalogLow": "Catalog price low to high",
+    "sortCatalogHigh": "Catalog price high to low"
+  }
+}

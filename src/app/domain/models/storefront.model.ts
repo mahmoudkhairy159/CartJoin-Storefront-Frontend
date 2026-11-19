@@ -1,9 +1,20 @@
 import { Product } from './catalog.model';
 
 /** `GET storefront/settings` */
+export type AnnouncementPage =
+  'home' | 'shop' | 'product' | 'flash' | 'content' | 'cart' | 'checkout';
+
+export interface AnnouncementBar {
+  enabled: boolean;
+  text: string | null;
+  url?: string | null;
+  pages?: AnnouncementPage[] | null;
+  expires_at?: string | null;
+}
+
 export interface StorefrontSettings {
   guest_checkout_enabled?: boolean;
-  announcement_bar?: { enabled: boolean; text: string | null; url?: string | null } | null;
+  announcement_bar?: AnnouncementBar | null;
   branding?: StorefrontBranding | null;
   social_links?: Record<string, string> | null;
   footer_copyright_text?: string | null;
@@ -118,13 +129,17 @@ export interface Banner {
   title?: string | null;
   subtitle?: string | null;
   description?: string | null;
-  image_url: string;
+  image_url?: string | null;
   mobile_image_url?: string | null;
+  alt_text?: string | null;
   link_url?: string | null;
-  link_target?: '_self' | '_blank' | null;
+  link_target?: string | null;
+  /** Compatibility with the older composed storefront response. */
+  url?: string | null;
   placement: BannerPlacement;
   starts_at?: string | null;
   ends_at?: string | null;
+  translations?: Record<string, Pick<Banner, 'title' | 'subtitle' | 'description'>>;
 }
 
 export interface ContentBlock {
@@ -134,13 +149,27 @@ export interface ContentBlock {
   image_url?: string | null;
 }
 
-/** `GET storefront/home` — sections keyed by type. */
+export interface BannerSchedule {
+  server_time: string;
+  next_start_at: string | null;
+}
+
+/** `GET storefront/home` */
 export interface StorefrontHome {
+  banners?: Partial<Record<'homepage_hero' | 'homepage_promo', Banner[]>>;
+  banner_schedule?: BannerSchedule;
+  /** Legacy flat home response. */
   homepage_hero?: Banner[];
   homepage_promo?: Banner[];
   featured_products?: Product[];
   featured_category?: { id: number; name: string; slug: string; products?: Product[] } | null;
   content_blocks?: ContentBlock[];
+}
+
+/** Product data with the merchandising carried by `GET storefront/products/{slug}`. */
+export interface StorefrontProduct extends Product {
+  banners?: { product_page_side?: Banner[] };
+  banner_schedule?: BannerSchedule;
 }
 
 /** `GET cms/pages/{slug}` */

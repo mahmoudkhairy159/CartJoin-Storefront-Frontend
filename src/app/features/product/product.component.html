@@ -74,7 +74,7 @@
       <!-- Buy column -->
       <div class="buy">
         <div class="stamps">
-          @if (savePct(); as pct) {
+          @if (savePct() || buyerQuote()?.flash_applied) {
             <span class="stamp accent">{{ 'product.sale' | translate }}</span>
           }
         </div>
@@ -104,14 +104,45 @@
         </div>
 
         <div class="pr">
-          <span class="price">{{ price() | money:product()?.currency }}</span>
+          @if (price(); as amount) {
+            <span class="price">{{ amount | money:priceCurrency() }}</span>
+          }
           @if (compare(); as compare) {
-            <span class="strike">{{ compare | money:product()?.currency }}</span>
+            <span class="strike">{{ compare | money:priceCurrency() }}</span>
           }
           @if (savePct(); as pct) {
             <span class="save">{{ 'product.save' | translate: { percent: pct } }}</span>
           }
         </div>
+        @if (buyerQuote(); as quote) {
+          @if (quote.display_currency) {
+            <p class="muted" role="status">
+              {{ 'buyerPrices.estimateWithPayable' | translate: { amount: (quote.payable_unit_amount | money:quote.payable_currency) } }}
+            </p>
+          }
+        } @else if (price()) {
+          <p class="muted">{{ 'buyerPrices.catalog' | translate }}</p>
+        }
+        @if (quantity() > 1 && price()) {
+          <p class="muted">{{ 'buyerPrices.perUnit' | translate }}</p>
+        }
+        @if (buyerQuote(); as quote) {
+          @if (quantityBreaks().length) {
+            <section class="quantity-breaks" [attr.aria-label]="'buyerPrices.quantityBreaks' | translate">
+              <h3>{{ 'buyerPrices.quantityBreaks' | translate }}</h3>
+              <ul>
+                @for (tier of quantityBreaks(); track tier.min_quantity) {
+                  <li>
+                    <button type="button" class="btn sm ghost" (click)="selectQuantityBreak(tier.min_quantity)">
+                      <span>{{ 'buyerPrices.breakQuantity' | translate: { quantity: tier.min_quantity } }}</span>
+                      <bdi>{{ tier.payable_unit_amount | money:quote.payable_currency }}</bdi>
+                    </button>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        }
         @if (p.short_description) {
           <p class="short">{{ p.short_description }}</p>
         }
@@ -168,7 +199,7 @@
         @if (flashOffer()?.per_buyer_limit; as limit) {
           <p class="muted">{{ 'flash.buyerLimit' | translate: { limit } }}</p>
         }
-        @if (flashSignInRequired()) {
+        @if (showFlashSignInLink()) {
           <p><a routerLink="/auth/sign-in" [queryParams]="{ returnUrl: flashReturnUrl() }">{{ 'flash.signInForOffer' | translate }}</a></p>
         }
         <div class="buyrow" appStickyCta (stickyChange)="stickyVisible.set($event)">
@@ -193,7 +224,7 @@
             type="button"
             class="btn accent"
             (click)="addToCart()"
-            [disabled]="!available() || adding() || purchasesPaused() || flashSignInRequired() || quantity() > maxQuantity()"
+            [disabled]="!available() || adding() || purchasesPaused() || quantity() > maxQuantity()"
             [attr.aria-busy]="adding()"
             [class.cart-added]="added()"
           >
@@ -205,7 +236,10 @@
             } @else if (purchasesPaused()) {
               {{ 'purchaseAvailability.short' | translate }}
             } @else if (available()) {
-              {{ 'product.addToCart' | translate }} — {{ price() | money:product()?.currency }}
+              {{ 'product.addToCart' | translate }}
+              @if (quantity() === 1 && buyerQuote(); as quote) {
+                — {{ quote.payable_unit_amount | money:quote.payable_currency }}
+              }
             } @else {
               {{ 'product.outOfStock' | translate }}
             }
@@ -275,6 +309,14 @@
             {{ 'product.earnPoints' | translate: { points: points() } }}
           </div>
         </div>
+
+        @if (sideBanners().length) {
+          <div class="product-banners" data-banner-placement="product_page_side">
+            @for (banner of sideBanners(); track banner.id) {
+              <app-storefront-banner [banner]="banner" [appMeasuredBanner]="banner" />
+            }
+          </div>
+        }
       </div>
     </div>
 
@@ -531,12 +573,14 @@
       @if (variant()?.name; as vname) {
         <span class="muted">{{ vname }}</span>
       }
-      <span class="price">{{ price() | money:product()?.currency }}</span>
+      @if (quantity() === 1 && buyerQuote(); as quote) {
+        <span class="price">{{ quote.payable_unit_amount | money:quote.payable_currency }}</span>
+      }
       <button
         type="button"
         class="btn accent sm"
         (click)="addToCart()"
-        [disabled]="!available() || adding() || purchasesPaused() || flashSignInRequired() || quantity() > maxQuantity()"
+        [disabled]="!available() || adding() || purchasesPaused() || quantity() > maxQuantity()"
         [attr.aria-busy]="adding()"
         [class.cart-added]="added()"
       >

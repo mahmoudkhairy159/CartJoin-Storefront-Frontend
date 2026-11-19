@@ -21,6 +21,7 @@
     "menu": "Menu"
   },
   "common": {
+    "viewPromotion": "View promotion",
     "viewAll": "View all",
     "loadMore": "Load more",
     "back": "Back",
@@ -1263,5 +1264,16 @@
     "retryStop": "Retry server stop confirmation",
     "stopNotSaved": "Browser storage is unavailable. Keep this page open while retrying server stop confirmation.",
     "stopPendingShort": "Stop confirmation pending"
+  },
+  "buyerPrices": {
+    "catalog": "Catalog price",
+    "quantityBreaks": "Quantity prices per unit",
+    "breakQuantity": "{{ quantity }}+ units",
+    "catalogFrom": "Catalog starting price",
+    "estimate": "Estimate",
+    "estimateWithPayable": "Estimated display price. Cart price per unit: {{amount}}.",
+    "sortCatalogLow": "Catalog price low to high",
+    "sortCatalogHigh": "Catalog price high to low",
+    "perUnit": "Per unit"
   }
 }

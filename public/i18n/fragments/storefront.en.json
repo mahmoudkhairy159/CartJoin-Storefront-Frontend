@@ -1,5 +1,6 @@
 {
   "common": {
+    "viewPromotion": "View promotion",
     "signInToSee": "Sign in to see this",
     "signInNudgeBody": "This directory is part of your Noor Market account. Sign in and we'll bring you straight back here."
   },

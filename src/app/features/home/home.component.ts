@@ -35,6 +35,10 @@ import { CatalogApi } from '@core/api/catalog.api';
 import { StorefrontApi } from '@core/api/storefront.api';
 import { SessionStore } from '@core/auth/session.store';
 import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
+import { watchBannerSchedule } from '@core/state/banner-schedule';
+import { HttpContext } from '@angular/common/http';
+import { SILENT_BACKGROUND_REQUEST } from '@core/interceptors/api-request';
+import { MeasuredBannerDirective } from '@core/measurement/measured-banner.directive';
 import { PLACEHOLDER, gradientFor, photoUrl } from '@core/placeholders';
 import {
   Category,
@@ -48,7 +52,12 @@ import {
   StorefrontSectionKey,
   StorefrontTemplateKey,
 } from '@domain/models/storefront.model';
-import { ProductCardComponent, SectionHeadComponent, SkeletonComponent } from '@shared/components';
+import {
+  ProductCardComponent,
+  SectionHeadComponent,
+  SkeletonComponent,
+  StorefrontBannerComponent,
+} from '@shared/components';
 import { ScrollService } from '@shared/effects';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import {
@@ -101,7 +110,6 @@ const STATIC_DEPARTMENTS: readonly { key: string; search: string }[] = [
   { key: 'pantry', search: 'pantry' },
 ];
 
-
 @Component({
   selector: 'app-home',
   imports: [
@@ -112,6 +120,8 @@ const STATIC_DEPARTMENTS: readonly { key: string; search: string }[] = [
     FlashOfferComponent,
     SectionHeadComponent,
     SkeletonComponent,
+    StorefrontBannerComponent,
+    MeasuredBannerDirective,
     LucideAngularModule,
   ],
   providers: [
@@ -154,6 +164,27 @@ export class HomeComponent {
 
   /* ---------- data ---------- */
   readonly home = signal<StorefrontHome | null>(null);
+  private readonly publishedHero = computed(
+    () => this.home()?.banners?.homepage_hero ?? this.home()?.homepage_hero ?? [],
+  );
+  private readonly publishedPromo = computed(
+    () => this.home()?.banners?.homepage_promo ?? this.home()?.homepage_promo ?? [],
+  );
+  private readonly inSchedule = watchBannerSchedule(
+    () => this.home()?.banner_schedule,
+    () => [...this.publishedHero(), ...this.publishedPromo()],
+    () => this.refreshBanners(),
+  );
+  readonly heroBanners = computed(
+    () =>
+      this.settings.previewBanners('homepage_hero', this.i18n.language()) ??
+      this.inSchedule(this.publishedHero()),
+  );
+  readonly promoBanners = computed(
+    () =>
+      this.settings.previewBanners('homepage_promo', this.i18n.language()) ??
+      this.inSchedule(this.publishedPromo()),
+  );
   readonly newest = signal<Product[]>([]);
   readonly newestTotal = signal(0);
   readonly newestLoading = signal(true);
@@ -273,7 +304,11 @@ export class HomeComponent {
     effect(() => {
       this.preferences.language();
       this.preferences.currencyId();
-      untracked(() => { this.reload.next(); this.load(); });
+      this.isAuthenticated();
+      untracked(() => {
+        this.reload.next();
+        this.load();
+      });
     });
 
     // Which chapter sits nearest the viewport centre drives the pinned image + numeral.
@@ -364,6 +399,23 @@ export class HomeComponent {
   private readonly refreshFlash = new Subject<void>();
   private flashClockOffset = 0;
 
+  private refreshBanners(): void {
+    this.storefront
+      .home(new HttpContext().set(SILENT_BACKGROUND_REQUEST, true))
+      .pipe(takeUntil(this.reload), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (fresh) => {
+          if (!fresh) return;
+          this.home.update((home) => home && {
+            ...home,
+            banners: fresh.banners,
+            banner_schedule: fresh.banner_schedule,
+          });
+        },
+        error: () => undefined,
+      });
+  }
+
   private load(): void {
     this.storefront
       .home()
@@ -441,8 +493,13 @@ export class HomeComponent {
 
   private loadFlash(): void {
     this.refreshFlash.next();
-    this.catalog.flashSale()
-      .pipe(takeUntil(this.refreshFlash), takeUntil(this.reload), takeUntilDestroyed(this.destroyRef))
+    this.catalog
+      .flashSale()
+      .pipe(
+        takeUntil(this.refreshFlash),
+        takeUntil(this.reload),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: (sale) => {
           const serverTime = Date.parse(sale?.server_time ?? '');

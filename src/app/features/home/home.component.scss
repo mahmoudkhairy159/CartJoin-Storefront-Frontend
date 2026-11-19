@@ -1,6 +1,15 @@
 :host {
   display: block;
 }
+.campaigns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+  padding-block: clamp(1rem, 3vw, 2.5rem);
+}
+.campaign-hero > :first-child {
+  grid-column: 1 / -1;
+}
 .hero {
   min-height: calc(100svh - 112px);
   display: flex;

@@ -1,0 +1,13 @@
+{
+  "buyerPrices": {
+    "catalog": "سعر الكتالوج",
+    "quantityBreaks": "سعر الوحدة حسب الكمية",
+    "breakQuantity": "{{ quantity }} وحدة فأكثر",
+    "catalogFrom": "أقل سعر في الكتالوج",
+    "estimate": "تقديري",
+    "estimateWithPayable": "سعر العرض تقديري. سعر الوحدة في السلة: {{amount}}.",
+    "perUnit": "لكل وحدة",
+    "sortCatalogLow": "سعر الكتالوج من الأقل إلى الأعلى",
+    "sortCatalogHigh": "سعر الكتالوج من الأعلى إلى الأقل"
+  }
+}

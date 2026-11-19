@@ -21,6 +21,7 @@
     "menu": "القائمة"
   },
   "common": {
+    "viewPromotion": "عرض الحملة",
     "viewAll": "عرض الكل",
     "loadMore": "تحميل المزيد",
     "back": "رجوع",
@@ -1263,5 +1264,16 @@
     "retryStop": "إعادة محاولة تأكيد الإيقاف لدى الخادم",
     "stopNotSaved": "تخزين المتصفح غير متاح. أبقِ هذه الصفحة مفتوحة أثناء إعادة محاولة تأكيد الإيقاف لدى الخادم.",
     "stopPendingShort": "تأكيد الإيقاف معلق"
+  },
+  "buyerPrices": {
+    "catalog": "سعر الكتالوج",
+    "quantityBreaks": "سعر الوحدة حسب الكمية",
+    "breakQuantity": "{{ quantity }} وحدة فأكثر",
+    "catalogFrom": "أقل سعر في الكتالوج",
+    "estimate": "تقديري",
+    "estimateWithPayable": "سعر العرض تقديري. سعر الوحدة في السلة: {{amount}}.",
+    "sortCatalogLow": "سعر الكتالوج من الأقل إلى الأعلى",
+    "sortCatalogHigh": "سعر الكتالوج من الأعلى إلى الأقل",
+    "perUnit": "لكل وحدة"
   }
 }

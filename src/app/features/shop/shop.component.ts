@@ -167,7 +167,7 @@ export class ShopComponent {
     let lastKey = '';
     effect(() => {
       const filters = this.filters();
-      const key = JSON.stringify([filterKey(filters), this.preferences.language(), this.preferences.currencyId()]);
+      const key = JSON.stringify([filterKey(filters), this.preferences.language(), this.preferences.currencyId(), this.isAuthenticated()]);
       untracked(() => {
         if (key !== lastKey) {
           lastKey = key;
@@ -181,6 +181,7 @@ export class ShopComponent {
     effect((cleanup) => {
       this.preferences.language();
       this.preferences.currencyId();
+      this.isAuthenticated();
       const request = filtersToRequest(this.filters());
       const sub = this.catalog.facets(request).subscribe({
         next: (data) => {

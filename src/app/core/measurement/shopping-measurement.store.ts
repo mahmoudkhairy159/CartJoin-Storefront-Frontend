@@ -11,6 +11,7 @@ import {
   timeout,
 } from 'rxjs';
 import { SessionStore } from '@core/auth/session.store';
+import { BannerPlacement } from '@domain/models/storefront.model';
 import { ShoppingMeasurementApi } from './shopping-measurement.api';
 import { ShoppingMeasurementStorage } from './shopping-measurement.storage';
 import { MeasurementPolicy, StoredMeasurement, policy } from './shopping-measurement.model';
@@ -33,7 +34,7 @@ export class ShoppingMeasurementStore {
   readonly retryingStop = signal(false);
   private stopRequest?: Subscription;
   private stopExpiry?: ReturnType<typeof setTimeout>;
-  private retained: StoredMeasurement | null = null;
+  private readonly retained = signal<StoredMeasurement | null>(null);
   private visible: number | null = null;
   private epoch = 0;
   private request?: Subscription;
@@ -48,12 +49,12 @@ export class ShoppingMeasurementStore {
       const context = this.context();
       untracked(() => {
         if (this.observedContext !== null && this.observedContext !== context && !this.merging) {
-          if (this.pendingClaim && this.retained && context !== 'guest') {
+          const old = this.retained();
+          if (this.pendingClaim && old && context !== 'guest') {
             this.observedContext = context;
             this.confirmClaim();
             return;
           }
-          const old = this.retained;
           ++this.epoch;
           this.request?.unsubscribe();
           this.viewRequest?.unsubscribe();
@@ -99,7 +100,7 @@ export class ShoppingMeasurementStore {
   private clearCapability() {
     const p = this.policy();
     if (p) this.storage.clear(p);
-    this.retained = null;
+    this.retained.set(null);
     this.merging = false;
     this.pendingClaim = false;
     this.seen.clear();
@@ -107,8 +108,9 @@ export class ShoppingMeasurementStore {
   private acceptPolicy(p: MeasurementPolicy) {
     const old = this.policy();
     if (old?.scope_key === p.scope_key && p.notice_version < old.notice_version) return;
-    if (old && old.scope_key !== p.scope_key && this.retained)
-      this.storage.queueStop(this.retained);
+    const retained = this.retained();
+    if (old && old.scope_key !== p.scope_key && retained)
+      this.storage.queueStop(retained);
     if (
       old &&
       (old.scope_key !== p.scope_key || old.notice_version !== p.notice_version || !p.enabled)
@@ -156,7 +158,7 @@ export class ShoppingMeasurementStore {
         this.unavailable.set(false);
         const saved = this.storage.read(p);
         if (p.enabled && this.choice() === 'allowed' && saved?.pending_claim) {
-          this.retained = saved;
+          this.retained.set(saved);
           this.pendingClaim = true;
           if (this.context() !== 'guest') this.confirmClaim();
         } else if (
@@ -165,7 +167,7 @@ export class ShoppingMeasurementStore {
           saved &&
           saved.context === this.context()
         ) {
-          this.retained = saved;
+          this.retained.set(saved);
           this.validateCurrent(saved, version);
         } else {
           this.clearCapability();
@@ -187,7 +189,7 @@ export class ShoppingMeasurementStore {
   }
   withdraw(writeChoice = true) {
     const p = this.policy();
-    const old = this.retained;
+    const old = this.retained();
     ++this.epoch;
     this.request?.unsubscribe();
     this.viewRequest?.unsubscribe();
@@ -204,7 +206,7 @@ export class ShoppingMeasurementStore {
   }
   headers(): Record<string, string> {
     const p = this.policy(),
-      r = this.retained;
+      r = this.retained();
     if (
       this.contextSettled() &&
       !this.stopPending() &&
@@ -222,6 +224,19 @@ export class ShoppingMeasurementStore {
       return { 'X-Shopping-Journey': r.token };
     return {};
   }
+  trackBanner(
+    id: number,
+    placement: BannerPlacement,
+    viewId: string,
+    event: 'impression' | 'click',
+  ): boolean {
+    const token = this.headers()['X-Shopping-Journey'];
+    if (!token) return false;
+
+    this.api.bannerEvent(id, placement, viewId, event, token).subscribe({ error: () => {} });
+    return true;
+  }
+
   showProduct(id: number | null) {
     this.visible = id;
     this.observeVisible();
@@ -276,7 +291,7 @@ export class ShoppingMeasurementStore {
           this.busy.set(false);
           return;
         }
-        this.retained = {
+        const retained = {
           token: r.token,
           admitted_at: r.admitted_at,
           expires_at: r.expires_at,
@@ -284,7 +299,8 @@ export class ShoppingMeasurementStore {
           notice_version: r.policy.notice_version,
           context: this.context(),
         };
-        this.storage.save(r.policy, this.retained);
+        this.storage.save(r.policy, retained);
+        this.retained.set(retained);
         this.busy.set(false);
         this.unavailable.set(false);
         this.observeVisible();
@@ -319,7 +335,7 @@ export class ShoppingMeasurementStore {
   /** Called synchronously by the real merge operation after JWT issuance, never by sign-in alone. */
   prepareVerifiedMerge(): Record<string, string> {
     const p = this.policy(),
-      r = this.retained;
+      r = this.retained();
     if (
       p?.enabled &&
       this.choice() === 'allowed' &&
@@ -336,7 +352,7 @@ export class ShoppingMeasurementStore {
     return this.headers();
   }
   completeVerifiedMerge(): Observable<void> {
-    const r = this.retained;
+    const r = this.retained();
     if (!this.merging || !r) return of(undefined);
     const version = this.epoch;
     return this.api.current(r.token).pipe(
@@ -348,8 +364,9 @@ export class ShoppingMeasurementStore {
           current.status === 'active' &&
           this.choice() === 'allowed'
         ) {
-          this.retained = { ...r, context: this.context() };
-          this.storage.save(current.policy, this.retained);
+          const retained = { ...r, context: this.context() };
+          this.storage.save(current.policy, retained);
+          this.retained.set(retained);
           this.merging = false;
         } else this.clearCapability();
       }),
@@ -362,7 +379,7 @@ export class ShoppingMeasurementStore {
   }
   cancelVerifiedMerge() {
     if (this.merging) {
-      const old = this.retained;
+      const old = this.retained();
       this.clearCapability();
       if (old) this.queueStop(old);
     }
@@ -373,18 +390,19 @@ export class ShoppingMeasurementStore {
     this.viewRequest?.unsubscribe();
     this.busy.set(false);
     const p = this.policy(),
-      r = this.retained;
+      r = this.retained();
     if (p && r && this.choice() === 'allowed') {
       this.pendingClaim = true;
-      this.retained = { ...r, pending_claim: true };
-      this.storage.save(p, this.retained);
+      const retained = { ...r, pending_claim: true };
+      this.storage.save(p, retained);
+      this.retained.set(retained);
       if (this.context() !== 'guest') this.confirmClaim();
     } else this.clearCapability();
   }
   /** An OTP claim alone does not sign in. Only a later actual JWT can confirm this pending slot. */
   private confirmClaim() {
     const p = this.policy(),
-      r = this.retained;
+      r = this.retained();
     if (!p || !r || !this.pendingClaim || this.context() === 'guest') return;
     const version = this.epoch;
     this.busy.set(true);
@@ -401,8 +419,9 @@ export class ShoppingMeasurementStore {
           current.policy.notice_version === r.notice_version
         ) {
           this.pendingClaim = false;
-          this.retained = { ...r, pending_claim: false, context: this.context() };
-          this.storage.save(current.policy, this.retained);
+          const retained = { ...r, pending_claim: false, context: this.context() };
+          this.storage.save(current.policy, retained);
+          this.retained.set(retained);
           this.observedContext = this.context();
           this.observeVisible();
         } else {

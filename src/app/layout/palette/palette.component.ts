@@ -157,7 +157,8 @@ interface SearchResults {
                       <small>
                         {{ item.subtitle }}
                         @if (item.price) {
-                          · {{ item.price | money }}
+                          @if (item.subtitle) { <span aria-hidden="true"> · </span> }
+                          {{ 'buyerPrices.catalogFrom' | translate }} {{ item.price | money }}
                         }
                       </small>
                     }

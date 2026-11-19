@@ -1,5 +1,10 @@
 import { MeasuredProductViewDirective } from '@core/measurement/measured-product-view.directive';
+import { MeasuredBannerDirective } from '@core/measurement/measured-banner.directive';
 import { PreferencesStore } from '@core/preferences/preferences.store';
+import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
+import { watchBannerSchedule } from '@core/state/banner-schedule';
+import { HttpContext } from '@angular/common/http';
+import { SILENT_BACKGROUND_REQUEST } from '@core/interceptors/api-request';
 import { DOCUMENT, DatePipe, DecimalPipe, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -37,6 +42,7 @@ import { CatalogApi } from '@core/api/catalog.api';
 import { ApiClient } from '@core/api/api-client.service';
 import { SessionStore } from '@core/auth/session.store';
 import { ToastService } from '@core/notifications/toast.service';
+import { BuyerPriceService } from '@core/state/buyer-price.service';
 import { CartStore } from '@core/state/cart.store';
 import {
   FeatureAccessStore,
@@ -53,6 +59,7 @@ import {
   RatingSummary,
 } from '@domain/models/catalog.model';
 import { ProductQuestion, Review } from '@domain/models/engagement.model';
+import { Banner, BannerSchedule, StorefrontProduct } from '@domain/models/storefront.model';
 import {
   DrawerService,
   GuestSheetService,
@@ -60,6 +67,7 @@ import {
   ProductCardComponent,
   SkeletonComponent,
   StatusBadgeComponent,
+  StorefrontBannerComponent,
 } from '@shared/components';
 import { StickyCtaDirective } from '@shared/effects';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
@@ -109,6 +117,7 @@ const REVIEW_FILTERS: readonly { key: ReviewFilter; labelKey: string }[] = [
   selector: 'app-product',
   imports: [
     MeasuredProductViewDirective,
+    MeasuredBannerDirective,
     DatePipe,
     DecimalPipe,
     RouterLink,
@@ -118,6 +127,7 @@ const REVIEW_FILTERS: readonly { key: ReviewFilter; labelKey: string }[] = [
     SkeletonComponent,
     StatusBadgeComponent,
     NotFoundComponent,
+    StorefrontBannerComponent,
     StickyCtaDirective,
     LucideAngularModule,
   ],
@@ -140,10 +150,13 @@ const REVIEW_FILTERS: readonly { key: ReviewFilter; labelKey: string }[] = [
 })
 export class ProductComponent {
   private readonly preferences = inject(PreferencesStore);
+  private readonly storefrontSettings = inject(StorefrontSettingsStore);
   private readonly route = inject(ActivatedRoute);
   private readonly document = inject(DOCUMENT);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
-  private readonly offerQuery = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
+  private readonly offerQuery = toSignal(this.route.queryParamMap, {
+    initialValue: this.route.snapshot.queryParamMap,
+  });
   private readonly manuallySelected = signal(false);
   private readonly activeOfferTime = signal(Date.now());
   private readonly offerClockOffset = signal(0);
@@ -177,6 +190,18 @@ export class ProductComponent {
     initialValue: this.route.snapshot.paramMap,
   });
   readonly product = signal<Product | null>(null);
+  private readonly publishedSideBanners = signal<Banner[]>([]);
+  private readonly bannerSchedule = signal<BannerSchedule | undefined>(undefined);
+  private readonly inSchedule = watchBannerSchedule(
+    this.bannerSchedule,
+    this.publishedSideBanners,
+    () => this.refreshBanners(),
+  );
+  readonly sideBanners = computed(
+    () =>
+      this.storefrontSettings.previewBanners('product_page_side', this.preferences.language()) ??
+      this.inSchedule(this.publishedSideBanners()),
+  );
   readonly loading = signal(true);
   readonly notFound = signal(false);
 
@@ -255,7 +280,11 @@ export class ProductComponent {
 
   readonly requestedVariantMissing = computed(() => {
     const requested = this.offerQuery()?.get('variant');
-    return !!requested && !this.manuallySelected() && !this.variants().some((variant) => String(variant.id) === requested);
+    return (
+      !!requested &&
+      !this.manuallySelected() &&
+      !this.variants().some((variant) => String(variant.id) === requested)
+    );
   });
 
   /** The variant matching the current colour/size, else the first available one. */
@@ -263,44 +292,88 @@ export class ProductComponent {
     if (this.requestedVariantMissing()) return undefined;
     const variants = this.variants();
     const requested = this.offerQuery()?.get('variant');
-    const promoted = requested && !this.manuallySelected() ? variants.find((value) => String(value.id) === requested) : undefined;
+    const promoted =
+      requested && !this.manuallySelected()
+        ? variants.find((value) => String(value.id) === requested)
+        : undefined;
     if (promoted) return promoted;
     const colour = this.selectedColour();
     const size = this.selectedSize();
+    const product = this.product();
+    if (!colour && !size) return product ? defaultVariant(product) : undefined;
     const match = variants.find(
       (v) => (!colour || hasAttribute(v, colour, true)) && (!size || hasAttribute(v, size, false)),
     );
-    const product = this.product();
     return match ?? (product ? defaultVariant(product) : undefined);
   });
 
   readonly quantity = signal(1);
-  private readonly promotionOffers = signal<ReadonlyMap<number, ProductVariant['flash_sale']> | null>(null);
-  readonly flashOffer = computed(() => {
+  private readonly priceQuoteRefresh = signal(0);
+  readonly buyerQuote = inject(BuyerPriceService).watch(
+    computed(() => this.variant()?.id),
+    { quantity: this.quantity, refresh: this.priceQuoteRefresh },
+  );
+  private readonly promotionOffers = signal<ReadonlyMap<
+    number,
+    ProductVariant['flash_sale']
+  > | null>(null);
+  private readonly advertisedFlashOffer = computed(() => {
     const variant = this.variant();
     if (!variant) return null;
     const offers = this.promotionOffers();
     const offer = offers ? offers.get(variant.id) : variant.flash_sale;
-    return offer && this.activeOfferTime() + this.offerClockOffset() < Date.parse(offer.ends_at) ? offer : null;
+    return offer && this.activeOfferTime() + this.offerClockOffset() < Date.parse(offer.ends_at)
+      ? offer
+      : null;
   });
-  readonly flashSignInRequired = computed(() => !!this.flashOffer()?.per_buyer_limit && !this.isAuthenticated());
+  readonly flashOffer = computed(() =>
+    this.buyerQuote()?.flash_applied ? this.advertisedFlashOffer() : null,
+  );
+  readonly showFlashSignInLink = computed(
+    () => !!this.advertisedFlashOffer()?.per_buyer_limit && !this.isAuthenticated(),
+  );
   readonly flashReturnUrl = computed(() => {
     const productSlug = this.product()?.slug;
-    return productSlug ? `/product/${encodeURIComponent(productSlug)}?variant=${this.variant()?.id}` : '/flash';
+    return productSlug
+      ? `/product/${encodeURIComponent(productSlug)}?variant=${this.variant()?.id}`
+      : '/flash';
   });
-  readonly maxQuantity = computed(() => Math.min(
-    this.stockLeft() ?? 99,
-    this.flashOffer()?.remaining_stock ?? 99,
-    this.flashOffer()?.per_buyer_limit ?? 99,
-  ));
-  readonly price = computed(() => this.flashOffer()?.sale_price ?? this.variant()?.price ?? this.product()?.price_range?.min ?? '0');
-  readonly compare = computed(() => this.flashOffer()?.regular_price ?? this.variant()?.compare_at_price ?? null);
-  readonly savePct = computed(() => savePercent(this.price(), this.compare()));
+  readonly maxQuantity = computed(() => Math.min(this.stockLeft() ?? 1000, 1000));
+  readonly quantityBreaks = computed(() =>
+    (this.buyerQuote()?.quantity_breaks ?? []).filter((tier) => tier.min_quantity <= this.maxQuantity()),
+  );
+
+  selectQuantityBreak(minimum: number): void {
+    if (minimum > this.quantity() && minimum <= this.maxQuantity()) this.quantity.set(minimum);
+  }
+  readonly price = computed(() => {
+    const quote = this.buyerQuote();
+    return (
+      quote?.display_unit_amount ??
+      quote?.payable_unit_amount ??
+      this.variant()?.price ??
+      this.product()?.price_range?.min ??
+      null
+    );
+  });
+  readonly priceCurrency = computed(() => {
+    const quote = this.buyerQuote();
+    return quote?.display_currency ?? quote?.payable_currency ?? this.product()?.currency;
+  });
+  readonly compare = computed(() => {
+    const compare = this.variant()?.compare_at_price ?? null;
+    const price = this.price();
+    if (!price || this.priceCurrency() !== this.product()?.currency) return null;
+    return savePercent(price, compare) ? compare : null;
+  });
+  readonly savePct = computed(() => savePercent(this.price() ?? '0', this.compare()));
   readonly available = computed(() => isVariantAvailable(this.variant()));
   private readonly client = inject(ApiClient);
-  private readonly watchState = signal<{ scope: string; variantId: number; watching: boolean } | null>(
-    null,
-  );
+  private readonly watchState = signal<{
+    scope: string;
+    variantId: number;
+    watching: boolean;
+  } | null>(null);
   private readonly currentWatch = computed(() => {
     const state = this.watchState();
     return state?.scope === this.featureAccess.scope() && state.variantId === this.variant()?.id
@@ -327,7 +400,9 @@ export class ProductComponent {
       this.variant()?.stock_status === 'low_stock' || (left !== null && left > 0 && left <= 10)
     );
   });
-  readonly points = computed(() => Math.max(0, Math.round(Number(this.price()) / 10)));
+  readonly points = computed(() =>
+    Math.max(0, Math.round(Number(this.buyerQuote()?.payable_unit_amount ?? this.price()) / 10)),
+  );
   readonly wished = computed(() => this.wishlist.has(this.variant()?.id));
   readonly wishlistAddRestriction = computed(() =>
     this.wished() ? null : this.wishlist.addMessageKey(),
@@ -397,9 +472,10 @@ export class ProductComponent {
       let ticks = 0;
       const timer = setInterval(() => {
         if (this.document.visibilityState !== 'visible') return;
-        const hadOffer = !!this.flashOffer();
+        const hadOffer = !!this.advertisedFlashOffer();
         this.activeOfferTime.set(Date.now());
-        if ((hadOffer && !this.flashOffer()) || ++ticks % 30 === 0) this.refreshPromotions();
+        if ((hadOffer && !this.advertisedFlashOffer()) || ++ticks % 30 === 0)
+          this.refreshPromotions();
       }, 1000);
       this.destroyRef.onDestroy(() => {
         clearInterval(timer);
@@ -413,13 +489,18 @@ export class ProductComponent {
       this.manuallySelected.set(false);
       const requested = product.variants?.find((variant) => String(variant.id) === id);
       if (!requested) return;
-      this.selectedColour.set(requested.attribute_values?.find((attr) => !!attr.color_hex)?.value ?? null);
-      this.selectedSize.set(requested.attribute_values?.find((attr) => !attr.color_hex)?.value ?? null);
+      this.selectedColour.set(
+        requested.attribute_values?.find((attr) => !!attr.color_hex)?.value ?? null,
+      );
+      this.selectedSize.set(
+        requested.attribute_values?.find((attr) => !attr.color_hex)?.value ?? null,
+      );
       this.quantity.set(1);
     });
     effect(() => {
       this.preferences.language();
       this.preferences.currencyId();
+      this.isAuthenticated();
       const slug = this.slug().get('slug');
       untracked(() => this.load(slug));
     });
@@ -429,10 +510,13 @@ export class ProductComponent {
       const scope = this.featureAccess.scope();
       this.watchState.set(null);
       if (!variantId || !scope) return;
-      const sub = this.client.get<{ watching: boolean }>(`storefront/stock-watches/${variantId}`).subscribe({
-        next: (data) => this.watchState.set({ scope, variantId, watching: data?.watching === true }),
-        error: () => this.watchState.set(null),
-      });
+      const sub = this.client
+        .get<{ watching: boolean }>(`storefront/stock-watches/${variantId}`)
+        .subscribe({
+          next: (data) =>
+            this.watchState.set({ scope, variantId, watching: data?.watching === true }),
+          error: () => this.watchState.set(null),
+        });
       cleanup(() => sub.unsubscribe());
     });
 
@@ -488,27 +572,43 @@ export class ProductComponent {
     const { scope, variantId, watching } = current;
     this.watchBusy.set(true);
     const path = `storefront/stock-watches/${variantId}`;
-    const action = watching ? this.client.delete<{watching: boolean}>(path) : this.client.put<{watching: boolean}>(path);
-    action.pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.watchBusy.set(false))).subscribe({
-      next: (data) => {
-        if (scope === this.featureAccess.scope() && variantId === this.variant()?.id) {
-          this.watchState.set({ scope, variantId, watching: data?.watching === true });
-        }
-      },
-      error: (error: unknown) => {
-        if (!watching && this.featureAccess.refreshAfterDenial(error, STOCK_WATCH_SUBSCRIBE, scope)) {
-          return;
-        }
-        if (scope === this.featureAccess.scope()) {
-          this.toast.show('discovery.watchFailed', { tone: 'danger' });
-        }
-      },
-    });
+    const action = watching
+      ? this.client.delete<{ watching: boolean }>(path)
+      : this.client.put<{ watching: boolean }>(path);
+    action
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.watchBusy.set(false)),
+      )
+      .subscribe({
+        next: (data) => {
+          if (scope === this.featureAccess.scope() && variantId === this.variant()?.id) {
+            this.watchState.set({ scope, variantId, watching: data?.watching === true });
+          }
+        },
+        error: (error: unknown) => {
+          if (
+            !watching &&
+            this.featureAccess.refreshAfterDenial(error, STOCK_WATCH_SUBSCRIBE, scope)
+          ) {
+            return;
+          }
+          if (scope === this.featureAccess.scope()) {
+            this.toast.show('discovery.watchFailed', { tone: 'danger' });
+          }
+        },
+      });
   }
 
   addToCart(): void {
     const variant = this.variant();
-    if (!variant || !this.available() || this.adding() || this.purchasesPaused() || this.flashSignInRequired() || this.quantity() > this.maxQuantity()) {
+    if (
+      !variant ||
+      !this.available() ||
+      this.adding() ||
+      this.purchasesPaused() ||
+      this.quantity() > this.maxQuantity()
+    ) {
       return;
     }
     clearTimeout(this.addedTimer);
@@ -575,7 +675,10 @@ export class ProductComponent {
     this.asking.set(true);
     this.catalog
       .askQuestion(product.id, text)
-      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.asking.set(false)))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.asking.set(false)),
+      )
       .subscribe({
         next: (question) => {
           if (scope !== this.featureAccess.scope() || product.id !== this.product()?.id) {
@@ -588,7 +691,8 @@ export class ProductComponent {
           this.questionText.set('');
           this.toast.show('product.questionSent', { tone: 'success' });
         },
-        error: (error: unknown) => this.featureAccess.refreshAfterDenial(error, QUESTION_ASK, scope),
+        error: (error: unknown) =>
+          this.featureAccess.refreshAfterDenial(error, QUESTION_ASK, scope),
       });
   }
 
@@ -638,16 +742,23 @@ export class ProductComponent {
   private refreshPromotions(): void {
     const product = this.product();
     if (!product || this.loading()) return;
+    this.priceQuoteRefresh.update((value) => value + 1);
     this.promotionRequest?.unsubscribe();
-    this.promotionRequest = this.catalog.product(product.slug).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (updated) => {
-        if (updated?.id !== this.product()?.id) return;
-        const latest = new Map(updated?.variants?.map((variant) => [variant.id, variant.flash_sale]));
-        this.promotionOffers.set(latest);
-        this.syncOfferClock(updated);
-      },
-      error: () => undefined,
-    });
+    this.promotionRequest = this.catalog
+      .product(product.slug)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          if (!updated || updated.id !== this.product()?.id) return;
+          const latest = new Map(
+            updated.variants?.map((variant) => [variant.id, variant.flash_sale]),
+          );
+          this.promotionOffers.set(latest);
+          this.setBanners(updated);
+          this.syncOfferClock(updated);
+        },
+        error: () => undefined,
+      });
   }
 
   private syncOfferClock(product: Product | undefined): void {
@@ -655,6 +766,24 @@ export class ProductComponent {
     const timestamp = Date.parse(offer?.server_time ?? '');
     this.activeOfferTime.set(Date.now());
     this.offerClockOffset.set(Number.isFinite(timestamp) ? timestamp - Date.now() : 0);
+  }
+
+  private refreshBanners(): void {
+    const product = this.product();
+    if (!product) return;
+    this.catalog.product(product.slug, new HttpContext().set(SILENT_BACKGROUND_REQUEST, true))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (fresh) => {
+          if (fresh?.id === product.id && this.product() === product) this.setBanners(fresh);
+        },
+        error: () => undefined,
+      });
+  }
+
+  private setBanners(product: StorefrontProduct): void {
+    this.bannerSchedule.set(product.banner_schedule);
+    this.publishedSideBanners.set(product.banners?.product_page_side ?? []);
   }
 
   /* ---------- loading ---------- */
@@ -665,6 +794,8 @@ export class ProductComponent {
     this.loading.set(true);
     this.notFound.set(false);
     this.product.set(null);
+    this.publishedSideBanners.set([]);
+    this.bannerSchedule.set(undefined);
     this.activeImage.set(0);
     this.manuallySelected.set(false);
     this.selectedColour.set(null);
@@ -694,6 +825,7 @@ export class ProductComponent {
           }
           this.syncOfferClock(product);
           this.product.set(product);
+          this.setBanners(product);
           this.loadSecondary(product);
         },
         error: () => {
@@ -759,7 +891,7 @@ export class ProductComponent {
           } else if (filter === 'critical') {
             list = list.filter((r) => r.rating <= 3);
           }
-          this.reviews.update(previous => pageNumber === 1 ? list : [...previous, ...list]);
+          this.reviews.update((previous) => (pageNumber === 1 ? list : [...previous, ...list]));
           this.reviewsPage = page.pagination.current_page;
           this.moreReviews.set(this.reviewsPage < page.pagination.last_page);
           this.reviewsTotal.set(page.pagination.total);

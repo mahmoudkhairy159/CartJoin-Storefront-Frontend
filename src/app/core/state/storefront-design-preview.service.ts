@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, effect, inject, signal } from '@angular/core';
 
-import { StorefrontDesign } from '@domain/models/storefront.model';
+import { Banner, StorefrontDesign } from '@domain/models/storefront.model';
 import { environment } from '@env/environment';
 import { StorefrontSettingsStore } from './storefront-settings.store';
 
@@ -68,7 +68,7 @@ export class StorefrontDesignPreviewService {
     if (
       !window ||
       !opener ||
-      !PREVIEW_PATHS.has(current.pathname) ||
+      (!PREVIEW_PATHS.has(current.pathname) && !/^\/product\/[\w%-]+$/u.test(current.pathname)) ||
       !origin ||
       !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(nonce)
     ) {
@@ -93,6 +93,7 @@ export class StorefrontDesignPreviewService {
         nonce?: string;
         tenantKey?: string;
         design?: StorefrontDesign;
+        banners?: Banner[];
       } | null;
       if (
         message?.type !== 'cartjoin:design-preview:apply' ||
@@ -100,11 +101,14 @@ export class StorefrontDesignPreviewService {
         message.tenantKey !== expectedTenantKey ||
         !message.design ||
         typeof message.design !== 'object' ||
-        Array.isArray(message.design)
+        Array.isArray(message.design) ||
+        (message.banners !== undefined &&
+          (!Array.isArray(message.banners) ||
+            message.banners.some((banner) => !Number.isSafeInteger(banner?.id))))
       ) {
         return;
       }
-      settings.previewDesign(message.design);
+      settings.previewDesign(message.design, message.banners);
       this.stateSignal.set('applied');
       opener.postMessage(
         { type: 'cartjoin:design-preview:applied', nonce, tenantKey: expectedTenantKey },

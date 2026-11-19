@@ -140,6 +140,24 @@ export interface PriceQuote {
   coupon?: { code: string; eligible: boolean; reason_code?: string | null } | null;
 }
 
+/** Buyer-specific unit price for the requested variant and quantity. */
+export interface BuyerDisplayQuote {
+  variant_id: number;
+  quantity: number;
+  payable_unit_amount: string;
+  payable_currency: string;
+  display_unit_amount: string | null;
+  display_currency: string | null;
+  evaluated_at: string;
+  flash_applied: boolean;
+  flash_ends_at: string | null;
+  quantity_breaks?: readonly {
+    min_quantity: number;
+    payable_unit_amount: string;
+    display_unit_amount: string | null;
+  }[];
+}
+
 /** `GET flash-sales/active` */
 export interface FlashSale {
   id: number;

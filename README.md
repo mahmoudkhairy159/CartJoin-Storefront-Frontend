@@ -25,15 +25,17 @@ Every tenant gets their own storefront domain, backed by the same Angular build.
 
 | Surface | What the customer gets |
 |---|---|
-| **Home** | CMS-driven content blocks, hero banners, flash-sale rails |
+| **Home** | Scheduled hero and promotional banners, CMS-driven content blocks, flash-sale rails |
 | **Shop** | Faceted catalog — category tree, brands, price, vendor filters; server-side paging |
-| **Product** | Variant picker, gallery, related & bought-together rails, live stock |
+| **Product** | Variant picker, gallery, related & bought-together rails, live stock, scheduled product-side banners |
 | **Cart & checkout** | Wallet balance and loyalty-point redemption, coupons, shipping rates, idempotency-keyed apply calls |
 | **Account** | Orders, wishlist, addresses, profile |
 
 Cart item changes reload the server cart so header counts and totals stay in sync. Adding a product shows a pending state, a brief confirmation, and a cart bounce that respects reduced-motion preferences.
 
 Guests can browse everything public; cart/checkout/wishlist activate on sign-in — mirroring the backend's guard model.
+
+The homepage and product detail fetch scheduled banners with the normal storefront requests. Open pages refresh at the next published start returned by the API and remove expired banners automatically. Banner artwork adapts to the screen size when a mobile image is available. The homepage uses its editorial hero when the published design shows the section and there is no eligible hero banner.
 
 ## Engineering notes
 
@@ -90,4 +92,14 @@ Build with `bun run build`, set `STOREFRONT_API_ORIGIN` to the trusted Laravel o
 
 Run `bun run serve:ssr` next to the built Angular browser assets. The renderer listens on loopback port 4305 by default. Forward public page requests for `/`, `/shop`, `/product/:slug` and `/page/:slug` with the original Host header. Serve static assets and private SPA routes from the Angular build and forward `/api/`, `/robots.txt` and sitemap XML requests to Laravel. `PORT` and `STOREFRONT_INDEX` override the listener port and built index file. Unknown hosts return 404 and upstream outages return 503. This renders crawlable HTML before Angular bootstraps in the browser.
 
+Home and product HTML include eligible banner copy and safe links. Angular adds the responsive artwork after bootstrap.
+
 Run `node --test scripts/render-storefront.test.mjs` to check the host boundary and HTML responses.
+
+For a storefront channel, set the site's optional `apiOrigin` in
+`STOREFRONT_SITES` to its trusted API hostname. Route browser calls to
+`/api/user/v1` through that same channel and preserve its configured hostname
+at Laravel. Register a custom API hostname in Laravel's
+`TENANCY_STOREFRONT_CHANNEL_HOSTS` map. The renderer sends a generic noindex app shell for product
+requests the guest API cannot resolve on that channel. The signed-in app then
+loads the buyer's visible catalog.

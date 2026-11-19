@@ -15,9 +15,11 @@ import { Heart, LucideAngularModule } from 'lucide-angular';
 import { SessionStore } from '@core/auth/session.store';
 import { ToastService } from '@core/notifications/toast.service';
 import { gradientFor, photoUrl } from '@core/placeholders';
+import { BuyerPriceService } from '@core/state/buyer-price.service';
 import { CartStore } from '@core/state/cart.store';
 import { WishlistStore } from '@core/state/wishlist.store';
-import { Product, ProductVariant } from '@domain/models/catalog.model';
+import { Product } from '@domain/models/catalog.model';
+import { defaultVariant, isVariantAvailable, savePercent } from '@features/catalog-common/product-view';
 import { provideLucideIcons } from '@shared/icons';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { GuestSheetService } from '../guest-sheet/guest-sheet.service';
@@ -31,7 +33,7 @@ import { PhotoComponent } from '../photo/photo.component';
   template: `
     <article class="card" [class.dark]="dark()">
       <div class="ph">
-        <a class="product-link" [routerLink]="['/product', product().slug]">
+        <a class="product-link" [routerLink]="['/product', product().slug]" [queryParams]="displayedVariant()">
           <app-photo
             [src]="image()"
             [hoverSrc]="hoverImage()"
@@ -61,14 +63,14 @@ import { PhotoComponent } from '../photo/photo.component';
         <button
           type="button"
           class="btn sm quick"
-          [disabled]="!firstVariant() || adding() || purchasesPaused()"
+          [disabled]="!canQuickAdd() || adding() || purchasesPaused()"
           [attr.aria-busy]="adding()"
           (click)="quickAdd($event)"
         >
           {{ (purchasesPaused() ? 'purchaseAvailability.short' : adding() ? 'product.adding' : 'product.addToCart') | translate }}
         </button>
       </div>
-      <a class="meta" [routerLink]="['/product', product().slug]">
+      <a class="meta" [routerLink]="['/product', product().slug]" [queryParams]="displayedVariant()">
         <div class="txt">
           <h3>
             <bdi>{{ product().name }}</bdi>
@@ -81,10 +83,15 @@ import { PhotoComponent } from '../photo/photo.component';
         </div>
         <div class="side">
           @if (price(); as p) {
-            <span class="price">{{ p | money:product().currency }}</span>
+            <span class="price">{{ p | money:priceCurrency() }}</span>
+            @if (!buyerQuote()) {
+              <small class="muted">{{ 'buyerPrices.catalogFrom' | translate }}</small>
+            } @else if (buyerQuote()?.display_currency) {
+              <small class="muted">{{ 'buyerPrices.estimate' | translate }}</small>
+            }
           }
           @if (compare(); as c) {
-            <div class="strike">{{ c | money:product().currency }}</div>
+            <div class="strike">{{ c | money:priceCurrency() }}</div>
           }
         </div>
       </a>
@@ -214,9 +221,13 @@ export class ProductCardComponent {
 
   readonly adding = signal(false);
 
-  readonly firstVariant = computed<ProductVariant | null>(
-    () => this.product().variants?.[0] ?? null,
-  );
+  readonly firstVariant = computed(() => defaultVariant(this.product()));
+  readonly canQuickAdd = computed(() => isVariantAvailable(this.firstVariant()));
+  readonly buyerQuote = inject(BuyerPriceService).watch(computed(() => this.firstVariant()?.id), { batch: true });
+  readonly displayedVariant = computed(() => {
+    const quote = this.buyerQuote();
+    return quote ? { variant: quote.variant_id } : null;
+  });
   readonly image = computed(() => {
     const p = this.product();
     const primary = p.images?.find((img) => img.is_primary) ?? p.images?.[0];
@@ -230,14 +241,22 @@ export class ProductCardComponent {
     return second?.url ?? this.firstVariant()?.image_url ?? null;
   });
   readonly gradient = computed(() => gradientFor(this.product().id));
-  readonly price = computed(
-    () => this.product().price_range?.min ?? this.firstVariant()?.price ?? null,
-  );
+  readonly price = computed(() => {
+    const quote = this.buyerQuote();
+    return quote?.display_unit_amount ?? quote?.payable_unit_amount ?? this.product().price_range?.min ?? this.firstVariant()?.price ?? null;
+  });
+  readonly priceCurrency = computed(() => {
+    const quote = this.buyerQuote();
+    return quote?.display_currency ?? quote?.payable_currency ?? this.product().currency;
+  });
   readonly compare = computed(() => {
     const compare = this.firstVariant()?.compare_at_price ?? null;
-    return compare && compare !== this.price() ? compare : null;
+    const price = this.price();
+    if (!price || this.priceCurrency() !== this.product().currency) return null;
+    if (!this.buyerQuote() && this.firstVariant()?.price !== price) return null;
+    return savePercent(price, compare) ? compare : null;
   });
-  readonly isSale = computed(() => this.compare() !== null);
+  readonly isSale = computed(() => this.buyerQuote()?.flash_applied || this.compare() !== null);
   readonly rating = computed(() => {
     const p = this.product();
     const value = p.rating_summary?.avg_rating ?? p.avg_rating ?? 0;
@@ -284,7 +303,7 @@ export class ProductCardComponent {
     event.preventDefault();
     event.stopPropagation();
     const variant = this.firstVariant();
-    if (!variant || this.adding()) {
+    if (!variant || !this.canQuickAdd() || this.adding()) {
       return;
     }
     this.adding.set(true);

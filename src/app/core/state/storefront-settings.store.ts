@@ -5,6 +5,8 @@ import { catchError, forkJoin, of, switchMap } from 'rxjs';
 import { StorefrontApi } from '@core/api/storefront.api';
 import { ThemeService } from '@core/preferences/theme.service';
 import {
+  Banner,
+  BannerPlacement,
   NavigationMenu,
   StorefrontDesign,
   StorefrontSectionKey,
@@ -27,6 +29,7 @@ export class StorefrontSettingsStore {
   private readonly menusLoaded = signal(false);
   private readonly settingsLoadedSignal = signal(false);
   private readonly draftDesign = signal<StorefrontDesign | null>(null);
+  private readonly draftBanners = signal<Banner[] | null>(null);
   private started = false;
 
   readonly settings = this.settingsSignal.asReadonly();
@@ -49,7 +52,9 @@ export class StorefrontSettingsStore {
   constructor() {
     effect(() => {
       this.theme.applyColors(this.design()?.colors, this.settings()?.branding?.accent_color);
-      this.applyFavicon(this.design()?.chrome?.favicon_url ?? this.settings()?.branding?.favicon_url);
+      this.applyFavicon(
+        this.design()?.chrome?.favicon_url ?? this.settings()?.branding?.favicon_url,
+      );
     });
     this.load();
   }
@@ -58,8 +63,20 @@ export class StorefrontSettingsStore {
     return this.design()?.sections?.[key] !== false;
   }
 
-  previewDesign(design: StorefrontDesign): void {
+  previewDesign(design: StorefrontDesign, banners?: Banner[]): void {
     this.draftDesign.set(design);
+    this.draftBanners.set(banners ?? null);
+  }
+
+  previewBanners(placement: BannerPlacement, language: string): Banner[] | undefined {
+    return this.draftBanners()
+      ?.filter((banner) => banner.placement === placement)
+      .map((banner) => {
+        const translation = banner.translations?.[language];
+        return translation
+          ? { ...banner, ...translation, alt_text: translation.title ?? banner.alt_text }
+          : banner;
+      });
   }
 
   /** Idempotent — the first caller triggers the fetch, later calls are no-ops. */
@@ -73,7 +90,9 @@ export class StorefrontSettingsStore {
       .pipe(
         catchError(() => of(undefined)),
         switchMap((settings) =>
-          settings ? of(settings) : this.api.publishedDesign().pipe(catchError(() => of(undefined))),
+          settings
+            ? of(settings)
+            : this.api.publishedDesign().pipe(catchError(() => of(undefined))),
         ),
       )
       .subscribe((settings) => {

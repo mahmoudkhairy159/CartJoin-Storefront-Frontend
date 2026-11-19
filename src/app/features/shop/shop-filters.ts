@@ -7,8 +7,8 @@ export type ShopSort = NonNullable<ProductListFilters['sort']>;
 export const SHOP_SORTS: readonly { value: ShopSort; labelKey: string }[] = [
   { value: 'relevance', labelKey: 'shop.sortRelevance' },
   { value: 'newest', labelKey: 'shop.sortNewest' },
-  { value: 'price_asc', labelKey: 'shop.sortPriceAsc' },
-  { value: 'price_desc', labelKey: 'shop.sortPriceDesc' },
+  { value: 'price_asc', labelKey: 'buyerPrices.sortCatalogLow' },
+  { value: 'price_desc', labelKey: 'buyerPrices.sortCatalogHigh' },
   { value: 'popular', labelKey: 'shop.sortPopular' },
 ];
 

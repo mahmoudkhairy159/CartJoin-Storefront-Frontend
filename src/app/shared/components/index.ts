@@ -10,3 +10,4 @@ export * from './product-card/product-card.component';
 export * from './section-head/section-head.component';
 export * from './skeleton/skeleton.component';
 export * from './status-badge/status-badge.component';
+export * from './storefront-banner/storefront-banner.component';

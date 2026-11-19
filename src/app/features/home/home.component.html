@@ -1,5 +1,17 @@
 <div class="wrap">
-  @if (sectionVisible('hero')) {
+  @if (sectionVisible('hero') && heroBanners().length) {
+    <section
+      class="campaigns campaign-hero"
+      data-home-section="hero"
+      data-banner-placement="homepage_hero"
+    >
+      @for (banner of heroBanners(); track banner.id; let first = $first) {
+        <app-storefront-banner [banner]="banner" [appMeasuredBanner]="banner" [primary]="first" />
+      }
+    </section>
+  }
+
+  @if (sectionVisible('hero') && !heroBanners().length) {
     <section class="hero" data-home-section="hero">
       <div class="hero-grid">
         <div class="hero-copy">
@@ -34,9 +46,10 @@
                     >{{ 'card.makerPrefix' | translate }} <bdi>{{ vendor }}</bdi></span
                   >
                 }
-                <span class="price">{{
-                  productPrice(card.product) | money: card.product.currency
-                }}</span>
+                <span class="price">
+                  {{ 'buyerPrices.catalogFrom' | translate }}
+                  {{ productPrice(card.product) | money: card.product.currency }}
+                </span>
               </div>
             </a>
           } @empty {
@@ -54,6 +67,14 @@
         <span>1 {{ 'home.statInvoice' | translate }}</span>
       </div>
     </section>
+  }
+
+  @if (sectionVisible('promotions') && promoBanners().length) {
+    <div class="campaigns" data-banner-placement="homepage_promo">
+      @for (banner of promoBanners(); track banner.id) {
+        <app-storefront-banner [banner]="banner" [appMeasuredBanner]="banner" />
+      }
+    </div>
   }
 
   <!-- Marquee of vendor names -->

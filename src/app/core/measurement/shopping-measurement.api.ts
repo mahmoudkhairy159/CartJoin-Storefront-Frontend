@@ -4,6 +4,7 @@ import { map } from 'rxjs';
 import { SessionStore } from '@core/auth/session.store';
 import { TokenStorage } from '@core/auth/token.storage';
 import { environment } from '@env/environment';
+import { BannerPlacement } from '@domain/models/storefront.model';
 import { SILENT_BACKGROUND_REQUEST, SKIP_LEGACY_SESSION_ID } from '@core/interceptors/api-request';
 import { MeasurementCurrent, admission, policy } from './shopping-measurement.model';
 /** Direct HTTP deliberately avoids ApiClient→GuestShoppingAccess lifecycle cycles. */
@@ -63,5 +64,13 @@ export class ShoppingMeasurementApi {
         this.options(token),
       )
       .pipe(map((r) => r.data));
+  }
+
+  bannerEvent(banner: number, placement: BannerPlacement, viewId: string, event: 'impression' | 'click', token: string) {
+    return this.http.post(
+      this.base + '/banner-events/' + banner,
+      { placement, view_id: viewId, event },
+      { ...this.options(token), keepalive: true },
+    );
   }
 }

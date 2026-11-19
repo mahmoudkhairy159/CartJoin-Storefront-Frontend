@@ -101,7 +101,7 @@
 
       <div class="fgroup">
         <h4>
-          <span>{{ 'shop.price' | translate }}</span>
+          <span>{{ 'buyerPrices.catalog' | translate }}</span>
         </h4>
         @if (limits(); as range) {
           <input type="range" [attr.aria-label]="'shop.max' | translate" [min]="range.min" [max]="range.max" step="0.01" [value]="priceMax() || range.max" (input)="onPriceInput('max', $event)" (change)="applyPrice()" />
