@@ -1,8 +1,8 @@
 {
   "marketingConsent": {
     "storeOnly": "This store only",
-    "title": "Your marketing choices",
-    "description": "Choose which messages this store may send you. Everything is off until you opt in. Your choices here do not change your preferences at other stores.",
+    "title": "Marketing preferences",
+    "description": "Choose which messages you want from this store. The options stay off until you enable them. Your preferences at other stores stay the same.",
     "offers": "Store offers",
     "offersHelp": "News, promotions and offers from this store.",
     "cart_recovery": "Cart reminders",
@@ -11,11 +11,11 @@
     "sms": "SMS",
     "transactional": "You can withdraw permission at any time. Essential messages about orders, payments and account security continue independently. Choosing a channel does not guarantee delivery; reminders are currently being prepared in a test environment.",
     "loading": "Loading your choices…",
-    "loadFailed": "Your choices could not be loaded. No permission has been changed.",
+    "loadFailed": "We couldn’t load your preferences. Your permissions haven’t changed.",
     "retry": "Try again",
     "saving": "Saving your choice…",
     "saved": "Your choice has been saved for this store.",
-    "saveFailed": "Your choice was not saved. Please try again.",
+    "saveFailed": "We couldn’t save your preference. Try again.",
     "purchase_feedback": "Purchase feedback",
     "purchase_feedbackHelp": "Optional requests to review products you bought from this store. This permission is separate from offers and cart reminders. External reminders currently use a guarded SMS test adapter; choosing email does not activate email delivery."
   }

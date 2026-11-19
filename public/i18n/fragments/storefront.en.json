@@ -10,10 +10,10 @@
     "shopEdit2": "the",
     "shopEdit3": "edit",
     "meetMaisons1": "Meet",
-    "meetMaisons2": "the",
-    "meetMaisons3": "maisons",
-    "rotText": "Noor market · cairo · autumn edit · five maisons · ",
-    "statMaisons": "maisons",
+    "meetMaisons2": "all the",
+    "meetMaisons3": "vendors",
+    "rotText": "Noor Market · Cairo · Autumn collection · Five vendors · ",
+    "statMaisons": "vendors",
     "statInvoice": "invoice per checkout",
     "deptTitle1": "Browse ",
     "deptTitle2": "by",
@@ -31,17 +31,17 @@
     "freshTitle1": "NEW ",
     "freshTitle2": "on the",
     "freshTitle3": " shelves",
-    "flashLive": "Flash sale · live",
+    "flashLive": "Flash sale is live",
     "flashTitle1": "A few pieces,",
     "flashTitle2": "a little less",
     "flashLede": "Offers from the makers, while the listed stock lasts.",
-    "shopTheDrop": "Shop the drop",
-    "maisonsTitle1": "The",
-    "maisonsTitle2": " maisons ",
-    "maisonsTitle3": "behind the",
-    "maisonsTitle4": " parcels",
+    "shopTheDrop": "Shop the offer",
+    "maisonsTitle1": "Meet",
+    "maisonsTitle2": " the vendors ",
+    "maisonsTitle3": "behind your ",
+    "maisonsTitle4": "orders",
     "meetThem": "Meet them",
-    "maisonTag": "Independent maison",
+    "maisonTag": "Independent vendor",
     "since": "since {{year}}",
     "trendingLabel": "Trending this week",
     "trendingTitle1": "Most ",
@@ -54,19 +54,19 @@
         "t1": "Made",
         "t2": "in",
         "t3": "small rooms",
-        "body": "Every product on Noor Market is made or sourced by a named maison — a workshop in Cairo, a kiln in Fayoum, a farm in Siwa."
+        "body": "Every product on Noor Market is made or supplied by a named vendor, from workshops in Cairo to pottery studios in Fayoum and farms in Siwa."
       },
       "1": {
         "t1": "Shipped",
         "t2": "from their",
         "t3": "shelves",
-        "body": "There is no central warehouse. Vendors pack their own parcels; you see who is sending, and when."
+        "body": "There’s no central warehouse. Vendors pack their own orders. You can see who ships each parcel and when."
       },
       "2": {
         "t1": "One invoice,",
         "t2": "many",
         "t3": "hands",
-        "body": "You pay once. Each vendor confirms, ships and answers for their own parcel — and you can return each one separately."
+        "body": "Pay once. Each vendor confirms and ships their part of the order. You can return items from each vendor separately."
       }
     },
     "ribbonLabel1": "A process built for",
@@ -83,15 +83,15 @@
     "steps": {
       "0": {
         "title": "You order",
-        "body": "One basket, any number of maisons. One payment, one invoice."
+        "body": "Shop from as many vendors as you like in one cart, with one payment and one invoice."
       },
       "1": {
-        "title": "They pack",
-        "body": "Each maison confirms and packs from its own shelves — you watch it happen."
+        "title": "Vendors pack",
+        "body": "Each vendor confirms and packs their part of the order. You can follow its progress from your account."
       },
       "2": {
         "title": "You receive",
-        "body": "Every parcel tracked in your account. 14 days to change your mind."
+        "body": "Track each shipment in your account. You have 14 days to change your mind."
       }
     },
     "wallWord": "Noor",
@@ -103,48 +103,48 @@
     "story1": "A market,",
     "story2a": "not a",
     "story2b": "warehouse",
-    "storyBody": "Every product on Noor Market is sold by a named vendor who sets their own prices, ships from their own shelves and answers their own questions. We just keep the lights on.",
+    "storyBody": "Each product on Noor Market has a named vendor. They set their prices, ship their orders and answer your questions.",
     "storyQuote": "“I glaze on Tuesdays and ship on Thursdays. Noor just tells me where.”",
     "storyQuoteBy": "— Noor Ceramics, Fayoum",
     "readJournal": "Read the journal",
     "trust": {
       "invoice": {
         "title": "1 invoice",
-        "body": "however many vendors are in your basket. Each ships separately, you pay once."
+        "body": "Get one invoice no matter how many vendors are in your cart. Each ships separately and you pay once."
       },
       "returns": {
         "title": "14 days",
-        "body": "to open a return. Refund to original payment, store credit or exchange."
+        "body": "Request a return for a refund to your original payment method, store credit or an exchange."
       },
       "pay": {
         "title": "3 ways to pay",
-        "body": "Card via Paymob, bank transfer with proof upload, or cash on delivery."
+        "body": "Pay by card through Paymob, upload a bank transfer receipt, or pay cash on delivery."
       },
       "points": {
         "title": "Points on everything",
         "body": "Earn loyalty points per order, redeem at checkout, watch expiries in your account."
       }
     },
-    "hero1": "Every stall, one doorstep",
+    "hero1": "From local vendors to your door",
     "hero3": "",
     "hero2": "",
-    "shopEdit": "Shop the edit",
+    "shopEdit": "Shop the collection",
     "meetMakers": "Meet the makers"
   },
   "shop": {
     "intro": "{{total}} pieces from independent makers and importers.",
     "showResults": "Show {{count}} results ↓",
     "clear": "clear",
-    "clearAll": "Clear all",
+    "clearAll": "Clear all filters",
     "brand": "Brand",
-    "categoriesNeedSignIn": "Category browsing is part of your account.",
+    "categoriesNeedSignIn": "Sign in to browse categories.",
     "min": "Min",
     "max": "Max",
     "apply": "Apply",
     "gridView": "Grid view",
     "listView": "List view",
-    "emptyTitle": "Nothing on this shelf",
-    "emptyBody": "No products match these filters. Loosen one or two and try again."
+    "emptyTitle": "No matching products",
+    "emptyBody": "Try removing a filter or changing your search."
   },
   "product": {
     "sale": "Sale",
@@ -164,11 +164,11 @@
     "askNeedsSignIn": "Sign in to ask the vendor a question. They're notified and usually answer within a day.",
     "questionSent": "Question sent to the vendor",
     "verifiedShare": "{{percent}}% verified purchase",
-    "reviewsTied": "Reviews are tied to a delivered order item.",
+    "reviewsTied": "Customers can review items they’ve received.",
     "reviewsAll": "All",
     "reviewsWithPhotos": "With photos",
     "reviewsFive": "5 ★",
-    "reviewsCritical": "Critical",
+    "reviewsCritical": "Low ratings",
     "noReviews": "No reviews yet.",
     "officialResponse": "Official response",
     "response": "Response",
@@ -176,19 +176,19 @@
     "boughtTogetherLabel": "Frequently bought together",
     "moreFrom": "More from {{vendor}}",
     "visitVendor": "Visit vendor",
-    "sizeGuideBody": "Measured flat. Sizes shown are the variants this vendor stocks for this piece.",
+    "sizeGuideBody": "Measurements are taken with the item laid flat. The guide shows the sizes this vendor offers.",
     "sizeAvailability": "Availability",
     "moreFromPrefix": "More from",
-    "askQuestion": "Ask the maker a question"
+    "askQuestion": "Ask the vendor a question"
   },
   "vendor": {
     "title": "Vendors",
     "listTitle1": "The",
     "listTitle2": "makers",
-    "approvedCount": "{{count}} approved vendors",
+    "approvedCount": "Approved vendors: {{count}}",
     "search": "Search",
-    "signInTitle": "Meet the maisons",
-    "signInBody": "The vendor directory is part of your account. Sign in to browse every maison approved on this souk.",
+    "signInTitle": "Meet the vendors",
+    "signInBody": "Sign in to browse the list of vendors approved by this store.",
     "emptyTitle": "No vendors found",
     "emptyBody": "Try a shorter name, or clear the search.",
     "approvedVendor": "Approved vendor",
@@ -207,11 +207,11 @@
       "office": "Office",
       "returns": "Returns"
     },
-    "approvedHere": "Approved on this tenant",
-    "approvedHereBody": "Vetted by the store and cleared to sell in this souk.",
+    "approvedHere": "Approved by this store",
+    "approvedHereBody": "This store has approved the vendor to list products here.",
     "shelf": "On the shelf",
-    "noProducts": "Nothing on the shelf yet",
-    "noProductsBody": "This vendor hasn't published products on this souk."
+    "noProducts": "No products yet",
+    "noProductsBody": "This vendor hasn’t published any products in this store yet."
   },
   "brands": {
     "title1": "The",
@@ -225,22 +225,22 @@
   "flash": {
     "live": "Live",
     "ended": "Ended",
-    "lede": "Vendor-funded drops with hard stock limits. When a bar fills, that price is gone — and the sale price is tied to a specific variant, so choose the exact size or colour shown.",
+    "lede": "Vendors offer limited quantities at these prices. The offer applies to the size or colour shown, while stock lasts.",
     "hrs": "hrs",
     "min": "min",
     "sec": "sec",
     "drop": "The drop",
-    "falling1": "What's",
-    "falling2": "falling",
+    "falling1": "Products",
+    "falling2": "on offer",
     "all": "All",
     "under500": "Under 500",
     "almostGone": "Almost gone",
     "claimed": "{{percent}}% claimed",
-    "variantPrice": "sale price · this variant",
-    "emptyTitle": "Nothing in this cut",
-    "emptyBody": "No drops match that filter right now.",
-    "noneTitle": "No flash sale right now",
-    "noneBody": "Vendor-funded drops appear here when one is live. The shelves are still open."
+    "variantPrice": "Offer price for this option",
+    "emptyTitle": "No offers match your filters",
+    "emptyBody": "Try changing your filters to see more offers.",
+    "noneTitle": "No flash sales right now",
+    "noneBody": "Flash sales will appear here when they start. You can still browse the shop."
   },
   "branches": {
     "title1": "Pick up",
@@ -302,7 +302,7 @@
     "menu": "Menu"
   },
   "checkout": {
-    "confirmTitle": "Shukran, {{name}}",
+    "confirmTitle": "Thank you, {{name}}",
     "lede": "Your address, delivery and payment, all in one place.",
     "stepsLabel": "Checkout steps"
   },
@@ -313,19 +313,19 @@
     "memberPrefix": "Member of"
   },
   "cookie": {
-    "title": "Cookies, briefly"
+    "title": "Cookie preferences"
   },
   "palette": {
     "placeholder": "Search"
   },
   "guest": {
-    "title": "Sign in to keep this basket"
+    "title": "Sign in to save your cart"
   },
   "card": {
     "makerPrefix": "by"
   },
   "cart": {
-    "freeShippingUnlockedTitle": "Free shipping included"
+    "freeShippingUnlockedTitle": "Free shipping"
   },
   "header": {
     "mega": {

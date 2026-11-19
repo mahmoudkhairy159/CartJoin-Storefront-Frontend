@@ -29,7 +29,7 @@
     }
   },
   "footer": {
-    "blurb": "A marketplace of independent Egyptian makers. Every parcel ships from the vendor's own shelf.",
+    "blurb": "Shop from independent Egyptian vendors. Each vendor ships their own orders.",
     "shop": "Shop",
     "help": "Help",
     "account": "Account",
@@ -82,8 +82,8 @@
     }
   },
   "guest": {
-    "title": "Sign in to keep this basket.",
-    "body": "Your account basket syncs across devices and can use wallet, points and gift cards."
+    "title": "Sign in to save your cart",
+    "body": "Sign in to access your cart on other devices and use your wallet, loyalty points and gift cards."
   },
   "preloader": {
     "l1": "Where",
@@ -98,7 +98,7 @@
   },
   "authLayout": {
     "members": "Members",
-    "line1": "Your basket,",
+    "line1": "Your cart,",
     "line2": "your wallet,",
     "line3": "your souk",
     "blurb": "Sign in to sync your cart, redeem points and follow the vendors you love.",
