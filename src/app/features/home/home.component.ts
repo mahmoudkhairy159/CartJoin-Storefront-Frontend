@@ -1,3 +1,4 @@
+import { FlashOfferComponent } from '../flash/flash-offer.component';
 import {
   ChangeDetectionStrategy,
   Component,

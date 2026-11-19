@@ -439,37 +439,6 @@
                 }
               </div>
             }
-            @if (store.shippingLoading()) {
-              <p class="muted" role="status">{{ 'checkout.updatingQuote' | translate }}</p>
-            } @else if (store.quoteBeforeChange(); as previous) {
-              @if (store.quoteReviewBlocked()) {
-                <button type="button" class="btn" (click)="store.refreshAfterQuoteChange()">
-                  {{ 'checkout.retryDeliveryQuote' | translate }}
-                </button>
-                <a routerLink="/cart">{{ 'purchaseAvailability.reviewBasket' | translate }}</a>
-              } @else {
-                <p class="muted" role="status">{{ 'checkout.revisedPayable' | translate: {
-                  previous: previous.amount | money: currency(),
-                  current: store.payable() | money: currency()
-                } }}</p>
-              }
-            } @else if (!store.selectedShipping() && !store.canRetry()) {
-              <p class="inline-err" role="alert">{{ 'checkout.noShipping' | translate }}</p>
-              <button type="button" class="btn" (click)="store.refreshShipping()">
-                {{ 'checkout.retryDeliveryQuote' | translate }}
-              </button>
-            }
-            <button
-              type="button"
-              class="btn accent block place"
-              (click)="placeOrder()"
-              [disabled]="store.submitting() || store.canRetry() || couponBusy() || store.shippingLoading() ||
-                !store.selectedShipping() || store.quoteReviewBlocked() || !!store.quote()?.coupon_reason_code"
-            >
-              {{
-                (store.submitting() ? 'checkout.placing' : 'checkout.placeOrder')
-                  | translate: { amount: store.payable() | money: currency() }
-              }}
               <lucide-icon name="arrow-right" class="arrow icon-directional" />
             </button>
             <div class="secure center">

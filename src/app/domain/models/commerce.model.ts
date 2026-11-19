@@ -108,6 +108,13 @@ export interface CheckoutQuote {
   coupon_message?: string | null;
 }
 
+export interface CouponEvaluation {
+  eligible: boolean;
+  reason_code?: string | null;
+  discount?: string | null;
+  message?: string | null;
+}
+
 /* ---------- Checkout ---------- */
 export type PaymentProvider = 'cod' | 'bank_transfer' | 'paymob';
 

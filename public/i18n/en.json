@@ -903,7 +903,7 @@
     "title": "Flash sales",
     "live": "Live",
     "ended": "Ended",
-    "lede": "Vendors offer limited quantities at these prices. The offer applies to the size or colour shown, while stock lasts.",
+    "lede": "These limited-time prices apply to the size or colour shown.",
     "hrs": "hrs",
     "min": "min",
     "sec": "sec",
@@ -918,7 +918,28 @@
     "emptyTitle": "No offers match your filters",
     "emptyBody": "Try changing your filters to see more offers.",
     "noneTitle": "No flash sales right now",
-    "noneBody": "Flash sales will appear here when they start. You can still browse the shop."
+    "noneBody": "Flash sales will appear here when they start. You can still browse the shop.",
+    "reasons": {
+      "sold_out": "The stock reserved for this offer has sold out.",
+      "quantity_exceeds_remaining": "There aren’t enough items left at this offer price.",
+      "sign_in_required": "Sign in to use this offer.",
+      "buyer_limit_exceeded": "This quantity exceeds your account’s offer limit.",
+      "better_price_available": "A better price already applies.",
+      "campaign_unavailable": "This limited-time offer has ended or is unavailable."
+    },
+    "soldOut": "Sold out",
+    "unavailable": "Offer unavailable",
+    "buyerLimit": "Limit {{limit}} per account",
+    "upcoming": "Upcoming flash sales",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "loadFailed": "Couldn’t load flash sales",
+    "retry": "Try again",
+    "signInToRemind": "Sign in for a reminder",
+    "remindMe": "Remind me",
+    "removeReminder": "Remove reminder",
+    "reminderFailed": "We couldn’t update your reminder. Try again.",
+    "signInForOffer": "Sign in to use this offer"
   },
   "branches": {
     "title": "Branches",
