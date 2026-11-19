@@ -141,6 +141,7 @@ export class ProductComponent {
   private readonly catalog = inject(CatalogApi);
   private readonly session = inject(SessionStore);
   private readonly cart = inject(CartStore);
+  readonly purchasesPaused = this.cart.purchasesPaused;
   private readonly wishlist = inject(WishlistStore);
   private readonly featureAccess = inject(FeatureAccessStore);
   private readonly guestSheet = inject(GuestSheetService);
@@ -439,7 +440,7 @@ export class ProductComponent {
 
   addToCart(): void {
     const variant = this.variant();
-    if (!variant || !this.available() || this.adding()) {
+    if (!variant || !this.available() || this.adding() || this.purchasesPaused()) {
       return;
     }
     clearTimeout(this.addedTimer);

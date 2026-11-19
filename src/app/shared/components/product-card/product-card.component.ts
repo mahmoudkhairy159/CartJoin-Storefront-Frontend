@@ -61,11 +61,11 @@ import { PhotoComponent } from '../photo/photo.component';
         <button
           type="button"
           class="btn sm quick"
-          [disabled]="!firstVariant() || adding()"
+          [disabled]="!firstVariant() || adding() || purchasesPaused()"
           [attr.aria-busy]="adding()"
           (click)="quickAdd($event)"
         >
-          {{ (adding() ? 'product.adding' : 'product.addToCart') | translate }}
+          {{ (purchasesPaused() ? 'purchaseAvailability.short' : adding() ? 'product.adding' : 'product.addToCart') | translate }}
         </button>
       </div>
       <a class="meta" [routerLink]="['/product', product().slug]">
@@ -206,6 +206,7 @@ export class ProductCardComponent {
 
   private readonly wishlist = inject(WishlistStore);
   private readonly cart = inject(CartStore);
+  readonly purchasesPaused = this.cart.purchasesPaused;
   private readonly session = inject(SessionStore);
   private readonly toast = inject(ToastService);
   private readonly guestSheet = inject(GuestSheetService);

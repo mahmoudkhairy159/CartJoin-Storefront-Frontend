@@ -88,4 +88,16 @@ describe('Customer feature access', () => {
     requests[1]!.next(payload(1, false));
     expect(store.messageKey(WISHLIST_ADD)).toBe('featureAccess.wishlistUnavailable');
   });
+
+  it('keeps a known denial during a failed same-store refresh and discards it on a store switch', () => {
+    signIn('buyer');
+    requests[0]!.next(payload(1, false));
+    store.refresh();
+    TestBed.tick();
+    requests[1]!.error(new HttpErrorResponse({ status: 503 }));
+    expect(store.messageKey(WISHLIST_ADD)).toBe('featureAccess.wishlistUnavailable');
+
+    tenantId.set('2');
+    expect(store.messageKey(WISHLIST_ADD)).toBe('featureAccess.checking');
+  });
 });

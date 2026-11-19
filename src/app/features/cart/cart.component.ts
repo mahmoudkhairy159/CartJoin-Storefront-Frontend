@@ -33,6 +33,7 @@ import { MoneyApi } from '@core/api/money.api';
 import { ToastService } from '@core/notifications/toast.service';
 import { gradientFor } from '@core/placeholders';
 import { CartStore } from '@core/state/cart.store';
+import { CheckoutStore } from '../checkout/checkout.store';
 import { WishlistStore } from '@core/state/wishlist.store';
 import { CartItem, CouponEvaluation } from '@domain/models/commerce.model';
 import { addMoney, compareMoney, isZeroMoney, percent, subMoney } from '@domain/money';
@@ -81,6 +82,7 @@ export class CartComponent implements OnDestroy {
   private readonly clock = setInterval(() => this.now.set(Date.now()), 30_000);
 
   readonly store = inject(CartStore);
+  readonly canRetryCheckout = inject(CheckoutStore).canRetry;
   readonly wishlist = inject(WishlistStore);
   readonly gradientFor = gradientFor;
 

@@ -5,9 +5,10 @@ import { catchError, throwError, switchMap } from 'rxjs';
 
 import { SessionStore } from '@core/auth/session.store';
 import { AuthService } from '@core/auth/auth.service';
+import { isShopperFeatureDenial } from '@core/state/feature-access.store';
 const RENEWED = new HttpContextToken<boolean>(() => false);
 import { ToastService } from '@core/notifications/toast.service';
-import { isApiRequest } from './api-request';
+import { SILENT_BACKGROUND_REQUEST, isApiRequest } from './api-request';
 import { isUnauthenticatedAuthPath } from './auth-token.interceptor';
 
 /**
@@ -27,6 +28,9 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
   return next(request).pipe(
     catchError((error: unknown) => {
       if (!(error instanceof HttpErrorResponse) || !isApiRequest(request)) {
+        return throwError(() => error);
+      }
+      if (request.context.get(SILENT_BACKGROUND_REQUEST) || isShopperFeatureDenial(error)) {
         return throwError(() => error);
       }
       switch (error.status) {

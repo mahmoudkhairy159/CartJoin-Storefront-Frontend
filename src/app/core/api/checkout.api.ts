@@ -23,9 +23,19 @@ export class CheckoutApi {
       );
   }
 
-  checkout(payload: CheckoutPayload, idempotencyKey: string): Observable<CheckoutResult | undefined> {
-    return this.api.post<CheckoutResult>('checkout', payload, {
-      headers: { 'Idempotency-Key': idempotencyKey },
+  checkout(
+    payload: CheckoutPayload,
+    idempotencyKey: string,
+    guestToken?: string,
+  ): Observable<CheckoutResult | undefined> {
+    // Use the exact guest principal from the original attempt. The regular
+    // shopping resolver can obtain a new guest principal for an unfixed path.
+    const path = guestToken ? 'guest/checkout' : 'checkout';
+    return this.api.post<CheckoutResult>(path, payload, {
+      headers: {
+        'Idempotency-Key': idempotencyKey,
+        ...(guestToken ? { 'X-Guest-Token': guestToken } : {}),
+      },
     });
   }
 }

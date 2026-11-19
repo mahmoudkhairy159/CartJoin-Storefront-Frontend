@@ -1,11 +1,17 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, finalize, forkJoin, lastValueFrom, map, of, switchMap, tap } from 'rxjs';
+import {
+  EMPTY, Observable, catchError, filter, finalize, forkJoin, lastValueFrom, map, of,
+  switchMap, tap, throwError,
+} from 'rxjs';
 
 import { AccountApi } from '@core/api/account.api';
 import { CartApi } from '@core/api/cart.api';
 import { CheckoutApi } from '@core/api/checkout.api';
 import { CartStore } from '@core/state/cart.store';
+import { PurchaseAvailabilityStore } from '@core/state/purchase-availability.store';
 import { SessionStore } from '@core/auth/session.store';
+import { TokenStorage } from '@core/auth/token.storage';
 import {
   CheckoutPayload,
   CheckoutResult,
@@ -23,24 +29,40 @@ export interface DeliveryDay {
   date: Date;
 }
 
+interface CheckoutAttempt {
+  scope: string;
+  key: string;
+  payload: CheckoutPayload;
+  guestToken?: string;
+}
+
 /**
  * Accordion checkout state. Completed steps collapse into one-line summaries
  * (`step > n`), the active one expands, later ones are dimmed. Everything the
  * customer typed survives a failed submit — the store is root-scoped and only
  * `reset()` (after a placed order) clears it.
  *
- * `idempotencyKey` is minted once per attempt and reused on retry so a double
- * click or a flaky network can never produce two invoices.
+ * An unresolved attempt retains its exact payload and key so it can recover
+ * the existing invoice after an interrupted response.
  */
 @Injectable({ providedIn: 'root' })
 export class CheckoutStore {
   private readonly accountApi = inject(AccountApi);
   private readonly session = inject(SessionStore);
+  private readonly tokens = inject(TokenStorage);
   /** In-flight address-book hydration; completeAddress awaits it. */
   private hydrating: Promise<void> | null = null;
   private readonly cartApi = inject(CartApi);
   private readonly checkoutApi = inject(CheckoutApi);
   private readonly cartStore = inject(CartStore);
+  private readonly purchaseAvailability = inject(PurchaseAvailabilityStore);
+  private readonly pendingAttempt = signal<CheckoutAttempt | null>(null);
+  private readonly sendingAttempt = signal<CheckoutAttempt | null>(null);
+  private readonly blockedGuestAttempt = signal<CheckoutAttempt | null>(null);
+  private readonly currentAttempt = computed(() => {
+    const attempt = this.pendingAttempt();
+    return attempt?.scope === this.purchaseAvailability.scope() ? attempt : null;
+  });
 
   readonly step = signal<CheckoutStep>(1);
 
@@ -66,8 +88,15 @@ export class CheckoutStore {
 
   /* ---------- 4 · review ---------- */
   readonly agreed = signal(true);
-  readonly idempotencyKey = signal(crypto.randomUUID());
-  readonly submitting = signal(false);
+  readonly canRetry = computed(() => this.currentAttempt() !== null);
+  readonly guestRecoveryRequired = computed(() => {
+    const attempt = this.currentAttempt();
+    return attempt !== null && attempt === this.blockedGuestAttempt();
+  });
+  readonly purchasesPaused = this.purchaseAvailability.paused;
+  readonly submitting = computed(
+    () => this.sendingAttempt()?.scope === this.purchaseAvailability.scope(),
+  );
   readonly submitError = signal<string | null>(null);
   readonly lastResult = signal<CheckoutResult | null>(null);
   readonly contactEmail = signal('');
@@ -269,6 +298,18 @@ export class CheckoutStore {
   }
 
   submit(): Observable<CheckoutResult | undefined> {
+    if (this.submitting()) return of(undefined);
+    const previous = this.currentAttempt();
+    if (previous) return this.send(previous);
+    if (this.purchasesPaused()) return of(undefined);
+
+    const signedIn = this.session.isAuthenticated();
+    const guestToken = signedIn ? undefined : this.tokens.readGuest()?.token;
+    if (!signedIn && !guestToken) {
+      this.submitError.set('checkout.guestBasketExpired');
+      return of(undefined);
+    }
+
     const shipping = this.shippingAddress();
     const shippingMethodId = this.selectedShippingId();
     const payment = this.selectedPayment();
@@ -288,20 +329,65 @@ export class CheckoutStore {
       // TODO(backend): dedicated `preferred_delivery_date` field; carried in notes until then.
       payload.notes = `Preferred delivery day: ${day.iso}`;
     }
-    this.submitting.set(true);
+    const attempt = {
+      scope: this.purchaseAvailability.scope(),
+      key: crypto.randomUUID(),
+      payload: structuredClone(payload),
+      guestToken,
+    };
+    this.blockedGuestAttempt.set(null);
+    this.pendingAttempt.set(attempt);
+    return this.send(attempt);
+  }
+
+  private send(attempt: CheckoutAttempt): Observable<CheckoutResult | undefined> {
+    if (attempt.guestToken && this.tokens.readGuest()?.token !== attempt.guestToken) {
+      this.blockedGuestAttempt.set(attempt);
+      return of(undefined);
+    }
+    this.sendingAttempt.set(attempt);
     this.submitError.set(null);
-    return this.checkoutApi.checkout(payload, this.idempotencyKey()).pipe(
-      tap((result) => {
-        if (result) {
-          this.lastResult.set(result);
-          this.cartStore.clear();
+    return this.checkoutApi.checkout(attempt.payload, attempt.key, attempt.guestToken).pipe(
+      filter(() => this.currentAttempt() === attempt),
+      catchError((error: unknown) => {
+        if (this.currentAttempt() !== attempt) return EMPTY;
+        if (attempt.guestToken && error instanceof HttpErrorResponse && error.status === 404) {
+          this.blockedGuestAttempt.set(attempt);
+          return EMPTY;
         }
+        return throwError(() => error);
       }),
-      finalize(() => this.submitting.set(false)),
+      tap({
+        next: (result) => {
+          if (result) {
+            this.pendingAttempt.set(null);
+            this.lastResult.set(result);
+            this.cartStore.clear();
+          }
+        },
+        error: (error: unknown) => {
+          if (this.currentAttempt() !== attempt) return;
+          this.purchaseAvailability.recordDenial(error, attempt.scope);
+          // A payment failure may return 422 after the invoice was committed.
+          // Keep that key so a retry loads the invoice without placing another order.
+          if (
+            error instanceof HttpErrorResponse &&
+            error.status >= 400 &&
+            error.status < 500 &&
+            ![401, 403, 408, 429].includes(error.status) &&
+            !error.error?.errors?.invoice_id
+          ) {
+            this.pendingAttempt.set(null);
+          }
+        },
+      }),
+      finalize(() => {
+        if (this.sendingAttempt() === attempt) this.sendingAttempt.set(null);
+      }),
     );
   }
 
-  /** After a placed order: fresh key, back to step 1, keep the address book. */
+  /** After a placed order, go back to step 1 and keep the address book. */
   reset(): void {
     this.step.set(1);
     this.newAddress.set(null);
@@ -310,7 +396,8 @@ export class CheckoutStore {
     this.preferredDay.set(null);
     this.agreed.set(true);
     this.submitError.set(null);
-    this.idempotencyKey.set(crypto.randomUUID());
+    this.pendingAttempt.set(null);
+    this.blockedGuestAttempt.set(null);
   }
 }
 

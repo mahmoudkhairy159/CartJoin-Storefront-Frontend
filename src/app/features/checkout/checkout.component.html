@@ -1,24 +1,54 @@
 <div class="wrap">
   <div class="co">
     <div>
-      <div class="steps" [attr.aria-label]="'checkout.stepsLabel' | translate">
-        @for (step of steps; track step.n; let first = $first) {
-          @if (!first) {
-            <i></i>
+      @if (!store.purchasesPaused()) {
+        <div class="steps" [attr.aria-label]="'checkout.stepsLabel' | translate">
+          @for (step of steps; track step.n; let first = $first) {
+            @if (!first) {
+              <i></i>
+            }
+            @if (store.step() === step.n) {
+              <b aria-current="step">{{ step.n }} {{ step.key | translate }}</b>
+            } @else {
+              <span>{{ step.n }} {{ step.key | translate }}</span>
+            }
           }
-          @if (store.step() === step.n) {
-            <b aria-current="step">{{ step.n }} {{ step.key | translate }}</b>
-          } @else {
-            <span>{{ step.n }} {{ step.key | translate }}</span>
-          }
-        }
-      </div>
+        </div>
+      }
       <h1 class="display">{{ 'checkout.title' | translate }}</h1>
-      <p class="muted lede">{{ 'checkout.lede' | translate }}</p>
-      @if (!session.isAuthenticated()) {
+      @if (store.purchasesPaused()) {
+        <div class="purchase-notice">
+          <p role="status">{{ 'purchaseAvailability.paused' | translate }}</p>
+          <button type="button" class="btn" (click)="cart.refreshPurchaseAvailability()">
+            {{ 'purchaseAvailability.checkAgain' | translate }}
+          </button>
+        </div>
+      } @else {
+        <p class="muted lede">{{ 'checkout.lede' | translate }}</p>
+      }
+      @if (store.guestRecoveryRequired()) {
+        <div class="purchase-notice">
+          <p role="alert">{{ 'purchaseAvailability.guestRecovery' | translate }}</p>
+          <a class="btn" routerLink="/track">{{ 'guestTracking.title' | translate }}</a>
+        </div>
+      } @else if (store.canRetry() && !store.submitting()) {
+        <div class="purchase-notice">
+          <p>{{ 'purchaseAvailability.retryDetails' | translate }}</p>
+          @if (store.submitError(); as error) {
+            @if (error !== 'checkout.purchasesPaused') {
+              <p class="inline-err" role="alert">{{ error.startsWith('checkout.') ? (error | translate) : error }}</p>
+            }
+          }
+          <button type="button" class="btn" (click)="placeOrder()">
+            {{ 'purchaseAvailability.retry' | translate }}
+          </button>
+        </div>
+      }
+      @if (!store.purchasesPaused() && !session.isAuthenticated()) {
         <p class="guest-notice">{{ 'guest.checkoutNotice' | translate }} <a routerLink="/auth/sign-in">{{ 'guest.signInPhone' | translate }}</a></p>
       }
 
+      <div [hidden]="store.purchasesPaused()">
       <!-- 1 · Shipping address -->
       <section [class]="'co-sec ' + stateOf(1)" id="co1">
         <h3>
@@ -387,17 +417,20 @@
               />
               <span>{{ 'checkout.agree' | translate }}</span>
             </label>
-            @if (store.submitError(); as error) {
+            @if (!store.canRetry() && store.submitError(); as error) {
               <div class="inline-err" role="alert">
                 <lucide-icon name="triangle-alert" />
                 {{ error.startsWith('checkout.') ? (error | translate) : error }}
+                @if (error === 'checkout.guestBasketExpired') {
+                  <a routerLink="/cart">{{ 'purchaseAvailability.reviewBasket' | translate }}</a>
+                }
               </div>
             }
             <button
               type="button"
               class="btn accent block place"
               (click)="placeOrder()"
-              [disabled]="store.submitting()"
+              [disabled]="store.submitting() || store.canRetry()"
             >
               {{
                 (store.submitting() ? 'checkout.placing' : 'checkout.placeOrder')
@@ -411,6 +444,7 @@
           </div>
         }
       </section>
+      </div>
     </div>
 
     <aside class="summary co-side">

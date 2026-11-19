@@ -21,6 +21,7 @@ export class WishlistStore {
   });
   readonly count = computed(() => this.items().length);
   readonly variantIds = computed(() => new Set(this.items().map((item) => item.variant.id)));
+  readonly purchasesPaused = this.cart.purchasesPaused;
   readonly canAdd = computed(() => this.access.isAvailable(WISHLIST_ADD));
   readonly addMessageKey = computed(() => this.access.messageKey(WISHLIST_ADD));
 
@@ -95,7 +96,7 @@ export class WishlistStore {
     if (!scope) {
       return;
     }
-    this.api.moveToCart(variantId).subscribe({
+    this.cart.append(() => this.api.moveToCart(variantId)).subscribe({
       next: () => {
         if (scope !== this.access.scope()) {
           return;

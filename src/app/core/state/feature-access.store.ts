@@ -24,6 +24,11 @@ const UNAVAILABLE_MESSAGE = {
 
 type CustomerFeature = keyof typeof UNAVAILABLE_MESSAGE;
 
+export function isShopperFeatureDenial(error: HttpErrorResponse): boolean {
+  const feature = error.error?.data?.feature;
+  return error.status === 403 && typeof feature === 'string' && Object.hasOwn(UNAVAILABLE_MESSAGE, feature);
+}
+
 interface FeatureAccessResponse {
   tenant_id: number;
   features: { key: string; available: boolean; reason: string }[];
@@ -31,7 +36,7 @@ interface FeatureAccessResponse {
 
 interface FeatureAccessSnapshot {
   scope: string;
-  state: 'ready' | 'error';
+  state: 'loading' | 'ready' | 'error';
   features: FeatureAccessResponse['features'];
 }
 
@@ -81,12 +86,12 @@ export class FeatureAccessStore {
           this.snapshot.set(
             valid
               ? { scope, state: 'ready', features: data.features }
-              : { scope, state: 'error', features: [] },
+              : { scope, state: 'error', features: this.knownDenials() },
           );
         },
         error: () => {
           if (scope === this.scope() && revision === this.revision()) {
-            this.snapshot.set({ scope, state: 'error', features: [] });
+            this.snapshot.set({ scope, state: 'error', features: this.knownDenials() });
           }
         },
       });
@@ -110,14 +115,21 @@ export class FeatureAccessStore {
     }
 
     const state = this.current()?.state;
-    if (!state) {
+    const decision = this.current()?.features.find((entry) => entry.key === key);
+    if (!state || (state === 'loading' && !decision)) {
       return 'featureAccess.checking';
     }
-    if (state === 'error') {
+    if (state === 'error' && !decision) {
       return 'featureAccess.checkFailed';
     }
 
-    return UNAVAILABLE_MESSAGE[key];
+    return decision?.reason === 'service_restricted'
+      ? 'featureAccess.temporarilyUnavailable'
+      : UNAVAILABLE_MESSAGE[key];
+  }
+
+  private knownDenials(): FeatureAccessResponse['features'] {
+    return this.current()?.features.filter((entry) => entry.available === false) ?? [];
   }
 
   /** Invalidate a stale grant after a policy-specific write denial. */
@@ -130,14 +142,25 @@ export class FeatureAccessStore {
       return false;
     }
     if (this.scope() === scope) {
-      this.refresh();
+      const features = this.current()?.features ?? [];
+      const reason = error.error?.data?.reason;
+      this.snapshot.set({
+        scope,
+        state: 'ready',
+        features: [
+          ...features.filter((decision) => decision.key !== key),
+          { key, available: false, reason: typeof reason === 'string' ? reason : 'unavailable' },
+        ],
+      });
+      this.revision.update((revision) => revision + 1);
     }
     return true;
   }
 
   refresh(): void {
-    if (this.scope()) {
-      this.snapshot.set(null);
+    const scope = this.scope();
+    if (scope) {
+      this.snapshot.set({ scope, state: 'loading', features: this.knownDenials() });
       this.revision.update((revision) => revision + 1);
     }
   }

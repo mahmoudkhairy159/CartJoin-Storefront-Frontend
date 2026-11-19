@@ -8,6 +8,9 @@
 } @else if (isEmpty()) {
   <div class="wrap empty-wrap">
     <app-empty-state [title]="'cart.empty' | translate" [body]="'cart.emptyBody' | translate">
+      @if (canRetryCheckout()) {
+        <a class="btn" routerLink="/checkout">{{ 'purchaseAvailability.retry' | translate }}</a>
+      }
       <a class="btn" routerLink="/shop">{{ 'cart.continueShopping' | translate }}</a>
     </app-empty-state>
   </div>
@@ -108,6 +111,7 @@
                       <button
                         type="button"
                         (click)="changeQuantity(item, 1)"
+                        [disabled]="store.purchasesPaused()"
                         [attr.aria-label]="'cart.increase' | translate"
                       >
                         <lucide-icon name="plus" />
@@ -302,10 +306,18 @@
           ><span class="price">{{ basket.grand_total | money: currency() }}</span>
         </div>
 
-        <a class="btn accent block" routerLink="/checkout"
-          >{{ 'cart.checkout' | translate }}
-          <lucide-icon name="arrow-right" class="arrow icon-directional"
-        /></a>
+        @if (store.purchasesPaused()) {
+          <p class="issue" role="status">{{ 'purchaseAvailability.paused' | translate }}</p>
+          <button type="button" class="btn block" (click)="store.refreshPurchaseAvailability()">
+            {{ 'purchaseAvailability.checkAgain' | translate }}
+          </button>
+        }
+        @if (!store.purchasesPaused() || canRetryCheckout()) {
+          <a class="btn accent block" routerLink="/checkout">
+            {{ (canRetryCheckout() ? 'purchaseAvailability.retry' : 'cart.checkout') | translate }}
+            <lucide-icon name="arrow-right" class="arrow icon-directional" />
+          </a>
+        }
         <div class="secure"><lucide-icon name="lock" /> {{ 'cart.secure' | translate }}</div>
       </aside>
     </div>

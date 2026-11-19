@@ -14,9 +14,10 @@
             type="button"
             class="btn sm grow"
             (click)="moveToCart(entry.item)"
-            [disabled]="!entry.item.is_available"
+            [disabled]="!entry.item.is_available || wishlist.purchasesPaused()"
           >
-            <lucide-icon name="shopping-bag" /> {{ 'account.moveToCart' | translate }}
+            <lucide-icon name="shopping-bag" />
+            {{ (wishlist.purchasesPaused() ? 'purchaseAvailability.short' : 'account.moveToCart') | translate }}
           </button>
           <button
             type="button"

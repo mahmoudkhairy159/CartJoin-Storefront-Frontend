@@ -1,0 +1,15 @@
+{
+  "purchaseAvailability": {
+    "paused": "This store has paused new purchases. You can still view and manage your existing orders.",
+    "short": "New purchases paused",
+    "retry": "Retry submitted checkout",
+    "retryDetails": "The previous checkout has no confirmed result. Retry it to recover an existing order.",
+    "checkAgain": "Check availability again",
+    "guestRecovery": "The original guest session is unavailable. Check your order confirmation or contact the store before placing another order.",
+    "reviewBasket": "Review basket"
+  },
+  "checkout": {
+    "purchasesPaused": "This store has paused new purchases.",
+    "guestBasketExpired": "Your guest basket session has ended. Open the basket to check its contents."
+  }
+}

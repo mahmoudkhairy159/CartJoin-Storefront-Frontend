@@ -32,6 +32,7 @@ import { mapLaravelErrorsToForm } from '@core/forms/laravel-errors';
 import { ToastService } from '@core/notifications/toast.service';
 import { gradientFor } from '@core/placeholders';
 import { CartStore } from '@core/state/cart.store';
+import { isPurchaseAvailabilityDenial } from '@core/state/purchase-availability.store';
 import { CartItem, PaymentProvider } from '@domain/models/commerce.model';
 import { CustomerAddress } from '@domain/models/customer.model';
 import { isZeroMoney } from '@domain/money';
@@ -130,7 +131,7 @@ export class CheckoutComponent {
     afterNextRender(() => {
       const device = (window as Window & {ApplePaySession?: {canMakePayments(): boolean}}).ApplePaySession;
       this.applePayDevice.set(window.isSecureContext && !!device?.canMakePayments());
-      if (this.cart.cart() && this.cart.items().length === 0) {
+      if (this.cart.cart() && this.cart.items().length === 0 && !this.store.canRetry()) {
         void this.router.navigate(['/cart']);
       }
     });
@@ -251,10 +252,11 @@ export class CheckoutComponent {
   }
 
   placeOrder(): void {
-    if (this.store.submitting()) {
+    const retry = this.store.canRetry();
+    if (this.store.submitting() || (this.store.purchasesPaused() && !retry)) {
       return;
     }
-    if (!this.store.agreed()) {
+    if (!retry && !this.store.agreed()) {
       this.toast.show('checkout.mustAgree', { tone: 'danger' });
       return;
     }
@@ -273,6 +275,10 @@ export class CheckoutComponent {
           });
         },
         error: (error: unknown) => {
+          if (isPurchaseAvailabilityDenial(error)) {
+            this.store.submitError.set('checkout.purchasesPaused');
+            return;
+          }
           const message = (error as { error?: { message?: string } } | null)?.error?.message;
           const status = (error as { status?: number } | null)?.status;
           const fields = (error as { error?: { errors?: Record<string, unknown> } } | null)?.error?.errors;
@@ -282,7 +288,7 @@ export class CheckoutComponent {
             this.scrollTo(2);
             return;
           }
-          this.store.submitError.set(message ?? (status === 422 ? 'checkout.failed' : null));
+          this.store.submitError.set(message ?? 'checkout.failed');
         },
       });
   }

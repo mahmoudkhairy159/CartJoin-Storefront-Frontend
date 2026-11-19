@@ -6,6 +6,7 @@
     "stockUnavailable": "New stock alerts are unavailable in this store.",
     "reviewUnavailable": "Posting new reviews is unavailable in this store.",
     "voteUnavailable": "Voting on reviews is unavailable in this store.",
-    "questionUnavailable": "Asking product questions is unavailable in this store."
+    "questionUnavailable": "Asking product questions is unavailable in this store.",
+    "temporarilyUnavailable": "This action is temporarily unavailable in this store."
   }
 }

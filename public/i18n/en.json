@@ -422,7 +422,9 @@
     "pointsEarned": "Points earned",
     "pointsAfterDelivery": "Available after delivery",
     "continueToGateway": "Continue to payment",
-    "stepsLabel": "Checkout steps"
+    "stepsLabel": "Checkout steps",
+    "purchasesPaused": "This store has paused new purchases.",
+    "guestBasketExpired": "Your guest basket session has ended. Open the basket to check its contents."
   },
   "account": {
     "title": "Account",
@@ -1168,6 +1170,16 @@
     "stockUnavailable": "New stock alerts are unavailable in this store.",
     "reviewUnavailable": "Posting new reviews is unavailable in this store.",
     "voteUnavailable": "Voting on reviews is unavailable in this store.",
-    "questionUnavailable": "Asking product questions is unavailable in this store."
+    "questionUnavailable": "Asking product questions is unavailable in this store.",
+    "temporarilyUnavailable": "This action is temporarily unavailable in this store."
+  },
+  "purchaseAvailability": {
+    "paused": "This store has paused new purchases. You can still view and manage your existing orders.",
+    "short": "New purchases paused",
+    "retry": "Retry submitted checkout",
+    "retryDetails": "The previous checkout has no confirmed result. Retry it to recover an existing order.",
+    "checkAgain": "Check availability again",
+    "guestRecovery": "The original guest session is unavailable. Check your order confirmation or contact the store before placing another order.",
+    "reviewBasket": "Review basket"
   }
 }

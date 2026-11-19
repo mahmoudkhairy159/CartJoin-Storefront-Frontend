@@ -11,6 +11,7 @@ import { OrdersApi } from '@core/api/orders.api';
 import { ToastService } from '@core/notifications/toast.service';
 import { gradientFor } from '@core/placeholders';
 import { CartStore } from '@core/state/cart.store';
+import { isPurchaseAvailabilityDenial } from '@core/state/purchase-availability.store';
 import { InvoiceStatus, OrderStatus, orderStatusTone, orderStep } from '@domain/enums/order-status.enum';
 import { Invoice, InvoiceItem, Order } from '@domain/models/commerce.model';
 import { PhotoComponent, StatusBadgeComponent } from '@shared/components';
@@ -51,6 +52,7 @@ export class InvoiceCardComponent {
   readonly downloading = signal(false);
   private readonly client = inject(ApiClient);
   readonly repeating = signal(false);
+  readonly purchasesPaused = this.cart.purchasesPaused;
   readonly cancelling = signal<number | null>(null);
 
   readonly currency = computed(() => this.invoice().currency ?? 'EGP');
@@ -136,9 +138,9 @@ export class InvoiceCardComponent {
   }
 
   buyAgain(order: Order): void {
-    if (this.repeating()) return;
+    if (this.repeating() || this.purchasesPaused()) return;
     this.repeating.set(true);
-    this.client.put(`cart/from-orders/${order.id}`).pipe(
+    this.cart.append(() => this.client.put(`cart/from-orders/${order.id}`)).pipe(
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.repeating.set(false)),
     ).subscribe({
@@ -146,7 +148,11 @@ export class InvoiceCardComponent {
         this.cart.refresh();
         this.toast.show('account.addedAgain', { tone: 'success' });
       },
-      error: () => this.toast.show('account.buyAgainUnavailable', { tone: 'danger' }),
+      error: (error: unknown) => {
+        if (!isPurchaseAvailabilityDenial(error)) {
+          this.toast.show('account.buyAgainUnavailable', { tone: 'danger' });
+        }
+      },
     });
   }
 }

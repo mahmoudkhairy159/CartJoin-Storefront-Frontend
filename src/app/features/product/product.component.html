@@ -184,7 +184,7 @@
             type="button"
             class="btn accent"
             (click)="addToCart()"
-            [disabled]="!available() || adding()"
+            [disabled]="!available() || adding() || purchasesPaused()"
             [attr.aria-busy]="adding()"
             [class.cart-added]="added()"
           >
@@ -193,6 +193,8 @@
             } @else if (added()) {
               <lucide-icon name="check" aria-hidden="true" />
               {{ 'product.added' | translate }}
+            } @else if (purchasesPaused()) {
+              {{ 'purchaseAvailability.short' | translate }}
             } @else if (available()) {
               {{ 'product.addToCart' | translate }} — {{ price() | money:product()?.currency }}
             } @else {
@@ -525,7 +527,7 @@
         type="button"
         class="btn accent sm"
         (click)="addToCart()"
-        [disabled]="!available() || adding()"
+        [disabled]="!available() || adding() || purchasesPaused()"
         [attr.aria-busy]="adding()"
         [class.cart-added]="added()"
       >
@@ -534,6 +536,8 @@
         } @else if (added()) {
           <lucide-icon name="check" aria-hidden="true" />
           {{ 'product.added' | translate }}
+        } @else if (purchasesPaused()) {
+          {{ 'purchaseAvailability.short' | translate }}
         } @else {
           {{ 'product.addToCart' | translate }}
         }

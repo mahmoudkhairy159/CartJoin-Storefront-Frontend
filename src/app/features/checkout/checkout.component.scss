@@ -23,6 +23,17 @@
   }
 }
 
+.purchase-notice {
+  margin-block: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+
+  p {
+    margin-block-end: 12px;
+  }
+}
+
 .steps {
   display: flex;
   gap: 8px;

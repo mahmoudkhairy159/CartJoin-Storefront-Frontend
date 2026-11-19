@@ -1,6 +1,8 @@
-import { HttpRequest } from '@angular/common/http';
+import { HttpContextToken, HttpRequest } from '@angular/common/http';
 
 import { environment } from '@env/environment';
+
+export const SILENT_BACKGROUND_REQUEST = new HttpContextToken<boolean>(() => false);
 
 const FALLBACK_ORIGIN = 'https://storefront.local';
 

@@ -18,7 +18,8 @@ export class GuestShoppingAccess {
   resolve(path: string, headers?: HttpHeaders | Record<string, string | string[]>): Observable<{path: string; headers: HttpHeaders}> {
     const original = new HttpHeaders(headers instanceof HttpHeaders ? undefined : headers);
     const existing = headers instanceof HttpHeaders ? headers : original;
-    const guestPath = /^(cart(?:\/items(?:\/\d+)?|\/shipping-estimate)?|checkout|payment\/methods|invoices\/\d+(?:\/pdf)?|guest\/claim(?:\/request)?)$/.test(path);
+    // Checkout explicitly binds its original guest credential in CheckoutApi.
+    const guestPath = /^(cart(?:\/items(?:\/\d+)?|\/shipping-estimate)?|payment\/methods|invoices\/\d+(?:\/pdf)?|guest\/claim(?:\/request)?)$/.test(path);
     if (!guestPath || (this.session.isAuthenticated() && !path.startsWith('guest/'))) {
       return of({ path, headers: existing });
     }
