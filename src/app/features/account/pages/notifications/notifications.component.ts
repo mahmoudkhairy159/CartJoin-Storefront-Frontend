@@ -70,8 +70,7 @@ export class NotificationsComponent {
   });
 
   constructor() {
-    this.api
-      .notifications({ per_page: 30 })
+    this.store.request(this.api.notifications({ per_page: 30 }))
       .pipe(
         finalize(() => this.loading.set(false)),
         takeUntilDestroyed(this.destroyRef),

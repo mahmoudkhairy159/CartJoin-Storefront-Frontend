@@ -1,3 +1,4 @@
+import { HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import {
   Observable,
@@ -14,6 +15,7 @@ import {
 import { GuestShoppingAccess } from '@core/api/guest-shopping-access.service';
 import { CartStore } from '@core/state/cart.store';
 import { ToastService } from '@core/notifications/toast.service';
+import { SILENT_BACKGROUND_REQUEST } from '@core/interceptors/api-request';
 
 import { ApiClient } from '@core/api/api-client.service';
 import { Customer } from '@domain/models/customer.model';
@@ -121,11 +123,16 @@ export class AuthService {
   }
 
   logout(): Observable<void> {
-    return this.api.delete<void>('auth/logout').pipe(
-      catchError(() => of(undefined)),
-      tap(() => this.session.clear()),
-      map(() => undefined),
-    );
+    return defer(() => {
+      const token = this.session.credential()?.token;
+      this.session.clear();
+      if (!token) return of(undefined);
+
+      return this.api.delete<void>('auth/logout', {
+        headers: { Authorization: `Bearer ${token}` },
+        context: new HttpContext().set(SILENT_BACKGROUND_REQUEST, true),
+      }).pipe(catchError(() => of(undefined)), map(() => undefined));
+    });
   }
 
   forgotPassword(payload: ForgotPasswordPayload): Observable<void> {

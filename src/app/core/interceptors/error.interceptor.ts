@@ -24,6 +24,7 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
   const injector = inject(Injector);
   const router = inject(Router);
   const toast = inject(ToastService);
+  const sessionGeneration = session.generation();
 
   return next(request).pipe(
     catchError((error: unknown) => {
@@ -35,6 +36,9 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
       }
       switch (error.status) {
         case 401:
+          if (sessionGeneration !== session.generation()) {
+            return throwError(() => error);
+          }
           if (
             !isUnauthenticatedAuthPath(request.url) &&
             !request.url.includes('/auth/token/refresh') &&
@@ -46,20 +50,25 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
               .refresh()
               .pipe(
                 catchError((refreshError: unknown) => {
+                  if (sessionGeneration !== session.generation()) {
+                    return throwError(() => refreshError);
+                  }
                   session.clear();
                   void router.navigate(['/auth/sign-in'], {
                     queryParams: { returnUrl: router.url },
                   });
                   return throwError(() => refreshError);
                 }),
-                switchMap(() =>
-                  next(
-                    request.clone({
-                      context: request.context.set(RENEWED, true),
-                      setHeaders: { Authorization: `Bearer ${session.credential()!.token}` },
-                    }),
-                  ),
-                ),
+                switchMap(() => {
+                  const credential = session.credential();
+                  if (!credential || sessionGeneration !== session.generation()) {
+                    return throwError(() => error);
+                  }
+                  return next(request.clone({
+                    context: request.context.set(RENEWED, true),
+                    setHeaders: { Authorization: `Bearer ${credential.token}` },
+                  }));
+                }),
               );
           }
           if (

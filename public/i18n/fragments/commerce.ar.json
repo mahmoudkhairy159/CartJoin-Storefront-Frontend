@@ -177,13 +177,7 @@
     "toPay": "المستحق",
     "pointsEarned": "النقاط المكتسبة",
     "pointsAfterDelivery": "تتاح بعد التوصيل",
-    "continueToGateway": "المتابعة إلى الدفع",
-    "proofDeadline": "ارفع إيصال التحويل قبل {{deadline}}.",
-    "revisedPayable": "الإجمالي السابق {{previous}}. الإجمالي المحدّث {{current}}.",
-    "quoteRefreshFailed": "تعذر تحديث سلتك. حاول مجدداً قبل تقديم الطلب.",
-    "quoteChanged": "إجمالي طلبك اتغيّر. راجع المبلغ الجديد قبل تأكيد الطلب.",
-    "updatingQuote": "جارٍ تحديث إجمالي طلبك…",
-    "retryDeliveryQuote": "تحديث تكلفة الشحن"
+    "continueToGateway": "المتابعة إلى الدفع"
   },
   "account": {
     "invoice": "الفاتورة",
@@ -472,7 +466,28 @@
     "supportTeam": "الدعم",
     "awaitingReply": "بانتظار ردّ الدعم…",
     "quickAnswer": "تحتاج إجابة سريعة؟",
-    "browseFaqs": "تصفّح الأسئلة الشائعة"
+    "browseFaqs": "تصفّح الأسئلة الشائعة",
+    "pdfPending": "جارٍ تجهيز ملف الفاتورة. حاول التنزيل مرة أخرى بعد لحظات.",
+    "ordersLoadFailed": "تعذّر تحميل طلباتك.",
+    "retryOrders": "إعادة المحاولة",
+    "previousOrderPage": "الصفحة السابقة",
+    "nextOrderPage": "الصفحة التالية",
+    "orderPage": "صفحة {{page}} من {{total}}",
+    "showAllOrders": "عرض جميع الطلبات",
+    "returnOrderNotFound": "تعذّر العثور على هذا الطلب في مشترياتك.",
+    "invoicePaymentFailed": "معلومات الدفع غير متاحة مؤقتًا.",
+    "refreshPayment": "التحقق من حالة الدفع",
+    "selectPaymentMethod": "اختر طريقة الدفع",
+    "resumePayment": "متابعة الدفع",
+    "paymentReconciling": "نتحقق من محاولة الدفع السابقة. راجع الحالة مرة أخرى بعد قليل.",
+    "paymentAwaitingConfirmation": "الدفع بانتظار التأكيد.",
+    "replacementOrder": "الطلب البديل",
+    "returnRefundProgress": {
+      "pending": "الاسترداد بانتظار التسوية.",
+      "partial": "تمت تسوية جزء من مبلغ الاسترداد.",
+      "attention": "يراجع المتجر طلب الاسترداد.",
+      "settled": "تمت تسوية الاسترداد."
+    }
   },
   "tracking": {
     "onIts": "في",
@@ -505,6 +520,27 @@
     "reportProblem": "أبلغ عن مشكلة",
     "pointsOnDelivery": "نقاط الطلب هتتضاف لحسابك بعد التوصيل.",
     "notFoundTitle": "لم نجد هذا الطلب",
-    "notFoundBody": "تحقق من رقم الطلب، أو افتحه من فواتيرك."
+    "notFoundBody": "تحقق من رقم الطلب، أو افتحه من فواتيرك.",
+    "partiallyDelivered": "تم توصيل جزء من الطلب",
+    "orderTracking": "تتبّع الطلب",
+    "deliveredUnits": "الوحدات المستلمة: {{delivered}} من {{required}}",
+    "parcels": "الشحنات",
+    "parcelNumber": "الشحنة {{number}}",
+    "carrierTimeline": "التسلسل الزمني لدى الناقل",
+    "carrierUnavailable": "أحدث تحديثات الناقل غير متاحة مؤقتًا."
+  },
+  "orderDraft": {
+    "title": "مراجعة مسودة طلبك",
+    "placed": "تم تقديم هذا الطلب بالفعل.",
+    "expired": "انتهت صلاحية المسودة. تواصل مع المتجر للحصول على مسودة جديدة.",
+    "revoked": "ألغى المتجر هذه المسودة.",
+    "expires": "تنتهي الصلاحية في {{date}}",
+    "deliveryOptions": "عرض خيارات التوصيل",
+    "selectShipping": "اختر طريقة الشحن",
+    "unavailable": "هذه المسودة غير متاحة. تأكد من تسجيل الدخول بالحساب الذي استلم الرابط.",
+    "addressRequired": "أدخل عنوان توصيل كاملًا.",
+    "quoteChanged": "تغيّر عرض السعر. راجع الإجمالي الجديد قبل التأكيد.",
+    "quoteFailed": "تعذّر تحديث عرض السعر. تحقق من العنوان أو تواصل مع المتجر.",
+    "confirmFailed": "تعذّر تأكيد الطلب. أعد المحاولة أو تواصل مع المتجر."
   }
 }

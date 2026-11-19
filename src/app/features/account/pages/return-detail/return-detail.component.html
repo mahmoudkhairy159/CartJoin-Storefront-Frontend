@@ -34,6 +34,17 @@
     </div>
   }
 
+  @if (ret.refund_progress; as refundProgress) {
+    <p role="status">{{ ('account.returnRefundProgress.' + refundProgress) | translate }}</p>
+  }
+  @if (ret.replacement_order; as replacement) {
+    <section class="co-sec">
+      <h3>{{ 'account.replacementOrder' | translate }} · <bdi>{{ replacement.order_number }}</bdi></h3>
+      <a class="btn sm" [routerLink]="['/track', replacement.order_number]" [queryParams]="{ return: ret.id }">
+        {{ 'account.trackParcel' | translate }}
+      </a>
+    </section>
+  }
   @if (needsShipment()) {
     <section class="co-sec active">
       <h3>

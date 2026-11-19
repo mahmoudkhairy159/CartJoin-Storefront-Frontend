@@ -25,6 +25,7 @@ import {
   Wallet,
 } from 'lucide-angular';
 
+import { placedInvoiceId } from '@core/api/checkout.api';
 import { AccountApi } from '@core/api/account.api';
 import { SessionStore } from '@core/auth/session.store';
 import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
@@ -292,11 +293,16 @@ export class CheckoutComponent {
           }
           const invoiceId = result.invoice?.id;
           this.store.reset();
-          void this.router.navigate(['/checkout/confirm', invoiceId ?? 'latest'], {
-            state: { redirectUrl: result.payment?.redirect_url ?? null },
-          });
+          void this.router.navigate(['/checkout/confirm', invoiceId ?? 'latest']);
         },
         error: (error: unknown) => {
+          const placedInvoice = placedInvoiceId(error);
+          if (placedInvoice !== null) {
+            this.store.reset();
+            this.cart.clear();
+            void this.router.navigate(['/checkout/confirm', placedInvoice]);
+            return;
+          }
           if (isPurchaseAvailabilityDenial(error)) {
             this.store.submitError.set('checkout.purchasesPaused');
             return;

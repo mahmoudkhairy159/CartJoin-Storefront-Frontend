@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
@@ -41,4 +42,11 @@ export class CheckoutApi {
       },
     });
   }
+}
+
+/** Checkout can commit the invoice even if the payment provider call fails. */
+export function placedInvoiceId(error: unknown): number | null {
+  if (!(error instanceof HttpErrorResponse)) return null;
+  const id = Number(error.error?.errors?.invoice_id);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
 }

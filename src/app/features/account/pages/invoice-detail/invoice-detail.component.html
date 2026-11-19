@@ -67,6 +67,8 @@
     </div>
   </div>
 
+  <app-invoice-payment-action [invoiceId]="inv.id" />
+
   <app-invoice-card [invoice]="inv" [compact]="true" (changed)="onChanged($event)" />
 
   @for (order of inv.orders ?? []; track order.id) {

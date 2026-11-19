@@ -4,6 +4,7 @@ import {
   Component,
   DestroyRef,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -11,22 +12,23 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Copy, LucideAngularModule, Sparkles } from 'lucide-angular';
-import { EMPTY, forkJoin, map, of, switchMap } from 'rxjs';
+import { EMPTY, Observable, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 
-import { OrdersApi } from '@core/api/orders.api';
+import { OrdersApi, PhysicalProgress } from '@core/api/orders.api';
 import { ToastService } from '@core/notifications/toast.service';
 import { Invoice, Order, Shipment, ShipmentEvent } from '@domain/models/commerce.model';
+import { orderStep } from '@domain/enums/order-status.enum';
 import { provideLucideIcons } from '@shared/icons';
 import { EmptyStateComponent, PhotoComponent, SkeletonComponent } from '@shared/components';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { ParcelMapComponent } from './parcel-map.component';
 import { ShipmentTimelineComponent } from './shipment-timeline.component';
-import { TimelineStep, buildTimeline, isDelivered, timelineProgress } from './shipment-timeline';
+import { TimelineStep, buildTimeline, timelineProgress } from './shipment-timeline';
 
 /**
  * `/track/:orderNo` — "On its way." Finds the order through the customer's
  * invoices (or `?invoice=` when known), loads `shipments/orders/{order}` and
- * the carrier feed from `shipments/{id}/track`.
+ * the carrier feed for the selected parcel.
  */
 @Component({
   selector: 'app-tracking',
@@ -58,12 +60,28 @@ export class TrackingComponent {
   readonly notFound = signal(false);
   readonly invoice = signal<Invoice | null>(null);
   readonly order = signal<Order | null>(null);
+  readonly shipments = signal<Shipment[]>([]);
+  readonly fulfillment = signal<PhysicalProgress | null>(null);
+  readonly selectedShipmentId = signal<number | null>(null);
+  readonly parcelLoading = signal(false);
+  readonly parcelTrackingFailed = signal(false);
   readonly shipment = signal<Shipment | null>(null);
   readonly events = signal<ShipmentEvent[]>([]);
 
   readonly steps = computed<TimelineStep[]>(() => buildTimeline(this.shipment(), this.events()));
   readonly progress = computed(() => timelineProgress(this.steps()));
-  readonly delivered = computed(() => isDelivered(this.shipment()));
+  readonly delivered = computed(() => {
+    const evidence = this.fulfillment();
+    if (evidence?.packing_complete) {
+      return !evidence.is_test && evidence.all_delivered;
+    }
+    return !!this.order() && orderStep(this.order()!.status) === 4;
+  });
+  readonly partiallyDelivered = computed(() => {
+    const evidence = this.fulfillment();
+    return evidence !== null && !evidence.is_test && !evidence.all_delivered && evidence.delivered_quantity > 0;
+  });
+  readonly deliveredAt = computed(() => this.fulfillment()?.delivered_at ?? this.order()?.delivered_at ?? null);
   readonly currency = computed(() => this.invoice()?.currency ?? 'EGP');
   readonly items = computed(() => this.shipment()?.items ?? this.order()?.items ?? []);
   readonly eta = computed(() => this.shipment()?.estimated_delivery_at ?? null);
@@ -101,14 +119,21 @@ export class TrackingComponent {
   constructor() {
     const invoiceParam = this.route.snapshot.queryParamMap.get('invoice');
     const orderNo = this.orderNo();
+    const reference = /^\d+$/.test(orderNo) ? { order_id: orderNo } : { order_reference: orderNo };
+    const returnParam = this.route.snapshot.queryParamMap.get('return');
     const invoice$ = invoiceParam
       ? this.api.invoice(invoiceParam).pipe(map((invoice) => (invoice ? [invoice] : [])))
-      : this.api.invoices({ search: orderNo, per_page: 50 }).pipe(map((page) => page.items));
+      : this.api.invoices({ ...reference, per_page: 1 }).pipe(map((page) => page.items));
+    const order$: Observable<{ invoice: Invoice | null; order: Order } | null> = returnParam
+      ? this.api.getReturn(returnParam).pipe(map((entry) => {
+        const order = entry?.replacement_order;
+        return order?.order_number === orderNo ? { invoice: null, order } : null;
+      }))
+      : invoice$.pipe(map((invoices) => findOrder(invoices, orderNo)));
 
-    invoice$
+    order$
       .pipe(
-        switchMap((invoices) => {
-          const match = findOrder(invoices, orderNo);
+        switchMap((match) => {
           if (!match) {
             this.notFound.set(true);
             this.loading.set(false);
@@ -116,38 +141,57 @@ export class TrackingComponent {
           }
           this.invoice.set(match.invoice);
           this.order.set(match.order);
-          return this.api.shipmentsForOrder(match.order.id);
-        }),
-        switchMap((shipments) => {
-          const shipment = shipments[0] ?? this.order()?.shipment ?? null;
-          this.shipment.set(shipment);
-          if (!shipment) {
-            return of(null);
-          }
-          return forkJoin({ shipment: of(shipment), tracking: this.api.track(shipment.id) });
+          return forkJoin({
+            shipments: this.api.shipmentsForOrder(match.order.id),
+            proof: this.api.fulfillmentProgress(match.order.id).pipe(catchError(() => of(undefined))),
+          });
         }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: (result) => {
-          if (result) {
-            const tracking = result.tracking;
-            const merged: Shipment = { ...result.shipment, ...(tracking?.shipment ?? {}) };
-            if (tracking?.estimated_delivery_at) {
-              merged.estimated_delivery_at = tracking.estimated_delivery_at;
-            }
-            this.shipment.set(merged);
-            this.events.set(tracking?.events ?? result.shipment.events ?? []);
-          }
+        next: ({ shipments, proof }) => {
+          const parcels = shipments.filter((shipment) => !shipment.is_voided);
+          const fallback = this.order()?.shipment;
+          if (!parcels.length && fallback && !fallback.is_voided) parcels.push(fallback);
+          this.shipments.set(parcels);
+          this.fulfillment.set(proof ?? null);
+          this.selectedShipmentId.set(parcels[0]?.id ?? null);
           this.loading.set(false);
         },
         error: () => {
           this.loading.set(false);
-          if (!this.order()) {
-            this.notFound.set(true);
-          }
+          if (!this.order()) this.notFound.set(true);
         },
       });
+
+    effect((onCleanup) => {
+      const selectedId = this.selectedShipmentId();
+      const selected = this.shipments().find((parcel) => parcel.id === selectedId);
+      this.shipment.set(selected ?? null);
+      this.events.set(selected?.events ?? []);
+      this.parcelLoading.set(!!selected);
+      this.parcelTrackingFailed.set(false);
+      if (!selected) return;
+
+      const request = this.api.shipmentTracking(selected.id).subscribe({
+        next: (tracking) => {
+          if (tracking) {
+            this.shipment.set({
+              ...selected,
+              ...tracking.shipment,
+              estimated_delivery_at: tracking.estimated_delivery_at ?? tracking.shipment?.estimated_delivery_at ?? selected.estimated_delivery_at,
+            });
+            this.events.set(tracking.events ?? tracking.shipment?.events ?? selected.events ?? []);
+          }
+          this.parcelLoading.set(false);
+        },
+        error: () => {
+          this.parcelLoading.set(false);
+          this.parcelTrackingFailed.set(true);
+        },
+      });
+      onCleanup(() => request.unsubscribe());
+    });
   }
 
   copyTracking(): void {
@@ -160,10 +204,6 @@ export class TrackingComponent {
       .then(() => this.toast.show('tracking.numberCopied'));
   }
 
-  todo(key: string): void {
-    // TODO(backend): delivery instructions / reschedule need carrier endpoints.
-    this.toast.show(key);
-  }
 }
 
 function findOrder(

@@ -38,14 +38,34 @@
           @if (delivered()) {
             {{ 'tracking.deliveredTitle' | translate }}
             <em>{{ 'tracking.deliveredEm' | translate }}</em>
+          } @else if (partiallyDelivered()) {
+            {{ 'tracking.partiallyDelivered' | translate }}
           } @else {
-            {{ 'tracking.onIts' | translate }} <em>{{ 'tracking.way' | translate }}</em>
+            {{ 'tracking.orderTracking' | translate }}
           }
         </h1>
+        @if (fulfillment(); as proof) {
+          @if (proof.packing_complete && !proof.is_test) {
+            <p>{{ 'tracking.deliveredUnits' | translate: { delivered: proof.delivered_quantity, required: proof.required_quantity } }}</p>
+          }
+        }
+        @if (shipments().length > 1) {
+          <nav class="parcels" [attr.aria-label]="'tracking.parcels' | translate">
+            @for (parcel of shipments(); track parcel.id; let number = $index) {
+              <button type="button" class="chip" [class.on]="selectedShipmentId() === parcel.id"
+                [attr.aria-pressed]="selectedShipmentId() === parcel.id" (click)="selectedShipmentId.set(parcel.id)">
+                {{ 'tracking.parcelNumber' | translate: { number: number + 1 } }}
+                @if (parcel.status_label) { · {{ parcel.status_label }} }
+              </button>
+            }
+          </nav>
+        }
         <div class="eta">
           @if (delivered()) {
-            {{ 'tracking.deliveredOn' | translate }}
-            <em>{{ shipment()?.delivered_at | date: 'EEE d MMM' }}</em>
+            @if (deliveredAt(); as deliveredDate) {
+              {{ 'tracking.deliveredOn' | translate }}
+              <em>{{ deliveredDate | date: 'EEE d MMM' }}</em>
+            }
           } @else if (eta(); as when) {
             {{ 'tracking.arrives' | translate }}
             <em>
@@ -78,11 +98,19 @@
         @if (!shipment()) {
           <p class="muted note">{{ 'tracking.noShipmentYet' | translate }}</p>
         }
-        <app-shipment-timeline [steps]="steps()" />
+        @if (shipment(); as parcel) {
+          <p class="muted">{{ 'tracking.carrierTimeline' | translate }} · {{ parcel.status_label }}</p>
+          @if (parcelLoading()) {
+            <app-skeleton kind="line" [count]="2" />
+          } @else {
+            @if (parcelTrackingFailed()) { <p role="status">{{ 'tracking.carrierUnavailable' | translate }}</p> }
+            <app-shipment-timeline [steps]="steps()" />
+          }
+        }
       </div>
 
       <aside class="summary">
-        <h3 class="display">{{ 'tracking.inThisParcel' | translate }}</h3>
+        <h3 class="display">{{ (shipment()?.items ? 'tracking.inThisParcel' : 'account.items') | translate }}</h3>
         @for (item of items(); track item.id) {
           <div class="mini">
             <app-photo
@@ -147,12 +175,6 @@
         }
         <div class="hair"></div>
         <div class="actions">
-          <button type="button" class="btn sm ghost" (click)="todo('tracking.instructionsTodo')">
-            {{ 'tracking.addInstructions' | translate }}
-          </button>
-          <button type="button" class="btn sm ghost" (click)="todo('tracking.rescheduleTodo')">
-            {{ 'tracking.reschedule' | translate }}
-          </button>
           <a
             class="btn sm ghost"
             routerLink="/account/support"

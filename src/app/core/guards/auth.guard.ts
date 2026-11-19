@@ -9,6 +9,8 @@ export const authGuard: CanMatchFn = (_route, segments) => {
   if (session.isAuthenticated()) {
     return true;
   }
-  const returnUrl = '/' + segments.map((segment) => segment.path).join('/');
-  return inject(Router).createUrlTree(['/auth/sign-in'], { queryParams: { returnUrl } });
+  const router = inject(Router);
+  const state = router.currentNavigation()?.extractedUrl;
+  const returnUrl = state ? router.serializeUrl(state) : '/' + segments.map((segment) => segment.path).join('/');
+  return router.createUrlTree(['/auth/sign-in'], { queryParams: { returnUrl } });
 };

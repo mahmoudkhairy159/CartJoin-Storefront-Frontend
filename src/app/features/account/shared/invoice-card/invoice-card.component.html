@@ -82,7 +82,8 @@
             [queryParams]="{ invoice: inv.id }"
             >{{ 'account.trackParcel' | translate }}</a
           >
-        } @else if (canCancel(order)) {
+        }
+        @if (canCancel(order)) {
           <button
             type="button"
             class="btn sm ghost"
@@ -94,13 +95,15 @@
             }}
           </button>
         }
-        @if (isDelivered(order)) {
+        @if (canReturn(order)) {
           <a
             class="btn sm ghost"
             routerLink="/account/returns"
             [queryParams]="{ order: order.id }"
             >{{ 'account.returnItems' | translate }}</a
           >
+        }
+        @if (isDelivered(order)) {
           <a class="btn sm ghost" routerLink="/account/reviews">{{
             'account.writeReview' | translate
           }}</a>

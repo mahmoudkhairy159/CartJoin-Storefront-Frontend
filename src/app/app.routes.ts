@@ -106,6 +106,13 @@ export const routes: Routes = [
           import('@features/checkout/checkout.routes').then((m) => m.checkoutRoutes),
       },
       {
+        path: 'order-drafts/:id',
+        canMatch: [authGuard],
+        loadComponent: () =>
+          import('@features/checkout/draft/order-draft.component').then((m) => m.OrderDraftComponent),
+        data: { title: 'orderDraft.title' },
+      },
+      {
         path: 'account',
         canMatch: [authGuard],
         loadChildren: () => import('@features/account/account.routes').then((m) => m.accountRoutes),

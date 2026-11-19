@@ -4,11 +4,10 @@ import {
   Component,
   DestroyRef,
   computed,
-  effect,
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -22,12 +21,13 @@ import {
   RotateCcw,
   TriangleAlert,
 } from 'lucide-angular';
-import { finalize, map } from 'rxjs';
+import { EMPTY, Subscription, catchError, finalize, map, switchMap } from 'rxjs';
 
 import { EngagementApi } from '@core/api/engagement.api';
+import { Pagination } from '@core/models/paginated.model';
 import { OrdersApi } from '@core/api/orders.api';
 import { ToastService } from '@core/notifications/toast.service';
-import { OrderStatus, RefundMethod, ReturnStatus } from '@domain/enums/order-status.enum';
+import { RefundMethod, ReturnStatus } from '@domain/enums/order-status.enum';
 import { BadgeTone } from '@domain/enums/order-status.enum';
 import {
   Order,
@@ -99,21 +99,21 @@ export class ReturnsComponent {
   readonly RefundMethod = RefundMethod;
 
   /* ---------- order selection ---------- */
-  readonly requestedOrder = toSignal(
-    this.route.queryParamMap.pipe(map((params) => params.get('order'))),
-    { initialValue: null },
-  );
-  readonly deliveredOrders = computed<Order[]>(() =>
-    this.store
-      .invoices()
-      .flatMap((invoice) =>
-        (invoice.orders ?? []).filter((order) => order.status === OrderStatus.Delivered),
-      ),
-  );
-  readonly selectedOrderId = signal<number | null>(null);
-  readonly selectedOrder = computed(
-    () => this.deliveredOrders().find((order) => order.id === this.selectedOrderId()) ?? null,
-  );
+  readonly candidateOrders = signal<Order[]>([]);
+  readonly candidatesPage = signal<Pagination | null>(null);
+  readonly candidatesLoading = signal(true);
+  readonly candidatesFailed = signal(false);
+  readonly lookupFailed = signal(false);
+  readonly selectedOrder = signal<Order | null>(null);
+  readonly selectedOrderId = computed(() => this.selectedOrder()?.id ?? null);
+  readonly deliveredOrders = computed(() => {
+    const selected = this.selectedOrder();
+    const candidates = this.candidateOrders();
+    return selected && !candidates.some((order) => order.id === selected.id)
+      ? [selected, ...candidates] : candidates;
+  });
+  private candidateRequest?: Subscription;
+  private eligibilityRequest?: Subscription;
 
   /* ---------- wizard ---------- */
   readonly step = signal<1 | 2 | 3>(1);
@@ -185,12 +185,6 @@ export class ReturnsComponent {
         labelKey: 'account.refund.storeCredit',
         hintKey: 'account.refund.storeCreditHint',
       },
-      {
-        method: RefundMethod.Exchange,
-        ...pick(RefundMethod.Exchange),
-        labelKey: 'account.refund.exchange',
-        hintKey: 'account.refund.exchangeHint',
-      },
     ];
   });
 
@@ -199,32 +193,68 @@ export class ReturnsComponent {
   readonly historyLoading = signal(true);
 
   constructor() {
-    this.store.loadInvoices();
+    this.loadCandidates();
     this.loadHistory();
-
-    effect(() => {
-      const requested = this.requestedOrder();
-      const orders = this.deliveredOrders();
-      if (this.selectedOrderId() !== null || !orders.length) {
-        return;
-      }
-      const match = requested
-        ? orders.find((order) => String(order.id) === requested || order.order_number === requested)
-        : undefined;
-      this.pickOrder((match ?? orders[0])!.id);
+    this.route.queryParamMap.pipe(
+      map((params) => params.get('order')),
+      switchMap((requested) => {
+        if (!requested) return EMPTY;
+        this.lookupFailed.set(false);
+        const reference = /^\d+$/.test(requested) ? { order_id: requested } : { order_reference: requested };
+        return this.store.request(this.orders.invoices({ ...reference, per_page: 1 })).pipe(
+          map((page) => page.items.flatMap((invoice) => invoice.orders ?? []).find((order) =>
+            String(order.id) === requested || order.order_number === requested,
+          )),
+          catchError(() => {
+            this.lookupFailed.set(true);
+            return EMPTY;
+          }),
+        );
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe((order) => {
+      if (order) this.pickOrder(order.id, order);
+      else this.lookupFailed.set(true);
     });
   }
 
-  pickOrder(orderId: number): void {
-    this.selectedOrderId.set(orderId);
+  loadCandidates(page = 1): void {
+    this.candidateRequest?.unsubscribe();
+    this.candidatesLoading.set(true);
+    this.candidatesFailed.set(false);
+    this.candidateRequest = this.store.request(this.orders.invoices({ order_state: 'returnable', page, per_page: 15 }))
+      .pipe(
+        finalize(() => this.candidatesLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      ).subscribe({
+        next: (result) => {
+          const orders = result.items.flatMap((invoice) => invoice.orders ?? []);
+          this.candidateOrders.set(orders);
+          this.candidatesPage.set(result.pagination);
+          const first = orders[0];
+          if (first && !this.selectedOrder() && !this.route.snapshot.queryParamMap.has('order')) {
+            this.pickOrder(first.id, first);
+          }
+        },
+        error: () => this.candidatesFailed.set(true),
+      });
+  }
+
+  pickOrder(orderId: number, known?: Order): void {
+    const order = known ?? this.deliveredOrders().find((entry) => entry.id === orderId);
+    if (!order) return;
+    this.lookupFailed.set(false);
+    this.eligibilityRequest?.unsubscribe();
+    this.selectedOrder.set(order);
     this.step.set(1);
     this.eligibility.set(null);
     this.picks.set([]);
     this.reason.set(null);
+    this.note.set('');
+    this.photos.set([]);
     this.preview.set(null);
     this.eligibilityLoading.set(true);
-    this.orders
-      .returnEligibility(orderId)
+    this.eligibilityRequest = this.store.request(this.orders.returnEligibility(orderId))
       .pipe(
         finalize(() => this.eligibilityLoading.set(false)),
         takeUntilDestroyed(this.destroyRef),
@@ -232,13 +262,12 @@ export class ReturnsComponent {
       .subscribe({
         next: (eligibility) => {
           this.eligibility.set(eligibility ?? null);
-          this.picks.set(
-            (eligibility?.lines ?? []).map((line, index) => ({
-              orderItemId: line.order_item_id,
-              selected: index === 0,
-              quantity: Math.min(1, line.returnable_quantity ?? line.quantity),
-            })),
-          );
+          const eligibleLines = (eligibility?.lines ?? []).filter((line) => (line.returnable_quantity ?? line.quantity) > 0);
+          this.picks.set(eligibleLines.map((line, index) => ({
+            orderItemId: line.order_item_id,
+            selected: index === 0,
+            quantity: 1,
+          })));
           if (eligibility?.reasons[0] && !this.reason()) {
             this.reason.set(eligibility.reasons[0].code);
           }

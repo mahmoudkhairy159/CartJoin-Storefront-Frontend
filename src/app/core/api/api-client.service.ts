@@ -1,4 +1,4 @@
-import { HttpClient, HttpContext, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpHeaders, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map, concatMap } from 'rxjs';
 import { GuestShoppingAccess } from './guest-shopping-access.service';
@@ -39,12 +39,13 @@ export class ApiClient {
     return this.request<RawPaginated<T>>('GET', path, options).pipe(map(normalizePaginated));
   }
 
-  getBlob(path: string, options: Omit<ApiRequestOptions, 'body'> = {}): Observable<Blob> {
+  getBlob(path: string, options: Omit<ApiRequestOptions, 'body'> = {}): Observable<HttpResponse<Blob>> {
     return this.guests.resolve(path, options.headers).pipe(concatMap((access) => this.http.get(this.toUrl(access.path), {
       context: options.context,
       headers: access.headers,
       params: toHttpParams(options.params),
       responseType: 'blob',
+      observe: 'response',
     })));
   }
 

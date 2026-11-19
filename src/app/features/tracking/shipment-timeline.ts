@@ -1,4 +1,3 @@
-import { ShippingStatus } from '@domain/enums/order-status.enum';
 import { Shipment, ShipmentEvent } from '@domain/models/commerce.model';
 
 export type TimelineState = 'done' | 'now' | 'next';
@@ -18,9 +17,20 @@ export type TimelineKey = 'confirmed' | 'packed' | 'in_transit' | 'out_for_deliv
 export const TIMELINE_KEYS: TimelineKey[] = ['confirmed', 'packed', 'in_transit', 'out_for_delivery', 'delivered'];
 
 /** Carrier event wording → one of the five canonical milestones. */
-export function classifyEvent(status: string | null | undefined): TimelineKey {
-  const text = (status ?? '').toLowerCase();
-  if (/out[\s_-]*for[\s_-]*delivery|courier|with driver|attempt/.test(text)) {
+export function classifyEvent(status: number | string | null | undefined): TimelineKey {
+  // Shipment's parcel statuses differ from the order-level shipping status.
+  switch (status) {
+    case 1: return 'confirmed';
+    case 2:
+    case 3: return 'packed';
+    case 4:
+    case 5:
+    case 7: return 'in_transit';
+    case 6: return 'delivered';
+    default: break;
+  }
+  const text = String(status ?? '').toLowerCase();
+  if (/out[\s_-]*for[\s_-]*delivery|courier|with driver|attempt|fail|except|refus|undeliver|not[\s_-]+deliver/.test(text)) {
     return 'out_for_delivery';
   }
   if (/deliver|signed|received by/.test(text)) {
@@ -57,7 +67,7 @@ export function buildTimeline(shipment: Shipment | null | undefined, events: Shi
     }
   });
   if (highest < 0 && shipment) {
-    highest = statusIndex(shipment.status);
+    highest = TIMELINE_KEYS.indexOf(classifyEvent(shipment.status));
   }
   if (delivered) {
     highest = TIMELINE_KEYS.length - 1;
@@ -96,25 +106,7 @@ export function isDelivered(shipment: Shipment | null | undefined): boolean {
     return false;
   }
   if (typeof shipment.status === 'number') {
-    return shipment.status === ShippingStatus.Delivered;
+    return shipment.status === 6;
   }
-  return /deliver/i.test(shipment.status) || !!shipment.delivered_at;
-}
-
-function statusIndex(status: ShippingStatus | string): number {
-  if (typeof status === 'number') {
-    switch (status) {
-      case ShippingStatus.Pending:
-        return 0;
-      case ShippingStatus.Processing:
-        return 1;
-      case ShippingStatus.Shipped:
-        return 2;
-      case ShippingStatus.Delivered:
-        return 4;
-      default:
-        return 0;
-    }
-  }
-  return TIMELINE_KEYS.indexOf(classifyEvent(status));
+  return /^delivered$/i.test(shipment.status) || !!shipment.delivered_at;
 }

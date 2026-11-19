@@ -13,9 +13,11 @@ export class SessionStore {
   private readonly storage = inject(TokenStorage);
   private readonly credentialSignal = signal<SessionCredential | null>(this.storage.read());
   private readonly customerSignal = signal<Customer | null>(null);
+  private readonly generationSignal = signal(0);
 
   readonly credential = this.credentialSignal.asReadonly();
   readonly customer = this.customerSignal.asReadonly();
+  readonly generation = this.generationSignal.asReadonly();
   readonly token = computed(() => {
     const credential = this.credentialSignal();
     return credential && credential.expiresAt > Date.now() ? credential.token : null;
@@ -30,6 +32,14 @@ export class SessionStore {
   });
 
   setCredential(credential: SessionCredential): void {
+    const previous = this.credentialSignal();
+    const sameSession = previous?.sessionId && credential.sessionId
+      ? previous.sessionId === credential.sessionId
+      : previous?.token === credential.token;
+    if (!sameSession) {
+      this.customerSignal.set(null);
+      this.generationSignal.update((value) => value + 1);
+    }
     this.credentialSignal.set(credential);
     this.storage.write(credential);
   }
@@ -42,5 +52,6 @@ export class SessionStore {
     this.storage.clear(this.credentialSignal());
     this.credentialSignal.set(null);
     this.customerSignal.set(null);
+    this.generationSignal.update((value) => value + 1);
   }
 }

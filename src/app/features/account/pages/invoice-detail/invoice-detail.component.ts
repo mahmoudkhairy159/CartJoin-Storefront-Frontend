@@ -26,6 +26,7 @@ import {
 } from '@shared/components';
 import { provideLucideIcons } from '@shared/icons';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
+import { InvoicePaymentActionComponent } from '../../../commerce-common/invoice-payment-action.component';
 import { downloadBlob, shortRef } from '../../../commerce-common/download';
 import { AccountStore } from '../../account.store';
 import { InvoiceCardComponent } from '../../shared/invoice-card/invoice-card.component';
@@ -44,6 +45,7 @@ import { InvoiceCardComponent } from '../../shared/invoice-card/invoice-card.com
     EmptyStateComponent,
     StatusBadgeComponent,
     InvoiceCardComponent,
+    InvoicePaymentActionComponent,
     LucideAngularModule,
   ],
   providers: [provideLucideIcons({ FileDown, Link })],
@@ -108,8 +110,7 @@ export class InvoiceDetailComponent {
 
   constructor() {
     const id = this.route.snapshot.paramMap.get('id') ?? '';
-    this.api
-      .invoice(id)
+    this.store.request(this.api.invoice(id))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (invoice) => {
@@ -145,7 +146,11 @@ export class InvoiceDetailComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (blob) => {
-          downloadBlob(blob, `${invoice.invoice_number}.pdf`);
+          if (blob) {
+            downloadBlob(blob, `${invoice.invoice_number}.pdf`);
+          } else {
+            this.toast.show('account.pdfPending');
+          }
           this.downloading.set(false);
         },
         error: () => {

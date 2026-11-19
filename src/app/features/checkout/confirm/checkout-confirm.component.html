@@ -46,21 +46,11 @@
       </div>
     }
 
-    @if (session.isAuthenticated() && testPaymentId(); as paymentId) {
-      <app-test-payment [paymentId]="paymentId" (completed)="paymentSimulated($event)" />
-    }
     @if (paymentOutcome(); as outcome) { <p role="status" class="body">{{ outcome | translate }}</p> }
-    @if (proofExpiresAt(); as deadline) {
-      <p class="body">{{ 'checkout.proofDeadline' | translate: { deadline: (deadline | date: 'medium') } }}</p>
-      @if (session.isAuthenticated()) {
-        <a routerLink="/account/payments">{{ 'account.uploadProof' | translate }}</a>
-      }
-    }
     <div class="ctas">
-      @if (redirectUrl()) {
-        <button type="button" class="btn accent" (click)="continueToPayment()">
-          {{ 'checkout.continueToGateway' | translate }} <lucide-icon name="external-link" />
-        </button>
+
+      @if (session.isAuthenticated() && invoice(); as payableInvoice) {
+        <app-invoice-payment-action [invoiceId]="payableInvoice.id" (completed)="paymentSimulated($event)" />
       }
       @if (session.isAuthenticated()) {
       <a class="btn" routerLink="/account/orders"

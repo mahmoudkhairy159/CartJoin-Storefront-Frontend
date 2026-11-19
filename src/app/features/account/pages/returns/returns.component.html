@@ -16,8 +16,15 @@
     ><span [class.on]="step() >= 3"></span>
   </div>
 
-  @if (!store.invoicesLoaded()) {
+  @if (lookupFailed()) {
+    <p role="alert">{{ 'account.returnOrderNotFound' | translate }}</p>
+  }
+
+  @if (candidatesLoading() && !deliveredOrders().length) {
     <app-skeleton kind="line" [count]="3" />
+  } @else if (candidatesFailed() && !deliveredOrders().length) {
+    <p role="alert">{{ 'account.ordersLoadFailed' | translate }}</p>
+    <button type="button" class="btn sm" (click)="loadCandidates()">{{ 'account.retryOrders' | translate }}</button>
   } @else if (!deliveredOrders().length) {
     <p class="muted">{{ 'account.noDeliveredOrders' | translate }}</p>
   } @else {
@@ -26,7 +33,8 @@
       <div class="body">
         <div class="field order-pick">
           <label for="ret-order">{{ 'account.whichOrder' | translate }}</label>
-          <select id="ret-order" [value]="selectedOrderId()" (change)="onOrderChange($event)">
+          <select id="ret-order" [value]="selectedOrderId() ?? ''" (change)="onOrderChange($event)">
+            <option value="" disabled>{{ 'account.whichOrder' | translate }}</option>
             @for (order of deliveredOrders(); track order.id) {
               <option [value]="order.id">
                 {{ order.order_number }} · {{ order.vendor?.name }}
@@ -34,6 +42,17 @@
             }
           </select>
         </div>
+        @if (candidatesPage(); as page) {
+          @if (page.last_page > 1) {
+            <nav class="toolbar" [attr.aria-label]="'account.orders' | translate">
+              <button type="button" class="btn sm ghost" [disabled]="candidatesLoading() || page.current_page <= 1"
+                (click)="loadCandidates(page.current_page - 1)">{{ 'account.previousOrderPage' | translate }}</button>
+              <span>{{ 'account.orderPage' | translate: { page: page.current_page, total: page.last_page } }}</span>
+              <button type="button" class="btn sm ghost" [disabled]="candidatesLoading() || page.current_page >= page.last_page"
+                (click)="loadCandidates(page.current_page + 1)">{{ 'account.nextOrderPage' | translate }}</button>
+            </nav>
+          }
+        }
         <p class="muted small">
           {{ 'account.eligibleLinesBody' | translate: { days: eligibility()?.window_days ?? 14 } }}
           @if (windowDays() !== null) {

@@ -105,7 +105,13 @@ export class CheckoutStore {
     () => this.sendingAttempt()?.scope === this.purchaseAvailability.scope(),
   );
   readonly submitError = signal<string | null>(null);
-  readonly lastResult = signal<CheckoutResult | null>(null);
+  private readonly lastPlacement = signal<{ result: CheckoutResult; scope: string; guestToken?: string } | null>(null);
+  readonly lastResult = () => {
+    const placement = this.lastPlacement();
+    if (!placement || placement.scope !== this.purchaseAvailability.scope()) return null;
+    if (placement.guestToken && placement.guestToken !== this.tokens.readGuest()?.token) return null;
+    return placement.result;
+  };
   readonly contactEmail = signal('');
 
   readonly selectedAddress = computed(
@@ -430,7 +436,7 @@ export class CheckoutStore {
         next: (result) => {
           if (result) {
             this.pendingAttempt.set(null);
-            this.lastResult.set(result);
+            this.lastPlacement.set({ result, scope: attempt.scope, guestToken: attempt.guestToken });
             this.cartStore.clear();
           }
         },

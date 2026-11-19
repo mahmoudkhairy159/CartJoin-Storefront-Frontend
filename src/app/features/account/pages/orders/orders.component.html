@@ -12,7 +12,7 @@
         role="tab"
         [class.on]="filter() === option"
         [attr.aria-selected]="filter() === option"
-        (click)="filter.set(option)"
+        (click)="setFilter(option)"
       >
         {{ 'account.filters.' + option | translate }}
       </button>
@@ -21,25 +21,53 @@
   <input
     class="chip"
     type="search"
+    maxlength="100"
+    [attr.aria-label]="'account.searchOrders' | translate"
     [placeholder]="'account.searchOrders' | translate"
     [value]="query()"
     (input)="onSearch($event)"
   />
 </div>
 
-@if (store.invoicesLoading() && !store.invoices().length) {
+@if (exactReference(); as reference) {
+  <p class="reference">
+    <bdi>{{ reference }}</bdi>
+    <button type="button" class="btn sm ghost" (click)="clearReference()">
+      {{ 'account.showAllOrders' | translate }}
+    </button>
+  </p>
+}
+
+@if (loading()) {
   <app-skeleton kind="block" [count]="3" />
-} @else if (!visible().length) {
-  <app-empty-state
-    [title]="'account.noInvoicesTitle' | translate"
-    [body]="(query() ? 'account.noInvoicesMatch' : 'account.noInvoicesBody') | translate"
-  >
-    <a class="btn sm" routerLink="/shop">{{ 'cart.continueShopping' | translate }}</a>
-  </app-empty-state>
-} @else {
-  <div>
-    @for (invoice of visible(); track invoice.id) {
+} @else if (failed()) {
+  <p role="alert">{{ 'account.ordersLoadFailed' | translate }}</p>
+  <button type="button" class="btn sm" (click)="retry()">{{ 'account.retryOrders' | translate }}</button>
+} @else if (result(); as orders) {
+  @if (!orders.items.length) {
+    <app-empty-state
+      [title]="'account.noInvoicesTitle' | translate"
+      [body]="(query() || exactReference() || filter() !== 'all' ? 'account.noInvoicesMatch' : 'account.noInvoicesBody') | translate"
+    >
+      <a class="btn sm" routerLink="/shop">{{ 'cart.continueShopping' | translate }}</a>
+    </app-empty-state>
+  } @else {
+    @for (invoice of orders.items; track invoice.id) {
       <app-invoice-card [invoice]="invoice" (changed)="onChanged($event)" />
     }
-  </div>
+  }
+
+  @if (orders.pagination.last_page > 1) {
+    <nav class="pages" [attr.aria-label]="'account.orders' | translate">
+      <button type="button" class="btn sm ghost" [disabled]="orders.pagination.current_page <= 1"
+        (click)="changePage(orders.pagination.current_page - 1)">
+        {{ 'account.previousOrderPage' | translate }}
+      </button>
+      <span>{{ 'account.orderPage' | translate: { page: orders.pagination.current_page, total: orders.pagination.last_page } }}</span>
+      <button type="button" class="btn sm ghost" [disabled]="orders.pagination.current_page >= orders.pagination.last_page"
+        (click)="changePage(orders.pagination.current_page + 1)">
+        {{ 'account.nextOrderPage' | translate }}
+      </button>
+    </nav>
+  }
 }

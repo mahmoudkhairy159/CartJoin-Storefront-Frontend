@@ -1,0 +1,57 @@
+<main class="wrap">
+  <h1 class="display">{{ 'orderDraft.title' | translate }}</h1>
+  @if (loading()) {
+    <app-skeleton kind="line" [count]="4" />
+  } @else if (draft(); as order) {
+    @if (order.status === 'placed' && order.invoice_id) {
+      <p>{{ 'orderDraft.placed' | translate }}</p>
+      <a class="btn" [routerLink]="['/account/invoices', order.invoice_id]">{{ 'account.invoice' | translate }}</a>
+    } @else if (order.status !== 'open') {
+      <p role="status">{{ ('orderDraft.' + order.status) | translate }}</p>
+    } @else {
+      <p class="muted">{{ 'orderDraft.expires' | translate: { date: order.expires_at | date: 'medium' } }}</p>
+      <section>
+        <h2>{{ 'account.items' | translate }}</h2>
+        <ul>
+          @for (item of order.items; track item.variant_id) {
+            <li><span><bdi>{{ item.product_name }}</bdi> @if (item.variant_name) { · {{ item.variant_name }} }</span>
+              <span>{{ 'account.qty' | translate }} {{ item.quantity }}</span></li>
+          }
+        </ul>
+      </section>
+      <section>
+        <h2>{{ 'checkout.shippingAddress' | translate }}</h2>
+        <app-address-form [form]="form" />
+        <button type="button" class="btn" (click)="getDeliveryOptions()" [disabled]="placing()">
+          {{ 'orderDraft.deliveryOptions' | translate }}
+        </button>
+      </section>
+      @if (shippingOptions().length) {
+        <section>
+          <label for="draft-shipping">{{ 'checkout.delivery' | translate }}</label>
+          <select id="draft-shipping" [value]="shippingId() ?? ''" (change)="selectShipping($event)" [disabled]="placing()">
+            <option value="">{{ 'orderDraft.selectShipping' | translate }}</option>
+            @for (method of shippingOptions(); track method.id) {
+              <option [value]="method.id">{{ method.name }} · {{ method.cost | money: order.currency }}</option>
+            }
+          </select>
+          <label for="draft-payment">{{ 'checkout.payment' | translate }}</label>
+          <select id="draft-payment" [value]="payment() ?? ''" (change)="selectPayment($event)" [disabled]="placing()">
+            <option value="">{{ 'account.selectPaymentMethod' | translate }}</option>
+            @for (option of paymentMethods(); track option.provider) {
+              <option [value]="option.provider">{{ option.label }}</option>
+            }
+          </select>
+          @if (busy()) { <app-skeleton kind="line" [count]="2" /> }
+          @if (quote(); as total) {
+            <div class="total"><span>{{ 'account.grandTotal' | translate }}</span><b>{{ total.grand_total | money: order.currency }}</b></div>
+            <button type="button" class="btn accent" (click)="confirm()" [disabled]="!payment() || busy() || placing()">
+              {{ 'checkout.reviewAndPlace' | translate }}
+            </button>
+          }
+        </section>
+      }
+    }
+  }
+  @if (problem(); as key) { <p role="alert">{{ key | translate }}</p> }
+</main>

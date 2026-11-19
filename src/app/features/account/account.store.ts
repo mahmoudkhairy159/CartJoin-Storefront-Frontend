@@ -1,12 +1,30 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
-import { finalize } from 'rxjs';
+import { Injectable, computed, inject, linkedSignal } from '@angular/core';
+import { toObservable } from '@angular/core/rxjs-interop';
+import { EMPTY, Observable, catchError, defer, filter, finalize, takeUntil, throwError } from 'rxjs';
 
 import { EngagementApi } from '@core/api/engagement.api';
 import { MoneyApi } from '@core/api/money.api';
 import { OrdersApi } from '@core/api/orders.api';
-import { OrderStatus } from '@domain/enums/order-status.enum';
+import { SessionStore } from '@core/auth/session.store';
+import { TenantService } from '@core/tenant/tenant.service';
+import { OrderStatus, orderStep } from '@domain/enums/order-status.enum';
 import { Invoice } from '@domain/models/commerce.model';
 import { LoyaltyAccount, WalletAccount } from '@domain/models/money-loyalty.model';
+
+interface AccountData {
+  invoices: Invoice[];
+  wallet: WalletAccount[];
+  loyalty: LoyaltyAccount | null;
+  unread: number;
+}
+
+type AccountCache = {
+  [Key in keyof AccountData]: {
+    value: AccountData[Key];
+    loaded: boolean;
+    loading: boolean;
+  };
+};
 
 /**
  * Small cache shared by the account shell and its pages so the nav badges,
@@ -19,20 +37,34 @@ export class AccountStore {
   private readonly money = inject(MoneyApi);
   private readonly engagement = inject(EngagementApi);
 
-  readonly invoices = signal<Invoice[]>([]);
-  readonly invoicesLoaded = signal(false);
-  readonly invoicesLoading = signal(false);
+  private readonly session = inject(SessionStore);
+  private readonly tenant = inject(TenantService);
 
-  readonly wallets = signal<WalletAccount[]>([]);
-  readonly walletLoaded = signal(false);
-  readonly walletLoading = signal(false);
+  readonly scope = computed(() => this.session.isAuthenticated()
+    ? JSON.stringify([this.tenant.tenantId(), this.session.generation()])
+    : null);
+  private readonly scopeChanges = toObservable(this.scope);
+  private readonly cache = linkedSignal({
+    source: this.scope,
+    computation: (): AccountCache => ({
+      invoices: { value: [], loaded: false, loading: false },
+      wallet: { value: [], loaded: false, loading: false },
+      loyalty: { value: null, loaded: false, loading: false },
+      unread: { value: 0, loaded: false, loading: false },
+    }),
+  });
 
-  readonly loyalty = signal<LoyaltyAccount | null>(null);
-  readonly loyaltyLoaded = signal(false);
-  readonly loyaltyLoading = signal(false);
-
-  readonly unreadNotifications = signal(0);
-  readonly notificationsLoaded = signal(false);
+  readonly invoices = computed(() => this.cache().invoices.value);
+  readonly invoicesLoaded = computed(() => this.cache().invoices.loaded);
+  readonly invoicesLoading = computed(() => this.cache().invoices.loading);
+  readonly wallets = computed(() => this.cache().wallet.value);
+  readonly walletLoaded = computed(() => this.cache().wallet.loaded);
+  readonly walletLoading = computed(() => this.cache().wallet.loading);
+  readonly loyalty = computed(() => this.cache().loyalty.value);
+  readonly loyaltyLoaded = computed(() => this.cache().loyalty.loaded);
+  readonly loyaltyLoading = computed(() => this.cache().loyalty.loading);
+  readonly unreadNotifications = computed(() => this.cache().unread.value);
+  readonly notificationsLoaded = computed(() => this.cache().unread.loaded);
 
   readonly primaryWallet = computed(() => this.wallets().find((w) => w.status === 'active') ?? this.wallets()[0] ?? null);
   readonly openOrders = computed(() =>
@@ -46,94 +78,86 @@ export class AccountStore {
       (invoice.orders ?? []).map((order) => ({ invoice, order })),
     );
     return (
-      orders.find(({ order }) => order.status === OrderStatus.Shipped) ??
+      orders.find(({ order }) => orderStep(order.status) === 3) ??
       orders.find(({ order }) => isOpen(order.status)) ??
       null
     );
   });
 
-  loadInvoices(force = false): void {
-    if (this.invoicesLoading() || (this.invoicesLoaded() && !force)) {
-      return;
-    }
-    this.invoicesLoading.set(true);
-    this.orders
-      .invoices({ per_page: 25 })
-      .pipe(finalize(() => this.invoicesLoading.set(false)))
-      .subscribe({
-        next: (page) => {
-          this.invoices.set(page.items);
-          this.invoicesLoaded.set(true);
-        },
-        error: () => this.invoicesLoaded.set(true),
-      });
+  request<T>(source: Observable<T>): Observable<T> {
+    return defer(() => {
+      const scope = this.scope();
+      if (scope === null) return EMPTY;
+      return source.pipe(
+        filter(() => this.scope() === scope),
+        catchError((error: unknown) => this.scope() === scope ? throwError(() => error) : EMPTY),
+        takeUntil(this.scopeChanges.pipe(filter((value) => value !== scope && this.scope() !== scope))),
+      );
+    });
   }
 
-  /** Replace one invoice in the cache after a mutation (cancel, pay). */
+  loadInvoices(force = false): void {
+    this.load('invoices', this.orders.invoices({ per_page: 25 }), (page) => page.items, force);
+  }
+
+  /** Replace an invoice after an account-scoped mutation. */
   patchInvoice(invoice: Invoice): void {
-    this.invoices.update((list) => {
-      const index = list.findIndex((entry) => entry.id === invoice.id);
-      if (index < 0) {
-        return [invoice, ...list];
-      }
-      const next = [...list];
-      next[index] = invoice;
-      return next;
-    });
+    if (this.scope() === null) return;
+    const invoices = this.invoices();
+    const index = invoices.findIndex((entry) => entry.id === invoice.id);
+    if (index < 0) return;
+    const next = [...invoices];
+    next[index] = invoice;
+    this.patch('invoices', { value: next });
   }
 
   loadWallet(force = false): void {
-    if (this.walletLoading() || (this.walletLoaded() && !force)) {
-      return;
-    }
-    this.walletLoading.set(true);
-    this.money
-      .walletAccounts()
-      .pipe(finalize(() => this.walletLoading.set(false)))
-      .subscribe({
-        next: (accounts) => {
-          this.wallets.set(accounts);
-          this.walletLoaded.set(true);
-        },
-        error: () => this.walletLoaded.set(true),
-      });
+    this.load('wallet', this.money.walletAccounts(), (accounts) => accounts, force);
   }
 
   loadLoyalty(force = false): void {
-    if (this.loyaltyLoading() || (this.loyaltyLoaded() && !force)) {
-      return;
-    }
-    this.loyaltyLoading.set(true);
-    this.money
-      .loyaltyAccount()
-      .pipe(finalize(() => this.loyaltyLoading.set(false)))
-      .subscribe({
-        next: (account) => {
-          this.loyalty.set(account ?? null);
-          this.loyaltyLoaded.set(true);
-        },
-        error: () => this.loyaltyLoaded.set(true),
-      });
+    this.load('loyalty', this.money.loyaltyAccount(), (account) => account ?? null, force);
   }
 
   loadUnread(force = false): void {
-    if (this.notificationsLoaded() && !force) {
-      return;
-    }
-    this.engagement.notifications({ per_page: 1, unread: 1 }).subscribe({
-      next: (page) => {
-        this.unreadNotifications.set(page.pagination.total);
-        this.notificationsLoaded.set(true);
-      },
-      error: () => this.notificationsLoaded.set(true),
-    });
+    this.load('unread', this.engagement.notifications({ per_page: 1, unread: 1 }),
+      (page) => page.pagination.total, force);
   }
 
   setUnread(count: number): void {
-    this.unreadNotifications.set(Math.max(0, count));
+    if (this.scope() !== null) this.patch('unread', { value: Math.max(0, count) });
+  }
+
+  private load<Key extends keyof AccountData, Result>(
+    key: Key,
+    source: Observable<Result>,
+    select: (result: Result) => AccountData[Key],
+    force: boolean,
+  ): void {
+    const scope = this.scope();
+    const { loaded, loading } = this.cache()[key];
+    if (scope === null || loading || (loaded && !force)) return;
+
+    this.patch(key, { loading: true });
+    this.request(source)
+      .pipe(finalize(() => {
+        if (scope === this.scope()) this.patch(key, { loading: false });
+      }))
+      .subscribe({
+        next: (result) => this.patch(key, { value: select(result), loaded: true }),
+        error: () => {
+          if (scope === this.scope()) this.patch(key, { loaded: true });
+        },
+      });
+  }
+
+  private patch<Key extends keyof AccountData>(key: Key, change: { value?: AccountData[Key]; loading?: boolean; loaded?: boolean }): void {
+    this.cache.update((state) => ({ ...state, [key]: { ...state[key], ...change } }));
   }
 }
 
 function isOpen(status: OrderStatus): boolean {
-  return status !== OrderStatus.Delivered && status !== OrderStatus.Cancelled && status !== OrderStatus.Refunded;
+  const step = orderStep(status);
+  return (step >= 0 && step < 4)
+    || status === OrderStatus.RefundRequested || String(status) === 'refund_requested';
 }

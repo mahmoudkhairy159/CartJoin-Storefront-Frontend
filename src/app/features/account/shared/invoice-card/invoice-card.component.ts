@@ -12,11 +12,12 @@ import { ToastService } from '@core/notifications/toast.service';
 import { gradientFor } from '@core/placeholders';
 import { CartStore } from '@core/state/cart.store';
 import { isPurchaseAvailabilityDenial } from '@core/state/purchase-availability.store';
-import { InvoiceStatus, OrderStatus, orderStatusTone, orderStep } from '@domain/enums/order-status.enum';
+import { InvoiceStatus, OrderStatus, ShippingStatus, orderStatusTone, orderStep } from '@domain/enums/order-status.enum';
 import { Invoice, InvoiceItem, Order } from '@domain/models/commerce.model';
 import { PhotoComponent, StatusBadgeComponent } from '@shared/components';
 import { provideLucideIcons } from '@shared/icons';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
+import { AccountStore } from '../../account.store';
 import { downloadBlob } from '../../../commerce-common/download';
 
 const TRACK_STEPS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered'] as const;
@@ -36,6 +37,7 @@ const TRACK_STEPS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered
 })
 export class InvoiceCardComponent {
   private readonly api = inject(OrdersApi);
+  private readonly account = inject(AccountStore);
   private readonly cart = inject(CartStore);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
@@ -81,7 +83,9 @@ export class InvoiceCardComponent {
   }
 
   canTrack(order: Order): boolean {
-    return order.status === OrderStatus.Shipped;
+    return !!order.shipment || orderStep(order.status) >= 1
+      || [OrderStatus.RefundRequested, OrderStatus.Refunded].includes(order.status)
+      || ['refund_requested', 'refunded'].includes(String(order.status));
   }
 
   canCancel(order: Order): boolean {
@@ -89,7 +93,14 @@ export class InvoiceCardComponent {
   }
 
   isDelivered(order: Order): boolean {
-    return order.status === OrderStatus.Delivered;
+    return orderStep(order.status) === 4;
+  }
+
+  canReturn(order: Order): boolean {
+    const shipping = order.shipping_status;
+    return order.can_return ?? (this.isDelivered(order)
+      || shipping === ShippingStatus.Shipped || shipping === ShippingStatus.Delivered
+      || ['shipped', 'delivered'].includes(String(shipping)));
   }
 
   downloadPdf(): void {
@@ -103,7 +114,11 @@ export class InvoiceCardComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (blob) => {
-          downloadBlob(blob, `${invoice.invoice_number}.pdf`);
+          if (blob) {
+            downloadBlob(blob, `${invoice.invoice_number}.pdf`);
+          } else {
+            this.toast.show('account.pdfPending');
+          }
           this.downloading.set(false);
         },
         error: () => {
@@ -118,8 +133,7 @@ export class InvoiceCardComponent {
       return;
     }
     this.cancelling.set(order.id);
-    this.api
-      .cancelOrder(this.invoice().id, order.id)
+    this.account.request(this.api.cancelOrder(this.invoice().id, order.id))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (updated) => {

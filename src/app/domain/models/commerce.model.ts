@@ -247,6 +247,16 @@ export interface Payment {
   created_at: string;
 }
 
+export interface InvoicePaymentAction {
+  state: 'ready' | 'requires_action' | 'awaiting_confirmation' | 'reconciling' | 'paid' | 'closed';
+  provider: string | null;
+  redirect_url: string | null;
+  proof_required: boolean;
+  proof_expires_at?: string | null;
+  test_actions_available?: boolean;
+  payment_id: number | null;
+}
+
 /** `POST orders/{order}/pay` — a gateway may hand back a redirect. */
 export interface PayOrderResult {
   is_test?: boolean;
@@ -270,7 +280,7 @@ export interface CreditNote {
 
 /* ---------- Shipments ---------- */
 export interface ShipmentEvent {
-  status: string;
+  status: number | string;
   description?: string | null;
   location?: string | null;
   occurred_at: string;
@@ -283,8 +293,9 @@ export interface Shipment {
   carrier?: string | null;
   tracking_number?: string | null;
   tracking_url?: string | null;
-  status: ShippingStatus | string;
+  status: number | string;
   status_label?: string;
+  is_voided?: number | boolean;
   shipped_at?: string | null;
   delivered_at?: string | null;
   estimated_delivery_at?: string | null;
@@ -366,6 +377,8 @@ export interface OrderReturn {
   items?: { order_item_id?: number; product_name: string; quantity: number; image?: string | null }[];
   shipment?: { carrier?: string; tracking_number?: string; label_url?: string } | null;
   refund?: Refund | null;
+  refund_progress?: 'pending' | 'partial' | 'attention' | 'settled' | null;
+  replacement_order?: Order | null;
   created_at: string;
   updated_at?: string;
 }

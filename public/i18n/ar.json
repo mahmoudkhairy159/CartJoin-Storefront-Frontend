@@ -760,7 +760,28 @@
     "browseFaqs": "تصفّح الأسئلة الشائعة",
     "tierPrefix": "المستوى",
     "progressToTier": "{{percent}}% نحو",
-    "memberPrefix": "عضو في"
+    "memberPrefix": "عضو في",
+    "pdfPending": "جارٍ تجهيز ملف الفاتورة. حاول التنزيل مرة أخرى بعد لحظات.",
+    "ordersLoadFailed": "تعذّر تحميل طلباتك.",
+    "retryOrders": "إعادة المحاولة",
+    "previousOrderPage": "الصفحة السابقة",
+    "nextOrderPage": "الصفحة التالية",
+    "orderPage": "صفحة {{page}} من {{total}}",
+    "showAllOrders": "عرض جميع الطلبات",
+    "returnOrderNotFound": "تعذّر العثور على هذا الطلب في مشترياتك.",
+    "invoicePaymentFailed": "معلومات الدفع غير متاحة مؤقتًا.",
+    "refreshPayment": "التحقق من حالة الدفع",
+    "selectPaymentMethod": "اختر طريقة الدفع",
+    "resumePayment": "متابعة الدفع",
+    "paymentReconciling": "نتحقق من محاولة الدفع السابقة. راجع الحالة مرة أخرى بعد قليل.",
+    "paymentAwaitingConfirmation": "الدفع بانتظار التأكيد.",
+    "replacementOrder": "الطلب البديل",
+    "returnRefundProgress": {
+      "pending": "الاسترداد بانتظار التسوية.",
+      "partial": "تمت تسوية جزء من مبلغ الاسترداد.",
+      "attention": "يراجع المتجر طلب الاسترداد.",
+      "settled": "تمت تسوية الاسترداد."
+    }
   },
   "auth": {
     "signIn": "تسجيل الدخول",
@@ -866,7 +887,14 @@
     "reportProblem": "أبلغ عن مشكلة",
     "pointsOnDelivery": "نقاط الطلب هتتضاف لحسابك بعد التوصيل.",
     "notFoundTitle": "لم نجد هذا الطلب",
-    "notFoundBody": "تحقق من رقم الطلب، أو افتحه من فواتيرك."
+    "notFoundBody": "تحقق من رقم الطلب، أو افتحه من فواتيرك.",
+    "partiallyDelivered": "تم توصيل جزء من الطلب",
+    "orderTracking": "تتبّع الطلب",
+    "deliveredUnits": "الوحدات المستلمة: {{delivered}} من {{required}}",
+    "parcels": "الشحنات",
+    "parcelNumber": "الشحنة {{number}}",
+    "carrierTimeline": "التسلسل الزمني لدى الناقل",
+    "carrierUnavailable": "أحدث تحديثات الناقل غير متاحة مؤقتًا."
   },
   "brands": {
     "title": "العلامات",
@@ -899,7 +927,7 @@
     "signInToRemind": "سجّل الدخول للحصول على تذكير",
     "remindMe": "ذكّرني",
     "removeReminder": "إلغاء التذكير",
-    "reminderFailed": "تعذر تحديث التذكير. راجع تفضيلات إشعارات العروض.",
+    "reminderFailed": "تعذّر تحديث التذكير. حاول مرة أخرى.",
     "signInForOffer": "سجّل الدخول للاستفادة من العرض",
     "title": "عروض لفترة محدودة",
     "live": "متاح الآن",
@@ -919,28 +947,7 @@
     "emptyTitle": "لا توجد عروض مطابقة لاختياراتك",
     "emptyBody": "غيّر اختيارات البحث علشان تشوف عروض أكتر.",
     "noneTitle": "لا توجد عروض لفترة محدودة حاليًا",
-    "noneBody": "العروض هتظهر هنا أول ما تبدأ. تقدر تكمّل تسوّقك في المتجر.",
-    "reasons": {
-      "sold_out": "نفدت الكمية المخصصة لهذا العرض.",
-      "quantity_exceeds_remaining": "الكمية المتبقية بسعر العرض أقل من الكمية المطلوبة.",
-      "sign_in_required": "سجّل الدخول للاستفادة من العرض.",
-      "buyer_limit_exceeded": "هذه الكمية تتجاوز الحد المخصص لحسابك.",
-      "better_price_available": "منتجك عليه سعر أفضل بالفعل.",
-      "campaign_unavailable": "انتهت مدة العرض أو أصبح غير متاح."
-    },
-    "soldOut": "نفدت الكمية",
-    "unavailable": "العرض غير متاح",
-    "buyerLimit": "الحد {{limit}} لكل حساب",
-    "upcoming": "عروض لفترة محدودة تبدأ قريبًا",
-    "previousPage": "الصفحة السابقة",
-    "nextPage": "الصفحة التالية",
-    "loadFailed": "تعذّر تحميل العروض",
-    "retry": "حاول مجدداً",
-    "signInToRemind": "سجّل الدخول للحصول على تذكير",
-    "remindMe": "ذكّرني",
-    "removeReminder": "إلغاء التذكير",
-    "reminderFailed": "تعذّر تحديث التذكير. حاول مرة أخرى.",
-    "signInForOffer": "سجّل الدخول للاستفادة من العرض"
+    "noneBody": "العروض هتظهر هنا أول ما تبدأ. تقدر تكمّل تسوّقك في المتجر."
   },
   "branches": {
     "title": "الفروع",
@@ -1275,5 +1282,19 @@
     "sortCatalogLow": "سعر الكتالوج من الأقل إلى الأعلى",
     "sortCatalogHigh": "سعر الكتالوج من الأعلى إلى الأقل",
     "perUnit": "لكل وحدة"
+  },
+  "orderDraft": {
+    "title": "مراجعة مسودة طلبك",
+    "placed": "تم تقديم هذا الطلب بالفعل.",
+    "expired": "انتهت صلاحية المسودة. تواصل مع المتجر للحصول على مسودة جديدة.",
+    "revoked": "ألغى المتجر هذه المسودة.",
+    "expires": "تنتهي الصلاحية في {{date}}",
+    "deliveryOptions": "عرض خيارات التوصيل",
+    "selectShipping": "اختر طريقة الشحن",
+    "unavailable": "هذه المسودة غير متاحة. تأكد من تسجيل الدخول بالحساب الذي استلم الرابط.",
+    "addressRequired": "أدخل عنوان توصيل كاملًا.",
+    "quoteChanged": "تغيّر عرض السعر. راجع الإجمالي الجديد قبل التأكيد.",
+    "quoteFailed": "تعذّر تحديث عرض السعر. تحقق من العنوان أو تواصل مع المتجر.",
+    "confirmFailed": "تعذّر تأكيد الطلب. أعد المحاولة أو تواصل مع المتجر."
   }
 }

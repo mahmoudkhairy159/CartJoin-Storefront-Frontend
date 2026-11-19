@@ -760,7 +760,28 @@
     "browseFaqs": "Browse FAQs",
     "tierPrefix": "Tier",
     "progressToTier": "{{percent}}% towards",
-    "memberPrefix": "Member of"
+    "memberPrefix": "Member of",
+    "pdfPending": "We’re preparing your PDF. Try the download again in a moment.",
+    "ordersLoadFailed": "Your orders could not be loaded.",
+    "retryOrders": "Try again",
+    "previousOrderPage": "Previous page",
+    "nextOrderPage": "Next page",
+    "orderPage": "Page {{page}} of {{total}}",
+    "showAllOrders": "Show all orders",
+    "returnOrderNotFound": "This order could not be found in your purchases.",
+    "invoicePaymentFailed": "Payment information is temporarily unavailable.",
+    "refreshPayment": "Check payment status",
+    "selectPaymentMethod": "Select a payment method",
+    "resumePayment": "Continue to payment",
+    "paymentReconciling": "We’re checking your last payment attempt. Check the status again shortly.",
+    "paymentAwaitingConfirmation": "Payment is awaiting confirmation.",
+    "replacementOrder": "Replacement order",
+    "returnRefundProgress": {
+      "pending": "The refund is awaiting settlement.",
+      "partial": "Part of your refund has been settled.",
+      "attention": "The store is reviewing your refund.",
+      "settled": "Your refund has been settled."
+    }
   },
   "auth": {
     "signIn": "Sign in",
@@ -866,7 +887,14 @@
     "reportProblem": "Report a problem",
     "pointsOnDelivery": "You’ll get the points for this order when it’s delivered.",
     "notFoundTitle": "We can't find that order",
-    "notFoundBody": "Check the order number, or open it from your invoices."
+    "notFoundBody": "Check the order number, or open it from your invoices.",
+    "partiallyDelivered": "Partially delivered",
+    "orderTracking": "Order tracking",
+    "deliveredUnits": "Delivered units: {{delivered}} of {{required}}",
+    "parcels": "Parcels",
+    "parcelNumber": "Parcel {{number}}",
+    "carrierTimeline": "Carrier timeline",
+    "carrierUnavailable": "The latest carrier events are temporarily unavailable."
   },
   "brands": {
     "title": "Brands",
@@ -899,7 +927,7 @@
     "signInToRemind": "Sign in for a reminder",
     "remindMe": "Remind me",
     "removeReminder": "Remove reminder",
-    "reminderFailed": "The reminder could not be updated. Check your offer notification preferences.",
+    "reminderFailed": "We couldn’t update your reminder. Try again.",
     "signInForOffer": "Sign in to use this offer",
     "title": "Flash sales",
     "live": "Live",
@@ -919,28 +947,7 @@
     "emptyTitle": "No offers match your filters",
     "emptyBody": "Try changing your filters to see more offers.",
     "noneTitle": "No flash sales right now",
-    "noneBody": "Flash sales will appear here when they start. You can still browse the shop.",
-    "reasons": {
-      "sold_out": "The stock reserved for this offer has sold out.",
-      "quantity_exceeds_remaining": "There aren’t enough items left at this offer price.",
-      "sign_in_required": "Sign in to use this offer.",
-      "buyer_limit_exceeded": "This quantity exceeds your account’s offer limit.",
-      "better_price_available": "A better price already applies.",
-      "campaign_unavailable": "This limited-time offer has ended or is unavailable."
-    },
-    "soldOut": "Sold out",
-    "unavailable": "Offer unavailable",
-    "buyerLimit": "Limit {{limit}} per account",
-    "upcoming": "Upcoming flash sales",
-    "previousPage": "Previous page",
-    "nextPage": "Next page",
-    "loadFailed": "Couldn’t load flash sales",
-    "retry": "Try again",
-    "signInToRemind": "Sign in for a reminder",
-    "remindMe": "Remind me",
-    "removeReminder": "Remove reminder",
-    "reminderFailed": "We couldn’t update your reminder. Try again.",
-    "signInForOffer": "Sign in to use this offer"
+    "noneBody": "Flash sales will appear here when they start. You can still browse the shop."
   },
   "branches": {
     "title": "Branches",
@@ -1275,5 +1282,19 @@
     "sortCatalogLow": "Catalog price low to high",
     "sortCatalogHigh": "Catalog price high to low",
     "perUnit": "Per unit"
+  },
+  "orderDraft": {
+    "title": "Review your order draft",
+    "placed": "This order has already been placed.",
+    "expired": "This draft has expired. Contact the store for a new one.",
+    "revoked": "The store withdrew this draft.",
+    "expires": "Expires {{date}}",
+    "deliveryOptions": "Check delivery options",
+    "selectShipping": "Select a shipping method",
+    "unavailable": "This draft is unavailable. Check that you’re signed in with the account that received the link.",
+    "addressRequired": "Enter a complete delivery address.",
+    "quoteChanged": "The quote changed. Review the new total before confirming.",
+    "quoteFailed": "The quote could not be refreshed. Check the address or contact the store.",
+    "confirmFailed": "The order could not be confirmed. Retry or contact the store."
   }
 }

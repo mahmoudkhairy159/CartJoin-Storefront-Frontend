@@ -1,3 +1,5 @@
+import { HttpContext } from '@angular/common/http';
+import { SILENT_BACKGROUND_REQUEST } from '@core/interceptors/api-request';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
@@ -9,6 +11,7 @@ import {
   OrderReturn,
   PayOrderResult,
   Payment,
+  InvoicePaymentAction,
   Refund,
   ReturnEligibility,
   ReturnPreview,
@@ -45,8 +48,23 @@ export class OrdersApi {
     return this.api.get<Invoice>(`invoices/${id}`);
   }
 
-  invoicePdf(id: number | string): Observable<Blob> {
-    return this.api.getBlob(`invoices/${id}/pdf`);
+  invoicePdf(id: number | string): Observable<Blob | null> {
+    return this.api.getBlob(`invoices/${id}/pdf`).pipe(map((response) => {
+      if (response.status === 202) return null;
+      if (!response.body || response.body.type.split(';')[0] !== 'application/pdf') {
+        throw new Error('The invoice response does not contain a PDF.');
+      }
+      return response.body;
+    }));
+  }
+
+  invoicePaymentAction(id: number | string): Observable<InvoicePaymentAction | undefined> {
+    const context = new HttpContext().set(SILENT_BACKGROUND_REQUEST, true);
+    return this.api.get<InvoicePaymentAction>(`invoices/${id}/payment-action`, { context });
+  }
+
+  resumeInvoicePayment(id: number | string, provider?: string): Observable<InvoicePaymentAction | undefined> {
+    return this.api.post<InvoicePaymentAction>(`invoices/${id}/resume-payment`, provider ? { provider } : {});
   }
 
   cancelOrder(invoiceId: number | string, orderId: number | string): Observable<Order | undefined> {
@@ -91,16 +109,22 @@ export class OrdersApi {
   /* ---------- Shipments ---------- */
   shipmentsForOrder(orderId: number | string): Observable<Shipment[]> {
     return this.api
-      .get<Shipment[] | Shipment>(`shipments/orders/${orderId}`)
-      .pipe(map((result) => (Array.isArray(result) ? result : result ? [result] : [])));
+      .get<Shipment[] | Shipment | { data: Shipment[] }>(`shipments/orders/${orderId}`)
+      .pipe(map((result) => {
+        if (Array.isArray(result)) return result;
+        if (!result) return [];
+        return 'data' in result ? result.data : [result];
+      }));
   }
 
   shipmentTracking(shipmentId: number | string): Observable<ShipmentTracking | undefined> {
-    return this.api.get<ShipmentTracking>(`shipments/${shipmentId}/tracking`);
+    return this.api.get<ShipmentTracking | Shipment>(`shipments/${shipmentId}/tracking`).pipe(
+      map((result) => result && 'id' in result ? { shipment: result, events: result.events } : result),
+    );
   }
 
   track(shipmentId: number | string): Observable<ShipmentTracking | undefined> {
-    return this.api.get<ShipmentTracking>(`shipments/${shipmentId}/track`);
+    return this.shipmentTracking(shipmentId);
   }
 
   /* ---------- Returns ---------- */

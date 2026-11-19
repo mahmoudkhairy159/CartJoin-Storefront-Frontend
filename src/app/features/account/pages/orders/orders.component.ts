@@ -1,88 +1,120 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { EMPTY, Subject, catchError, combineLatest, debounceTime, startWith, switchMap } from 'rxjs';
 
-import { InvoiceStatus, OrderStatus } from '@domain/enums/order-status.enum';
+import { OrdersApi } from '@core/api/orders.api';
+import { Paginated } from '@core/models/paginated.model';
 import { Invoice } from '@domain/models/commerce.model';
 import { EmptyStateComponent, SkeletonComponent } from '@shared/components';
 import { AccountStore } from '../../account.store';
 import { InvoiceCardComponent } from '../../shared/invoice-card/invoice-card.component';
 
-type Filter = 'all' | 'open' | 'delivered' | 'cancelled';
+const FILTERS = ['all', 'open', 'delivered', 'cancelled'] as const;
+type Filter = typeof FILTERS[number];
 
-/** Invoices & orders: filter chips + search over invoice / order numbers. */
 @Component({
   selector: 'app-account-orders',
-  imports: [
-    RouterLink,
-    TranslatePipe,
-    SkeletonComponent,
-    EmptyStateComponent,
-    InvoiceCardComponent,
-  ],
+  imports: [RouterLink, TranslatePipe, SkeletonComponent, EmptyStateComponent, InvoiceCardComponent],
   templateUrl: './orders.component.html',
   styleUrl: './orders.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrdersComponent {
-  readonly store = inject(AccountStore);
-  readonly filters: Filter[] = ['all', 'open', 'delivered', 'cancelled'];
+  private readonly api = inject(OrdersApi);
+  private readonly store = inject(AccountStore);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly search = new Subject<string>();
+  private readonly refresh = new Subject<void>();
+
+  readonly filters = FILTERS;
   readonly filter = signal<Filter>('all');
   readonly query = signal('');
-
-  readonly visible = computed(() => {
-    const needle = this.query().trim().toLowerCase();
-    return this.store
-      .invoices()
-      .filter((invoice) => matchesFilter(invoice, this.filter()))
-      .filter((invoice) => !needle || matchesQuery(invoice, needle));
-  });
+  readonly exactReference = signal('');
+  readonly result = signal<Paginated<Invoice> | null>(null);
+  readonly loading = signal(true);
+  readonly failed = signal(false);
 
   constructor() {
-    this.store.loadInvoices(true);
+    this.search.pipe(debounceTime(250), takeUntilDestroyed(this.destroyRef))
+      .subscribe((query) => {
+        if (query.trim() !== this.route.snapshot.queryParamMap.get('search') || this.exactReference()) {
+          this.navigate({ search: query.trim() || null, order: null, page: null }, true);
+        }
+      });
+
+    combineLatest([this.route.queryParamMap, this.refresh.pipe(startWith(undefined))]).pipe(
+      switchMap(([params]) => {
+        const state = FILTERS.find((filter) => filter === params.get('state')) ?? 'all';
+        const query = (params.get('search') ?? '').slice(0, 100);
+        const exactReference = (params.get('order') ?? '').slice(0, 100);
+        const page = Number(params.get('page'));
+        this.filter.set(state);
+        this.query.set(query);
+        this.exactReference.set(exactReference);
+        this.result.set(null);
+        this.failed.set(false);
+        this.loading.set(true);
+
+        return this.store.request(this.api.invoices({
+          search: query.trim(),
+          order_reference: exactReference,
+          order_state: state === 'all' ? undefined : state,
+          per_page: 15,
+          page: Number.isSafeInteger(page) && page > 0 ? page : 1,
+        })).pipe(catchError(() => {
+          this.loading.set(false);
+          this.failed.set(true);
+          return EMPTY;
+        }));
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe((result) => {
+      this.loading.set(false);
+      if (result.pagination.current_page > result.pagination.last_page) {
+        this.changePage(result.pagination.last_page);
+      } else {
+        this.result.set(result);
+      }
+    });
   }
 
   onChanged(invoice: Invoice): void {
     this.store.patchInvoice(invoice);
+    this.retry();
   }
 
   onSearch(event: Event): void {
-    this.query.set((event.target as HTMLInputElement).value);
+    const query = (event.target as HTMLInputElement).value;
+    this.query.set(query);
+    this.search.next(query);
   }
-}
 
-function matchesFilter(invoice: Invoice, filter: Filter): boolean {
-  const orders = invoice.orders ?? [];
-  switch (filter) {
-    case 'open':
-      return (
-        orders.some(
-          (order) =>
-            order.status !== OrderStatus.Delivered &&
-            order.status !== OrderStatus.Cancelled &&
-            order.status !== OrderStatus.Refunded,
-        ) ||
-        (orders.length === 0 && invoice.status !== InvoiceStatus.Cancelled)
-      );
-    case 'delivered':
-      return orders.some((order) => order.status === OrderStatus.Delivered);
-    case 'cancelled':
-      return (
-        invoice.status === InvoiceStatus.Cancelled ||
-        orders.some((order) => order.status === OrderStatus.Cancelled)
-      );
-    default:
-      return true;
+  setFilter(filter: Filter): void {
+    this.navigate({ state: filter === 'all' ? null : filter, page: null });
   }
-}
 
-function matchesQuery(invoice: Invoice, needle: string): boolean {
-  if (invoice.invoice_number.toLowerCase().includes(needle)) {
-    return true;
+  changePage(page: number): void {
+    this.navigate({ page: page > 1 ? page : null });
   }
-  return (invoice.orders ?? []).some(
-    (order) =>
-      order.order_number.toLowerCase().includes(needle) ||
-      (order.vendor?.name ?? '').toLowerCase().includes(needle),
-  );
+
+  clearReference(): void {
+    this.navigate({ order: null, page: null });
+  }
+
+  retry(): void {
+    this.refresh.next();
+  }
+
+  private navigate(queryParams: Params, replaceUrl = false): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams,
+      queryParamsHandling: 'merge',
+      replaceUrl,
+    });
+  }
 }

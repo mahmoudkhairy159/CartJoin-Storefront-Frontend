@@ -103,3 +103,10 @@
     position: static;
   }
 }
+
+.parcels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 14px;
+}
