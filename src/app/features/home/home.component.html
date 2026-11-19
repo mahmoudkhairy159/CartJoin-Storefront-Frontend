@@ -153,12 +153,8 @@
       <div class="flash">
         <div>
           <span class="stamp accent">{{ 'home.flashLive' | translate }}</span>
-          <h2 class="display">
-            {{ 'home.flashTitle1' | translate }}<br /><span>{{
-              'home.flashTitle2' | translate
-            }}</span>
-          </h2>
-          <p class="flash-lede">{{ 'home.flashLede' | translate }}</p>
+          <h2 class="display">{{ sale.name }}</h2>
+          @if (sale.description) { <p class="flash-lede">{{ sale.description }}</p> }
           <div class="countdown">
             <div>
               <b>{{ flashCountdown().h }}</b
@@ -173,23 +169,14 @@
               ><small>{{ 'flash.sec' | translate }}</small>
             </div>
           </div>
-          <a class="btn accent flash-cta" routerLink="/flash">
+          <a class="btn accent flash-cta" [routerLink]="['/flash', sale.slug]">
             {{ 'home.shopTheDrop' | translate }}
             <lucide-icon class="icon-directional" name="arrow-right" />
           </a>
         </div>
         <div class="rail">
-          @for (row of flashItems(); track row.item.variant_id; let i = $index) {
-            <div>
-              @if (row.item.product; as product) {
-                <app-product-card [product]="product" />
-              }
-              <div class="fs-meta">
-                <span>{{ 'flash.claimed' | translate: { percent: row.claimed } }}</span>
-                <span>{{ 'product.left' | translate: { count: row.remaining } }}</span>
-              </div>
-              <div class="bar"><i [style.width.%]="row.claimed"></i></div>
-            </div>
+          @for (item of flashItems(); track item.variant_id) {
+            <app-flash-offer [item]="item" [campaignCurrency]="sale.currency" />
           }
         </div>
       </div>

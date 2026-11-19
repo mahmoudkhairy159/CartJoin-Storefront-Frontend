@@ -88,6 +88,14 @@
                     }
                     SKU {{ item.sku || item.variant.sku }}
                   </div>
+                  @if (item.flash_sale; as offer) {
+                    @if (offer.applied) {
+                      <p class="muted">{{ 'flash.live' | translate }}</p>
+                    }
+                    @if (offer.reason; as reason) {
+                      <p class="muted">{{ ('flash.reasons.' + reason) | translate }}</p>
+                    }
+                  }
                   @for (issue of item.issues ?? []; track issue.code) {
                     <div class="issue">
                       <lucide-icon name="triangle-alert" /> {{ issue.message }}

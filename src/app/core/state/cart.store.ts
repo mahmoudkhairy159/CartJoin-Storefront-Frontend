@@ -54,11 +54,20 @@ export class CartStore {
   }
 
   refresh(): void {
-    this.loadingSignal.set(true);
-    this.api
-      .get()
-      .pipe(finalize(() => this.loadingSignal.set(false)))
-      .subscribe({ next: (cart) => this.cartSignal.set(cart ?? null), error: () => undefined });
+    this.reload().subscribe({ error: () => undefined });
+  }
+
+  reload(): Observable<Cart | undefined> {
+    return defer(() => {
+      const scope = this.purchaseAvailability.scope();
+      const currency = this.preferences.currencyId();
+      this.loadingSignal.set(true);
+      return this.api.get().pipe(
+        filter(() => scope === this.purchaseAvailability.scope() && currency === this.preferences.currencyId()),
+        tap((cart) => this.cartSignal.set(cart ?? null)),
+        finalize(() => this.loadingSignal.set(false)),
+      );
+    });
   }
 
   add(variantId: number, quantity = 1): Observable<Cart | undefined> {

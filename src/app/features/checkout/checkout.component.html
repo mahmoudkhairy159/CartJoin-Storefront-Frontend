@@ -193,7 +193,7 @@
             @if (store.selectedDay(); as day) {
               · {{ day.date | date: 'EEE d MMM' }}
             }
-            · {{ store.selectedShipping()?.cost ?? '0' | money: currency() }}
+            · {{ (store.quote()?.shipping_total ?? store.selectedShipping()?.cost ?? '0') | money: currency() }}
           </div>
         } @else if (stateOf(2) === 'active') {
           <div class="body">
@@ -245,10 +245,10 @@
                       }}</small>
                     </div>
                     <b>
-                      @if (isFree(method.cost)) {
+                      @if (isFree(method.quote?.shipping_total ?? method.cost)) {
                         {{ 'checkout.free' | translate }}
                       } @else {
-                        {{ method.cost | money: currency() }}
+                        {{ (method.quote?.shipping_total ?? method.cost) | money: currency() }}
                       }
                     </b>
                   </div>
@@ -403,6 +403,9 @@
                       @if (attrs(item)) {
                         <span class="muted">· {{ attrs(item) }}</span>
                       }
+                      @if ((store.quoteBeforeChange() ? store.flashQuoteReasons()[item.variant.id] : null) ?? item.flash_sale?.reason; as reason) {
+                        <span class="muted">· {{ ('flash.reasons.' + reason) | translate }}</span>
+                      }
                     </div>
                   }
                 </div>
@@ -430,12 +433,33 @@
               type="button"
               class="btn accent block place"
               (click)="placeOrder()"
-              [disabled]="store.submitting() || store.canRetry()"
+              [disabled]="store.submitting() || store.canRetry() || store.shippingLoading() ||
+                !store.selectedShipping() || store.quoteReviewBlocked()"
             >
               {{
                 (store.submitting() ? 'checkout.placing' : 'checkout.placeOrder')
                   | translate: { amount: store.payable() | money: currency() }
               }}
+            @if (store.shippingLoading()) {
+              <p class="muted" role="status">{{ 'checkout.updatingQuote' | translate }}</p>
+            } @else if (store.quoteBeforeChange(); as previous) {
+              @if (store.quoteReviewBlocked()) {
+                <button type="button" class="btn" (click)="store.refreshAfterQuoteChange()">
+                  {{ 'checkout.retryDeliveryQuote' | translate }}
+                </button>
+                <a routerLink="/cart">{{ 'purchaseAvailability.reviewBasket' | translate }}</a>
+              } @else {
+                <p class="muted" role="status">{{ 'checkout.revisedPayable' | translate: {
+                  previous: previous.amount | money: currency(),
+                  current: store.payable() | money: currency()
+                } }}</p>
+              }
+            } @else if (!store.selectedShipping() && !store.canRetry()) {
+              <p class="inline-err" role="alert">{{ 'checkout.noShipping' | translate }}</p>
+              <button type="button" class="btn" (click)="store.refreshShipping()">
+                {{ 'checkout.retryDeliveryQuote' | translate }}
+              </button>
+            }
               <lucide-icon name="arrow-right" class="arrow icon-directional" />
             </button>
             <div class="secure center">

@@ -44,6 +44,9 @@
               />
             </td>
             <td class="acts">
+              @if (payment.proof_expires_at && !payment.has_proof && !payment.proof_url) {
+                <p class="muted">{{ 'checkout.proofDeadline' | translate: { deadline: (payment.proof_expires_at | date: 'medium') } }}</p>
+              }
               @if (needsProof(payment)) {
                 <button type="button" class="btn sm" (click)="openProof(payment)">
                   <lucide-icon name="upload" /> {{ 'account.uploadProof' | translate }}
@@ -99,6 +102,9 @@
       {{ payment.reference || 'PAY-' + payment.id }}</span
     >
     <h3 class="display drawer-title">{{ 'account.uploadProof' | translate }}</h3>
+    @if (payment.proof_expires_at) {
+      <p class="muted">{{ 'checkout.proofDeadline' | translate: { deadline: (payment.proof_expires_at | date: 'medium') } }}</p>
+    }
     <p class="muted drawer-body">
       {{ payment.amount | money: payment.currency ?? 'EGP' }}
       @if (payment.bank_details?.bank_name) {

@@ -282,6 +282,10 @@ export class CheckoutComponent {
           const message = (error as { error?: { message?: string } } | null)?.error?.message;
           const status = (error as { status?: number } | null)?.status;
           const fields = (error as { error?: { errors?: Record<string, unknown> } } | null)?.error?.errors;
+          if (status === 422 && fields?.['quote_revision']) {
+            this.store.refreshAfterQuoteChange();
+            return;
+          }
           if (status === 422 && fields?.['shipping_method_id']) {
             this.store.selectedShippingId.set(null);
             this.store.completeAddress(message ?? 'checkout.noShipping');

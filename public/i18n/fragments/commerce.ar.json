@@ -155,7 +155,13 @@
     "toPay": "المستحق",
     "pointsEarned": "النقاط المكتسبة",
     "pointsAfterDelivery": "تتاح بعد التوصيل",
-    "continueToGateway": "المتابعة إلى الدفع"
+    "continueToGateway": "المتابعة إلى الدفع",
+    "proofDeadline": "ارفع إيصال التحويل قبل {{deadline}}.",
+    "revisedPayable": "الإجمالي السابق {{previous}}. الإجمالي المحدّث {{current}}.",
+    "quoteRefreshFailed": "تعذر تحديث سلتك. حاول مجدداً قبل تقديم الطلب.",
+    "quoteChanged": "إجمالي طلبك اتغيّر. راجع المبلغ الجديد قبل تأكيد الطلب.",
+    "updatingQuote": "جارٍ تحديث إجمالي طلبك…",
+    "retryDeliveryQuote": "تحديث تكلفة الشحن"
   },
   "account": {
     "invoice": "الفاتورة",

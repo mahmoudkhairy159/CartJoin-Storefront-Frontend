@@ -1,10 +1,11 @@
 import { MeasuredProductViewDirective } from '@core/measurement/measured-product-view.directive';
 import { PreferencesStore } from '@core/preferences/preferences.store';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DOCUMENT, DatePipe, DecimalPipe, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  PLATFORM_ID,
   TemplateRef,
   computed,
   effect,
@@ -140,6 +141,12 @@ const REVIEW_FILTERS: readonly { key: ReviewFilter; labelKey: string }[] = [
 export class ProductComponent {
   private readonly preferences = inject(PreferencesStore);
   private readonly route = inject(ActivatedRoute);
+  private readonly document = inject(DOCUMENT);
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly offerQuery = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
+  private readonly manuallySelected = signal(false);
+  private readonly activeOfferTime = signal(Date.now());
+  private readonly offerClockOffset = signal(0);
   private readonly catalog = inject(CatalogApi);
   private readonly session = inject(SessionStore);
   private readonly cart = inject(CartStore);
@@ -246,9 +253,18 @@ export class ProductComponent {
     return [...seen.values()];
   });
 
+  readonly requestedVariantMissing = computed(() => {
+    const requested = this.offerQuery()?.get('variant');
+    return !!requested && !this.manuallySelected() && !this.variants().some((variant) => String(variant.id) === requested);
+  });
+
   /** The variant matching the current colour/size, else the first available one. */
   readonly variant = computed<ProductVariant | undefined>(() => {
+    if (this.requestedVariantMissing()) return undefined;
     const variants = this.variants();
+    const requested = this.offerQuery()?.get('variant');
+    const promoted = requested && !this.manuallySelected() ? variants.find((value) => String(value.id) === requested) : undefined;
+    if (promoted) return promoted;
     const colour = this.selectedColour();
     const size = this.selectedSize();
     const match = variants.find(
@@ -259,8 +275,26 @@ export class ProductComponent {
   });
 
   readonly quantity = signal(1);
-  readonly price = computed(() => this.variant()?.price ?? this.product()?.price_range?.min ?? '0');
-  readonly compare = computed(() => this.variant()?.compare_at_price ?? null);
+  private readonly promotionOffers = signal<ReadonlyMap<number, ProductVariant['flash_sale']> | null>(null);
+  readonly flashOffer = computed(() => {
+    const variant = this.variant();
+    if (!variant) return null;
+    const offers = this.promotionOffers();
+    const offer = offers ? offers.get(variant.id) : variant.flash_sale;
+    return offer && this.activeOfferTime() + this.offerClockOffset() < Date.parse(offer.ends_at) ? offer : null;
+  });
+  readonly flashSignInRequired = computed(() => !!this.flashOffer()?.per_buyer_limit && !this.isAuthenticated());
+  readonly flashReturnUrl = computed(() => {
+    const productSlug = this.product()?.slug;
+    return productSlug ? `/product/${encodeURIComponent(productSlug)}?variant=${this.variant()?.id}` : '/flash';
+  });
+  readonly maxQuantity = computed(() => Math.min(
+    this.stockLeft() ?? 99,
+    this.flashOffer()?.remaining_stock ?? 99,
+    this.flashOffer()?.per_buyer_limit ?? 99,
+  ));
+  readonly price = computed(() => this.flashOffer()?.sale_price ?? this.variant()?.price ?? this.product()?.price_range?.min ?? '0');
+  readonly compare = computed(() => this.flashOffer()?.regular_price ?? this.variant()?.compare_at_price ?? null);
   readonly savePct = computed(() => savePercent(this.price(), this.compare()));
   readonly available = computed(() => isVariantAvailable(this.variant()));
   private readonly client = inject(ApiClient);
@@ -352,9 +386,37 @@ export class ProductComponent {
   readonly productImage = productImage;
 
   private loadRequest: Subscription | null = null;
+  private promotionRequest: Subscription | null = null;
 
   constructor() {
     this.destroyRef.onDestroy(() => clearTimeout(this.addedTimer));
+    if (this.browser) {
+      const view = this.document.defaultView;
+      const renewOffers = (): void => this.refreshPromotions();
+      view?.addEventListener('focus', renewOffers);
+      let ticks = 0;
+      const timer = setInterval(() => {
+        if (this.document.visibilityState !== 'visible') return;
+        const hadOffer = !!this.flashOffer();
+        this.activeOfferTime.set(Date.now());
+        if ((hadOffer && !this.flashOffer()) || ++ticks % 30 === 0) this.refreshPromotions();
+      }, 1000);
+      this.destroyRef.onDestroy(() => {
+        clearInterval(timer);
+        view?.removeEventListener('focus', renewOffers);
+      });
+    }
+    effect(() => {
+      const id = this.offerQuery()?.get('variant');
+      const product = this.product();
+      if (!product || !id) return;
+      this.manuallySelected.set(false);
+      const requested = product.variants?.find((variant) => String(variant.id) === id);
+      if (!requested) return;
+      this.selectedColour.set(requested.attribute_values?.find((attr) => !!attr.color_hex)?.value ?? null);
+      this.selectedSize.set(requested.attribute_values?.find((attr) => !attr.color_hex)?.value ?? null);
+      this.quantity.set(1);
+    });
     effect(() => {
       this.preferences.language();
       this.preferences.currencyId();
@@ -396,6 +458,8 @@ export class ProductComponent {
 
   /* ---------- variant events ---------- */
   pickColour(option: ColourOption): void {
+    this.manuallySelected.set(true);
+    this.quantity.set(1);
     this.selectedColour.set(this.selectedColour() === option.value ? null : option.value);
     const size = this.selectedSize();
     if (size && !this.sizes().find((s) => s.value === size)?.available) {
@@ -407,11 +471,13 @@ export class ProductComponent {
     if (!option.available) {
       return;
     }
+    this.manuallySelected.set(true);
+    this.quantity.set(1);
     this.selectedSize.set(this.selectedSize() === option.value ? null : option.value);
   }
 
   step(delta: number): void {
-    const max = this.stockLeft() ?? 99;
+    const max = this.maxQuantity();
     this.quantity.set(Math.min(Math.max(1, this.quantity() + delta), Math.max(1, max)));
   }
 
@@ -442,7 +508,7 @@ export class ProductComponent {
 
   addToCart(): void {
     const variant = this.variant();
-    if (!variant || !this.available() || this.adding() || this.purchasesPaused()) {
+    if (!variant || !this.available() || this.adding() || this.purchasesPaused() || this.flashSignInRequired() || this.quantity() > this.maxQuantity()) {
       return;
     }
     clearTimeout(this.addedTimer);
@@ -569,13 +635,38 @@ export class ProductComponent {
     return this.votedIds().has(review.id);
   }
 
+  private refreshPromotions(): void {
+    const product = this.product();
+    if (!product || this.loading()) return;
+    this.promotionRequest?.unsubscribe();
+    this.promotionRequest = this.catalog.product(product.slug).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (updated) => {
+        if (updated?.id !== this.product()?.id) return;
+        const latest = new Map(updated?.variants?.map((variant) => [variant.id, variant.flash_sale]));
+        this.promotionOffers.set(latest);
+        this.syncOfferClock(updated);
+      },
+      error: () => undefined,
+    });
+  }
+
+  private syncOfferClock(product: Product | undefined): void {
+    const offer = product?.variants?.find((variant) => variant.flash_sale)?.flash_sale;
+    const timestamp = Date.parse(offer?.server_time ?? '');
+    this.activeOfferTime.set(Date.now());
+    this.offerClockOffset.set(Number.isFinite(timestamp) ? timestamp - Date.now() : 0);
+  }
+
   /* ---------- loading ---------- */
   private load(slug: string | null): void {
     this.loadRequest?.unsubscribe();
+    this.promotionRequest?.unsubscribe();
+    this.promotionOffers.set(null);
     this.loading.set(true);
     this.notFound.set(false);
     this.product.set(null);
     this.activeImage.set(0);
+    this.manuallySelected.set(false);
     this.selectedColour.set(null);
     this.selectedSize.set(null);
     this.quantity.set(1);
@@ -601,6 +692,7 @@ export class ProductComponent {
             this.notFound.set(true);
             return;
           }
+          this.syncOfferClock(product);
           this.product.set(product);
           this.loadSecondary(product);
         },

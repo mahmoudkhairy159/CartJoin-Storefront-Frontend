@@ -98,6 +98,7 @@ export class PaymentsComponent {
     return (
       payment.provider === 'bank_transfer' &&
       !payment.has_proof && !payment.proof_url &&
+      (!payment.proof_expires_at || Date.parse(payment.proof_expires_at) > Date.now()) &&
       ['pending', 'awaiting_confirmation'].includes(paymentStatusKey(payment.status))
     );
   }
@@ -143,7 +144,7 @@ export class PaymentsComponent {
   submitProof(): void {
     const payment = this.proofFor();
     const file = this.proofFile();
-    if (!payment || !file || this.uploading()) {
+    if (!payment || !file || this.uploading() || !this.needsProof(payment)) {
       return;
     }
     this.uploading.set(true);

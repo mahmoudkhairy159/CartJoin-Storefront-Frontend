@@ -155,7 +155,13 @@
     "toPay": "To pay",
     "pointsEarned": "Points earned",
     "pointsAfterDelivery": "Available after delivery",
-    "continueToGateway": "Continue to payment"
+    "continueToGateway": "Continue to payment",
+    "proofDeadline": "Upload your transfer proof by {{deadline}}.",
+    "revisedPayable": "Previous total {{previous}}. Updated total {{current}}.",
+    "quoteRefreshFailed": "We could not refresh your cart. Try again before placing your order.",
+    "quoteChanged": "Your order total changed. Review the new amount before placing your order.",
+    "updatingQuote": "Updating your order total…",
+    "retryDeliveryQuote": "Update shipping estimate"
   },
   "account": {
     "invoice": "Invoice",
