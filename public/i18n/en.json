@@ -327,8 +327,6 @@
     "couponApplied": "Coupon applied.",
     "couponRemoved": "Coupon removed.",
     "couponRejected": "That coupon can't be applied to this cart.",
-    "couponEligible": "Eligible — apply it to see the discount.",
-    "couponIneligible": "This code doesn't apply to your basket.",
     "giftCardShort": "Gift card",
     "giftCards": "Gift cards",
     "giftCardApplied": "Gift card applied.",
@@ -337,9 +335,29 @@
     "loyaltyCredit": "Loyalty · {{points}} pts",
     "shipping": "Shipping",
     "secure": "Secure checkout · 1 invoice for {{count}} orders",
-    "emptyBody": "Your cart is saved for this store and expires after a period of inactivity."
+    "emptyBody": "Your cart is saved for this store and expires after a period of inactivity.",
+    "couponPendingShipping": "Choose a delivery method at checkout to see your shipping savings.",
+    "couponShippingDiscount": "Shipping discount coupon",
+    "couponReasons": {
+      "not_found": "We couldn't find that coupon.",
+      "inactive": "This coupon is inactive.",
+      "not_started": "This coupon isn't available yet.",
+      "expired": "This coupon has expired.",
+      "usage_limit_reached": "This coupon has reached its usage limit.",
+      "per_user_limit_reached": "You've reached the usage limit for this coupon.",
+      "below_minimum_order": "Your cart is below this coupon's minimum spend.",
+      "product_not_eligible": "This coupon doesn't apply to the items in your cart.",
+      "first_order_only": "This coupon is only for your first order.",
+      "not_stackable": "This coupon can't be combined with a discount in your cart.",
+      "zero_discount": "This coupon doesn't reduce your current total.",
+      "currency_mismatch": "This coupon isn't available in your cart's currency."
+    },
+    "couponSaved": "Coupon saved."
   },
   "checkout": {
+    "proofDeadline": "Upload your transfer proof by {{deadline}}.",
+    "revisedPayable": "Previous total {{previous}}. Updated total {{current}}.",
+    "quoteRefreshFailed": "We could not refresh your cart. Try again before placing your order.",
     "title": "Checkout",
     "address": "Address",
     "delivery": "Delivery",
@@ -394,7 +412,7 @@
     "pickShipping": "Choose a delivery option first.",
     "paymentHints": {
       "paymob": "Visa, Mastercard, Meeza — you'll be taken to Paymob's secure page to pay.",
-      "bankTransfer": "Upload proof after ordering; confirmed within 24h.",
+      "bankTransfer": "Upload your transfer proof after ordering. If the order includes a flash-sale offer, follow the deadline shown with the payment.",
       "cod": "Pay the courier in cash. Please have the exact amount ready if possible.",
       "generic": "You'll complete payment after placing the order."
     },
@@ -424,7 +442,11 @@
     "continueToGateway": "Continue to payment",
     "stepsLabel": "Checkout steps",
     "purchasesPaused": "This store has paused new purchases.",
-    "guestBasketExpired": "Your guest cart session has ended. Open your cart to check its contents."
+    "guestBasketExpired": "Your guest cart session has ended. Open your cart to check its contents.",
+    "couponInvalid": "This coupon is no longer available for your order. Edit or remove it to continue.",
+    "quoteChanged": "Your order total changed. Review the new amount before placing your order.",
+    "updatingQuote": "Updating your order total…",
+    "retryDeliveryQuote": "Update shipping estimate"
   },
   "account": {
     "title": "Account",
@@ -857,6 +879,27 @@
     "emptyBody": "No labels match that letter yet."
   },
   "flash": {
+    "reasons": {
+      "sold_out": "The stock reserved for this offer has sold out.",
+      "quantity_exceeds_remaining": "There aren’t enough items left at this offer price.",
+      "sign_in_required": "Sign in to use this offer.",
+      "buyer_limit_exceeded": "This quantity exceeds your account’s offer limit.",
+      "better_price_available": "A better price already applies.",
+      "campaign_unavailable": "This limited-time offer has ended or is unavailable."
+    },
+    "soldOut": "Sold out",
+    "unavailable": "Offer unavailable",
+    "buyerLimit": "Limit {{limit}} per account",
+    "upcoming": "Upcoming flash sales",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "loadFailed": "Couldn’t load flash sales",
+    "retry": "Try again",
+    "signInToRemind": "Sign in for a reminder",
+    "remindMe": "Remind me",
+    "removeReminder": "Remove reminder",
+    "reminderFailed": "The reminder could not be updated. Check your offer notification preferences.",
+    "signInForOffer": "Sign in to use this offer",
     "title": "Flash sales",
     "live": "Live",
     "ended": "Ended",

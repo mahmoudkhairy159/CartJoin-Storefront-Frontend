@@ -67,11 +67,26 @@ export class CatalogApi {
     return this.api.list<Product>('search/products', { params: { ...productParams(filters), q } });
   }
 
-  /** `GET flash-sales/active` (a single sale or a list; folded to the first live one). */
   flashSale(): Observable<FlashSale | null> {
-    return this.api
-      .get<FlashSale | FlashSale[] | RawPaginated<FlashSale>>('flash-sales/active')
-      .pipe(map((raw) => firstOf(raw)));
+    return this.flashSales('active').pipe(map((page) => page.items.find((sale) => sale.products?.length) ?? null));
+  }
+
+  flashSales(phase: 'active' | 'upcoming', page = 1): Observable<Paginated<FlashSale>> {
+    return this.api.list<FlashSale>(`flash-sales/${phase}`, { params: { page } });
+  }
+
+  flashCampaign(slug: string, page = 1): Observable<FlashSale | undefined> {
+    return this.api.get<FlashSale>(`flash-sales/${encodeURIComponent(slug)}`, {
+      params: { products_page: page },
+    });
+  }
+
+  flashReminder(id: number, subscribed?: boolean): Observable<{ subscribed: boolean } | undefined> {
+    const path = `flash-sales/${id}/reminder`;
+    if (subscribed === undefined) return this.api.get<{ subscribed: boolean }>(path);
+    return subscribed
+      ? this.api.put<{ subscribed: boolean }>(path, {})
+      : this.api.delete<{ subscribed: boolean }>(path);
   }
 
   /**
@@ -255,19 +270,6 @@ export function toArrayOrRail<T>(raw: T[] | RawPaginated<T> | { products?: T[] }
     return raw.products ?? [];
   }
   return normalizePaginated(raw as RawPaginated<T>).items;
-}
-
-function firstOf<T extends object>(raw: T | T[] | RawPaginated<T> | undefined | null): T | null {
-  if (!raw) {
-    return null;
-  }
-  if (Array.isArray(raw)) {
-    return raw[0] ?? null;
-  }
-  if ('pagination' in raw && ('data' in raw || 'items' in raw)) {
-    return normalizePaginated(raw as RawPaginated<T>).items[0] ?? null;
-  }
-  return raw as T;
 }
 
 function railProducts(

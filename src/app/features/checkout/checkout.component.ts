@@ -35,7 +35,7 @@ import { CartStore } from '@core/state/cart.store';
 import { isPurchaseAvailabilityDenial } from '@core/state/purchase-availability.store';
 import { CartItem, PaymentProvider } from '@domain/models/commerce.model';
 import { CustomerAddress } from '@domain/models/customer.model';
-import { isZeroMoney } from '@domain/money';
+import { isZeroMoney, maxMoney, subMoney } from '@domain/money';
 import { PhotoComponent } from '@shared/components';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import {
@@ -43,6 +43,7 @@ import {
   createAddressForm,
 } from '../commerce-common/address-form/address-form.component';
 import { touchAll } from '../commerce-common/form.utils';
+import { CouponEditorComponent } from '../commerce-common/coupon-editor/coupon-editor.component';
 import { CheckoutStep, CheckoutStore, addressLine } from './checkout.store';
 import { provideLucideIcons } from '@shared/icons';
 
@@ -61,6 +62,7 @@ import { provideLucideIcons } from '@shared/icons';
     MoneyPipe,
     PhotoComponent,
     AddressFormComponent,
+    CouponEditorComponent,
     LucideAngularModule,
   ],
   providers: [provideLucideIcons({ ArrowRight, Check, Lock, Sparkles, TriangleAlert, Wallet })],
@@ -78,6 +80,7 @@ export class CheckoutComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly addressForm = viewChild(AddressFormComponent);
+  private readonly couponEditor = viewChild(CouponEditorComponent);
 
   readonly store = inject(CheckoutStore);
   readonly cart = inject(CartStore);
@@ -102,6 +105,17 @@ export class CheckoutComponent {
   readonly walletApplied = computed(() => this.cart.cart()?.wallet_applied ?? null);
   readonly hasWallet = computed(() => !isZeroMoney(this.walletApplied()));
   readonly isZeroMoney = isZeroMoney;
+  readonly couponBusy = computed(() => this.couponEditor()?.busy() ?? false);
+  readonly couponDiscount = computed(
+    () => this.store.quote()?.coupon_discount ?? this.cart.cart()?.coupon_discount,
+  );
+  readonly shippingDiscount = computed(
+    () => this.store.quote()?.coupon_shipping_discount ?? this.cart.cart()?.coupon_shipping_discount,
+  );
+  readonly otherDiscount = computed(() => maxMoney(
+    '0.00',
+    subMoney(this.store.quote()?.discount_total ?? this.cart.cart()?.discount_total, this.couponDiscount()),
+  ));
   readonly appliedSummary = computed(() => {
     const basket = this.cart.cart();
     const parts: string[] = [];
@@ -260,6 +274,14 @@ export class CheckoutComponent {
       this.toast.show('checkout.mustAgree', { tone: 'danger' });
       return;
     }
+    if (!retry && (
+      this.couponBusy() ||
+      this.store.shippingLoading() ||
+      !this.store.selectedShipping() ||
+      this.store.quote()?.coupon_reason_code
+    )) {
+      return;
+    }
     this.store
       .submit()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -282,6 +304,16 @@ export class CheckoutComponent {
           const message = (error as { error?: { message?: string } } | null)?.error?.message;
           const status = (error as { status?: number } | null)?.status;
           const fields = (error as { error?: { errors?: Record<string, unknown> } } | null)?.error?.errors;
+          if (status === 422 && fields?.['quote_revision']) {
+            this.store.refreshAfterQuoteChange();
+            return;
+          }
+          if (status === 422 && fields?.['coupon_code']) {
+            this.cart.refresh();
+            this.store.refreshShipping();
+            this.store.submitError.set(message ?? 'checkout.couponInvalid');
+            return;
+          }
           if (status === 422 && fields?.['shipping_method_id']) {
             this.store.selectedShippingId.set(null);
             this.store.completeAddress(message ?? 'checkout.noShipping');
@@ -291,6 +323,11 @@ export class CheckoutComponent {
           this.store.submitError.set(message ?? 'checkout.failed');
         },
       });
+  }
+
+  couponChanged(): void {
+    this.store.submitError.set(null);
+    this.store.refreshShipping();
   }
 
   isFree(cost: string | null | undefined): boolean {

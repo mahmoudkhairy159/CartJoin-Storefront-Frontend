@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
 import { formatDate } from '@angular/common';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -25,7 +25,7 @@ import {
   TriangleAlert,
   X,
 } from 'lucide-angular';
-import { debounceTime, distinctUntilChanged, filter, finalize, map, of, switchMap } from 'rxjs';
+import { finalize, map, of, switchMap } from 'rxjs';
 
 import { SessionStore } from '@core/auth/session.store';
 import { CartApi } from '@core/api/cart.api';
@@ -35,12 +35,13 @@ import { gradientFor } from '@core/placeholders';
 import { CartStore } from '@core/state/cart.store';
 import { CheckoutStore } from '../checkout/checkout.store';
 import { WishlistStore } from '@core/state/wishlist.store';
-import { CartItem, CouponEvaluation } from '@domain/models/commerce.model';
-import { addMoney, compareMoney, isZeroMoney, percent, subMoney } from '@domain/money';
+import { CartItem } from '@domain/models/commerce.model';
+import { addMoney, compareMoney, isZeroMoney, maxMoney, percent, subMoney } from '@domain/money';
 import { LoyaltyRedemptionPreview, WalletPreview } from '@domain/models/money-loyalty.model';
 import { EmptyStateComponent, PhotoComponent, SkeletonComponent } from '@shared/components';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { provideLucideIcons } from '@shared/icons';
+import { CouponEditorComponent } from '../commerce-common/coupon-editor/coupon-editor.component';
 
 /**
  * TODO(settings): read the threshold from `storefront/settings` once the
@@ -63,6 +64,7 @@ export const FREE_SHIPPING_THRESHOLD = '1500.00';
     PhotoComponent,
     EmptyStateComponent,
     SkeletonComponent,
+    CouponEditorComponent,
     LucideAngularModule,
   ],
   providers: [provideLucideIcons({ ArrowLeft, ArrowRight, Lock, Minus, Plus, TriangleAlert, X })],
@@ -117,22 +119,10 @@ export class CartComponent implements OnDestroy {
       ...(this.cart()?.gift_card_applications ?? []).map((application) => application.amount),
     ),
   );
-  readonly hasDiscount = computed(() => !isZeroMoney(this.cart()?.discount_total));
   readonly hasTax = computed(() => !isZeroMoney(this.cart()?.tax_total));
-
-  /* ---------- coupon ---------- */
-  readonly couponControl: FormControl<string> = this.fb.control('');
-  readonly couponBusy = signal(false);
-  readonly couponEval = toSignal<CouponEvaluation | null>(
-    this.couponControl.valueChanges.pipe(
-      map((value) => value.trim()),
-      debounceTime(400),
-      distinctUntilChanged(),
-      switchMap((code) =>
-        code.length < 3 ? of(null) : this.api.evaluateCoupon(code).pipe(map((r) => r ?? null)),
-      ),
-    ),
-    { initialValue: null },
+  readonly isZeroMoney = isZeroMoney;
+  readonly otherDiscount = computed(() =>
+    maxMoney('0.00', subMoney(this.cart()?.discount_total, this.cart()?.coupon_discount)),
   );
 
   /* ---------- gift card ---------- */
@@ -225,38 +215,6 @@ export class CartComponent implements OnDestroy {
     this.store.remove(item);
   }
 
-  applyCoupon(): void {
-    const code = this.couponControl.value.trim();
-    if (!code || this.couponBusy()) {
-      return;
-    }
-    this.couponBusy.set(true);
-    this.store
-      .apply(this.api.applyCoupon(code))
-      .pipe(
-        finalize(() => this.couponBusy.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: () => {
-          this.couponControl.setValue('');
-          this.toast.show('cart.couponApplied', { tone: 'success' });
-        },
-        error: (error: unknown) =>
-          this.toast.show(serverMessage(error) ?? 'cart.couponRejected', {
-            translate: !serverMessage(error),
-            tone: 'danger',
-          }),
-      });
-  }
-
-  removeCoupon(): void {
-    this.store
-      .apply(this.api.removeCoupon())
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: () => this.toast.show('cart.couponRemoved'), error: () => undefined });
-  }
-
   applyGiftCard(): void {
     const code = this.giftCardControl.value.trim();
     if (!code || this.giftCardBusy()) {
@@ -329,20 +287,6 @@ export class CartComponent implements OnDestroy {
       .subscribe({ next: () => undefined, error: () => undefined });
   }
 
-  couponHint(): { ok: boolean; text: string; translate: boolean } | null {
-    const evaluation = this.couponEval();
-    if (!evaluation || !this.couponControl.value.trim()) {
-      return null;
-    }
-    if (evaluation.eligible) {
-      return { ok: true, text: 'cart.couponEligible', translate: true };
-    }
-    return {
-      ok: false,
-      text: evaluation.message || 'cart.couponIneligible',
-      translate: !evaluation.message,
-    };
-  }
 }
 
 function serverMessage(error: unknown): string | null {

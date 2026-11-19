@@ -16,6 +16,21 @@ export interface CartItemIssue {
   message: string;
 }
 
+export type CartFlashReason = 'sold_out' | 'quantity_exceeds_remaining' | 'sign_in_required' |
+  'buyer_limit_exceeded' | 'better_price_available' | 'campaign_unavailable';
+
+export interface CartFlashOffer {
+  campaign_id: number;
+  enrollment_id: number;
+  sale_price: string;
+  remaining_quantity: number | null;
+  per_buyer_limit: number | null;
+  starts_at: string | null;
+  ends_at: string | null;
+  applied: boolean;
+  reason: CartFlashReason | null;
+}
+
 export interface CartItem {
   id: number;
   variant: ProductVariant;
@@ -31,6 +46,7 @@ export interface CartItem {
   line_total: string;
   is_available: boolean;
   issues?: CartItemIssue[];
+  flash_sale?: CartFlashOffer | null;
 }
 
 export interface Cart {
@@ -43,6 +59,11 @@ export interface Cart {
   shipping_total: string;
   grand_total: string;
   coupon_code?: string | null;
+  coupon_discount?: string;
+  coupon_shipping_discount?: string;
+  coupon_reason_code?: string | null;
+  coupon_message?: string | null;
+  coupon_pending_shipping?: boolean;
   gift_card_applications?: GiftCardApplication[];
   currency_id?: number | null;
   wallet_applied?: string | null;
@@ -68,16 +89,23 @@ export interface ShippingMethod {
   name: string;
   description?: string | null;
   cost: string;
+  quote?: CheckoutQuote;
   eta_min_days?: number;
   eta_max_days?: number;
   vendor?: VendorSummary | null;
 }
 
-export interface CouponEvaluation {
-  eligible: boolean;
-  reason_code?: string | null;
-  discount?: string | null;
-  message?: string | null;
+export interface CheckoutQuote {
+  subtotal: string;
+  discount_total: string;
+  coupon_discount: string;
+  coupon_shipping_discount: string;
+  tax_total: string;
+  shipping_total: string;
+  grand_total: string;
+  revision: string;
+  coupon_reason_code?: string | null;
+  coupon_message?: string | null;
 }
 
 /* ---------- Checkout ---------- */
@@ -95,6 +123,7 @@ export interface CheckoutPayload {
   email?: string;
   shipping_method_id: number;
   quoted_shipping_cost?: string;
+  quote_revision?: string;
   payment_method: PaymentProvider | 'paymob_apple_pay';
   shipping_address: CheckoutAddress;
   billing_address?: CheckoutAddress;
@@ -109,6 +138,7 @@ export interface CheckoutResult {
     gateway_reference?: string | null;
     is_test?: boolean;
     payment_id?: number | null;
+    proof_expires_at?: string | null;
   };
 }
 
@@ -204,6 +234,7 @@ export interface Payment {
   order_number?: string;
   masked_card?: string | null;
   proof_url?: string | null;
+  proof_expires_at?: string | null;
   /** Bank-transfer instructions (`bank_transfer` provider only). */
   bank_details?: { bank_name?: string; iban?: string; account_name?: string; reference?: string } | null;
   created_at: string;

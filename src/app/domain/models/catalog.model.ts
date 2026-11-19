@@ -30,6 +30,7 @@ export interface ProductVariant {
   stock_status?: 'in_stock' | 'low_stock' | 'out_of_stock' | string;
   quantity_available?: number | null;
   attribute_values?: AttributeValue[];
+  flash_sale?: VariantFlashSale | null;
 }
 
 export interface Brand {
@@ -145,17 +146,47 @@ export interface FlashSale {
   name: string;
   slug: string;
   image_url?: string | null;
+  description?: string | null;
   starts_at: string;
   ends_at: string;
+  server_time?: string;
+  phase?: 'active' | 'scheduled' | 'ended' | 'cancelled';
+  currency?: string;
   products: FlashSaleItem[];
+  products_pagination?: { current_page: number; last_page: number };
 }
+
+export type FlashSaleAvailability = 'available' | 'sold_out' | 'unavailable';
 
 export interface FlashSaleItem {
   variant_id: number;
+  product_id?: number;
+  product_slug?: string;
+  product_name?: string;
+  image_url?: string | null;
   product?: Product;
+  sale_price: string | null;
+  regular_price?: string | null;
+  currency?: string;
+  stock_limit: number | null;
+  remaining_stock: number | null;
+  per_buyer_limit?: number | null;
+  availability?: FlashSaleAvailability;
+}
+
+export interface VariantFlashSale {
+  id: number;
+  slug: string;
+  name: string;
+  starts_at: string;
+  ends_at: string;
+  server_time: string;
+  regular_price: string;
   sale_price: string;
-  stock_limit: number;
-  remaining_stock: number;
+  stock_limit: number | null;
+  remaining_stock: number | null;
+  availability: FlashSaleAvailability;
+  per_buyer_limit?: number | null;
 }
 
 export interface ProductListFilters {

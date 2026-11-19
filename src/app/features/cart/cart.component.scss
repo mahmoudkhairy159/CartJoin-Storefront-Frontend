@@ -278,18 +278,6 @@
     }
   }
 
-  .inline-hint {
-    font-size: 12px;
-    margin-block-start: -8px;
-    &.ok {
-      color: var(--accent-2);
-    }
-
-    &.bad {
-      color: var(--danger);
-    }
-  }
-
   .applied {
     display: flex;
     justify-content: space-between;

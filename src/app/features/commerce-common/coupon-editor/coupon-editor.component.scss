@@ -1,0 +1,54 @@
+:host {
+  display: grid;
+  gap: 8px;
+}
+
+.apply {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+
+  label {
+    grid-column: 1 / -1;
+  }
+
+  input {
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 16px;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+  }
+}
+
+.applied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+.actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.coupon-note,
+.coupon-error {
+  margin: 0;
+  font-size: 13px;
+}
+
+.coupon-note {
+  color: var(--ink-2);
+}
+
+.coupon-error {
+  color: var(--danger);
+}

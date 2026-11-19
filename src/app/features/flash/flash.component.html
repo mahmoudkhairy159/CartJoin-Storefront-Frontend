@@ -1,96 +1,103 @@
 <div class="wrap">
-  @if (loading()) {
-    <section class="flashhero skel"></section>
-  } @else if (sale(); as sale) {
-    <section
-      class="flashhero photo"
-      [style.--img]="'url(' + heroImage() + ')'"
-      [style.--c]="heroGradient()"
-    >
-      <div class="fh-in">
-        <span class="stamp accent">{{ (ended() ? 'flash.ended' : 'flash.live') | translate }}</span>
-        <h1 class="display">{{ sale.name }}</h1>
-        <p>{{ 'flash.lede' | translate }}</p>
-        @if (!ended()) {
-          <div class="countdown">
-            <div>
-              <b [class.roll]="rolling().h">{{ countdown().h }}</b
-              ><small>{{ 'flash.hrs' | translate }}</small>
+  @if (slug()) {
+    @if (sale(); as campaign) {
+      <section class="flashhero photo" [style.--img]="'url(' + heroImage() + ')'" [style.--c]="heroGradient()">
+        <div class="fh-in">
+          <a routerLink="/flash">{{ 'flash.title' | translate }}</a>
+          <span class="stamp accent">{{ (ended() ? 'flash.ended' : scheduled() ? 'flash.upcoming' : 'flash.live') | translate }}</span>
+          <h1 class="display">{{ campaign.name }}</h1>
+          @if (campaign.description) { <p>{{ campaign.description }}</p> }
+          @if (!ended()) {
+            <div class="countdown">
+              <div><b>{{ countdown().h }}</b><small>{{ 'flash.hrs' | translate }}</small></div>
+              <div><b>{{ countdown().m }}</b><small>{{ 'flash.min' | translate }}</small></div>
+              <div><b>{{ countdown().s }}</b><small>{{ 'flash.sec' | translate }}</small></div>
             </div>
+          }
+          @if (scheduled()) {
             <div>
-              <b [class.roll]="rolling().m">{{ countdown().m }}</b
-              ><small>{{ 'flash.min' | translate }}</small>
+              @if (!authenticated()) {
+                <a class="btn" routerLink="/auth/sign-in" [queryParams]="{ returnUrl }">{{ 'flash.signInToRemind' | translate }}</a>
+              } @else if (reminder()?.id === campaign.id) {
+                <button class="btn" type="button" [disabled]="reminderBusy()" (click)="toggleReminder(campaign)">
+                  {{ (reminder()?.subscribed ? 'flash.removeReminder' : 'flash.remindMe') | translate }}
+                </button>
+              }
+              @if (reminderFailed()) { <p role="alert">{{ 'flash.reminderFailed' | translate }}</p> }
             </div>
-            <div>
-              <b [class.roll]="rolling().s">{{ countdown().s }}</b
-              ><small>{{ 'flash.sec' | translate }}</small>
-            </div>
-          </div>
-        }
-      </div>
-    </section>
-
-    <section class="block">
-      <div class="sec-head">
-        <div>
-          <span class="idx-lbl">{{ 'flash.drop' | translate }}</span>
-          <h2 class="display">
-            {{ 'flash.falling1' | translate }} <em>{{ 'flash.falling2' | translate }}</em>
-          </h2>
-        </div>
-        <div class="chips">
-          @for (c of chips; track c.key) {
-            <button
-              type="button"
-              class="chip"
-              [class.on]="chip() === c.key"
-              (click)="chip.set(c.key)"
-            >
-              {{ c.labelKey | translate }}
-            </button>
           }
         </div>
-      </div>
-      @if (rows().length === 0) {
-        <app-empty-state
-          [title]="'flash.emptyTitle' | translate"
-          [body]="'flash.emptyBody' | translate"
-        >
-          <button type="button" class="btn ghost sm" (click)="chip.set('all')">
-            {{ 'flash.all' | translate }}
-          </button>
-        </app-empty-state>
-      } @else {
+      </section>
+      @if (!ended()) {
+        <section class="block">
+          <div class="rail">
+            @for (item of campaign.products; track item.variant_id) {
+              <app-flash-offer [item]="item" [campaignCurrency]="campaign.currency" />
+            } @empty {
+              <p>{{ 'flash.emptyBody' | translate }}</p>
+            }
+          </div>
+        </section>
+        @if (campaign.products_pagination; as pagination) {
+          <div class="chips">
+            @if (pagination.current_page > 1) {
+              <button class="chip" type="button" (click)="page.set(pagination.current_page - 1)">{{ 'flash.previousPage' | translate }}</button>
+            }
+            @if (pagination.current_page < pagination.last_page) {
+              <button class="chip" type="button" (click)="page.set(pagination.current_page + 1)">{{ 'flash.nextPage' | translate }}</button>
+            }
+          </div>
+        }
+      }
+    }
+  } @else {
+    <section class="block">
+      <h1 class="display">{{ 'flash.title' | translate }}</h1>
+      @for (campaign of active()?.items; track campaign.id) {
+        <h2 class="display"><a [routerLink]="['/flash', campaign.slug]">{{ campaign.name }}</a></h2>
         <div class="rail">
-          @for (row of rows(); track row.item.variant_id; let i = $index) {
-            <div>
-              @if (row.item.product; as product) {
-                <app-product-card [product]="product" />
-              } @else {
-                <app-skeleton kind="card" />
-              }
-              <div class="fs-price">
-                <span class="price">{{ row.item.sale_price | money }}</span>
-                <span class="muted">{{ 'flash.variantPrice' | translate }}</span>
-              </div>
-              <div class="fs-meta">
-                <span>{{ 'flash.claimed' | translate: { percent: row.claimed } }}</span>
-                <span>{{ 'product.left' | translate: { count: row.remaining } }}</span>
-              </div>
-              <div class="bar"><i [style.width.%]="row.claimed"></i></div>
-            </div>
+          @for (item of campaign.products; track item.variant_id) {
+            <app-flash-offer [item]="item" [campaignCurrency]="campaign.currency" />
           }
         </div>
       }
+      @if (active()?.pagination; as pagination) {
+        <div class="chips">
+          @if (pagination.current_page > 1) {
+            <button class="chip" type="button" (click)="page.set(pagination.current_page - 1)">{{ 'flash.previousPage' | translate }}</button>
+          }
+          @if (pagination.current_page < pagination.last_page) {
+            <button class="chip" type="button" (click)="page.set(pagination.current_page + 1)">{{ 'flash.nextPage' | translate }}</button>
+          }
+        </div>
+      }
+      @if (upcoming()?.items?.length) {
+        <h2 class="display">{{ 'flash.upcoming' | translate }}</h2>
+        @for (campaign of upcoming()?.items; track campaign.id) {
+          <p><a [routerLink]="['/flash', campaign.slug]">{{ campaign.name }}</a> · {{ campaign.starts_at | date: 'medium' }}</p>
+        }
+        @if (upcoming()?.pagination; as pagination) {
+          <div class="chips">
+            @if (pagination.current_page > 1) {
+              <button class="chip" type="button" (click)="upcomingPage.set(pagination.current_page - 1)">{{ 'flash.previousPage' | translate }}</button>
+            }
+            @if (pagination.current_page < pagination.last_page) {
+              <button class="chip" type="button" (click)="upcomingPage.set(pagination.current_page + 1)">{{ 'flash.nextPage' | translate }}</button>
+            }
+          </div>
+        }
+      }
     </section>
-  } @else {
-    <section class="none">
-      <app-empty-state
-        [title]="'flash.noneTitle' | translate"
-        [body]="'flash.noneBody' | translate"
-      >
-        <a class="btn" routerLink="/shop">{{ 'notFound.browse' | translate }}</a>
-      </app-empty-state>
-    </section>
+  }
+  @if (loading() && !sale() && !active()) {
+    <section class="flashhero skel"></section>
+  } @else if (failed()) {
+    <app-empty-state [title]="'flash.loadFailed' | translate">
+      <button type="button" class="btn" (click)="reload()">{{ 'flash.retry' | translate }}</button>
+    </app-empty-state>
+  } @else if ((slug() && !sale()) || (!slug() && !active()?.items?.length && !upcoming()?.items?.length)) {
+    <app-empty-state [title]="'flash.noneTitle' | translate" [body]="'flash.noneBody' | translate">
+      <a class="btn" routerLink="/shop">{{ 'notFound.browse' | translate }}</a>
+    </app-empty-state>
   }
 </div>

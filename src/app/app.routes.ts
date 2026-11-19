@@ -56,6 +56,12 @@ export const routes: Routes = [
         data: { title: 'brands.title', storefrontTemplate: 'brands' },
       },
       {
+        path: 'flash/:slug',
+        loadComponent: () =>
+          import('@features/flash/flash.component').then((m) => m.FlashComponent),
+        data: { title: 'flash.title', storefrontTemplate: 'flash' },
+      },
+      {
         path: 'flash',
         loadComponent: () =>
           import('@features/flash/flash.component').then((m) => m.FlashComponent),

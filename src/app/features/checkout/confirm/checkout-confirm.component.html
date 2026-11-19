@@ -50,6 +50,12 @@
       <app-test-payment [paymentId]="paymentId" (completed)="paymentSimulated($event)" />
     }
     @if (paymentOutcome(); as outcome) { <p role="status" class="body">{{ outcome | translate }}</p> }
+    @if (proofExpiresAt(); as deadline) {
+      <p class="body">{{ 'checkout.proofDeadline' | translate: { deadline: (deadline | date: 'medium') } }}</p>
+      @if (session.isAuthenticated()) {
+        <a routerLink="/account/payments">{{ 'account.uploadProof' | translate }}</a>
+      }
+    }
     <div class="ctas">
       @if (redirectUrl()) {
         <button type="button" class="btn accent" (click)="continueToPayment()">

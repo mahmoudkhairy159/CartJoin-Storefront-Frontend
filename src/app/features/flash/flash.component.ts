@@ -1,40 +1,23 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
+import { DOCUMENT, DatePipe, isPlatformBrowser } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { Observable, catchError, finalize, forkJoin, of } from 'rxjs';
 
 import { CatalogApi } from '@core/api/catalog.api';
+import { SessionStore } from '@core/auth/session.store';
+import { PreferencesStore } from '@core/preferences/preferences.store';
 import { PLACEHOLDER, gradientFor } from '@core/placeholders';
-import { FlashSale, FlashSaleItem } from '@domain/models/catalog.model';
-import { EmptyStateComponent, ProductCardComponent, SkeletonComponent } from '@shared/components';
-import { MoneyPipe } from '@shared/pipes/money.pipe';
+import { FlashSale } from '@domain/models/catalog.model';
+import { Paginated } from '@core/models/paginated.model';
+import { EmptyStateComponent } from '@shared/components';
+import { FlashOfferComponent } from './flash-offer.component';
 
-type FlashChip = 'all' | 'under' | 'almost';
-
-interface FlashRow {
-  item: FlashSaleItem;
-  claimed: number;
-  remaining: number;
-}
-
-/** `/flash` — the active flash sale: hero with live countdown, then a grid with claimed bars per variant. */
 @Component({
   selector: 'app-flash',
-  imports: [
-    RouterLink,
-    TranslatePipe,
-    MoneyPipe,
-    ProductCardComponent,
-    SkeletonComponent,
-    EmptyStateComponent,
-  ],
+  imports: [DatePipe, RouterLink, TranslatePipe, EmptyStateComponent, FlashOfferComponent],
   templateUrl: './flash.component.html',
   styleUrl: './flash.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,83 +25,140 @@ interface FlashRow {
 export class FlashComponent {
   private readonly catalog = inject(CatalogApi);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly preferences = inject(PreferencesStore);
+  private readonly session = inject(SessionStore);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly params = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
+  private readonly refresh = signal(0);
+  private readonly now = signal(Date.now());
+  private readonly clockOffset = signal(0);
 
+  readonly slug = computed(() => this.params().get('slug'));
   readonly sale = signal<FlashSale | null>(null);
+  readonly active = signal<Paginated<FlashSale> | null>(null);
+  readonly upcoming = signal<Paginated<FlashSale> | null>(null);
+  readonly page = signal(1);
+  readonly upcomingPage = signal(1);
   readonly loading = signal(true);
-  readonly chip = signal<FlashChip>('all');
-  readonly countdown = signal({ h: '00', m: '00', s: '00' });
-  readonly rolling = signal({ h: false, m: false, s: false });
+  readonly failed = signal(false);
+  readonly authenticated = this.session.isAuthenticated;
+  readonly reminder = signal<{ id: number; subscribed: boolean } | null>(null);
+  readonly reminderBusy = signal(false);
+  readonly reminderFailed = signal(false);
   readonly heroImage = computed(() => this.sale()?.image_url || PLACEHOLDER.flash);
   readonly heroGradient = computed(() => gradientFor(this.sale()?.id ?? 0));
+  readonly scheduled = computed(() => this.sale()?.phase === 'scheduled');
   readonly ended = computed(() => {
     const sale = this.sale();
-    return !!sale && new Date(sale.ends_at).getTime() <= Date.now();
+    return !!sale && new Date(sale.ends_at).getTime() <= this.now() + this.clockOffset();
   });
-
-  readonly rows = computed<FlashRow[]>(() => {
+  private readonly remaining = computed(() => {
     const sale = this.sale();
-    if (!sale) {
-      return [];
-    }
-    const rows = sale.products.map((item) => {
-      const limit = item.stock_limit || 0;
-      const remaining = Math.max(0, item.remaining_stock ?? 0);
-      const claimed =
-        limit > 0 ? Math.min(100, Math.max(0, Math.round(((limit - remaining) / limit) * 100))) : 0;
-      return { item, claimed, remaining };
-    });
-    switch (this.chip()) {
-      case 'under':
-        return rows.filter((r) => Number(r.item.sale_price) < 500);
-      case 'almost':
-        return rows.filter((r) => r.claimed >= 75 || r.remaining <= 5);
-      default:
-        return rows;
-    }
+    if (!sale) return 0;
+    const target = this.scheduled() ? sale.starts_at : sale.ends_at;
+    return Math.max(0, Math.ceil((new Date(target).getTime() - this.now() - this.clockOffset()) / 1000));
   });
+  readonly countdown = computed(() => {
+    const seconds = this.remaining();
+    const pad = (value: number) => String(value).padStart(2, '0');
 
-  readonly chips: readonly { key: FlashChip; labelKey: string }[] = [
-    { key: 'all', labelKey: 'flash.all' },
-    { key: 'under', labelKey: 'flash.under500' },
-    { key: 'almost', labelKey: 'flash.almostGone' },
-  ];
+    return { h: pad(Math.floor(seconds / 3600)), m: pad(Math.floor(seconds / 60) % 60), s: pad(seconds % 60) };
+  });
 
   constructor() {
-    this.catalog
-      .flashSale()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (sale) => {
-          this.sale.set(sale);
-          this.loading.set(false);
-          this.tick();
+    effect((cleanup) => {
+      const slug = this.slug();
+      const page = this.page();
+      const upcomingPage = this.upcomingPage();
+      this.refresh();
+      this.preferences.language();
+      this.preferences.currencyId();
+      this.loading.set(true);
+      this.failed.set(false);
+      const request: Observable<FlashSale | { active: Paginated<FlashSale>; upcoming: Paginated<FlashSale> } | undefined> = slug
+        ? this.catalog.flashCampaign(slug, page)
+        : forkJoin({
+            active: this.catalog.flashSales('active', page),
+            upcoming: this.catalog.flashSales('upcoming', upcomingPage),
+          });
+      const subscription = request.pipe(finalize(() => this.loading.set(false))).subscribe({
+        next: (result) => {
+          if (result && 'active' in result) {
+            this.active.set(result.active);
+            this.upcoming.set(result.upcoming);
+            return;
+          }
+          this.sale.set(result ?? null);
+          const time = Date.parse(result?.server_time ?? '');
+          this.clockOffset.set(Number.isFinite(time) ? time - Date.now() : 0);
         },
-        error: () => this.loading.set(false),
+        error: (error: unknown) => {
+          this.failed.set(!(slug && error instanceof HttpErrorResponse && error.status === 404));
+          this.sale.set(null);
+        },
       });
-    const timer = setInterval(() => this.tick(), 1000);
-    this.destroyRef.onDestroy(() => clearInterval(timer));
+      cleanup(() => subscription.unsubscribe());
+    });
+
+    effect((cleanup) => {
+      const campaign = this.sale();
+      const isSignedIn = this.authenticated();
+      if (!isSignedIn || !campaign || campaign.phase !== 'scheduled') {
+        this.reminder.set(null);
+        return;
+      }
+      const subscription = this.catalog.flashReminder(campaign.id)
+        .pipe(catchError(() => of(undefined)))
+        .subscribe((data) => {
+          if (data) this.reminder.set({ id: campaign.id, subscribed: data.subscribed });
+        });
+      cleanup(() => subscription.unsubscribe());
+    });
+
+    if (!this.browser) return;
+    const view = this.document.defaultView;
+    const focus = (): void => this.reload();
+    view?.addEventListener('focus', focus);
+    let ticks = 0;
+    const timer = setInterval(() => {
+      this.now.set(Date.now());
+      if (this.document.visibilityState !== 'visible') return;
+      const scheduleKey = this.sale()?.phase;
+      if ((++ticks % 30 === 0) || (scheduleKey === 'scheduled' && this.remaining() === 0 && ticks % 5 === 0)) {
+        this.reload();
+      }
+    }, 1000);
+    this.destroyRef.onDestroy(() => {
+      clearInterval(timer);
+      view?.removeEventListener('focus', focus);
+    });
   }
 
-  private tick(): void {
-    const sale = this.sale();
-    if (!sale) {
-      return;
-    }
-    const remaining = Math.max(
-      0,
-      Math.floor((new Date(sale.ends_at).getTime() - Date.now()) / 1000),
-    );
-    const next = {
-      h: String(Math.floor(remaining / 3600)).padStart(2, '0'),
-      m: String(Math.floor((remaining % 3600) / 60)).padStart(2, '0'),
-      s: String(remaining % 60).padStart(2, '0'),
-    };
-    const current = this.countdown();
-    const changed = { h: current.h !== next.h, m: current.m !== next.m, s: current.s !== next.s };
-    if (changed.h || changed.m || changed.s) {
-      this.countdown.set(next);
-      this.rolling.set({ h: false, m: false, s: false });
-      requestAnimationFrame(() => this.rolling.set(changed));
-    }
+  reload(): void {
+    this.refresh.update((revision) => revision + 1);
+  }
+
+  toggleReminder(campaign: FlashSale): void {
+    if (this.reminderBusy() || this.reminder()?.id !== campaign.id) return;
+    this.reminderBusy.set(true);
+    this.reminderFailed.set(false);
+    this.catalog.flashReminder(campaign.id, !this.reminder()?.subscribed).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.reminderBusy.set(false)),
+    ).subscribe({
+      next: (data) => {
+        if (data && campaign.id === this.sale()?.id) {
+          this.reminder.set({ id: campaign.id, subscribed: data.subscribed });
+        }
+      },
+      error: () => this.reminderFailed.set(true),
+    });
+  }
+
+  get returnUrl(): string {
+    return this.router.url;
   }
 }

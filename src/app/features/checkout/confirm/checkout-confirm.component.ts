@@ -1,4 +1,4 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -33,7 +33,7 @@ import { GuestAccountComponent } from './guest-account.component';
  */
 @Component({
   selector: 'app-checkout-confirm',
-  imports: [RouterLink, TranslatePipe, MoneyPipe, SkeletonComponent, LucideAngularModule, GuestAccountComponent, TestPaymentComponent],
+  imports: [RouterLink, TranslatePipe, DatePipe, MoneyPipe, SkeletonComponent, LucideAngularModule, GuestAccountComponent, TestPaymentComponent],
   providers: [provideLucideIcons({ ArrowRight, Download, ExternalLink })],
   templateUrl: './checkout-confirm.component.html',
   styleUrl: './checkout-confirm.component.scss',
@@ -74,6 +74,12 @@ export class CheckoutConfirmComponent {
       invoice?.payment?.provider ??
       ''
     );
+  });
+  readonly proofExpiresAt = computed(() => {
+    const result = this.checkout.lastResult();
+    const invoice = this.invoice();
+    if (this.invoiceClosed() || invoice?.paid_at) return null;
+    return invoice && result?.invoice.id === invoice.id ? result?.payment?.proof_expires_at : null;
   });
   readonly pointsEarned = computed(() => this.invoice()?.points_earned ?? null);
 

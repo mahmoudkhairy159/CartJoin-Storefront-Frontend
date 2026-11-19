@@ -100,6 +100,8 @@ const STATIC_DEPARTMENTS: readonly { key: string; search: string }[] = [
   { key: 'pantry', search: 'pantry' },
 ];
 
+import { FlashOfferComponent } from '../flash/flash-offer.component';
+
 @Component({
   selector: 'app-home',
   imports: [
@@ -107,6 +109,7 @@ const STATIC_DEPARTMENTS: readonly { key: string; search: string }[] = [
     TranslatePipe,
     MoneyPipe,
     ProductCardComponent,
+    FlashOfferComponent,
     SectionHeadComponent,
     SkeletonComponent,
     LucideAngularModule,
@@ -210,12 +213,7 @@ export class HomeComponent {
     if (!sale) {
       return [];
     }
-    return sale.products.slice(0, 3).map((item) => {
-      const limit = item.stock_limit || 0;
-      const remaining = Math.max(0, item.remaining_stock ?? 0);
-      const claimed = limit > 0 ? Math.round(((limit - remaining) / limit) * 100) : 0;
-      return { item, claimed: Math.min(100, Math.max(0, claimed)), remaining };
-    });
+    return sale.products.filter((item) => item.availability !== 'unavailable').slice(0, 3);
   });
 
   readonly flashCountdown = signal({ h: '00', m: '00', s: '00' });
@@ -303,7 +301,13 @@ export class HomeComponent {
       }
     });
 
-    const timer = setInterval(() => this.tickCountdown(), 1000);
+    let ticks = 0;
+    const timer = setInterval(() => {
+      this.tickCountdown();
+      if (globalThis.document?.visibilityState === 'visible' && ++ticks % 30 === 0) {
+        this.loadFlash();
+      }
+    }, 1000);
     this.destroyRef.onDestroy(() => clearInterval(timer));
   }
 
@@ -355,13 +359,10 @@ export class HomeComponent {
   }
 
   /* ---------- helpers ---------- */
-  flashProductImage(index: number): string {
-    const item = this.flashItems()[index]?.item;
-    return productImage(item?.product, item?.variant_id ?? index);
-  }
-
   private readonly preferences = inject(PreferencesStore);
   private readonly reload = new Subject<void>();
+  private readonly refreshFlash = new Subject<void>();
+  private flashClockOffset = 0;
 
   private load(): void {
     this.storefront
@@ -381,16 +382,7 @@ export class HomeComponent {
         error: () => this.newestLoading.set(false),
       });
 
-    this.catalog
-      .flashSale()
-      .pipe(takeUntil(this.reload), takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (sale) => {
-          this.flash.set(sale && sale.products?.length ? sale : null);
-          this.tickCountdown();
-        },
-        error: () => this.flash.set(null),
-      });
+    this.loadFlash();
 
     this.catalog
       .trending()
@@ -447,15 +439,32 @@ export class HomeComponent {
     };
   }
 
+  private loadFlash(): void {
+    this.refreshFlash.next();
+    this.catalog.flashSale()
+      .pipe(takeUntil(this.refreshFlash), takeUntil(this.reload), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (sale) => {
+          const serverTime = Date.parse(sale?.server_time ?? '');
+          this.flashClockOffset = Number.isFinite(serverTime) ? serverTime - Date.now() : 0;
+          this.flash.set(sale && sale.products?.length ? sale : null);
+          this.tickCountdown();
+        },
+        error: () => this.flash.set(null),
+      });
+  }
+
   private tickCountdown(): void {
     const sale = this.flash();
     if (!sale) {
       return;
     }
-    const remaining = Math.max(
-      0,
-      Math.floor((new Date(sale.ends_at).getTime() - Date.now()) / 1000),
-    );
+    const ms = Date.parse(sale.ends_at) - Date.now() - this.flashClockOffset;
+    if (ms <= 0) {
+      this.flash.set(null);
+      return;
+    }
+    const remaining = Math.ceil(ms / 1000);
     const h = String(Math.floor(remaining / 3600)).padStart(2, '0');
     const m = String(Math.floor((remaining % 3600) / 60)).padStart(2, '0');
     const s = String(remaining % 60).padStart(2, '0');

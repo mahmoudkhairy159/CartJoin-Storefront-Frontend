@@ -4,7 +4,6 @@ import { Observable, concatMap, map } from 'rxjs';
 import {
   Cart,
   CartItem,
-  CouponEvaluation,
   ShippingEstimateRequest,
   ShippingMethod,
 } from '@domain/models/commerce.model';
@@ -47,11 +46,6 @@ export class CartApi {
 
   removeCoupon(): Observable<Cart | undefined> {
     return this.api.delete<Cart>('cart/coupon');
-  }
-
-  /** `POST coupons/apply` — evaluates only; returns eligibility + reason_code. */
-  evaluateCoupon(code: string): Observable<CouponEvaluation | undefined> {
-    return this.api.post<CouponEvaluation>('coupons/apply', { code });
   }
 
   applyGiftCard(code: string, requestedAmount?: string): Observable<Cart | undefined> {

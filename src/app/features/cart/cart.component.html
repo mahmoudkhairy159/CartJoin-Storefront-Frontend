@@ -88,6 +88,14 @@
                     }
                     SKU {{ item.sku || item.variant.sku }}
                   </div>
+                  @if (item.flash_sale; as offer) {
+                    @if (offer.applied) {
+                      <p class="muted">{{ 'flash.live' | translate }}</p>
+                    }
+                    @if (offer.reason; as reason) {
+                      <p class="muted">{{ ('flash.reasons.' + reason) | translate }}</p>
+                    }
+                  }
                   @for (issue of item.issues ?? []; track issue.code) {
                     <div class="issue">
                       <lucide-icon name="triangle-alert" /> {{ issue.message }}
@@ -147,38 +155,7 @@
 
         @if (!session.isAuthenticated()) { <p>{{ 'guest.benefits' | translate }}</p> }
         @if (session.isAuthenticated()) {
-        @if (basket.coupon_code) {
-          <div class="applied">
-            <span
-              ><b>{{ 'cart.coupon' | translate }}</b> {{ basket.coupon_code }}</span
-            >
-            <button
-              type="button"
-              class="x"
-              (click)="removeCoupon()"
-              [attr.aria-label]="'common.remove' | translate"
-            >
-              <lucide-icon name="x" />
-            </button>
-          </div>
-        } @else {
-          <form class="apply" (submit)="$event.preventDefault(); applyCoupon()">
-            <label for="cart-coupon">{{ 'cart.coupon' | translate }}</label>
-            <input id="cart-coupon" [formControl]="couponControl" autocomplete="off" />
-            <button
-              type="submit"
-              class="btn sm ghost"
-              [disabled]="couponBusy() || !couponControl.value.trim()"
-            >
-              {{ 'cart.apply' | translate }}
-            </button>
-          </form>
-          @if (couponHint(); as hint) {
-            <div class="inline-hint" [class.ok]="hint.ok" [class.bad]="!hint.ok" role="status">
-              {{ hint.translate ? (hint.text | translate) : hint.text }}
-            </div>
-          }
-        }
+        <app-coupon-editor inputId="cart-coupon" />
 
         <form class="apply" (submit)="$event.preventDefault(); applyGiftCard()">
           <label for="cart-gift">{{ 'cart.giftCard' | translate }}</label>
@@ -263,14 +240,16 @@
           <span>{{ 'cart.subtotal' | translate }}</span
           ><span class="mono">{{ basket.subtotal | money: currency() }}</span>
         </div>
-        @if (hasDiscount()) {
+        @if (!isZeroMoney(otherDiscount())) {
           <div class="row good">
-            <span
-              >{{ 'cart.discount' | translate }}
-              @if (basket.coupon_code) {
-                · {{ basket.coupon_code }}
-              }</span
-            ><span class="mono">−{{ basket.discount_total | money: currency() }}</span>
+            <span>{{ 'cart.discount' | translate }}</span>
+            <span class="mono">−{{ otherDiscount() | money: currency() }}</span>
+          </div>
+        }
+        @if (!isZeroMoney(basket.coupon_discount)) {
+          <div class="row good">
+            <span>{{ 'cart.coupon' | translate }} · {{ basket.coupon_code }}</span>
+            <span class="mono">−{{ basket.coupon_discount | money: currency() }}</span>
           </div>
         }
         @if (walletOn()) {
@@ -301,6 +280,12 @@
           <span>{{ 'cart.shipping' | translate }}</span
           ><span>{{ 'cart.shippingAtCheckout' | translate }}</span>
         </div>
+        @if (!isZeroMoney(basket.coupon_shipping_discount)) {
+          <div class="row good">
+            <span>{{ 'cart.couponShippingDiscount' | translate }}</span>
+            <span class="mono">−{{ basket.coupon_shipping_discount | money: currency() }}</span>
+          </div>
+        }
         <div class="row total">
           <span>{{ 'cart.total' | translate }}</span
           ><span class="price">{{ basket.grand_total | money: currency() }}</span>

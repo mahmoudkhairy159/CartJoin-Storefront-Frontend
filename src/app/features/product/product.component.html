@@ -162,6 +162,15 @@
           </div>
         }
 
+        @if (requestedVariantMissing()) {
+          <p role="status">{{ 'flash.unavailable' | translate }}</p>
+        }
+        @if (flashOffer()?.per_buyer_limit; as limit) {
+          <p class="muted">{{ 'flash.buyerLimit' | translate: { limit } }}</p>
+        }
+        @if (flashSignInRequired()) {
+          <p><a routerLink="/auth/sign-in" [queryParams]="{ returnUrl: flashReturnUrl() }">{{ 'flash.signInForOffer' | translate }}</a></p>
+        }
         <div class="buyrow" appStickyCta (stickyChange)="stickyVisible.set($event)">
           <div class="qty">
             <button
@@ -184,7 +193,7 @@
             type="button"
             class="btn accent"
             (click)="addToCart()"
-            [disabled]="!available() || adding() || purchasesPaused()"
+            [disabled]="!available() || adding() || purchasesPaused() || flashSignInRequired() || quantity() > maxQuantity()"
             [attr.aria-busy]="adding()"
             [class.cart-added]="added()"
           >
@@ -527,7 +536,7 @@
         type="button"
         class="btn accent sm"
         (click)="addToCart()"
-        [disabled]="!available() || adding() || purchasesPaused()"
+        [disabled]="!available() || adding() || purchasesPaused() || flashSignInRequired() || quantity() > maxQuantity()"
         [attr.aria-busy]="adding()"
         [class.cart-added]="added()"
       >

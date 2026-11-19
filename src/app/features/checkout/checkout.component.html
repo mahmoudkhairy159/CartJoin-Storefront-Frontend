@@ -193,7 +193,7 @@
             @if (store.selectedDay(); as day) {
               · {{ day.date | date: 'EEE d MMM' }}
             }
-            · {{ store.selectedShipping()?.cost ?? '0' | money: currency() }}
+            · {{ (store.quote()?.shipping_total ?? store.selectedShipping()?.cost ?? '0') | money: currency() }}
           </div>
         } @else if (stateOf(2) === 'active') {
           <div class="body">
@@ -245,10 +245,10 @@
                       }}</small>
                     </div>
                     <b>
-                      @if (isFree(method.cost)) {
+                      @if (isFree(method.quote?.shipping_total ?? method.cost)) {
                         {{ 'checkout.free' | translate }}
                       } @else {
-                        {{ method.cost | money: currency() }}
+                        {{ (method.quote?.shipping_total ?? method.cost) | money: currency() }}
                       }
                     </b>
                   </div>
@@ -403,11 +403,24 @@
                       @if (attrs(item)) {
                         <span class="muted">· {{ attrs(item) }}</span>
                       }
+                      @if ((store.quoteBeforeChange() ? store.flashQuoteReasons()[item.variant.id] : null) ?? item.flash_sale?.reason; as reason) {
+                        <span class="muted">· {{ ('flash.reasons.' + reason) | translate }}</span>
+                      }
                     </div>
                   }
                 </div>
                 <b class="price">{{ group.total | money: currency() }}</b>
               </div>
+            }
+            @if (session.isAuthenticated() && cart.cart()) {
+              <app-coupon-editor
+                inputId="checkout-coupon"
+                [disabled]="store.submitting() || store.canRetry()"
+                [shippingQuoted]="!!store.quote()"
+                [quoteReason]="store.quote()?.coupon_reason_code ?? null"
+                [quoteMessage]="store.quote()?.coupon_message ?? null"
+                (changed)="couponChanged()"
+              />
             }
             <label class="check agree">
               <input
@@ -417,7 +430,7 @@
               />
               <span>{{ 'checkout.agree' | translate }}</span>
             </label>
-            @if (!store.canRetry() && store.submitError(); as error) {
+            @if (!store.canRetry() && !store.quote()?.coupon_reason_code && store.submitError(); as error) {
               <div class="inline-err" role="alert">
                 <lucide-icon name="triangle-alert" />
                 {{ error.startsWith('checkout.') ? (error | translate) : error }}
@@ -426,11 +439,32 @@
                 }
               </div>
             }
+            @if (store.shippingLoading()) {
+              <p class="muted" role="status">{{ 'checkout.updatingQuote' | translate }}</p>
+            } @else if (store.quoteBeforeChange(); as previous) {
+              @if (store.quoteReviewBlocked()) {
+                <button type="button" class="btn" (click)="store.refreshAfterQuoteChange()">
+                  {{ 'checkout.retryDeliveryQuote' | translate }}
+                </button>
+                <a routerLink="/cart">{{ 'purchaseAvailability.reviewBasket' | translate }}</a>
+              } @else {
+                <p class="muted" role="status">{{ 'checkout.revisedPayable' | translate: {
+                  previous: previous.amount | money: currency(),
+                  current: store.payable() | money: currency()
+                } }}</p>
+              }
+            } @else if (!store.selectedShipping() && !store.canRetry()) {
+              <p class="inline-err" role="alert">{{ 'checkout.noShipping' | translate }}</p>
+              <button type="button" class="btn" (click)="store.refreshShipping()">
+                {{ 'checkout.retryDeliveryQuote' | translate }}
+              </button>
+            }
             <button
               type="button"
               class="btn accent block place"
               (click)="placeOrder()"
-              [disabled]="store.submitting() || store.canRetry()"
+              [disabled]="store.submitting() || store.canRetry() || couponBusy() || store.shippingLoading() ||
+                !store.selectedShipping() || store.quoteReviewBlocked() || !!store.quote()?.coupon_reason_code"
             >
               {{
                 (store.submitting() ? 'checkout.placing' : 'checkout.placeOrder')
@@ -488,18 +522,36 @@
       @if (cart.cart(); as basket) {
         <div class="row">
           <span>{{ 'cart.subtotal' | translate }}</span
-          ><span class="mono">{{ basket.subtotal | money: currency() }}</span>
+          ><span class="mono">{{ (store.quote()?.subtotal ?? basket.subtotal) | money: currency() }}</span>
         </div>
-        @if (!isZeroMoney(basket.discount_total)) {
+        @if (!isZeroMoney(otherDiscount())) {
           <div class="row good">
             <span>{{ 'checkout.discounts' | translate }}</span
-            ><span class="mono">−{{ basket.discount_total | money: currency() }}</span>
+            ><span class="mono">−{{ otherDiscount() | money: currency() }}</span>
+          </div>
+        }
+        @if (!isZeroMoney(couponDiscount())) {
+          <div class="row good">
+            <span>{{ 'cart.coupon' | translate }} · {{ basket.coupon_code }}</span>
+            <span class="mono">−{{ couponDiscount() | money: currency() }}</span>
           </div>
         }
         @if (hasWallet()) {
           <div class="row">
             <span>{{ 'cart.walletCredit' | translate }}</span
             ><span class="mono">−{{ basket.wallet_applied | money: currency() }}</span>
+          </div>
+        }
+        @if (basket.loyalty_redemption; as redemption) {
+          <div class="row">
+            <span>{{ 'cart.loyaltyCredit' | translate: { points: redemption.points } }}</span>
+            <span class="mono">−{{ redemption.value | money: currency() }}</span>
+          </div>
+        }
+        @if (!isZeroMoney(store.giftCardTotal())) {
+          <div class="row">
+            <span>{{ 'cart.giftCards' | translate }}</span>
+            <span class="mono">−{{ store.giftCardTotal() | money: currency() }}</span>
           </div>
         }
         <div class="row">
@@ -510,9 +562,15 @@
               : ('checkout.selectDelivery' | translate)
           }}</span>
         </div>
+        @if (!isZeroMoney(shippingDiscount())) {
+          <div class="row good">
+            <span>{{ 'cart.couponShippingDiscount' | translate }}</span>
+            <span class="mono">−{{ shippingDiscount() | money: currency() }}</span>
+          </div>
+        }
         <div class="row">
           <span>{{ 'cart.tax' | translate }}</span
-          ><span class="mono">{{ basket.tax_total | money: currency() }}</span>
+          ><span class="mono">{{ (store.quote()?.tax_total ?? basket.tax_total) | money: currency() }}</span>
         </div>
         <div class="row total">
           <span>{{ 'checkout.payNow' | translate }}</span
