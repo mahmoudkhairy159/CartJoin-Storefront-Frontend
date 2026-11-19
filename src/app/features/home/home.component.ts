@@ -101,7 +101,6 @@ const STATIC_DEPARTMENTS: readonly { key: string; search: string }[] = [
   { key: 'pantry', search: 'pantry' },
 ];
 
-import { FlashOfferComponent } from '../flash/flash-offer.component';
 
 @Component({
   selector: 'app-home',
