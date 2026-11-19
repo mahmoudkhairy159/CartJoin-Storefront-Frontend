@@ -1181,5 +1181,23 @@
     "checkAgain": "Check availability again",
     "guestRecovery": "The original guest session is unavailable. Check your order confirmation or contact the store before placing another order.",
     "reviewBasket": "Review basket"
+  },
+  "shoppingMeasurement": {
+    "title": "Optional shopping measurement",
+    "manage": "Manage shopping measurement",
+    "boundary": "This choice applies only to this store and notice version. It is separate from offers, cart reminders and purchase feedback. No fingerprint, IP address or contact details are retained by this measurement feature.",
+    "allowed": "You allow optional measurement for this store. A measured journey lasts 24 hours; it is not proof of a person or a purchase.",
+    "off": "Optional measurement is off in this browser. Your shopping still works.",
+    "disabled": "This store has not enabled optional measurement. Your shopping still works.",
+    "allow": "Allow optional measurement",
+    "withdraw": "Withdraw permission",
+    "keepOff": "Keep measurement off",
+    "close": "Close measurement choices",
+    "unavailable": "Measurement is temporarily unavailable. Shopping and checkout continue.",
+    "retry": "Refresh measurement availability",
+    "stopPending": "This browser has stopped sending measurement. Server confirmation is still pending, so a previously linked purchase may still appear until the stop is received or its window expires. Shopping continues.",
+    "retryStop": "Retry server stop confirmation",
+    "stopNotSaved": "Browser storage is unavailable. Keep this page open while retrying server stop confirmation.",
+    "stopPendingShort": "Stop confirmation pending"
   }
 }

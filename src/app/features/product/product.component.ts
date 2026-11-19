@@ -1,3 +1,4 @@
+import { MeasuredProductViewDirective } from '@core/measurement/measured-product-view.directive';
 import { PreferencesStore } from '@core/preferences/preferences.store';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import {
@@ -106,6 +107,7 @@ const REVIEW_FILTERS: readonly { key: ReviewFilter; labelKey: string }[] = [
 @Component({
   selector: 'app-product',
   imports: [
+    MeasuredProductViewDirective,
     DatePipe,
     DecimalPipe,
     RouterLink,

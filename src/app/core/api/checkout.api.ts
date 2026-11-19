@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
 import { CheckoutPayload, CheckoutResult, PaymentMethod } from '@domain/models/commerce.model';
+import { ShoppingMeasurementStore } from '@core/measurement/shopping-measurement.store';
 import { ApiClient } from './api-client.service';
 
 /**
@@ -13,6 +14,7 @@ import { ApiClient } from './api-client.service';
 @Injectable({ providedIn: 'root' })
 export class CheckoutApi {
   private readonly api = inject(ApiClient);
+  private readonly measurement = inject(ShoppingMeasurementStore);
 
   paymentMethods(): Observable<PaymentMethod[]> {
     return this.api
@@ -34,6 +36,7 @@ export class CheckoutApi {
     return this.api.post<CheckoutResult>(path, payload, {
       headers: {
         'Idempotency-Key': idempotencyKey,
+        ...this.measurement.headers(),
         ...(guestToken ? { 'X-Guest-Token': guestToken } : {}),
       },
     });

@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { catchError, of } from 'rxjs';
 
+import { ShoppingMeasurementStore } from '@core/measurement/shopping-measurement.store';
 import { ReferenceApi } from '@core/api/reference.api';
 import { ToastService } from '@core/notifications/toast.service';
 import { PreferencesStore } from '@core/preferences/preferences.store';
@@ -135,12 +136,14 @@ interface SocialLink {
         <div class="giant" aria-hidden="true">{{ siteName() }}</div>
         <div class="foot-bottom">
           <span>{{ copyright() }}</span>
+          <button type="button" class="measurement-control" (click)="measurement.manage()">{{ 'shoppingMeasurement.manage' | translate }}@if(measurement.stopPending()){ <span aria-live="polite"> · {{ 'shoppingMeasurement.stopPendingShort' | translate }}</span> }</button>
           <span>{{ 'app.tagline' | translate }}</span>
         </div>
       </div>
     </footer>
   `,
   styles: `
+    .measurement-control { background:transparent; border:0; color:inherit; font:inherit; padding:8px; min-block-size:44px; text-decoration:underline; text-underline-offset:4px; cursor:pointer; }
     :host {
       display: block;
     }
@@ -301,6 +304,7 @@ interface SocialLink {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FooterComponent {
+  readonly measurement = inject(ShoppingMeasurementStore);
   /** Codes surfaced first in the footer strip, in this order. */
   private static readonly POPULAR_CURRENCIES: readonly string[] = [
     'EGP',

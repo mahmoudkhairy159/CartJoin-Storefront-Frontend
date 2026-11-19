@@ -3,6 +3,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
+import { ShoppingMeasurementStore } from '@core/measurement/shopping-measurement.store';
 import { ApiClient } from '@core/api/api-client.service';
 import { GuestShoppingAccess } from '@core/api/guest-shopping-access.service';
 
@@ -42,6 +43,7 @@ import { GuestShoppingAccess } from '@core/api/guest-shopping-access.service';
 })
 export class GuestAccountComponent {
   private readonly api = inject(ApiClient);
+  private readonly measurement = inject(ShoppingMeasurementStore);
   private readonly access = inject(GuestShoppingAccess);
   readonly busy = signal(false);
   readonly sent = signal(false);
@@ -64,8 +66,8 @@ export class GuestAccountComponent {
     if (this.form.invalid || this.busy()) return;
     const {code, password} = this.form.getRawValue();
     this.busy.set(true); this.error.set('');
-    this.api.post('guest/claim', {code, password: password || undefined, password_confirmation: password || undefined}).pipe(finalize(() => this.busy.set(false))).subscribe({
-      next: () => { this.done.set(true); this.access.clear(); },
+    this.api.post('guest/claim', {code, password: password || undefined, password_confirmation: password || undefined}, {headers:this.measurement.headers()}).pipe(finalize(() => this.busy.set(false))).subscribe({
+      next: () => { this.done.set(true); this.measurement.completeClaim(); this.access.clear(); },
       error: (error) => this.error.set(Object.values(error.error?.errors || {}).flat().join(' ') || error.error?.message || 'Verification failed.'),
     });
   }

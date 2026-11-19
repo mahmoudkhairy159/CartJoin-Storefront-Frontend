@@ -1,0 +1,52 @@
+:host {
+  display: contents;
+}
+.measurement-panel {
+  position: fixed;
+  inset-block-end: calc(24px + var(--mobile-nav-height, 0px));
+  inset-inline-end: 24px;
+  inline-size: min(480px, calc(100vw - 32px));
+  max-block-size: 75vh;
+  overflow: auto;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  z-index: 75;
+  box-shadow: var(--shadow-2);
+}
+.heading,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.heading {
+  justify-content: space-between;
+}
+.heading h2 {
+  font-size: 22px;
+  margin: 0;
+  max-inline-size: 80%;
+}
+p {
+  line-height: 1.7;
+}
+.hint {
+  font-size: 13px;
+}
+.actions {
+  margin-block-start: 20px;
+}
+button {
+  min-block-size: 44px;
+}
+@media (max-width: 600px) {
+  .measurement-panel {
+    inset-inline: 16px;
+    inline-size: auto;
+    padding: 20px;
+  }
+}

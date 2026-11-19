@@ -10,12 +10,14 @@ import {
 } from '@domain/models/commerce.model';
 import { LoyaltyRedemptionPreview } from '@domain/models/money-loyalty.model';
 import { WalletPreview } from '@domain/models/money-loyalty.model';
+import { ShoppingMeasurementStore } from '@core/measurement/shopping-measurement.store';
 import { ApiClient } from './api-client.service';
 
 /** `cart/*` — every call needs a session and the tenant header (else 422). */
 @Injectable({ providedIn: 'root' })
 export class CartApi {
   private readonly api = inject(ApiClient);
+  private readonly measurement = inject(ShoppingMeasurementStore);
 
   get(): Observable<Cart | undefined> {
     return this.api.get<Cart>('cart');
@@ -24,14 +26,14 @@ export class CartApi {
   addItem(variantId: number, quantity = 1): Observable<Cart | undefined> {
     // Item mutations return { item }, not a Cart. Reload server-priced totals and quantities.
     return this.api
-      .post<{ item: CartItem }>('cart/items', { variant_id: variantId, quantity })
+      .post<{ item: CartItem }>('cart/items', { variant_id: variantId, quantity }, {headers:this.measurement.headers()})
       .pipe(concatMap(() => this.get()));
   }
 
   /** quantity 0 removes the line. */
   updateItem(itemId: number, quantity: number): Observable<Cart | undefined> {
     return this.api
-      .put<{ item: CartItem }>(`cart/items/${itemId}`, { quantity })
+      .put<{ item: CartItem }>(`cart/items/${itemId}`, { quantity }, {headers:this.measurement.headers()})
       .pipe(concatMap(() => this.get()));
   }
 

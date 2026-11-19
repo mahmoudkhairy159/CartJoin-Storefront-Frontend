@@ -2,7 +2,7 @@ import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 
 import { PreferencesStore } from '@core/preferences/preferences.store';
-import { isApiRequest } from './api-request';
+import { isApiRequest, SKIP_LEGACY_SESSION_ID } from './api-request';
 
 /**
  * `Accept-Language` drives translated content (`astrotomic/laravel-translatable`)
@@ -20,8 +20,13 @@ export const localeInterceptor: HttpInterceptorFn = (request, next) => {
   }
   const prefs = inject(PreferencesStore);
   const currencyId = prefs.currencyId();
+  const skipLegacy = request.context.get(SKIP_LEGACY_SESSION_ID);
+  const headers = (skipLegacy ? request.headers.delete('X-Session-Id') : request.headers).set(
+    'Accept-Language',
+    prefs.language(),
+  );
   let cloned = request.clone({
-    setHeaders: { 'Accept-Language': prefs.language(), 'X-Session-Id': prefs.sessionId() },
+    headers: skipLegacy ? headers : headers.set('X-Session-Id', prefs.sessionId()),
   });
   if (currencyId && !cloned.params.has('currency_id')) {
     cloned = cloned.clone({ params: cloned.params.set('currency_id', String(currencyId)) });

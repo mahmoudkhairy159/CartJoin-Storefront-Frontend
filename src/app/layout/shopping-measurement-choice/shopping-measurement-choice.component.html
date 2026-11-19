@@ -1,0 +1,78 @@
+@if (measurement.open()) {
+  <section
+    class="measurement-panel"
+    role="dialog"
+    aria-labelledby="shopping-measurement-title"
+    [attr.aria-busy]="measurement.busy()"
+  >
+    <div class="heading">
+      <h2 id="shopping-measurement-title">{{ 'shoppingMeasurement.title' | translate }}</h2>
+      <button
+        class="btn sm ghost"
+        type="button"
+        (click)="close()"
+        [attr.aria-label]="'shoppingMeasurement.close' | translate"
+      >
+        ×
+      </button>
+    </div>
+    @if (measurement.policy(); as policy) {
+      <p>{{ policy.notice[language()] }}</p>
+      <p class="hint">{{ 'shoppingMeasurement.boundary' | translate }}</p>
+      <p role="status">
+        {{
+          (policy.enabled
+            ? measurement.choice() === 'allowed'
+              ? 'shoppingMeasurement.allowed'
+              : 'shoppingMeasurement.off'
+            : 'shoppingMeasurement.disabled'
+          ) | translate
+        }}
+      </p>
+      <div class="actions">
+        <button
+          type="button"
+          class="btn"
+          [disabled]="!policy.enabled || measurement.busy() || measurement.stopPending()"
+          (click)="measurement.allow()"
+        >
+          {{ 'shoppingMeasurement.allow' | translate }}</button
+        ><button type="button" class="btn ghost" (click)="measurement.withdraw()">
+          {{
+            (measurement.choice() === 'allowed'
+              ? 'shoppingMeasurement.withdraw'
+              : 'shoppingMeasurement.keepOff'
+            ) | translate
+          }}
+        </button>
+      </div>
+    } @else {
+      <p role="status">{{ 'shoppingMeasurement.unavailable' | translate }}</p>
+    }
+    @if (measurement.unavailable()) {
+      <p role="status">{{ 'shoppingMeasurement.unavailable' | translate }}</p>
+      <button
+        class="btn sm ghost"
+        type="button"
+        [disabled]="measurement.busy()"
+        (click)="measurement.refresh()"
+      >
+        {{ 'shoppingMeasurement.retry' | translate }}
+      </button>
+    }
+    @if (measurement.stopPending()) {
+      <p role="status">{{ 'shoppingMeasurement.stopPending' | translate }}</p>
+      @if (measurement.stopStorageUnavailable()) {
+        <p role="status">{{ 'shoppingMeasurement.stopNotSaved' | translate }}</p>
+      }
+      <button
+        type="button"
+        class="btn sm ghost"
+        [disabled]="measurement.retryingStop()"
+        (click)="measurement.retryStops()"
+      >
+        {{ 'shoppingMeasurement.retryStop' | translate }}
+      </button>
+    }
+  </section>
+}

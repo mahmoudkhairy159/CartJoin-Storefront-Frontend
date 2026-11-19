@@ -11,6 +11,7 @@ import { GuestSheetComponent } from '@shared/components/guest-sheet/guest-sheet.
 import { LightboxComponent } from '@shared/components/lightbox/lightbox.component';
 import { ScrollService } from '@shared/effects/scroll.service';
 import { provideLucideIcons } from '@shared/icons';
+import { ShoppingMeasurementChoiceComponent } from '../shopping-measurement-choice/shopping-measurement-choice.component';
 import { CookieConsentComponent } from '../cookie-consent/cookie-consent.component';
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
@@ -37,6 +38,7 @@ import { TemplateCopyComponent } from '../template-copy/template-copy.component'
     PaletteComponent,
     ToastHostComponent,
     CookieConsentComponent,
+    ShoppingMeasurementChoiceComponent,
     GuestSheetComponent,
     DrawerComponent,
     LightboxComponent,

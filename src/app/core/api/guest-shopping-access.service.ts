@@ -1,8 +1,9 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map, of, shareReplay, finalize, tap } from 'rxjs';
+import { Observable, map, of, shareReplay, finalize, tap, catchError, throwError } from 'rxjs';
 import { SessionStore } from '@core/auth/session.store';
 import { TokenStorage } from '@core/auth/token.storage';
+import { ShoppingMeasurementStore } from '@core/measurement/shopping-measurement.store';
 import { environment } from '@env/environment';
 
 interface GuestCredential { token: string; expires_at: string }
@@ -11,6 +12,7 @@ interface GuestCredential { token: string; expires_at: string }
 @Injectable({ providedIn: 'root' })
 export class GuestShoppingAccess {
   private readonly http = inject(HttpClient);
+  private readonly measurement = inject(ShoppingMeasurementStore);
   private readonly session = inject(SessionStore);
   private readonly storage = inject(TokenStorage);
   private pending?: Observable<GuestCredential>;
@@ -34,8 +36,12 @@ export class GuestShoppingAccess {
     const credential = this.storage.readGuest();
     if (!credential) return of(undefined);
     return this.http.post(`${environment.apiBaseUrl}/cart/merge-guest`, {}, {
-      headers: { 'X-Guest-Token': credential.token },
-    }).pipe(map(() => undefined));
+      headers: { 'X-Guest-Token': credential.token, ...this.measurement.prepareVerifiedMerge() },
+    }).pipe(
+      tap(() => {this.measurement.completeVerifiedMerge().subscribe()}),
+      catchError(error=>{this.measurement.cancelVerifiedMerge();return throwError(()=>error)}),
+      map(() => undefined),
+    );
   }
 
   private start(): Observable<GuestCredential> {
