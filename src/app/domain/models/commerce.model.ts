@@ -2,6 +2,8 @@ import {
   InvoiceStatus,
   OrderStatus,
   PaymentStatus,
+  RefundDestination,
+  RefundFundingRail,
   RefundMethod,
   RefundStatus,
   ReturnStatus,
@@ -154,6 +156,7 @@ export interface Invoice {
   id: number;
   invoice_number: string;
   status: InvoiceStatus;
+  document_status?: InvoiceStatus | null;
   status_label: string;
   subtotal: string;
   discount_total: string;
@@ -230,8 +233,8 @@ export interface Payment {
   status_label?: string;
   amount: string;
   currency?: string;
-  invoice_id?: number;
-  invoice_number?: string;
+  invoice_id?: number | null;
+  invoice_number?: string | null;
   retry_order_id?: number | null;
   retry_available?: boolean;
   has_proof?: boolean;
@@ -392,11 +395,24 @@ export interface Refund {
   id: number;
   reference?: string;
   amount: string;
-  method: RefundMethod;
+  currency?: string | null;
+  method?: RefundMethod;
   method_label?: string;
   status: RefundStatus;
-  status_label?: string;
+  status_label?: string | null;
+  destination?: RefundDestination | null;
+  funding_rail?: RefundFundingRail | null;
+  order_id?: number | null;
+  order_number?: string | null;
+  invoice_id?: number | null;
+  invoice_number?: string | null;
+  source_type?: string | null;
+  credit_note_id?: number | null;
+  credit_note_number?: string | null;
+  retry_of_refund_id?: number | null;
+  replacement_refund_id?: number | null;
   return_number?: string;
+  settled_at?: string | null;
   created_at: string;
 }
 

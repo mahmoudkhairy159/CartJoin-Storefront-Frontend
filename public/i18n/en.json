@@ -474,6 +474,15 @@
     "invoice": "Invoice",
     "returnDetail": "Return",
     "invoicesShort": "Invoices",
+    "invoiceDocument": {
+      "draft": "Draft invoice",
+      "unpaid": "Unpaid invoice",
+      "paid": "Paid invoice",
+      "partiallyPaid": "Partially paid invoice",
+      "cancelled": "Cancelled invoice",
+      "credited": "Credited invoice",
+      "partiallyCredited": "Partially credited invoice"
+    },
     "andOrders": "& orders",
     "returnsShort": "Returns",
     "andRefunds": "& refunds",
@@ -781,6 +790,85 @@
       "partial": "Part of your refund has been settled.",
       "attention": "The store is reviewing your refund.",
       "settled": "Your refund has been settled."
+    },
+    "bankTransferProof": "Bank transfer proof",
+    "transferProofUnavailable": "Proof upload is no longer available for this payment.",
+    "proofUploadFailed": "The proof could not be uploaded. Check the payment status and try again.",
+    "paymentsLoadFailed": "Your payments could not be loaded.",
+    "creditNotesLoadFailed": "Your credit notes could not be loaded.",
+    "creditNoteDetail": "Credit note",
+    "creditNoteLoadFailed": "This credit note could not be loaded.",
+    "creditNoteUnavailable": "This credit note is unavailable.",
+    "refundHistory": {
+      "title": "Refunds",
+      "loadFailed": "Your refunds could not be loaded.",
+      "empty": "There are no refunds on this account.",
+      "destination": {
+        "wallet": "Store wallet",
+        "giftCard": "Gift card",
+        "original": "Original payment method",
+        "unknown": "Refund method unavailable"
+      },
+      "status": {
+        "pending": "Processing",
+        "manualPending": "Awaiting settlement",
+        "replaced": "Replaced by a new refund attempt",
+        "failed": "Refund unsuccessful",
+        "unknown": "Status unavailable"
+      },
+      "settled": {
+        "wallet": "Credited to your wallet",
+        "giftCard": "Returned to your gift card",
+        "original": "Refunded to your original payment method",
+        "unknown": "Refund completed"
+      },
+      "source": {
+        "cancellation": "Order cancellation",
+        "quantityReduction": "Order adjustment",
+        "return": "Return"
+      }
+    },
+    "invoiceLoadFailed": "This invoice could not be loaded.",
+    "orderChanges": {
+      "title": "Order change requests",
+      "history": "Change request history",
+      "refresh": "Refresh requests",
+      "loading": "Loading change requests…",
+      "loadFailed": "Change requests could not be loaded. Refresh to try again.",
+      "help": "Ask the store to remove units before handoff. The store reviews your request and will show the result here.",
+      "unavailable": "This order has no items eligible for a quantity change right now.",
+      "item": "Item",
+      "chooseItem": "Choose an item",
+      "quantity": "Units to remove",
+      "reason": "Reason for the request",
+      "submit": "Send request",
+      "submitted": "Request sent for review.",
+      "submitFailed": "We could not confirm that your request was sent. Keep the form unchanged and try again.",
+      "noLongerEligible": "The store could not accept this request with the current order details. Refresh the requests before trying again.",
+      "noRequests": "You have no change requests in this store.",
+      "requestedUnits": "Units requested for removal · {{quantity}}",
+      "decisionLabel": "Store decision",
+      "executionLabel": "Order change",
+      "refundLabel": "Refund progress",
+      "reviewMessage": "Message from the store",
+      "decision": {
+        "pending": "Awaiting review",
+        "approved": "Approved",
+        "declined": "Declined"
+      },
+      "execution": {
+        "pending": "In progress",
+        "settled": "Completed",
+        "attention": "Needs store attention",
+        "abandoned": "Closed without applying the change"
+      },
+      "refund": {
+        "not_started": "Not started",
+        "pending": "In progress",
+        "partial": "Partially settled",
+        "attention": "Needs store attention",
+        "settled": "Settled"
+      }
     }
   },
   "auth": {

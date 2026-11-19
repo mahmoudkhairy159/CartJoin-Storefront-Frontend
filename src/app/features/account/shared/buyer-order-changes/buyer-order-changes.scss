@@ -1,0 +1,53 @@
+:host {
+  display: block;
+  margin-block: 1.25rem;
+}
+
+.buyer-changes {
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  scroll-margin-block-start: 6rem;
+}
+
+.buyer-changes-header,
+.pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.buyer-changes-header { justify-content: space-between; }
+h2, h3, h4 { margin: 0; }
+
+.buyer-changes article {
+  border-block-start: 1px solid var(--line);
+  padding-block: 0.8rem;
+}
+
+.buyer-change-form {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(6rem, 1fr);
+  align-items: end;
+  gap: 0.75rem;
+  margin-block: 0.9rem 1.2rem;
+
+  label { display: grid; gap: 0.4rem; }
+  .reason { grid-column: 1 / -1; }
+  button { justify-self: start; }
+
+  input, select, textarea {
+    width: 100%;
+    padding: 0.5rem 0.65rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+  }
+}
+
+@media (max-width: 520px) {
+  .buyer-change-form { grid-template-columns: 1fr; }
+}

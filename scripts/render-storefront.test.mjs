@@ -25,6 +25,7 @@ test('rejects unknown tenants and private routes without making any backend requ
   const noFetch=()=>assert.fail('unexpected request');
   assert.equal((await render('unknown.test','/',noFetch)).code,404);
   assert.equal((await render('a.test','/account',noFetch)).code,404);
+  assert.equal((await render('a.test','/order-drafts/ae18ea50-5d10-4bff-b188-d037e91f3d12?lang=ar',noFetch)).code,404);
 });
 test('a configured channel uses its trusted upstream and hands private product URLs to the signed-in app', async () => {
   const handler = createRenderer({

@@ -12,6 +12,37 @@
   font-size: 12px;
 }
 
+.history-section + .history-section {
+  margin-block-start: 32px;
+}
+
+.target {
+  margin-block-end: 16px;
+}
+
+.ticket h2,
+.ticket h3 {
+  margin-block: 0 4px;
+  font-size: 1rem;
+}
+
+.ticket p {
+  margin-block: 4px;
+}
+
+.refund-source {
+  margin-inline-start: 8px;
+}
+
+.pages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 16px;
+}
+
 /* drawer content is projected outside this component's DOM by DrawerService */
 :host ::ng-deep .drop,
 .drop {

@@ -1,99 +1,325 @@
 <h1 class="display">{{ 'account.payments' | translate }}</h1>
 
-@if (loading()) {
-  <app-skeleton kind="line" [count]="4" />
-} @else if (!payments().length) {
-  <app-empty-state
-    [title]="'account.noPaymentsTitle' | translate"
-    [body]="'account.noPaymentsBody' | translate"
-  />
-} @else {
-  <div class="tbl-wrap">
-    <table class="tbl">
-      <thead>
-        <tr>
-          <th>{{ 'checkout.payment' | translate }}</th>
-          <th>{{ 'checkout.invoice' | translate }}</th>
-          <th>{{ 'account.method' | translate }}</th>
-          <th>{{ 'account.amount' | translate }}</th>
-          <th>{{ 'account.status' | translate }}</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (payment of payments(); track payment.id) {
-          <tr>
-            <td class="num">
-              {{ payment.reference || 'PAY-' + payment.id }}<br /><small class="muted">{{
-                payment.created_at | date: 'd MMM yyyy'
-              }}</small>
-            </td>
-            <td>{{ payment.invoice_number ?? '—' }}</td>
-            <td>
-              {{ payment.provider_label ?? payment.provider }}
-              @if (payment.is_test) { <small> · {{ 'testPayment.label' | translate }}</small> }
-              @if (payment.masked_card) {
-                · {{ payment.masked_card }}
-              }
-            </td>
-            <td>{{ payment.amount | money: payment.currency ?? 'EGP' }}</td>
-            <td>
-              <app-status-badge
-                [tone]="tone(payment.status)"
-                [label]="payment.status_label ?? ''"
-              />
-            </td>
-            <td class="acts">
-              @if (payment.proof_expires_at && !payment.has_proof && !payment.proof_url) {
-                <p class="muted">{{ 'checkout.proofDeadline' | translate: { deadline: (payment.proof_expires_at | date: 'medium') } }}</p>
-              }
-              @if (needsProof(payment)) {
-                <button type="button" class="btn sm" (click)="openProof(payment)">
-                  <lucide-icon name="upload" /> {{ 'account.uploadProof' | translate }}
-                </button>
-              } @else if (canRetry(payment)) {
-                <button
-                  type="button"
-                  class="btn sm ghost"
-                  (click)="retry(payment)"
-                  [disabled]="retrying() === payment.id"
-                >
-                  {{ 'account.retry' | translate }}
-                </button>
-              }
-            </td>
-          </tr>
-          @if (payment.test_actions_available) {
-            <tr><td colspan="6"><app-test-payment [paymentId]="payment.id" (completed)="paymentSimulated($event)" /></td></tr>
+@if (proofLookup.state(); as lookup) {
+  <section class="ticket target" aria-labelledby="transfer-proof-title">
+    <div>
+      <h2 id="transfer-proof-title">{{ 'account.bankTransferProof' | translate }}</h2>
+      @switch (lookup.status) {
+        @case ('loading') {
+          <app-skeleton kind="line" />
+        }
+        @case ('error') {
+          <p role="alert">{{ 'account.invoicePaymentFailed' | translate }}</p>
+        }
+        @case ('unavailable') {
+          <p role="status">{{ 'account.transferProofUnavailable' | translate }}</p>
+        }
+        @case ('ready') {
+          <bdi>{{
+            lookup.item.invoice_number || lookup.item.reference || 'PAY-' + lookup.item.id
+          }}</bdi>
+          · {{ lookup.item.amount | money: lookup.item.currency ?? '' : !!lookup.item.currency }}
+        }
+      }
+    </div>
+    @if (lookup.status === 'error') {
+      <button type="button" class="btn sm ghost" (click)="proofLookup.retry()">
+        {{ 'account.retryOrders' | translate }}
+      </button>
+    } @else if (lookup.status === 'ready') {
+      <button
+        type="button"
+        class="btn sm"
+        [disabled]="!needsProof(lookup.item)"
+        (click)="openProof(lookup.item)"
+      >
+        <lucide-icon name="upload" /> {{ 'account.uploadProof' | translate }}
+      </button>
+    }
+  </section>
+}
+
+@if (creditNoteLookup.state(); as lookup) {
+  <section class="ticket target" aria-labelledby="credit-note-detail-title">
+    <div>
+      <h2 id="credit-note-detail-title">{{ 'account.creditNoteDetail' | translate }}</h2>
+      @switch (lookup.status) {
+        @case ('loading') {
+          <app-skeleton kind="line" />
+        }
+        @case ('error') {
+          <p role="alert">{{ 'account.creditNoteLoadFailed' | translate }}</p>
+        }
+        @case ('unavailable') {
+          <p role="status">{{ 'account.creditNoteUnavailable' | translate }}</p>
+        }
+        @case ('ready') {
+          <bdi>{{ lookup.item.credit_note_number }}</bdi>
+          ·
+          {{ lookup.item.grand_total | money: lookup.item.currency ?? '' : !!lookup.item.currency }}
+          · {{ lookup.item.issued_at ?? lookup.item.created_at | date: 'd MMM yyyy' }}
+          @if (lookup.item.invoice_id; as invoiceId) {
+            <div>
+              <a [routerLink]="['/account/invoices', invoiceId]">{{
+                lookup.item.invoice_number || ('account.invoice' | translate)
+              }}</a>
+            </div>
           }
         }
-      </tbody>
-    </table>
-  </div>
-}
-
-<h2 class="display">
-  {{ 'account.creditNotes' | translate }}
-</h2>
-@for (note of creditNotes(); track note.id) {
-  <div class="ticket">
-    <div>
-      <h4>{{ note.credit_note_number }} · {{ note.grand_total | money: note.currency ?? undefined }}</h4>
-      <small
-        >{{ 'account.issued' | translate }}
-        @if (note.invoice_number) {
-          · {{ note.invoice_number }}
-        }
-        · {{ note.created_at | date: 'd MMM yyyy' }}</small
-      >
+      }
     </div>
-    <app-status-badge tone="ok" [label]="'account.issued' | translate" />
-  </div>
-} @empty {
-  <p class="muted small">{{ 'account.noCreditNotes' | translate }}</p>
+    @if (lookup.status === 'error') {
+      <button type="button" class="btn sm ghost" (click)="creditNoteLookup.retry()">
+        {{ 'account.retryOrders' | translate }}
+      </button>
+    }
+  </section>
 }
 
-<!-- TODO(tokens): saved payment methods need a gateway token vault endpoint; not exposed yet. -->
+<section class="history-section" [attr.aria-label]="'account.payments' | translate">
+  @let payments = paymentHistory.state();
+  @if (payments.status === 'loading') {
+    <app-skeleton kind="line" [count]="4" />
+  } @else if (payments.status === 'error') {
+    <p role="alert">{{ 'account.paymentsLoadFailed' | translate }}</p>
+    <button type="button" class="btn sm ghost" (click)="paymentHistory.retry()">
+      {{ 'account.retryOrders' | translate }}
+    </button>
+  } @else if (payments.page; as page) {
+    @if (!page.items.length) {
+      <app-empty-state
+        [title]="'account.noPaymentsTitle' | translate"
+        [body]="'account.noPaymentsBody' | translate"
+      />
+    } @else {
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>{{ 'checkout.payment' | translate }}</th>
+              <th>{{ 'checkout.invoice' | translate }}</th>
+              <th>{{ 'account.method' | translate }}</th>
+              <th>{{ 'account.amount' | translate }}</th>
+              <th>{{ 'account.status' | translate }}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (payment of page.items; track payment.id) {
+              <tr>
+                <td class="num">
+                  {{ payment.reference || 'PAY-' + payment.id }}<br /><small class="muted">{{
+                    payment.created_at | date: 'd MMM yyyy'
+                  }}</small>
+                </td>
+                <td>
+                  @if (payment.invoice_id; as invoiceId) {
+                    <a [routerLink]="['/account/invoices', invoiceId]">{{
+                      payment.invoice_number || ('account.invoice' | translate)
+                    }}</a>
+                  } @else {
+                    {{ payment.invoice_number ?? '—' }}
+                  }
+                </td>
+                <td>
+                  {{ payment.provider_label ?? payment.provider }}
+                  @if (payment.is_test) {
+                    <small> · {{ 'testPayment.label' | translate }}</small>
+                  }
+                  @if (payment.masked_card) {
+                    · {{ payment.masked_card }}
+                  }
+                </td>
+                <td>{{ payment.amount | money: payment.currency ?? '' : !!payment.currency }}</td>
+                <td>
+                  <app-status-badge
+                    [tone]="tone(payment.status)"
+                    [label]="payment.status_label ?? ''"
+                  />
+                </td>
+                <td class="acts">
+                  @if (payment.proof_expires_at && !payment.has_proof && !payment.proof_url) {
+                    <p class="muted">
+                      {{
+                        'checkout.proofDeadline'
+                          | translate: { deadline: (payment.proof_expires_at | date: 'medium') }
+                      }}
+                    </p>
+                  }
+                  @if (needsProof(payment)) {
+                    <button type="button" class="btn sm" (click)="openProof(payment)">
+                      <lucide-icon name="upload" /> {{ 'account.uploadProof' | translate }}
+                    </button>
+                  } @else if (canRetry(payment)) {
+                    <button
+                      type="button"
+                      class="btn sm ghost"
+                      (click)="retry(payment)"
+                      [disabled]="retrying() === payment.id"
+                    >
+                      {{ 'account.retry' | translate }}
+                    </button>
+                  }
+                </td>
+              </tr>
+              @if (payment.test_actions_available) {
+                <tr>
+                  <td colspan="6">
+                    <app-test-payment
+                      [paymentId]="payment.id"
+                      (completed)="paymentSimulated($event)"
+                    />
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <ng-container
+      [ngTemplateOutlet]="pager"
+      [ngTemplateOutletContext]="{
+        $implicit: page.pagination,
+        label: 'account.payments',
+        goTo: paymentHistory.goTo,
+      }"
+    />
+  }
+</section>
+
+<section class="history-section" aria-labelledby="refund-history-title">
+  <h2 class="display" id="refund-history-title">{{ 'account.refundHistory.title' | translate }}</h2>
+  @let refunds = refundHistory.state();
+  @if (refunds.status === 'loading') {
+    <app-skeleton kind="line" [count]="3" />
+  } @else if (refunds.status === 'error') {
+    <p role="alert">{{ 'account.refundHistory.loadFailed' | translate }}</p>
+    <button type="button" class="btn sm ghost" (click)="refundHistory.retry()">
+      {{ 'account.retryOrders' | translate }}
+    </button>
+  } @else if (refunds.page; as page) {
+    @for (refund of page.items; track refund.id) {
+      @let progress = refundStatus(refund);
+      <article class="ticket">
+        <div>
+          <h3>{{ refund.amount | money: refund.currency ?? '' : !!refund.currency }}</h3>
+          <p>
+            @if (refund.invoice_id; as invoiceId) {
+              <a [routerLink]="['/account/invoices', invoiceId]">{{
+                refund.invoice_number || ('account.invoice' | translate)
+              }}</a>
+            } @else if (refund.order_number; as orderNumber) {
+              <bdi>{{ orderNumber }}</bdi>
+            }
+            @if (refundSource(refund); as source) {
+              <span class="refund-source">{{ source | translate }}</span>
+            }
+          </p>
+          <p class="muted small">
+            {{ 'account.refundHistory.destination.' + refundRail(refund) | translate }} ·
+            {{ refund.created_at | date: 'd MMM yyyy' }}
+          </p>
+          @if (refund.credit_note_id; as creditNoteId) {
+            <a
+              routerLink="/account/payments"
+              [queryParams]="{ creditNoteId }"
+              fragment="credit-note-detail-title"
+            >
+              {{ refund.credit_note_number || ('account.creditNoteDetail' | translate) }}
+            </a>
+          }
+        </div>
+        <app-status-badge [tone]="progress.tone" [label]="progress.label | translate" />
+      </article>
+    } @empty {
+      <p class="muted small">{{ 'account.refundHistory.empty' | translate }}</p>
+    }
+    <ng-container
+      [ngTemplateOutlet]="pager"
+      [ngTemplateOutletContext]="{
+        $implicit: page.pagination,
+        label: 'account.refundHistory.title',
+        goTo: refundHistory.goTo,
+      }"
+    />
+  }
+</section>
+
+<section class="history-section" aria-labelledby="credit-note-history-title">
+  <h2 class="display" id="credit-note-history-title">{{ 'account.creditNotes' | translate }}</h2>
+  @let creditNotes = creditNoteHistory.state();
+  @if (creditNotes.status === 'loading') {
+    <app-skeleton kind="line" [count]="3" />
+  } @else if (creditNotes.status === 'error') {
+    <p role="alert">{{ 'account.creditNotesLoadFailed' | translate }}</p>
+    <button type="button" class="btn sm ghost" (click)="creditNoteHistory.retry()">
+      {{ 'account.retryOrders' | translate }}
+    </button>
+  } @else if (creditNotes.page; as page) {
+    @for (note of page.items; track note.id) {
+      <article class="ticket">
+        <div>
+          <h3>
+            <a
+              routerLink="/account/payments"
+              [queryParams]="{ creditNoteId: note.id }"
+              fragment="credit-note-detail-title"
+              >{{ note.credit_note_number }}</a
+            >
+            · {{ note.grand_total | money: note.currency ?? '' : !!note.currency }}
+          </h3>
+          <p class="muted small">
+            @if (note.invoice_id; as invoiceId) {
+              <a [routerLink]="['/account/invoices', invoiceId]">{{
+                note.invoice_number || ('account.invoice' | translate)
+              }}</a>
+              ·
+            }
+            {{ note.issued_at ?? note.created_at | date: 'd MMM yyyy' }}
+          </p>
+        </div>
+        <app-status-badge tone="ok" [label]="'account.issued' | translate" />
+      </article>
+    } @empty {
+      <p class="muted small">{{ 'account.noCreditNotes' | translate }}</p>
+    }
+    <ng-container
+      [ngTemplateOutlet]="pager"
+      [ngTemplateOutletContext]="{
+        $implicit: page.pagination,
+        label: 'account.creditNotes',
+        goTo: creditNoteHistory.goTo,
+      }"
+    />
+  }
+</section>
+
+<ng-template #pager let-page let-label="label" let-goTo="goTo">
+  @if (page.last_page > 1) {
+    <nav class="pages" [attr.aria-label]="label | translate">
+      <button
+        type="button"
+        class="btn sm ghost"
+        [disabled]="page.current_page <= 1"
+        (click)="goTo(page.current_page - 1)"
+      >
+        {{ 'account.previousOrderPage' | translate }}
+      </button>
+      <span>{{
+        'account.orderPage' | translate: { page: page.current_page, total: page.last_page }
+      }}</span>
+      <button
+        type="button"
+        class="btn sm ghost"
+        [disabled]="page.current_page >= page.last_page"
+        (click)="goTo(page.current_page + 1)"
+      >
+        {{ 'account.nextOrderPage' | translate }}
+      </button>
+    </nav>
+  }
+</ng-template>
 
 <ng-template #proofDrawer>
   @if (proofFor(); as payment) {
@@ -103,21 +329,26 @@
     >
     <h3 class="display drawer-title">{{ 'account.uploadProof' | translate }}</h3>
     @if (payment.proof_expires_at) {
-      <p class="muted">{{ 'checkout.proofDeadline' | translate: { deadline: (payment.proof_expires_at | date: 'medium') } }}</p>
+      <p class="muted">
+        {{
+          'checkout.proofDeadline'
+            | translate: { deadline: (payment.proof_expires_at | date: 'medium') }
+        }}
+      </p>
     }
     <p class="muted drawer-body">
-      {{ payment.amount | money: payment.currency ?? 'EGP' }}
-      @if (payment.bank_details?.bank_name) {
-        → {{ payment.bank_details?.bank_name }}
-      }
-      @if (payment.bank_details?.iban) {
-        · IBAN {{ payment.bank_details?.iban }}
+      {{ payment.amount | money: payment.currency ?? '' : !!payment.currency }}
+      @if (payment.bank_details; as bankDetails) {
+        @if (bankDetails.bank_name) {
+          → {{ bankDetails.bank_name }}
+        }
+        @if (bankDetails.iban) {
+          · IBAN {{ bankDetails.iban }}
+        }
       }
       @if (payment.invoice_number) {
         · {{ 'account.reference' | translate }} <b>{{ payment.invoice_number }}</b>
       }
-      .
-      {{ 'account.confirmWithin' | translate }}
     </p>
     <label
       class="drop"
@@ -135,7 +366,6 @@
           {{ 'account.dropReceipt' | translate }}
         }
       </span>
-      <small>payments/{{ payment.id }}/proof</small>
       <input type="file" accept="image/*,.pdf" hidden (change)="onPick($event)" />
     </label>
     <div class="field drawer-field">
@@ -147,6 +377,9 @@
         [placeholder]="'account.proofNotePlaceholder' | translate"
       />
     </div>
+    @if (proofUploadFailed()) {
+      <p role="alert">{{ 'account.proofUploadFailed' | translate }}</p>
+    }
     <button
       type="button"
       class="btn block drawer-submit"

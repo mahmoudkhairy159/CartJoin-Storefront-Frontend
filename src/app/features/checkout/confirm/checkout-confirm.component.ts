@@ -15,7 +15,7 @@ import { ArrowRight, Download, LucideAngularModule } from 'lucide-angular';
 import { OrdersApi } from '@core/api/orders.api';
 import { SessionStore } from '@core/auth/session.store';
 import { ToastService } from '@core/notifications/toast.service';
-import { InvoiceStatus } from '@domain/enums/order-status.enum';
+import { InvoiceStatus, invoiceDocumentTitle } from '@domain/enums/order-status.enum';
 import { Invoice } from '@domain/models/commerce.model';
 import { SkeletonComponent } from '@shared/components';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
@@ -39,6 +39,7 @@ import { GuestAccountComponent } from './guest-account.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CheckoutConfirmComponent {
+  readonly invoiceDocumentTitle = invoiceDocumentTitle;
   private readonly route = inject(ActivatedRoute);
   private readonly orders = inject(OrdersApi);
   readonly session = inject(SessionStore);
@@ -58,6 +59,10 @@ export class CheckoutConfirmComponent {
       ? this.matchingPlacement?.invoice ?? null : null,
   });
   readonly invoiceClosed = computed(() => this.invoice()?.status === InvoiceStatus.Cancelled);
+  readonly invoicePaid = computed(() => {
+    const invoice = this.invoice();
+    return (invoice?.document_status ?? invoice?.status) === InvoiceStatus.Paid;
+  });
   readonly paymentOutcome = signal<string | null>(null);
   readonly loading = signal(!this.invoice());
   readonly downloading = signal(false);

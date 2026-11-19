@@ -3,8 +3,8 @@
     <app-skeleton kind="line" [count]="4" />
   } @else {
     @if (invoice(); as inv) {
-      <span class="stamp" [class.basil]="inv.paid_at" [class.accent]="!inv.paid_at">
-        {{ 'checkout.invoice' | translate }} {{ inv.invoice_number }} · {{ inv.status_label }}
+      <span class="stamp" [class.basil]="invoicePaid()" [class.accent]="!invoicePaid()">
+        {{ invoiceDocumentTitle(inv.status, inv.document_status) | translate }} <bdi>{{ inv.invoice_number }}</bdi>
       </span>
     }
     <h1 class="display">
@@ -21,7 +21,7 @@
           <span>{{ vendorNames() || ('checkout.onePerVendor' | translate) }}</span>
         </div>
         <div class="kpi ink">
-          <small>{{ (inv.paid_at ? 'checkout.paid' : invoiceClosed() ? 'testPayment.originalTotal' : 'checkout.toPay') | translate }}</small>
+          <small>{{ (invoiceClosed() ? 'testPayment.originalTotal' : 'account.grandTotal') | translate }}</small>
           <b>{{ inv.grand_total | money: inv.currency || 'EGP' : false }}</b>
           <span
             >{{ inv.currency || 'EGP' }}

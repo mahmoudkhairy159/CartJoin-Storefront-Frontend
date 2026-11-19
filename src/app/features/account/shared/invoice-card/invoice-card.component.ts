@@ -12,7 +12,7 @@ import { ToastService } from '@core/notifications/toast.service';
 import { gradientFor } from '@core/placeholders';
 import { CartStore } from '@core/state/cart.store';
 import { isPurchaseAvailabilityDenial } from '@core/state/purchase-availability.store';
-import { InvoiceStatus, OrderStatus, ShippingStatus, orderStatusTone, orderStep } from '@domain/enums/order-status.enum';
+import { InvoiceStatus, OrderStatus, ShippingStatus, invoiceDocumentTitle, orderStatusTone, orderStep } from '@domain/enums/order-status.enum';
 import { Invoice, InvoiceItem, Order } from '@domain/models/commerce.model';
 import { PhotoComponent, StatusBadgeComponent } from '@shared/components';
 import { provideLucideIcons } from '@shared/icons';
@@ -36,6 +36,7 @@ const TRACK_STEPS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InvoiceCardComponent {
+  readonly invoiceDocumentTitle = invoiceDocumentTitle;
   private readonly api = inject(OrdersApi);
   private readonly account = inject(AccountStore);
   private readonly cart = inject(CartStore);

@@ -42,6 +42,21 @@ export enum InvoiceStatus {
   PartiallyCredited = 7,
 }
 
+const invoiceDocumentTitles: Record<InvoiceStatus, string> = {
+  [InvoiceStatus.Draft]: 'account.invoiceDocument.draft',
+  [InvoiceStatus.Issued]: 'account.invoiceDocument.unpaid',
+  [InvoiceStatus.Paid]: 'account.invoiceDocument.paid',
+  [InvoiceStatus.PartiallyPaid]: 'account.invoiceDocument.partiallyPaid',
+  [InvoiceStatus.Cancelled]: 'account.invoiceDocument.cancelled',
+  [InvoiceStatus.Credited]: 'account.invoiceDocument.credited',
+  [InvoiceStatus.PartiallyCredited]: 'account.invoiceDocument.partiallyCredited',
+};
+
+export function invoiceDocumentTitle(status: InvoiceStatus, documentStatus?: InvoiceStatus | null): string {
+  if (status === InvoiceStatus.Issued && documentStatus == null) return 'account.invoice';
+  return invoiceDocumentTitles[documentStatus ?? status] ?? 'account.invoice';
+}
+
 export enum ReturnStatus {
   Pending = 1,
   Approved = 2,
@@ -63,6 +78,17 @@ export enum RefundStatus {
   ManualPending = 2,
   Succeeded = 3,
   Failed = 4,
+}
+
+export enum RefundFundingRail {
+  External = 1,
+  Wallet = 2,
+  GiftCard = 3,
+}
+
+export enum RefundDestination {
+  OriginalPayment = 1,
+  Wallet = 2,
 }
 
 export enum AddressType {

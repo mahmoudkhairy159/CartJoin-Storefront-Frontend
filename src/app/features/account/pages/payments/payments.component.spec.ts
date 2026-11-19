@@ -1,0 +1,325 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, Params, convertToParamMap, provideRouter } from '@angular/router';
+import { provideTranslateService } from '@ngx-translate/core';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
+
+import { QueryParams } from '@core/api/api-client.service';
+import { EngagementApi } from '@core/api/engagement.api';
+import { MoneyApi } from '@core/api/money.api';
+import { OrdersApi } from '@core/api/orders.api';
+import { SessionStore } from '@core/auth/session.store';
+import { I18nService } from '@core/i18n/i18n.service';
+import { Paginated } from '@core/models/paginated.model';
+import { ToastService } from '@core/notifications/toast.service';
+import { TenantService } from '@core/tenant/tenant.service';
+import {
+  RefundDestination,
+  RefundFundingRail,
+  RefundStatus,
+} from '@domain/enums/order-status.enum';
+import { CreditNote, InvoicePaymentAction, Payment, Refund } from '@domain/models/commerce.model';
+import { DrawerService } from '@shared/components';
+import { PaymentsComponent } from './payments.component';
+
+const created_at = '2026-01-01T12:00:00Z';
+
+describe('PaymentsComponent purchase history', () => {
+  it('pages payments, refunds and credit notes independently and can retry one failing section', () => {
+    const payments = vi.fn(({ page: number = 1 }: QueryParams = {}) =>
+      of(page([payment(30 + Number(number))], Number(number), 2)),
+    );
+    const refunds = vi
+      .fn()
+      .mockReturnValueOnce(throwError(() => new Error('no response')))
+      .mockImplementation(({ page: number = 1 }: QueryParams = {}) =>
+        of(page([refund(50 + Number(number))], Number(number), 2)),
+      );
+    const creditNotes = vi.fn(({ page: number = 1 }: QueryParams = {}) =>
+      of(page([note(60 + Number(number))], Number(number), 2)),
+    );
+    const { fixture, root } = render({ payments, refunds, creditNotes });
+    const refundSection = root.querySelector('[aria-labelledby="refund-history-title"]')!;
+    const noteSection = root.querySelector('[aria-labelledby="credit-note-history-title"]')!;
+    const paymentSection = root.querySelector('[aria-label="account.payments"]')!;
+
+    expect(refundSection.querySelector('[role="alert"]')?.textContent).toContain(
+      'account.refundHistory.loadFailed',
+    );
+    expect(refundSection.textContent).not.toContain('account.refundHistory.empty');
+    expect(paymentSection.textContent).toContain('PAY-31');
+    expect(noteSection.textContent).toContain('CN-61');
+
+    refundSection.querySelector('button')!.click();
+    fixture.detectChanges();
+    expect(refundSection.querySelector('[role="alert"]')).toBeNull();
+    expect(refunds.mock.calls.map(([params]) => params.page)).toEqual([1, 1]);
+
+    (refundSection.querySelector('nav button:last-child') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(refunds.mock.lastCall?.[0].page).toBe(2);
+    expect(payments).toHaveBeenCalledTimes(1);
+    expect(creditNotes).toHaveBeenCalledTimes(1);
+
+    (noteSection.querySelector('nav button:last-child') as HTMLButtonElement).click();
+    (paymentSection.querySelector('nav button:last-child') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(creditNotes.mock.lastCall?.[0]?.['page']).toBe(2);
+    expect(payments.mock.lastCall?.[0]?.['page']).toBe(2);
+  });
+
+  it('shows a cancellation refund while its credit note is still absent, and opens an exact issued note', () => {
+    const creditNote = vi.fn(() => of(note(987)));
+    const { fixture, root, query } = render({
+      refunds: () =>
+        of(
+          page([
+            refund(1, {
+              status: RefundStatus.Pending,
+              source_type: 'order_cancellation',
+              credit_note_id: null,
+            }),
+            refund(2, {
+              status: RefundStatus.Succeeded,
+              funding_rail: RefundFundingRail.GiftCard,
+              credit_note_id: 987,
+              credit_note_number: 'CN-987',
+            }),
+            refund(3, { status: RefundStatus.Failed, replacement_refund_id: 2 }),
+          ]),
+        ),
+      creditNote,
+    });
+    const refunds = root.querySelectorAll<HTMLElement>(
+      '[aria-labelledby="refund-history-title"] article',
+    );
+
+    expect(refunds).toHaveLength(3);
+    expect(refunds.item(0).textContent).toContain('account.refundHistory.source.cancellation');
+    expect(refunds.item(0).textContent).toContain('account.refundHistory.status.pending');
+    expect(refunds.item(0).querySelector('a')?.getAttribute('href')).toBe('/account/invoices/45');
+    expect(refunds.item(0).querySelector('[href*="creditNoteId"]')).toBeNull();
+    expect(refunds.item(1).textContent).toContain('account.refundHistory.settled.giftCard');
+    expect(refunds.item(1).querySelector('[href*="creditNoteId=987"]')?.textContent).toContain(
+      'CN-987',
+    );
+    expect(refunds.item(2).textContent).toContain('account.refundHistory.status.replaced');
+
+    query.next(convertToParamMap({ creditNoteId: 987 }));
+    fixture.detectChanges();
+    expect(creditNote).toHaveBeenCalledWith(987);
+    expect(
+      root.querySelector('[aria-labelledby="credit-note-detail-title"]')?.textContent,
+    ).toContain('CN-987');
+  });
+
+  it('can upload proof for a transfer older than the first 25 history records', () => {
+    const olderPayment = payment(8, { status: 'awaiting_confirmation', provider: 'bank_transfer' });
+    const paymentDetail = vi.fn(() => of(olderPayment));
+    const invoicePaymentAction = vi.fn(() => of(proofAction(8)));
+    const uploadProof = vi.fn(() =>
+      of({ ...olderPayment, status: 'pending_approval', has_proof: true }),
+    );
+    const payments = vi.fn(() =>
+      of(
+        page(
+          Array.from({ length: 25 }, (_, index) => payment(9 + index)),
+          1,
+          2,
+        ),
+      ),
+    );
+    const { fixture, root } = render(
+      { payments, payment: paymentDetail, invoicePaymentAction, uploadProof },
+      { paymentId: 8, invoiceId: 45 },
+    );
+    const proofCard = root.querySelector('[aria-labelledby="transfer-proof-title"]')!;
+
+    expect(payments).toHaveBeenCalledWith({ page: 1, per_page: 25 });
+    expect(paymentDetail).toHaveBeenCalledWith(8);
+    expect(invoicePaymentAction).toHaveBeenCalledWith(45);
+    expect(proofCard.textContent).toContain('INV-45');
+    proofCard.querySelector('button')!.click();
+
+    const file = new File(['test receipt'], 'receipt.pdf', { type: 'application/pdf' });
+    fixture.componentInstance.proofFile.set(file);
+    fixture.componentInstance.submitProof();
+    expect(uploadProof).toHaveBeenCalledWith(8, file, undefined);
+  });
+
+  it.each([
+    {
+      proof: payment(8, {
+        status: 'awaiting_confirmation',
+        provider: 'bank_transfer',
+        invoice_id: 46,
+      }),
+      action: proofAction(8),
+    },
+    {
+      proof: payment(8, { status: 'awaiting_confirmation', provider: 'bank_transfer' }),
+      action: proofAction(9),
+    },
+    {
+      proof: payment(8, {
+        status: 'awaiting_confirmation',
+        provider: 'bank_transfer',
+        proof_expires_at: created_at,
+      }),
+      action: proofAction(8),
+    },
+  ])(
+    'withholds proof upload when an invoice, payment or eligibility no longer matches',
+    ({ proof, action }) => {
+      const { root } = render(
+        { payment: () => of(proof), invoicePaymentAction: () => of(action) },
+        { paymentId: 8, invoiceId: 45 },
+      );
+      const card = root.querySelector('[aria-labelledby="transfer-proof-title"]')!;
+
+      expect(card.textContent).toContain('account.transferProofUnavailable');
+      expect(card.querySelector('button')).toBeNull();
+    },
+  );
+
+  it('clears a prior buyer or storefront history and ignores late detail and list responses', () => {
+    const prior = new Subject<Paginated<Payment>>();
+    const priorNote = new Subject<CreditNote>();
+    const payments = vi
+      .fn()
+      .mockReturnValueOnce(prior)
+      .mockReturnValueOnce(of(page([payment(90)])))
+      .mockReturnValueOnce(of(page([payment(100)])));
+    const creditNote = vi.fn().mockReturnValueOnce(priorNote).mockReturnValue(of(undefined));
+    const { fixture, root, tenant, generation } = render(
+      { payments, creditNote },
+      { creditNoteId: 12 },
+    );
+
+    prior.next(page([payment(80)]));
+    fixture.detectChanges();
+    expect(root.textContent).toContain('PAY-80');
+
+    generation.set(2);
+    expect(fixture.componentInstance.paymentHistory.state().status).toBe('loading');
+    prior.next(page([payment(81)]));
+    priorNote.next(note(12));
+    fixture.detectChanges();
+    expect(root.textContent).not.toContain('PAY-80');
+    expect(root.textContent).not.toContain('PAY-81');
+    expect(root.textContent).not.toContain('CN-12');
+    expect(root.textContent).toContain('PAY-90');
+
+    tenant.set('second-store');
+    expect(fixture.componentInstance.paymentHistory.state().status).toBe('loading');
+    fixture.detectChanges();
+    expect(root.textContent).not.toContain('PAY-90');
+    expect(root.textContent).toContain('PAY-100');
+  });
+});
+
+function render(api: Partial<OrdersApi>, params: Params = {}) {
+  const query = new BehaviorSubject(convertToParamMap(params));
+  const generation = signal(1);
+  const tenant = signal('first-store');
+
+  TestBed.configureTestingModule({
+    imports: [PaymentsComponent],
+    providers: [
+      provideRouter([]),
+      provideTranslateService(),
+      {
+        provide: ActivatedRoute,
+        useValue: { queryParamMap: query, snapshot: { queryParamMap: query.value } },
+      },
+      { provide: SessionStore, useValue: { isAuthenticated: signal(true), generation } },
+      { provide: TenantService, useValue: { tenantId: tenant } },
+      { provide: I18nService, useValue: { language: signal('en') } },
+      { provide: ToastService, useValue: { show: vi.fn() } },
+      { provide: MoneyApi, useValue: {} },
+      { provide: EngagementApi, useValue: {} },
+      {
+        provide: OrdersApi,
+        useValue: {
+          payments: () => of(page([])),
+          refunds: () => of(page([])),
+          creditNotes: () => of(page([])),
+          ...api,
+        },
+      },
+    ],
+  });
+  const fixture = TestBed.createComponent(PaymentsComponent);
+  fixture.detectChanges();
+
+  return {
+    fixture,
+    root: fixture.nativeElement as HTMLElement,
+    query,
+    generation,
+    tenant,
+    drawer: TestBed.inject(DrawerService),
+  };
+}
+
+function page<T>(items: T[], current_page = 1, last_page = 1): Paginated<T> {
+  return {
+    items,
+    pagination: {
+      current_page,
+      last_page,
+      total: items.length,
+      per_page: 25,
+      from: null,
+      to: null,
+    },
+  };
+}
+
+function payment(id: number, overrides: Partial<Payment> = {}): Payment {
+  return {
+    id,
+    created_at,
+    amount: '12.50',
+    provider: 'paymob',
+    status: 'paid',
+    invoice_id: 45,
+    invoice_number: 'INV-45',
+    ...overrides,
+  };
+}
+
+function refund(id: number, overrides: Partial<Refund> = {}): Refund {
+  return {
+    id,
+    created_at,
+    amount: '10.00',
+    currency: 'EGP',
+    status: RefundStatus.Pending,
+    destination: RefundDestination.OriginalPayment,
+    invoice_id: 45,
+    invoice_number: 'INV-45',
+    ...overrides,
+  };
+}
+
+function note(id: number): CreditNote {
+  return {
+    id,
+    created_at,
+    credit_note_number: `CN-${id}`,
+    grand_total: '10.00',
+    invoice_id: 45,
+    invoice_number: 'INV-45',
+  };
+}
+
+function proofAction(payment_id: number): InvoicePaymentAction {
+  return {
+    state: 'awaiting_confirmation',
+    payment_id,
+    proof_required: true,
+    provider: 'bank_transfer',
+    redirect_url: null,
+  };
+}

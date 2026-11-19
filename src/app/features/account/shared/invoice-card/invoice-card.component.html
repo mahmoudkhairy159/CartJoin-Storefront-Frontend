@@ -4,7 +4,7 @@
     <header class="head">
       <div>
         <b
-          ><a [routerLink]="['/account/invoices', inv.id]">{{ inv.invoice_number }}</a></b
+          ><a [routerLink]="['/account/invoices', inv.id]">{{ invoiceDocumentTitle(inv.status, inv.document_status) | translate }} <bdi>{{ inv.invoice_number }}</bdi></a></b
         >
         <small>
           {{ 'account.issued' | translate }} {{ inv.created_at | date: 'd MMM yyyy' }} ·

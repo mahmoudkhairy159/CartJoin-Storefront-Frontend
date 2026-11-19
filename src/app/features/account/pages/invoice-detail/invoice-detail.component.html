@@ -12,10 +12,13 @@
   >
     <a class="btn sm" routerLink="/account/orders">{{ 'account.orders' | translate }}</a>
   </app-empty-state>
+} @else if (failed()) {
+  <p role="alert">{{ 'account.invoiceLoadFailed' | translate }}</p>
+  <button type="button" class="btn sm" (click)="retry()">{{ 'account.retryOrders' | translate }}</button>
 } @else if (invoice(); as inv) {
   <div class="head">
     <div>
-      <h1 class="display">{{ inv.invoice_number }}</h1>
+      <h1 class="display">{{ invoiceDocumentTitle(inv.status, inv.document_status) | translate }} <bdi>{{ inv.invoice_number }}</bdi></h1>
       <p class="muted meta">
         {{ 'account.issued' | translate }} {{ inv.created_at | date: 'd MMM yyyy' }}
         @if (inv.paid_at) {
@@ -59,8 +62,8 @@
       <small>{{ 'checkout.payment' | translate }}</small>
       <b class="text">{{ paymentLabel() }}</b>
       <span>
-        @if (inv.payment?.masked_card) {
-          {{ inv.payment?.masked_card }} ·
+        @if (inv.payment?.masked_card; as maskedCard) {
+          {{ maskedCard }} ·
         }
         {{ inv.payment?.reference || inv.payment?.status_label || '' }}
       </span>
@@ -73,6 +76,7 @@
 
   @for (order of inv.orders ?? []; track order.id) {
     <app-order-fulfillment-progress [orderId]="order.id" [orderNumber]="order.order_number" />
+    <app-buyer-order-change-requests [invoiceId]="inv.id" [order]="order" />
   }
 
   <h2 class="display">{{ 'account.items' | translate }}</h2>
@@ -134,21 +138,31 @@
   </div>
 
   <h2 class="display">{{ 'account.creditNotes' | translate }}</h2>
-  @for (note of creditNotes(); track note.id) {
-    <div class="ticket">
-      <div>
-        <h4>{{ note.credit_note_number }} · {{ note.grand_total | money: currency() }}</h4>
-        <small
-          >{{ 'account.issued' | translate }}
-          @if (note.created_at) {
-            · {{ note.created_at | date: 'd MMM yyyy' }}
-          }
-        </small>
+  @if (notesLoading()) {
+    <app-skeleton kind="line" />
+  } @else if (notesFailed()) {
+    <p role="alert">{{ 'account.creditNotesLoadFailed' | translate }}</p>
+    <button type="button" class="btn sm" (click)="retryCreditNotes()">{{ 'account.retryOrders' | translate }}</button>
+  } @else {
+    @for (note of creditNotes(); track note.id) {
+      <div class="ticket">
+        <div>
+          <h4>
+            <a routerLink="/account/payments" [queryParams]="{ creditNoteId: note.id }" fragment="credit-note-detail-title">{{ note.credit_note_number }}</a>
+            · {{ note.grand_total | money: currency() }}
+          </h4>
+          <small>
+            {{ 'account.issued' | translate }}
+            @if (note.created_at) {
+              · {{ note.created_at | date: 'd MMM yyyy' }}
+            }
+          </small>
+        </div>
+        <app-status-badge tone="ok" [label]="'account.issued' | translate" />
       </div>
-      <app-status-badge tone="ok" [label]="'account.issued' | translate" />
-    </div>
-  } @empty {
-    <p class="muted small">{{ 'account.noCreditNotes' | translate }}</p>
+    } @empty {
+      <p class="muted small">{{ 'account.noCreditNotes' | translate }}</p>
+    }
   }
 
   @if (shortKey()) {

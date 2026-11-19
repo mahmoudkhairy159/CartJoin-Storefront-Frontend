@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, linkedSignal, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { EMPTY, Subject, catchError, combineLatest, debounceTime, startWith, switchMap } from 'rxjs';
@@ -9,6 +9,7 @@ import { Paginated } from '@core/models/paginated.model';
 import { Invoice } from '@domain/models/commerce.model';
 import { EmptyStateComponent, SkeletonComponent } from '@shared/components';
 import { AccountStore } from '../../account.store';
+import { BuyerOrderChangeHistoryComponent } from '../../shared/buyer-order-changes/buyer-order-change-history.component';
 import { InvoiceCardComponent } from '../../shared/invoice-card/invoice-card.component';
 
 const FILTERS = ['all', 'open', 'delivered', 'cancelled'] as const;
@@ -16,7 +17,7 @@ type Filter = typeof FILTERS[number];
 
 @Component({
   selector: 'app-account-orders',
-  imports: [RouterLink, TranslatePipe, SkeletonComponent, EmptyStateComponent, InvoiceCardComponent],
+  imports: [RouterLink, TranslatePipe, SkeletonComponent, EmptyStateComponent, InvoiceCardComponent, BuyerOrderChangeHistoryComponent],
   templateUrl: './orders.component.html',
   styleUrl: './orders.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,9 +35,9 @@ export class OrdersComponent {
   readonly filter = signal<Filter>('all');
   readonly query = signal('');
   readonly exactReference = signal('');
-  readonly result = signal<Paginated<Invoice> | null>(null);
-  readonly loading = signal(true);
-  readonly failed = signal(false);
+  readonly result = linkedSignal({ source: this.store.scope, computation: (): Paginated<Invoice> | null => null });
+  readonly loading = linkedSignal({ source: this.store.scope, computation: () => true });
+  readonly failed = linkedSignal({ source: this.store.scope, computation: () => false });
 
   constructor() {
     this.search.pipe(debounceTime(250), takeUntilDestroyed(this.destroyRef))
@@ -46,8 +47,8 @@ export class OrdersComponent {
         }
       });
 
-    combineLatest([this.route.queryParamMap, this.refresh.pipe(startWith(undefined))]).pipe(
-      switchMap(([params]) => {
+    combineLatest([this.route.queryParamMap, this.refresh.pipe(startWith(undefined)), toObservable(this.store.scope)]).pipe(
+      switchMap(([params, scope]) => {
         const state = FILTERS.find((filter) => filter === params.get('state')) ?? 'all';
         const query = (params.get('search') ?? '').slice(0, 100);
         const exactReference = (params.get('order') ?? '').slice(0, 100);
@@ -57,7 +58,8 @@ export class OrdersComponent {
         this.exactReference.set(exactReference);
         this.result.set(null);
         this.failed.set(false);
-        this.loading.set(true);
+        this.loading.set(scope !== null);
+        if (scope === null) return EMPTY;
 
         return this.store.request(this.api.invoices({
           search: query.trim(),
