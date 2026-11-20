@@ -227,6 +227,18 @@
               @if (receipt()?.wallet_ledger_public_id; as ledgerId) { · <bdi>{{ ledgerId }}</bdi> }
             </p>
           }
+          @let evidence = receipt()?.id === refund.id ? receipt() : refund;
+          @if (evidence?.gift_card_destinations; as cards) {
+            <ul class="muted small">
+              @for (card of cards; track card.card_public_id) {
+                <li>
+                  {{ ('giftPurchase.refund.' + card.kind) | translate }}
+                  · <bdi>{{ card.masked_code }}</bdi>
+                  · {{ card.amount | money: refund.currency ?? '' : !!refund.currency }}
+                </li>
+              }
+            </ul>
+          }
           @if (refund.credit_note_id; as creditNoteId) {
             <a
               routerLink="/account/payments"

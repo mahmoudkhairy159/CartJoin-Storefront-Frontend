@@ -21,7 +21,7 @@ import {
   ShippingMethod,
 } from '@domain/models/commerce.model';
 import { CheckoutAddress, CustomerAddress } from '@domain/models/customer.model';
-import { addMoney, maxMoney, percent, subMoney } from '@domain/money';
+import { addMoney, compareMoney, maxMoney, percent, subMoney } from '@domain/money';
 
 export type CheckoutStep = 1 | 2 | 3 | 4;
 
@@ -63,7 +63,7 @@ export class CheckoutStore {
   private readonly pendingAttempt = signal<CheckoutAttempt | null>(null);
   private readonly sendingAttempt = signal<CheckoutAttempt | null>(null);
   private readonly blockedGuestAttempt = signal<CheckoutAttempt | null>(null);
-  private readonly changedQuote = signal<{ scope: string; revision?: string; amount: string } | null>(null);
+  private readonly changedQuote = signal<{ scope: string; revision?: string; amount: string; tenderChanged?: boolean } | null>(null);
   private readonly refreshingChangedQuote = signal(false);
   readonly flashQuoteReasons = signal<Partial<Record<number, CartFlashReason>>>({});
   private readonly currentAttempt = computed(() => {
@@ -132,7 +132,7 @@ export class CheckoutStore {
   readonly quoteReviewBlocked = computed(() => {
     const change = this.quoteBeforeChange();
     return this.refreshingChangedQuote() ||
-      (!!change && (!this.quote()?.revision || this.quote()?.revision === change.revision));
+      (!!change && (!this.quote()?.revision || (!change.tenderChanged && this.quote()?.revision === change.revision)));
   });
   readonly selectedPaymentMethod = computed(
     () =>
@@ -149,14 +149,18 @@ export class CheckoutStore {
     () => this.deliveryDays().find((day) => day.iso === this.preferredDay()) ?? null,
   );
   readonly giftCardTotal = computed(() =>
-    addMoney(...(this.cartStore.cart()?.gift_card_applications ?? []).map((card) => card.amount)),
+    this.quote()?.gift_card_total ?? this.cartStore.cart()?.gift_card_total ??
+      addMoney(...(this.cartStore.cart()?.gift_card_applications ?? []).map((card) => card.amount)),
   );
   readonly payable = computed(() => {
+    const quoted = this.quote()?.external_payment_due;
+    if (quoted !== undefined) return quoted;
     const basket = this.cartStore.cart();
     const gross = this.quote()?.grand_total ?? addMoney(basket?.grand_total, this.selectedShipping()?.cost);
     const tenders = addMoney(basket?.wallet_applied, basket?.loyalty_redemption?.value, this.giftCardTotal());
     return maxMoney('0.00', subMoney(gross, tenders));
   });
+  readonly requiresExternalPayment = computed(() => compareMoney(this.payable(), '0.00') > 0);
   readonly vendorSplit = computed(() => {
     const subtotal = this.cartStore.cart()?.subtotal ?? '0';
     return this.cartStore.vendorGroups().map((group) => {
@@ -382,7 +386,7 @@ export class CheckoutStore {
     const shipping = this.shippingAddress();
     const shippingMethodId = this.selectedShippingId();
     const payment = this.selectedPayment();
-    if (!shipping || shippingMethodId === null || !payment) {
+    if (!shipping || shippingMethodId === null || (this.requiresExternalPayment() && !payment)) {
       throw new Error('checkout incomplete');
     }
     const payload: CheckoutPayload = {
@@ -390,7 +394,12 @@ export class CheckoutStore {
       shipping_method_id: shippingMethodId,
       quoted_shipping_cost: this.selectedShipping()?.cost,
       quote_revision: this.quote()?.revision,
-      payment_method: this.expressApplePay() && payment === 'paymob' ? 'paymob_apple_pay' : payment,
+      ...(signedIn && this.quote()?.external_payment_due !== undefined && {
+        quoted_external_payment_due: this.quote()?.external_payment_due,
+      }),
+      ...(payment && this.requiresExternalPayment() && {
+        payment_method: this.expressApplePay() && payment === 'paymob' ? 'paymob_apple_pay' : payment,
+      }),
       shipping_address: shipping,
       billing_address: this.billingSame() ? shipping : (this.billingAddress() ?? shipping),
       email: this.contactEmail().trim() || undefined,
@@ -417,7 +426,7 @@ export class CheckoutStore {
       this.blockedGuestAttempt.set(attempt);
       return of(undefined);
     }
-    if (this.quoteBeforeChange()?.revision !== attempt.payload.quote_revision) {
+    if (this.quoteBeforeChange()?.tenderChanged || this.quoteBeforeChange()?.revision !== attempt.payload.quote_revision) {
       this.changedQuote.set(null);
       this.flashQuoteReasons.set({});
     }
@@ -444,8 +453,13 @@ export class CheckoutStore {
         error: (error: unknown) => {
           if (this.currentAttempt() !== attempt) return;
           this.purchaseAvailability.recordDenial(error, attempt.scope);
-          if (error instanceof HttpErrorResponse && error.status === 422 && error.error?.errors?.quote_revision) {
-            this.changedQuote.set({ scope: attempt.scope, revision: attempt.payload.quote_revision, amount: attempt.amount });
+          if (error instanceof HttpErrorResponse && error.status === 422
+              && (error.error?.errors?.quote_revision || error.error?.errors?.external_payment_due)) {
+            this.agreed.set(false);
+            this.changedQuote.set({
+              scope: attempt.scope, revision: attempt.payload.quote_revision, amount: attempt.amount,
+              tenderChanged: !!error.error.errors.external_payment_due,
+            });
             this.flashQuoteReasons.set(error.error.errors.flash_sale ?? {});
           }
           // A payment failure may return 422 after the invoice was committed.

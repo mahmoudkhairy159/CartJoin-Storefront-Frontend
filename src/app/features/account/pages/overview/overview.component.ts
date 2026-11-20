@@ -66,7 +66,7 @@ export class OverviewComponent {
   readonly wallet = this.store.primaryWallet;
   readonly loyalty = this.store.loyalty;
   readonly expiringSoon = computed(() => {
-    const buckets = this.loyalty()?.expiring ?? [];
+    const buckets = (this.loyalty()?.expiring ?? []).filter((bucket) => bucket.points > 0);
     return (
       [...buckets].sort(
         (a, b) => new Date(a.expires_at).getTime() - new Date(b.expires_at).getTime(),

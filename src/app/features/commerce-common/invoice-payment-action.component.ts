@@ -20,7 +20,7 @@ import { CheckoutApi } from '@core/api/checkout.api';
 import { OrdersApi } from '@core/api/orders.api';
 import { SessionStore } from '@core/auth/session.store';
 import { TenantService } from '@core/tenant/tenant.service';
-import { InvoicePaymentAction, Payment, PaymentMethod } from '@domain/models/commerce.model';
+import { InvoicePaymentAction, Payment, PaymentMethod, PaymentProvider } from '@domain/models/commerce.model';
 import { TestPaymentComponent } from './test-payment.component';
 
 @Component({
@@ -117,6 +117,7 @@ export class InvoicePaymentActionComponent {
   private readonly reload = signal(0);
 
   readonly invoiceId = input.required<number>();
+  readonly allowedProviders = input<readonly PaymentProvider[] | null>(null);
   readonly completed = output<Payment>();
   private readonly scope = computed(() =>
     this.session.isAuthenticated()
@@ -189,7 +190,10 @@ export class InvoicePaymentActionComponent {
       if (!scope || !this.needsMethod()) return;
       const request = this.checkout.paymentMethods().subscribe({
         next: (methods) => {
-          if (scope === this.scope()) this.methods.set(methods);
+          if (scope === this.scope()) {
+            const allowed = this.allowedProviders();
+            this.methods.set(allowed ? methods.filter((method) => allowed.includes(method.provider)) : methods);
+          }
         },
         error: () => {
           if (scope === this.scope()) this.failed.set(true);

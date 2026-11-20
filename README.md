@@ -31,6 +31,8 @@ Every tenant gets their own storefront domain, backed by the same Angular build.
 | **Cart & checkout** | Wallet balance and loyalty-point redemption, coupons, shipping rates, idempotency-keyed apply calls |
 | **Account** | Orders, wishlist, addresses, profile |
 
+Signed-in customers can enter an unclaimed gift card in Cart or apply an owned card from Account → Gift cards. Checkout shows the priced remainder and asks for review when a tender change increases it. Where a store enables digital gift card offers, shoppers can buy a card with online payment, choose a recipient and schedule delivery, and follow the purchase in their account.
+
 Cart item changes reload the server cart so header counts and totals stay in sync. Adding a product shows a pending state, a brief confirmation, and a cart bounce that respects reduced-motion preferences.
 
 Guests can browse everything public; cart/checkout/wishlist activate on sign-in — mirroring the backend's guard model.

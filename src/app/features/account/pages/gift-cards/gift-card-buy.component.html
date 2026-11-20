@@ -1,0 +1,60 @@
+<a routerLink="/account/gift-cards">{{ 'account.giftCards' | translate }}</a>
+<h1 class="display">{{ 'giftPurchase.buy' | translate }}</h1>
+@if (loading()) {
+  <app-skeleton kind="line" [count]="4" />
+} @else if (loadFailed()) {
+  <button class="btn" type="button" (click)="load()">{{ 'walletOps.retry' | translate }}</button>
+} @else if (!offers().length) {
+  <p role="status">{{ 'giftPurchase.noOffers' | translate }}</p>
+} @else if (!method()) {
+  <p role="status">{{ 'giftPurchase.noPayment' | translate }}</p>
+} @else if (!addresses().length) {
+  <p>{{ 'giftPurchase.addressRequired' | translate }}</p>
+  <a class="btn" routerLink="/account/profile">{{ 'account.addAddress' | translate }}</a>
+} @else {
+  <section class="co-sec">
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <fieldset [disabled]="saving()">
+        <div class="field">
+          <label for="gift-offer">{{ 'giftPurchase.offer' | translate }}</label>
+          <select id="gift-offer" formControlName="offer">
+            @for (offer of offers(); track offer.public_id) {
+              <option [value]="offer.public_id">{{ offer.name }} · {{ offer.amount | money: offer.currency_code }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label for="gift-recipient-email">{{ 'giftPurchase.recipientEmail' | translate }}</label>
+          <input id="gift-recipient-email" type="email" formControlName="email" required />
+        </div>
+        <div class="field">
+          <label for="gift-recipient-name">{{ 'giftPurchase.recipientName' | translate }}</label>
+          <input id="gift-recipient-name" formControlName="name" maxlength="120" />
+        </div>
+        <div class="field">
+          <label for="gift-message">{{ 'giftPurchase.message' | translate }}</label>
+          <textarea id="gift-message" formControlName="message" maxlength="500"></textarea>
+        </div>
+        <div class="field">
+          <label for="gift-delivery-time">{{ 'giftPurchase.deliveryTime' | translate }}</label>
+          <input id="gift-delivery-time" type="datetime-local" formControlName="deliverAt" />
+          <small>{{ 'giftPurchase.deliveryDefault' | translate }}</small>
+        </div>
+        <div class="field">
+          <label for="gift-billing">{{ 'giftPurchase.billing' | translate }}</label>
+          <select id="gift-billing" formControlName="billing">
+            @for (address of addresses(); track address.id) {
+              <option [value]="address.id">{{ address.label || address.address_line_1 }} · {{ address.city?.name }}</option>
+            }
+          </select>
+        </div>
+        @if (error(); as failure) {
+          <p role="alert">{{ failure.translate ? (failure.text | translate) : failure.text }}</p>
+        }
+        <button type="submit" class="btn accent" [disabled]="form.invalid || saving()">
+          {{ (saving() ? 'giftPurchase.starting' : 'giftPurchase.continueToPayment') | translate }}
+        </button>
+      </fieldset>
+    </form>
+  </section>
+}

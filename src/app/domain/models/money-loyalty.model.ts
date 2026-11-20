@@ -59,6 +59,8 @@ export interface LoyaltyAccount {
   available_points: number;
   lifetime_points_earned: number;
   qualifying_points: number;
+  qualification_metric?: number | null;
+  redemption_increment?: number;
   tier?: LoyaltyTier | null;
   next_tier?: LoyaltyTier | null;
   /** Full ladder when the resource includes it (else built from tier + next_tier). */
@@ -75,13 +77,13 @@ export interface LoyaltyExpiringBucket {
 }
 
 export interface LoyaltyTransaction {
-  id: number;
+  public_id: string;
+  effective_at: string | null;
   type: string;
   type_label?: string;
   points: number;
   reference?: string | null;
   description?: string | null;
-  created_at: string;
 }
 
 /**
@@ -104,16 +106,57 @@ export interface GiftCard {
   masked_code: string;
   initial_balance: string;
   current_balance: string;
-  currency: string;
+  currency_id: number;
+  currency?: string | null;
   status: string;
   type?: string;
   expires_at?: string | null;
-  transactions?: { amount: string; type: string; created_at: string }[];
+  transactions?: GiftCardTransaction[];
 }
 
 export interface GiftCardValidation {
-  valid: boolean;
-  current_balance?: string;
+  usable: boolean;
+  available_amount?: string | null;
+  masked_code?: string | null;
+  public_id?: string | null;
   currency?: string;
   message?: string;
+}
+
+export interface GiftCardTransaction {
+  type: string;
+  type_id: number;
+  amount: string;
+  balance_after: string;
+  effective_at: string | null;
+}
+
+export interface GiftCardOffer {
+  public_id: string;
+  name: string;
+  amount: string;
+  currency_id: number;
+  currency_code: string;
+}
+
+export interface GiftCardPurchaseInput {
+  offer_id: string;
+  recipient_email: string;
+  recipient_name?: string;
+  gift_message?: string;
+  deliver_at?: string;
+  billing_address_id: number;
+  payment_method: 'paymob';
+  idempotency_key: string;
+}
+
+export interface GiftCardPurchase {
+  public_id: string;
+  status: 'pending_payment' | 'active' | 'cancelled' | 'refunded' | 'review' | 'refund_pending' | 'reversed';
+  invoice_id: number;
+  order_id: number;
+  amount: string;
+  currency_id: number;
+  currency_code?: string | null;
+  deliver_at?: string | null;
 }

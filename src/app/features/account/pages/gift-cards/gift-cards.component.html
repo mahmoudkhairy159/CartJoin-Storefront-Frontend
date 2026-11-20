@@ -1,10 +1,13 @@
 <h1 class="display">{{ 'account.giftCards' | translate }}</h1>
+<a class="btn" routerLink="/account/gift-cards/buy">{{ 'giftPurchase.buy' | translate }}</a>
 
 @if (loading()) {
   <div class="grid2">
     <div class="skel card-skel"></div>
     <div class="skel card-skel"></div>
   </div>
+} @else if (listFailed()) {
+  <button type="button" class="btn" (click)="load(page())">{{ 'walletOps.retry' | translate }}</button>
 } @else if (!cards().length) {
   <app-empty-state
     [title]="'account.noGiftCardsTitle' | translate"
@@ -16,26 +19,61 @@
       <div class="wallet-card short" [class.depleted]="isDepleted(card)">
         <div class="row">
           <small>{{ 'account.giftCard' | translate }} {{ card.masked_code }}</small>
-          <small>{{ card.status }}</small>
+          <small>{{ ('giftPurchase.status.' + card.status) | translate }}</small>
         </div>
         <div>
           <div class="bal">
-            {{ card.current_balance | money: card.currency : false }}
-            <span class="cur">{{ card.currency }}</span>
+            {{ card.current_balance | money: (card.currency ?? '#' + card.currency_id) : false }}
+            <span class="cur">{{ card.currency ?? '#' + card.currency_id }}</span>
           </div>
           <small>
             {{
               'account.ofBalance'
-                | translate: { amount: card.initial_balance | money: card.currency : false }
+                | translate: { amount: card.initial_balance | money: (card.currency ?? '#' + card.currency_id) : false }
             }}
             @if (card.expires_at) {
               · {{ 'account.expires' | translate }} {{ card.expires_at | date: 'd MMM yyyy' }}
             }
           </small>
         </div>
+        <div class="row">
+          <button type="button" class="btn sm" (click)="showHistory(card)" [attr.aria-expanded]="selected()?.public_id === card.public_id">
+            {{ 'account.giftCardHistory' | translate }}
+          </button>
+          @if (canApply(card)) {
+            <button type="button" class="btn sm accent" [disabled]="applying()" (click)="apply(card)">
+              {{ 'account.useGiftCardInCart' | translate }}
+            </button>
+          }
+        </div>
+        @if (selected()?.public_id === card.public_id) {
+          @if (detailLoading()) {
+            <app-skeleton kind="line" [count]="2" />
+          } @else if (detailFailed()) {
+            <button type="button" class="btn" (click)="showHistory(card)">{{ 'walletOps.retry' | translate }}</button>
+          } @else {
+            <ul>
+              @for (entry of selected()?.transactions ?? []; track $index) {
+                <li>
+                  {{ ('giftPurchase.entry.' + entry.type) | translate }}
+                  · {{ entry.amount | money: (card.currency ?? '#' + card.currency_id) }}
+                  · {{ entry.effective_at | date: 'd MMM yyyy' }}
+                </li>
+              } @empty {
+                <li>{{ 'account.giftCardNoHistory' | translate }}</li>
+              }
+            </ul>
+          }
+        }
       </div>
     }
   </div>
+  @if (lastPage() > 1) {
+    <div class="row">
+      <button type="button" class="btn" [disabled]="page() <= 1" (click)="load(page() - 1)">{{ 'account.previousOrderPage' | translate }}</button>
+      <button type="button" class="btn" [disabled]="page() >= lastPage()" (click)="load(page() + 1)">{{ 'account.nextOrderPage' | translate }}</button>
+    </div>
+  }
 }
 
 <section class="co-sec add">
@@ -47,6 +85,7 @@
       class="chip code"
       [formControl]="codeControl"
       [placeholder]="'account.code' | translate"
+      [attr.aria-label]="'account.code' | translate"
       autocomplete="off"
     />
     <button type="submit" class="btn" [disabled]="validating()">
@@ -56,21 +95,49 @@
       type="button"
       class="btn ghost"
       (click)="claim()"
-      [disabled]="claiming() || validation()?.valid === false"
+      [disabled]="claiming() || codeControl.invalid"
     >
-      {{ 'account.claimToWallet' | translate }}
+      {{ 'account.claimGiftCard' | translate }}
     </button>
   </form>
   @if (validation(); as result) {
-    <p class="result" [class.ok]="result.valid" [class.bad]="!result.valid" role="status">
-      @if (result.valid) {
+    <p class="result" [class.ok]="result.usable" [class.bad]="!result.usable" role="status">
+      @if (result.usable) {
         {{
           'account.giftCardValid'
-            | translate: { amount: result.current_balance ?? '0' | money: result.currency ?? 'EGP' }
+            | translate: { amount: (result.available_amount ?? '0') | money: (result.currency ?? '') }
         }}
       } @else {
         {{ result.message || ('account.giftCardInvalid' | translate) }}
       }
     </p>
+  }
+</section>
+
+<section class="co-sec add">
+  <h2>{{ 'giftPurchase.history' | translate }}</h2>
+  @if (purchasesLoading()) {
+    <app-skeleton kind="line" [count]="2" />
+  } @else if (purchasesFailed()) {
+    <button type="button" class="btn" (click)="loadPurchases(purchasesPage())">{{ 'walletOps.retry' | translate }}</button>
+  } @else {
+    <ul>
+      @for (purchase of purchases(); track purchase.public_id) {
+        <li>
+          <a [routerLink]="['/account/gift-cards/purchases', purchase.public_id]">
+            {{ purchase.amount | money: (purchase.currency_code ?? '#' + purchase.currency_id) }}
+            · {{ ('giftPurchase.status.' + purchase.status) | translate }}
+          </a>
+        </li>
+      } @empty {
+        <li>{{ 'giftPurchase.noPurchases' | translate }}</li>
+      }
+    </ul>
+    @if (purchasesLastPage() > 1) {
+      <div class="row">
+        <button type="button" class="btn" [disabled]="purchasesPage() <= 1" (click)="loadPurchases(purchasesPage() - 1)">{{ 'account.previousOrderPage' | translate }}</button>
+        <button type="button" class="btn" [disabled]="purchasesPage() >= purchasesLastPage()" (click)="loadPurchases(purchasesPage() + 1)">{{ 'account.nextOrderPage' | translate }}</button>
+      </div>
+    }
   }
 </section>

@@ -170,14 +170,18 @@
         </form>
         @for (application of basket.gift_card_applications ?? []; track application.id) {
           <div class="applied">
-            <span
-              ><b>{{ 'cart.giftCardShort' | translate }}</b> {{ application.masked_code }} · −{{
-                application.amount | money: currency()
-              }}</span
-            >
+            <span>
+              <b>{{ 'cart.giftCardShort' | translate }}</b> {{ application.masked_code }}
+              @if (!isZeroMoney(application.amount)) {
+                · −{{ application.amount | money: currency() }}
+              } @else if (isZeroMoney(application.available_amount)) {
+                · {{ 'cart.giftCardUnavailable' | translate }}
+              }
+            </span>
             <button
               type="button"
               class="x"
+              [disabled]="giftCardBusy()"
               (click)="removeGiftCard(application.id)"
               [attr.aria-label]="'common.remove' | translate"
             >
@@ -185,6 +189,7 @@
             </button>
           </div>
         }
+        <a routerLink="/account/gift-cards">{{ 'account.giftCards' | translate }}</a>
 
         }
         @if (walletOn() || walletPreview()?.eligible) {
@@ -213,7 +218,20 @@
         } @else if (previewFailed()) {
           <button class="btn" (click)="previewRefresh.update(increment)">{{ 'walletOps.retry' | translate }}</button>
         }
-        @if (loyaltyPreview(); as loyalty) {
+        @if (loyaltyAvailable() > 0 && !loyaltyOn()) {
+          <label for="cart-loyalty-points">{{ 'cart.pointsToRedeem' | translate }}</label>
+          <input #loyaltyInput id="cart-loyalty-points" type="number" min="0"
+            [value]="loyaltyPoints()" [max]="loyaltyAvailable()" [step]="loyaltyIncrement()"
+            [disabled]="loyaltyBusy()" (change)="loyaltyPoints.set(loyaltyInput.validity.valid ? loyaltyInput.valueAsNumber || 0 : 0)" />
+        }
+        @if (loyaltyError()) {
+          <p role="alert" class="muted">{{ 'cart.loyaltyUnavailable' | translate }}</p>
+        }
+        @if (loyaltyOn()) {
+          <button class="btn" type="button" [disabled]="loyaltyBusy()" (click)="toggleLoyalty()">
+            {{ 'cart.removeLoyalty' | translate }}
+          </button>
+        } @else if (loyaltyPreview(); as loyalty) {
           @if (loyalty.applicable_points > 0) {
             <div class="credit">
               <div>
@@ -232,6 +250,7 @@
                 class="toggle"
                 [class.on]="loyaltyOn()"
                 role="switch"
+                [attr.aria-label]="'cart.loyalty' | translate"
                 [attr.aria-checked]="loyaltyOn()"
                 (click)="toggleLoyalty()"
                 [disabled]="loyaltyBusy()"
@@ -257,19 +276,22 @@
             <span class="mono">−{{ basket.coupon_discount | money: currency() }}</span>
           </div>
         }
-        @if (walletOn()) {
+        @if (!isZeroMoney(basket.wallet_tender_total ?? basket.wallet_applied)) {
           <div class="row">
             <span>{{ 'cart.walletCredit' | translate }}</span
-            ><span class="mono">−{{ basket.wallet_applied | money: currency() }}</span>
+            ><span class="mono">−{{ (basket.wallet_tender_total ?? basket.wallet_applied) | money: currency() }}</span>
           </div>
+        }
+        @if (basket.wallet_needs_refresh) {
+          <p role="status">{{ 'checkout.walletReapply' | translate }}</p>
         }
         @if (basket.loyalty_redemption; as redemption) {
           <div class="row">
             <span>{{ 'cart.loyaltyCredit' | translate: { points: redemption.points } }}</span
-            ><span class="mono">−{{ redemption.value | money: currency() }}</span>
+            ><span class="mono">−{{ (basket.loyalty_discount_total ?? redemption.value) | money: currency() }}</span>
           </div>
         }
-        @if (basket.gift_card_applications?.length) {
+        @if (!isZeroMoney(giftCardTotal())) {
           <div class="row">
             <span>{{ 'cart.giftCards' | translate }}</span
             ><span class="mono">−{{ giftCardTotal() | money: currency() }}</span>
@@ -293,7 +315,7 @@
         }
         <div class="row total">
           <span>{{ 'cart.total' | translate }}</span
-          ><span class="price">{{ basket.grand_total | money: currency() }}</span>
+          ><span class="price">{{ (basket.external_payment_due ?? basket.grand_total) | money: currency() }}</span>
         </div>
 
         @if (store.purchasesPaused()) {

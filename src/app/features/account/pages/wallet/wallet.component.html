@@ -46,7 +46,7 @@
 
   <section class="co-sec tight">
     <h3>
-      <span><lucide-icon name="plus" /></span> {{ 'account.topUpGiftCard' | translate }}
+      <span><lucide-icon name="plus" /></span> {{ 'account.addGiftCard' | translate }}
     </h3>
     <form (submit)="$event.preventDefault(); claim()">
       <div class="field">
@@ -59,9 +59,9 @@
         />
       </div>
       <button type="submit" class="btn block" [disabled]="claiming()">
-        {{ (claiming() ? 'account.claiming' : 'account.claimToWallet') | translate }}
+        {{ (claiming() ? 'account.claiming' : 'account.claimGiftCard') | translate }}
       </button>
-      <p class="muted small">{{ 'account.walletAppliedAtCheckout' | translate }}</p>
+      <p class="muted small">{{ 'account.giftCardAppliedAtCheckout' | translate }}</p>
     </form>
   </section>
 </div>

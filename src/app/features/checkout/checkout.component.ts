@@ -112,7 +112,7 @@ export class CheckoutComponent {
   ];
 
   private readonly applePayDevice = signal(false);
-  readonly applePayAvailable = computed(() => this.applePayDevice() && this.session.isAuthenticated() &&
+  readonly applePayAvailable = computed(() => this.applePayDevice() && this.session.isAuthenticated() && this.store.requiresExternalPayment() &&
     this.store.paymentMethods().some(method => method.provider === 'paymob' && method.hosted_methods?.includes('Apple Pay')));
   readonly newAddressForm = createAddressForm(this.fb);
   readonly contactEmail = new FormControl('', {nonNullable: true, validators: [Validators.email]});
@@ -120,7 +120,9 @@ export class CheckoutComponent {
   readonly saveNewAddress = signal(true);
   readonly savingAddress = signal(false);
   readonly currency = computed(() => this.cart.cart()?.currency ?? 'EGP');
-  readonly walletApplied = computed(() => this.cart.cart()?.wallet_applied ?? null);
+  readonly walletApplied = computed(() =>
+    this.store.quote()?.wallet_tender_total ?? this.cart.cart()?.wallet_applied ?? null,
+  );
   readonly hasWallet = computed(() => !isZeroMoney(this.walletApplied()));
   readonly isZeroMoney = isZeroMoney;
   readonly couponBusy = computed(() => this.couponEditor()?.busy() ?? false);
@@ -289,7 +291,7 @@ export class CheckoutComponent {
   }
 
   reviewWithApplePay(): void {
-    if (!this.applePayAvailable() || this.store.selectedShippingId() === null) return;
+    if (!this.applePayAvailable() || this.store.selectedShippingId() === null || !this.store.requiresExternalPayment()) return;
     this.store.selectedPayment.set('paymob');
     this.store.expressApplePay.set(true);
     this.reviewOrder();
@@ -301,7 +303,7 @@ export class CheckoutComponent {
   }
 
   reviewOrder(): void {
-    if (!this.store.selectedPayment()) {
+    if (this.store.requiresExternalPayment() && !this.store.selectedPayment()) {
       this.toast.show('checkout.pickPayment', { tone: 'danger' });
       return;
     }
@@ -317,6 +319,11 @@ export class CheckoutComponent {
   placeOrder(): void {
     const retry = this.store.canRetry();
     if (this.walletBusy() || this.store.submitting() || (this.store.purchasesPaused() && !retry)) {
+      return;
+    }
+    if (!retry && this.store.requiresExternalPayment() && !this.store.selectedPayment()) {
+      this.edit(3);
+      this.toast.show('checkout.pickPayment', { tone: 'danger' });
       return;
     }
     if (!retry && !this.store.agreed()) {
@@ -367,7 +374,7 @@ export class CheckoutComponent {
             this.edit(3);
             return;
           }
-          if (status === 422 && fields?.['quote_revision']) {
+          if (status === 422 && (fields?.['quote_revision'] || fields?.['external_payment_due'])) {
             this.store.refreshAfterQuoteChange();
             return;
           }
