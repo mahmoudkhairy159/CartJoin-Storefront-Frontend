@@ -1,15 +1,17 @@
+import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { catchError, of } from 'rxjs';
 
 import { ShoppingMeasurementStore } from '@core/measurement/shopping-measurement.store';
 import { ReferenceApi } from '@core/api/reference.api';
 import { PreferencesStore } from '@core/preferences/preferences.store';
-import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
+import { StorefrontSettingsStore, menuItems } from '@core/state/storefront-settings.store';
 import { Currency } from '@domain/models/customer.model';
-import { NavigationMenuItem } from '@domain/models/storefront.model';
+import { cmsPagePath } from '@features/cms/cms-paths';
+import { CmsMenuComponent } from '../cms-menu/cms-menu.component';
 
 interface SocialLink {
   key: string;
@@ -25,7 +27,7 @@ interface SocialLink {
  */
 @Component({
   selector: 'app-footer',
-  imports: [RouterLink, TranslatePipe],
+  imports: [RouterLink, TranslatePipe, CmsMenuComponent],
   template: `
     @let storeName = siteName() || ('app.name' | translate);
     <footer class="site">
@@ -50,15 +52,9 @@ interface SocialLink {
           </div>
           <nav [attr.aria-label]="'footer.shop' | translate">
             <h2>{{ 'footer.shop' | translate }}</h2>
-            @for (item of shopLinks(); track item.url + item.label) {
-              @if (isExternal(item.url)) {
-                <a [href]="item.url" [target]="item.target || '_self'" rel="noopener">{{
-                  item.label
-                }}</a>
-              } @else {
-                <a [routerLink]="item.url">{{ item.label }}</a>
-              }
-            } @empty {
+            @if (shopLinks().length) {
+              <app-cms-menu [items]="shopLinks()" />
+            } @else {
               <a routerLink="/shop">{{ 'footer.allProducts' | translate }}</a>
               <a routerLink="/brands">{{ 'nav.brands' | translate }}</a>
               <a routerLink="/vendor">{{ 'nav.vendors' | translate }}</a>
@@ -73,8 +69,12 @@ interface SocialLink {
             <a routerLink="/faqs">{{ 'footer.helpCentre' | translate }}</a>
             <a routerLink="/account/returns">{{ 'footer.returns' | translate }}</a>
             <a routerLink="/branches">{{ 'footer.branches' | translate }}</a>
-            <a routerLink="/page/terms">{{ 'footer.terms' | translate }}</a>
-            <a routerLink="/page/privacy">{{ 'footer.privacy' | translate }}</a>
+            @if (termsLink(); as terms) {
+              <a [routerLink]="terms">{{ 'footer.terms' | translate }}</a>
+            }
+            @if (privacyLink(); as privacy) {
+              <a [routerLink]="privacy">{{ 'footer.privacy' | translate }}</a>
+            }
           </nav>
           <nav [attr.aria-label]="'footer.account' | translate">
             <h2>{{ 'footer.account' | translate }}</h2>
@@ -257,9 +257,16 @@ export class FooterComponent {
 
   readonly currencies = signal<Currency[]>([]);
   readonly currenciesExpanded = signal(false);
-  readonly shopLinks = computed<NavigationMenuItem[]>(
-    () => this.settings.footerMenu()?.items ?? [],
-  );
+  readonly shopLinks = computed(() => menuItems(this.settings.footerMenu()));
+  private readonly router = inject(Router);
+  private readonly origin = inject(DOCUMENT).location.origin;
+  readonly termsLink = computed(() => this.policyRoute(this.settings.policies()?.terms));
+  readonly privacyLink = computed(() => this.policyRoute(this.settings.policies()?.privacy));
+
+  private policyRoute(path: string | null | undefined) {
+    const url = cmsPagePath(path, this.origin);
+    return url ? this.router.parseUrl(url.pathname + url.search) : null;
+  }
   readonly socials = computed<SocialLink[]>(() =>
     Object.entries(this.settings.settings()?.social_links ?? {})
       .filter(([, url]) => typeof url === 'string' && /^https?:\/\//i.test(url))
@@ -276,10 +283,6 @@ export class FooterComponent {
         takeUntilDestroyed(),
       )
       .subscribe((list) => this.currencies.set(list));
-  }
-
-  isExternal(url: string): boolean {
-    return /^https?:\/\//i.test(url);
   }
 
   /**

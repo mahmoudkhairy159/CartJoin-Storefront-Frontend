@@ -1,80 +1,182 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  computed,
   effect,
   inject,
   signal,
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Subscription } from 'rxjs';
+import { Subscription, catchError, map, of, throwError } from 'rxjs';
 
 import { StorefrontApi } from '@core/api/storefront.api';
+import { AppLanguage, I18nService } from '@core/i18n/i18n.service';
 import { CmsPage } from '@domain/models/storefront.model';
 import { NotFoundComponent } from '../not-found/not-found.component';
+import { CmsBlockComponent } from './cms-block.component';
+import { CmsEditorPreviewService } from './cms-editor-preview.service';
+import { CmsMetadataService } from './cms-metadata.service';
+import { cmsHttpUrl, cmsPagePath, cmsRedirectPath } from './cms-paths';
 
-/**
- * `/page/:slug` — a tenant CMS page. `body` is HTML authored in the tenant
- * dashboard and is rendered through `[innerHTML]`, which runs Angular's
- * default sanitizer (scripts, event handlers and javascript: URLs are stripped).
- */
 @Component({
   selector: 'app-cms-page',
-  imports: [DatePipe, TranslatePipe, NotFoundComponent],
+  imports: [CmsBlockComponent, DatePipe, NgTemplateOutlet, TranslatePipe, NotFoundComponent],
+  providers: [CmsEditorPreviewService],
   templateUrl: './cms-page.component.html',
   styleUrl: './cms-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CmsPageComponent {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly storefront = inject(StorefrontApi);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
+  private readonly metadata = inject(CmsMetadataService);
+  private readonly i18n = inject(I18nService);
   private readonly params = toSignal(this.route.paramMap, {
     initialValue: this.route.snapshot.paramMap,
   });
+  private initialPage = this.takeInitialPage();
   private request: Subscription | null = null;
+  private loadedSlug: string | null = null;
+  private loadedLanguage: AppLanguage | null = null;
 
+  readonly editor = this.route.snapshot.data?.['cmsEditor'] ? inject(CmsEditorPreviewService) : null;
   readonly page = signal<CmsPage | null>(null);
-  readonly loading = signal(true);
-  readonly notFound = signal(false);
+  readonly state = signal<'loading' | 'ready' | 'missing' | 'error'>('loading');
+  readonly preview = computed(() => this.params().has('token'));
+  readonly language = this.i18n.language;
+  readonly contentLanguage = computed(() => this.page()?.content_locale ?? this.language());
+  readonly media = computed(() => (this.page()?.media ?? []).flatMap((item) => {
+    const origin = this.document.location.origin;
+    const url = cmsHttpUrl(item.url, origin);
+    if (!url || !/^image\/(avif|webp|png|jpeg|gif)$/i.test(item.mime_type ?? '')) {
+      return [];
+    }
+    const srcset = (item.variants ?? []).flatMap((variant) => {
+      const source = cmsHttpUrl(variant.url, origin);
+      return source && !source.href.includes(',') && Number.isSafeInteger(variant.width) &&
+        variant.width > 0 ? [`${source.href} ${variant.width}w`] : [];
+    }).join(', ');
+    return [{ ...item, src: url.href, srcset }];
+  }));
 
   constructor() {
+    const editor = this.editor;
+    if (editor) {
+      this.metadata.protectPreview();
+      effect(() => {
+        const payload = editor.payload();
+        this.page.set(payload?.kind === 'pages' ? payload.page : null);
+      });
+      return;
+    }
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((query) => {
+      const locale = query.get('lang');
+      if (locale === 'en' || locale === 'ar') {
+        this.i18n.use(locale);
+      }
+    });
     effect(() => {
-      const slug = this.params().get('slug');
-      untracked(() => this.load(slug));
+      const params = this.params();
+      const language = this.language();
+      untracked(() => this.load(params.get('slug'), params.get('token'), language));
+    });
+    this.destroyRef.onDestroy(() => this.metadata.clear());
+  }
+
+  private load(slug: string | null, token: string | null, language: AppLanguage): void {
+    this.request?.unsubscribe();
+
+    const current = this.page();
+    if (slug && this.loadedSlug === slug && this.loadedLanguage !== language && current) {
+      const alternate = cmsPagePath(current.localized_paths?.[language], this.document.location.origin);
+      if (alternate && alternate.pathname !== this.document.location.pathname) {
+        void this.router.navigateByUrl(alternate.pathname + alternate.search, { replaceUrl: true });
+        return;
+      }
+    }
+
+    this.loadedSlug = slug;
+    this.loadedLanguage = language;
+    this.page.set(null);
+    this.state.set('loading');
+
+    if (token) {
+      this.metadata.protectPreview();
+    }
+    const initial = this.initialPage;
+    this.initialPage = null;
+    if (initial?.page && initial.path === this.document.location.pathname &&
+        initial.language === language) {
+      this.show(initial.page, Boolean(token));
+      return;
+    }
+
+    if (!slug && !token) {
+      this.state.set('missing');
+      return;
+    }
+    const read = token
+      ? this.storefront.previewPage(token).pipe(map((page) => ({ page })))
+      : this.storefront.page(slug!).pipe(
+          map((page) => ({ page })),
+          catchError((error: { status?: number }) => {
+            if (error.status !== 404) {
+              return throwError(() => error);
+            }
+            return this.storefront.pageRedirect(slug!).pipe(
+              map((redirect) => ({ redirect })),
+              catchError(() => of({ page: undefined })),
+            );
+          }),
+        );
+    this.request = read.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (result) => {
+        if ('page' in result && result.page) {
+          this.show(result.page, Boolean(token));
+          return;
+        }
+        if ('redirect' in result && result.redirect) {
+          const destination = cmsRedirectPath(result.redirect.to, this.document.location.origin);
+          if (destination && destination.pathname !== this.document.location.pathname) {
+            this.document.location.replace(destination.href);
+            return;
+          }
+        }
+        this.state.set('missing');
+      },
+      error: (error: { status?: number }) => this.state.set(error.status === 404 ? 'missing' : 'error'),
     });
   }
 
-  private load(slug: string | null): void {
-    this.request?.unsubscribe();
-    this.page.set(null);
-    this.notFound.set(false);
-    if (!slug) {
-      this.loading.set(false);
-      this.notFound.set(true);
-      return;
+  private show(page: CmsPage, preview: boolean): void {
+    this.page.set(page);
+    this.metadata.apply(page, preview);
+    this.state.set('ready');
+  }
+
+  private takeInitialPage(): { path: string; language: string; page: CmsPage | null } | null {
+    const payload = this.document.getElementById('storefront-cms-page');
+    if (!payload) {
+      return null;
     }
-    this.loading.set(true);
-    this.request = this.storefront
-      .page(slug)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (page) => {
-          this.loading.set(false);
-          if (!page) {
-            this.notFound.set(true);
-            return;
-          }
-          this.page.set(page);
-        },
-        error: () => {
-          this.loading.set(false);
-          this.notFound.set(true);
-        },
-      });
+    const path = payload.dataset['path'];
+    const language = payload.dataset['language'];
+    payload.remove();
+    if (!path || !language) {
+      return null;
+    }
+    try {
+      return { path, language, page: JSON.parse(payload.textContent || 'null') as CmsPage | null };
+    } catch {
+      return null;
+    }
   }
 }

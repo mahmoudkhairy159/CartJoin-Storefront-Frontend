@@ -276,6 +276,19 @@
     }
   }
 
+  > .link {
+    display: inline-flex;
+    align-items: center;
+    align-self: start;
+    min-block-size: var(--cj-size-touch);
+    font-size: var(--cj-text-md);
+  }
+
+  .reapply {
+    margin: 0;
+    font-size: var(--cj-text-sm);
+  }
+
   .credit {
     border: 1px solid var(--hairline);
     border-radius: var(--radius-md);

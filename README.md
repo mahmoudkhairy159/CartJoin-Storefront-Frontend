@@ -31,6 +31,8 @@ Every tenant gets their own storefront domain, backed by the same Angular build.
 | **Cart & checkout** | Wallet balance and loyalty-point redemption, coupons, shipping rates, idempotency-keyed apply calls |
 | **Account** | Orders, wishlist, addresses, profile |
 
+Signed-in customers can enter an unclaimed gift card in Cart or apply an owned card from Account → Gift cards. Checkout shows the priced remainder and asks for review when a tender change increases it. Where a store enables digital gift card offers, shoppers can buy a card with online payment, choose a recipient and schedule delivery, and follow the purchase in their account.
+
 Cart item changes reload the server cart so header counts and totals stay in sync. Adding a product shows a pending state, a brief confirmation, and a cart bounce that respects reduced-motion preferences.
 
 Guests can browse everything public; cart/checkout/wishlist activate on sign-in — mirroring the backend's guard model.
@@ -90,7 +92,9 @@ Validated with focused outcome-retry UI coverage, Angular development/production
 
 Build with `bun run build`, set `STOREFRONT_API_ORIGIN` to the trusted Laravel origin and set `STOREFRONT_SITES` to a JSON list of public origins and their resolved tenant IDs. For example, a local entry can use `[{"origin":"http://demo.localhost:8080","tenantId":1}]`. The API origin must use the neutral backend host recognized by Laravel. The local seeded backend uses `http://localhost:8000`. Configure an entry for each allowed storefront host and keep its mapping aligned with Laravel tenancy.
 
-Run `bun run serve:ssr` next to the built Angular browser assets. The renderer listens on loopback port 4305 by default. Forward public page requests for `/`, `/shop`, `/product/:slug` and `/page/:slug` with the original Host header. Serve static assets and private SPA routes from the Angular build and forward `/api/`, `/robots.txt` and sitemap XML requests to Laravel. `PORT` and `STOREFRONT_INDEX` override the listener port and built index file. Unknown hosts return 404 and upstream outages return 503. This renders crawlable HTML before Angular bootstraps in the browser.
+Run `bun run serve:ssr` next to the built Angular browser assets with the production Bun dependencies installed. The renderer listens on loopback port 4305 by default. Forward `/`, `/shop`, `/product/:slug`, `/page/:slug` and the legacy `/pages/:slug` to the renderer with their original Host header. Send `/preview/cms/:token` to the renderer too for private, uncacheable previews and suppress request-path logging for that route. Serve static assets and private SPA routes from the Angular build and forward `/api/`, `/robots.txt` and sitemap XML requests to Laravel. `PORT` and `STOREFRONT_INDEX` override the listener port and built index file. Unknown hosts return 404 and upstream outages return 503. This renders crawlable HTML before Angular bootstraps in the browser.
+
+Forward `/preview/cms-editor` to the renderer for the CMS editing iframe. It sends `private, no-store`, `noindex, nofollow` and a `frame-ancestors` policy bound to the exact requesting dashboard origin. The proxy must preserve that policy and permit framing from that origin on this route. For custom Admin or Tenant dashboard hosts, set `STOREFRONT_CMS_EDITOR_ORIGINS` to their JSON array of origins and put the same origins in the Angular environment's `cmsEditorPreviewOrigins` before building. Local dashboard and storefront origins can pair with each other. Angular validates the frame source, origin, nonce and tenant key before applying temporary editor content.
 
 Home and product HTML include eligible banner copy and safe links. Angular adds the responsive artwork after bootstrap.
 

@@ -305,6 +305,9 @@
     }
   },
   "cms": {
+    "editorWaiting": "Waiting for the CMS editor…",
+    "editorUnavailable": "The CMS editor preview is unavailable.",
+    "preview": "Private preview",
     "eyebrow": "From the store",
     "updated": "Updated {{date}}"
   },

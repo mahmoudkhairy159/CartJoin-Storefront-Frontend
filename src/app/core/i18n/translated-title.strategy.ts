@@ -17,6 +17,10 @@ export class TranslatedTitleStrategy extends TitleStrategy {
   private readonly routeTitle = signal({ seo: '', key: '' });
   private started = false;
 
+  setResolvedTitle(title: string): void {
+    this.routeTitle.update((current) => ({ ...current, seo: title }));
+  }
+
   /**
    * Start after the router is constructed. Loading settings or translations
    * during router construction would re-enter it through the HTTP interceptors.

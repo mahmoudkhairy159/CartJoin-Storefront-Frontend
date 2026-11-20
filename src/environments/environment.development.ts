@@ -7,6 +7,7 @@ export const environment = {
   apiBaseUrl: 'http://localhost:8000/api/user/v1',
   tenantId: '1' as string,
   designPreviewOrigins: [] as readonly string[],
+  cmsEditorPreviewOrigins: [] as readonly string[],
   devTools: true as boolean,
   placeholderImages: false as boolean,
 } as const;

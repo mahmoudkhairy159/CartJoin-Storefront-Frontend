@@ -41,7 +41,7 @@
           <bdi>{{ next.name }}</bdi>
         </h2>
         <p class="muted">{{ 'account.pointsPostOnDelivery' | translate }}</p>
-      } @else {
+      } @else if (acct.tier) {
         <h2 class="display big">{{ 'account.topTier' | translate }}</h2>
       }
 
@@ -97,12 +97,12 @@
     <p class="muted">{{ 'account.noActivity' | translate }}</p>
   } @else {
     <ul class="ledger">
-      @for (entry of activity(); track entry.id) {
+      @for (entry of activity(); track entry.public_id) {
         <li>
           <div>
             {{ entry.description || entry.type_label || entry.type }}
             <small
-              >{{ entry.created_at | date: 'd MMM yyyy' }}
+              >{{ entry.effective_at | date: 'd MMM yyyy' }}
               @if (entry.reference) {
                 · {{ entry.reference }}
               }

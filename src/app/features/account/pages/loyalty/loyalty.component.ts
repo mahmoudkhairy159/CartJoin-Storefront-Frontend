@@ -84,7 +84,7 @@ export class LoyaltyComponent {
   });
   readonly soonest = computed(
     () =>
-      [...this.expiring()].sort(
+      this.expiring().filter((bucket) => bucket.points > 0).sort(
         (a, b) => new Date(a.expires_at).getTime() - new Date(b.expires_at).getTime(),
       )[0] ?? null,
   );

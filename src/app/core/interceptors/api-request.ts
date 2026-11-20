@@ -3,6 +3,7 @@ import { HttpContextToken, HttpRequest } from '@angular/common/http';
 import { environment } from '@env/environment';
 
 export const SILENT_BACKGROUND_REQUEST = new HttpContextToken<boolean>(() => false);
+export const SKIP_CUSTOMER_TOKEN = new HttpContextToken<boolean>(() => false);
 /** Optional measurement uses an admitted tenant capability, never the legacy recommendation session. */
 export const SKIP_LEGACY_SESSION_ID = new HttpContextToken<boolean>(() => false);
 

@@ -12,6 +12,7 @@ import {
   WalletAccount,
   WalletLedgerEntry,
 } from '@domain/models/money-loyalty.model';
+import type { GiftCardOffer, GiftCardPurchase, GiftCardPurchaseInput } from '@domain/models/money-loyalty.model';
 import { ApiClient, QueryParams } from './api-client.service';
 
 /** Store credit (wallet), loyalty points and gift cards. */
@@ -53,13 +54,14 @@ export class MoneyApi {
 
   expiringPoints(): Observable<LoyaltyExpiringBucket[]> {
     return this.api
-      .get<LoyaltyExpiringBucket[] | { data?: LoyaltyExpiringBucket[]; items?: LoyaltyExpiringBucket[] }>('loyalty/expiring-points')
-      .pipe(map((result) => (Array.isArray(result) ? result : (result?.data ?? result?.items ?? []))));
+      .get<LoyaltyExpiringBucket[] | { buckets?: LoyaltyExpiringBucket[]; data?: LoyaltyExpiringBucket[]; items?: LoyaltyExpiringBucket[] }>('loyalty/expiring-points')
+      .pipe(map((result) => (Array.isArray(result) ? result : (result?.buckets ?? result?.data ?? result?.items ?? []))));
   }
 
   /* ---------- Gift cards ---------- */
   validateGiftCard(code: string, currencyCode: string): Observable<GiftCardValidation | undefined> {
-    return this.api.post<GiftCardValidation>('gift-cards/validate', { code, currency_code: currencyCode });
+    return this.api.post<GiftCardValidation>('gift-cards/validate', { code, currency_code: currencyCode })
+      .pipe(map((result) => result ? { ...result, currency: currencyCode } : undefined));
   }
 
   /** Assigns the gift card to the signed-in customer. */
@@ -73,5 +75,21 @@ export class MoneyApi {
 
   giftCard(publicId: string): Observable<GiftCard | undefined> {
     return this.api.get<GiftCard>(`gift-cards/${publicId}`);
+  }
+
+  giftCardOffers(): Observable<GiftCardOffer[]> {
+    return this.api.get<GiftCardOffer[]>('gift-card-offers').pipe(map((offers) => offers ?? []));
+  }
+
+  purchaseGiftCard(payload: GiftCardPurchaseInput): Observable<GiftCardPurchase | undefined> {
+    return this.api.post<GiftCardPurchase>('gift-card-purchases', payload);
+  }
+
+  giftCardPurchase(publicId: string): Observable<GiftCardPurchase | undefined> {
+    return this.api.get<GiftCardPurchase>(`gift-card-purchases/${publicId}`);
+  }
+
+  giftCardPurchases(params: QueryParams = {}): Observable<Paginated<GiftCardPurchase>> {
+    return this.api.list<GiftCardPurchase>('gift-card-purchases', { params });
   }
 }

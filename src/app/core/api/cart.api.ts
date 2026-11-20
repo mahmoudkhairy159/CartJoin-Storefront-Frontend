@@ -4,6 +4,7 @@ import { Observable, concatMap, map } from 'rxjs';
 import {
   Cart,
   CartItem,
+  GiftCardApplication,
   ShippingEstimateRequest,
   ShippingMethod,
 } from '@domain/models/commerce.model';
@@ -54,11 +55,19 @@ export class CartApi {
   }
 
   applyGiftCard(code: string, requestedAmount?: string): Observable<Cart | undefined> {
-    return this.api.post<Cart>('cart/gift-cards', { code, requested_amount: requestedAmount });
+    return this.api
+      .post<GiftCardApplication>('cart/gift-cards', { code, requested_amount: requestedAmount })
+      .pipe(concatMap(() => this.get()));
+  }
+
+  applyOwnedGiftCard(publicId: string): Observable<Cart | undefined> {
+    return this.api
+      .post<GiftCardApplication>('cart/gift-cards', { public_id: publicId })
+      .pipe(concatMap(() => this.get()));
   }
 
   removeGiftCard(applicationId: number): Observable<Cart | undefined> {
-    return this.api.delete<Cart>(`cart/gift-cards/${applicationId}`);
+    return this.api.delete<void>(`cart/gift-cards/${applicationId}`).pipe(concatMap(() => this.get()));
   }
 
   shippingEstimate(payload: ShippingEstimateRequest): Observable<ShippingMethod[]> {
@@ -108,18 +117,16 @@ export class CartApi {
 
   /**
    * `PUT cart/loyalty-redemption` — ApplyLoyaltyRedemptionRequest needs
-   * `points_requested`, `policy_checksum` (from the preview) and an
-   * Idempotency-Key header.
+   * The request carries the preview checksum and an idempotency key in its body.
    */
   applyLoyalty(points: number, policyChecksum: string): Observable<Cart | undefined> {
     return this.api.put<Cart>(
       'cart/loyalty-redemption',
-      { points_requested: points, policy_checksum: policyChecksum },
-      { headers: { 'Idempotency-Key': `loyalty-apply-${Date.now()}` } },
-    );
+      { points_requested: points, policy_checksum: policyChecksum, idempotency_key: crypto.randomUUID() },
+    ).pipe(concatMap(() => this.get()));
   }
 
   removeLoyalty(): Observable<Cart | undefined> {
-    return this.api.delete<Cart>('cart/loyalty-redemption');
+    return this.api.delete('cart/loyalty-redemption').pipe(concatMap(() => this.get()));
   }
 }

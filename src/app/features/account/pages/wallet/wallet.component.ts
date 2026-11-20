@@ -65,7 +65,7 @@ export class WalletComponent {
   readonly claiming = signal(false);
   readonly codeControl: FormControl<string> = this.fb.control('', [
     Validators.required,
-    Validators.minLength(6),
+    Validators.minLength(12),
   ]);
   readonly maskedId = computed(() => {
     const id = this.wallet()?.public_id ?? '';
@@ -122,8 +122,7 @@ export class WalletComponent {
       return;
     }
     this.claiming.set(true);
-    this.api
-      .claimGiftCard(this.codeControl.value.trim())
+    this.store.request(this.api.claimGiftCard(this.codeControl.value.trim()))
       .pipe(
         finalize(() => this.claiming.set(false)),
         takeUntilDestroyed(this.destroyRef),

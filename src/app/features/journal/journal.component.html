@@ -5,21 +5,11 @@
     <div class="grid" aria-busy="true">
       <app-skeleton kind="card" [count]="3" />
     </div>
-  } @else if (cards().length) {
+  } @else if (blocks().length) {
     <div class="grid">
-      @for (card of cards(); track card.key) {
+      @for (block of blocks(); track block.id ?? block.key) {
         <article class="card entry">
-          @if (card.image) {
-            <img class="ph" [src]="card.image" alt="" loading="lazy" decoding="async" />
-          }
-          <div class="txt">
-            @if (card.title) {
-              <h2 class="display">{{ card.title }}</h2>
-            }
-            @if (card.body) {
-              <p>{{ card.body }}</p>
-            }
-          </div>
+          <app-cms-block [block]="block" />
         </article>
       }
     </div>

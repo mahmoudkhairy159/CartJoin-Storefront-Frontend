@@ -36,7 +36,6 @@ import { ThemeService } from '@core/preferences/theme.service';
 import { CartStore } from '@core/state/cart.store';
 import { Product, RecommendedProduct, VendorSummary } from '@domain/models/catalog.model';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
-import { GuestSheetService } from '@shared/components/guest-sheet/guest-sheet.service';
 import { PhotoComponent } from '@shared/components/photo/photo.component';
 import { FocusTrapDirective } from '@shared/effects';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
@@ -347,7 +346,6 @@ export class PaletteComponent {
   private readonly search = inject(SearchApi);
   private readonly session = inject(SessionStore);
   private readonly cart = inject(CartStore);
-  private readonly guestSheet = inject(GuestSheetService);
   private readonly toast = inject(ToastService);
   private readonly theme = inject(ThemeService);
   private readonly i18n = inject(I18nService);
@@ -544,10 +542,7 @@ export class PaletteComponent {
   }
 
   private addToCart(variantId: number): void {
-    if (!this.session.isAuthenticated()) {
-      this.guestSheet.show();
-      return;
-    }
+    // Guests have a tenant-bound basket, like the product card and product page.
     this.cart
       .add(variantId)
       .pipe(takeUntilDestroyed(this.destroyRef))

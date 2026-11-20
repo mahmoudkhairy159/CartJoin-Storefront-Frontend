@@ -305,6 +305,9 @@
     }
   },
   "cms": {
+    "editorWaiting": "في انتظار محرر المحتوى…",
+    "editorUnavailable": "معاينة محرر المحتوى غير متاحة.",
+    "preview": "معاينة خاصة",
     "eyebrow": "من المتجر",
     "updated": "آخر تحديث {{date}}"
   },

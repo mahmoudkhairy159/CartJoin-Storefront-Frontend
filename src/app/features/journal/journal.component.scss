@@ -1,4 +1,4 @@
-/* Journal: the tenant's content blocks as hairline cards. */
+/* Journal: the tenant's published CMS blocks as hairline cards. */
 :host {
   display: block;
 }
@@ -20,38 +20,8 @@ h1 {
 }
 
 .entry {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-
-  .ph {
-    display: block;
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
-    background: var(--sunken);
-    border-block-end: 1px solid var(--hairline);
-  }
-
-  .txt {
-    padding: var(--cj-space-6);
-  }
-
-  h2 {
-    font-size: var(--cj-text-2xl);
-  }
-
-  p {
-    margin-block-start: var(--cj-space-3);
-    font-size: var(--cj-text-base);
-    line-height: var(--cj-leading-relaxed);
-    color: var(--text);
-    white-space: pre-line;
-    display: -webkit-box;
-    -webkit-line-clamp: 6;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
+  min-inline-size: 0;
+  padding: var(--cj-space-6);
 }
 
 @media (max-width: 1023.98px) {

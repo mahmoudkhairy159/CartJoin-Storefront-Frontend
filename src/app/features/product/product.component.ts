@@ -610,7 +610,7 @@ export class ProductComponent {
       return;
     }
     if (!this.session.isAuthenticated()) {
-      this.guestSheet.show();
+      this.guestSheet.show('wishlist');
       return;
     }
     this.wishlist.toggle(variant.id);
@@ -639,7 +639,7 @@ export class ProductComponent {
       return;
     }
     if (!this.session.isAuthenticated()) {
-      this.guestSheet.show();
+      this.guestSheet.show('account');
       return;
     }
     const scope = this.featureAccess.scope();
@@ -681,7 +681,7 @@ export class ProductComponent {
       return;
     }
     if (!this.session.isAuthenticated()) {
-      this.guestSheet.show();
+      this.guestSheet.show('account');
       return;
     }
     const scope = this.featureAccess.scope();

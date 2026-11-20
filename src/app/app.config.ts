@@ -1,4 +1,4 @@
-import { registerLocaleData } from '@angular/common';
+import { DOCUMENT, registerLocaleData } from '@angular/common';
 import localeAr from '@angular/common/locales/ar';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import {
@@ -26,6 +26,7 @@ import { errorInterceptor } from '@core/interceptors/error.interceptor';
 import { localeInterceptor } from '@core/interceptors/locale.interceptor';
 import { tenantIdentityInterceptor } from '@core/interceptors/tenant-identity.interceptor';
 import { ThemeService } from '@core/preferences/theme.service';
+import { isCmsEditorPreview } from '@core/state/cms-editor-preview-path';
 import { routes } from './app.routes';
 
 // Arabic date/number formatting for DatePipe + formatDate (RTL surfaces).
@@ -74,6 +75,9 @@ export const appConfig: ApplicationConfig = {
       // Eager so <html lang/dir data-theme> are right on the very first paint.
       inject(I18nService);
       inject(ThemeService);
+      if (isCmsEditorPreview(inject(DOCUMENT).location.pathname)) {
+        return;
+      }
       return inject(AuthService).restore();
     }),
   ],

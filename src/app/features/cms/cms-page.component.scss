@@ -4,28 +4,29 @@
 }
 
 .page {
-  padding-block: 60px 100px;
-  max-width: 820px;
+  padding-block: var(--cj-space-16) var(--cj-space-24);
+  max-inline-size: 51.25rem;
 }
 
 h1 {
   font-size: clamp(var(--cj-text-3xl), 5vw, var(--cj-text-5xl));
-  margin: 12px 0 12px;
+  margin: var(--cj-space-3) 0;
   text-wrap: balance;
 }
 
 .updated {
   font-size: var(--cj-text-sm);
-  margin-block-end: 28px;
+  margin-block-end: var(--cj-space-8);
 }
 
 .body {
   font-size: var(--cj-text-base);
   color: var(--text);
   display: grid;
-  gap: 16px;
-  max-width: 68ch;
-  line-height: 1.7;
+  gap: var(--cj-space-4);
+  max-inline-size: 68ch;
+  line-height: var(--cj-leading-relaxed);
+  overflow-wrap: anywhere;
 
   ::ng-deep {
     h2 {
@@ -33,8 +34,8 @@ h1 {
       font-weight: 500;
       font-size: var(--cj-text-3xl);
       color: var(--ink);
-      line-height: 1.15;
-      margin-block-start: 16px;
+      line-height: var(--cj-leading-tight);
+      margin-block-start: var(--cj-space-4);
       text-wrap: balance;
     }
 
@@ -43,8 +44,8 @@ h1 {
       font-family: var(--font-body);
       font-weight: 600;
       color: var(--ink);
-      line-height: 1.3;
-      margin-block-start: 12px;
+      line-height: var(--cj-leading-snug);
+      margin-block-start: var(--cj-space-3);
     }
 
     h3 {
@@ -67,12 +68,14 @@ h1 {
     }
 
     img {
+      max-inline-size: 100%;
+      block-size: auto;
       border-radius: var(--radius-md);
     }
 
     blockquote {
       margin: 0;
-      padding: 16px 20px;
+      padding: var(--cj-space-4) var(--cj-space-5);
       background: var(--sunken);
       border-radius: var(--radius-sm);
       color: var(--ink);
@@ -80,13 +83,13 @@ h1 {
     }
 
     table {
-      width: 100%;
+      inline-size: 100%;
       border-collapse: collapse;
       font-size: var(--cj-text-md);
 
       th,
       td {
-        padding: 8px;
+        padding: var(--cj-space-2);
         border-block-end: 1px solid var(--hairline);
         text-align: start;
       }
@@ -99,13 +102,25 @@ h1 {
   }
 }
 
+app-cms-block,
+.cms-media {
+  margin-block-start: var(--cj-space-8);
+}
+
+.cms-media {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  border-radius: var(--radius-md);
+}
+
 .line {
   display: block;
-  height: 16px;
-  margin-block-end: 16px;
+  block-size: var(--cj-space-4);
+  margin-block-end: var(--cj-space-4);
 
   &.h72 {
-    height: 72px;
+    block-size: var(--cj-space-16);
   }
 }
 
@@ -127,4 +142,9 @@ h1 {
 
 .w100 {
   width: 100%;
+}
+
+.status {
+  color: var(--muted);
+  font-size: var(--cj-text-md);
 }

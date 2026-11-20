@@ -309,7 +309,13 @@
         </h2>
         @if (stateOf(3) === 'done') {
           <div class="sum">
-            <b>{{ store.expressApplePay() ? 'Apple Pay' : store.selectedPaymentMethod()?.label }}</b>
+            <b>
+              @if (store.requiresExternalPayment()) {
+                {{ store.expressApplePay() ? 'Apple Pay' : store.selectedPaymentMethod()?.label }}
+              } @else {
+                {{ 'checkout.noExternalPayment' | translate }}
+              }
+            </b>
             @if (hasWallet()) {
               · {{ 'checkout.walletShort' | translate }} −{{ walletApplied() | money: currency() }}
             }
@@ -319,7 +325,9 @@
           </div>
         } @else if (stateOf(3) === 'active') {
           <div class="body">
-            @if (store.paymentLoading() && !store.paymentMethods().length) {
+            @if (!store.requiresExternalPayment()) {
+              <p class="muted" role="status">{{ 'checkout.noExternalPayment' | translate }}</p>
+            } @else if (store.paymentLoading() && !store.paymentMethods().length) {
               <div class="radio-list">
                 <div class="skel radio-skel"></div>
                 <div class="skel radio-skel"></div>
@@ -385,6 +393,9 @@
             }
             @if (cart.cart()?.wallet_hold_public_id) {
               <button type="button" class="btn" [disabled]="walletBusy()" (click)="changeWallet(true)">{{ 'common.remove' | translate }} · {{ 'cart.wallet' | translate }}</button>
+            }
+            @if (store.quote()?.wallet_needs_refresh) {
+              <p class="muted" role="status">{{ 'checkout.walletReapply' | translate }}</p>
             }
             @if (walletError()) {
               <button type="button" class="btn" (click)="refreshWallet()">{{ 'walletOps.retry' | translate }} · {{ 'cart.wallet' | translate }}</button>
@@ -560,13 +571,13 @@
         @if (hasWallet()) {
           <div class="row">
             <span>{{ 'cart.walletCredit' | translate }}</span
-            ><span class="amt">−{{ basket.wallet_applied | money: currency() }}</span>
+            ><span class="amt">−{{ walletApplied() | money: currency() }}</span>
           </div>
         }
         @if (basket.loyalty_redemption; as redemption) {
           <div class="row">
             <span>{{ 'cart.loyaltyCredit' | translate: { points: redemption.points } }}</span>
-            <span class="amt">−{{ redemption.value | money: currency() }}</span>
+            <span class="amt">−{{ (store.quote()?.loyalty_discount_total ?? redemption.value) | money: currency() }}</span>
           </div>
         }
         @if (!isZeroMoney(store.giftCardTotal())) {

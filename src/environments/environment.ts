@@ -16,6 +16,10 @@ export const environment = {
    */
   tenantId: '' as string,
   designPreviewOrigins: ['https://tenant-cart-join.mahmoud-khairy.com'] as readonly string[],
+  cmsEditorPreviewOrigins: [
+    'https://tenant-cart-join.mahmoud-khairy.com',
+    'https://admin-cart-join.mahmoud-khairy.com',
+  ] as readonly string[],
   devTools: false as boolean,
   /**
    * Never ship stock photos as a tenant's products in production: media-less

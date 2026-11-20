@@ -28,8 +28,20 @@ import { IconComponent } from '@shared/icons';
         appFocusTrap
       >
         <div class="copy">
-          <h2 id="guest-sheet-title" class="display">{{ 'guest.title' | translate }}</h2>
-          <p id="guest-sheet-body">{{ 'guest.body' | translate }}</p>
+          @switch (sheet.reason()) {
+            @case ('wishlist') {
+              <h2 id="guest-sheet-title" class="display">{{ 'guest.wishlistTitle' | translate }}</h2>
+              <p id="guest-sheet-body">{{ 'guest.wishlistBody' | translate }}</p>
+            }
+            @case ('account') {
+              <h2 id="guest-sheet-title" class="display">{{ 'guest.accountTitle' | translate }}</h2>
+              <p id="guest-sheet-body">{{ 'guest.accountBody' | translate }}</p>
+            }
+            @default {
+              <h2 id="guest-sheet-title" class="display">{{ 'guest.title' | translate }}</h2>
+              <p id="guest-sheet-body">{{ 'guest.body' | translate }}</p>
+            }
+          }
         </div>
         <a
           class="btn"
