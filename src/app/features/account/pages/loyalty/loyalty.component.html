@@ -38,9 +38,7 @@
       @if (nextTier(); as next) {
         <h2 class="display big">
           {{ 'account.ptsTo' | translate: { points: remaining() } }}
-          <em
-            ><bdi>{{ next.name }}</bdi></em
-          >
+          <bdi>{{ next.name }}</bdi>
         </h2>
         <p class="muted">{{ 'account.pointsPostOnDelivery' | translate }}</p>
       } @else if (acct.tier) {
@@ -50,7 +48,7 @@
       @if (ladder().length) {
         <div class="tier-ladder">
           @for (tier of ladder(); track tier.id) {
-            <div [class.on]="isCurrent(tier)">
+            <div [class.on]="isCurrent(tier)" [attr.aria-current]="isCurrent(tier) ? 'true' : null">
               <b
                 ><bdi>{{ tier.name }}</bdi></b
               >
@@ -67,7 +65,7 @@
         <div class="perks">
           @for (entry of perks(); track entry.perk) {
             <div [class.lock]="entry.locked">
-              <i><lucide-icon [name]="entry.locked ? 'lock' : 'check'" /></i>
+              <i aria-hidden="true"><app-icon [name]="entry.locked ? 'lock' : 'check'" /></i>
               {{ entry.perk }}
               @if (entry.locked) {
                 — {{ entry.tier }}
@@ -86,7 +84,7 @@
                 | translate: { points: bucket.points, date: bucket.expires_at | date: 'd MMM yyyy' }
             }}
           </div>
-          <a class="btn sm accent" routerLink="/shop">{{ 'account.useThem' | translate }}</a>
+          <a class="btn sm" routerLink="/shop">{{ 'account.useThem' | translate }}</a>
         </div>
       }
     </div>

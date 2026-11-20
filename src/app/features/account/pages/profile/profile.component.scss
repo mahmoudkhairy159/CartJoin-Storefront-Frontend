@@ -3,47 +3,52 @@
 .avatar-row {
   display: flex;
   align-items: center;
-  gap: 16px;
-  margin-block-end: 16px;
+  gap: var(--cj-space-4);
+  margin-block-end: var(--cj-space-4);
 
+  /* Person: circle; initials on accent-soft. */
   .avatar {
     width: 64px;
     height: 64px;
-    border-radius: 50%;
+    border-radius: var(--radius-full);
     object-fit: cover;
 
     &.letter {
-      background: var(--accent);
-      color: var(--accent-ink);
+      background: var(--accent-soft);
+      color: var(--accent-text);
       display: grid;
       place-items: center;
-      font-family: var(--font-display);
-      font-size: 28px;
+      font-size: var(--cj-text-2xl);
+      font-weight: 600;
     }
   }
 
-  .chip {
-    cursor: pointer;
+  /* The file input is visually hidden but focusable; ring the label. */
+  .photo-btn:has(input:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
 }
 
 .check {
   display: flex;
-  gap: 8px;
+  gap: var(--cj-space-2);
   align-items: center;
-  margin-block-start: 16px;
-  font-size: 14px;
+  margin-block-start: var(--cj-space-3);
+  font-size: var(--cj-text-md);
+  color: var(--ink);
+  cursor: pointer;
 }
 
 .save {
-  margin-block-start: 16px;
+  margin-block-start: var(--cj-space-4);
 }
 
 .addr-cards {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-block-end: 16px;
+  gap: var(--cj-space-3);
+  margin-block-end: var(--cj-space-4);
 }
 
 .addr-skel {
@@ -52,105 +57,74 @@
 }
 
 .addr {
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 16px;
-  font-size: 14px;
-  color: var(--ink-2);
+  padding: var(--cj-space-4);
+  font-size: var(--cj-text-md);
+  color: var(--text);
+  line-height: var(--cj-leading-normal);
   position: relative;
-  transition:
-    color 160ms var(--ease),
-    background-color 160ms var(--ease),
-    border-color 160ms var(--ease),
-    opacity 160ms var(--ease);
 
   &.on {
-    border-color: var(--ink);
-    box-shadow: none;
+    border-color: var(--accent);
+    background: var(--accent-soft);
   }
 
   b {
     color: var(--ink);
     display: block;
-    margin-block-end: 4px;
+    margin-block-end: var(--cj-space-1);
+    padding-inline-end: var(--cj-space-16);
   }
 
   .stamp {
     position: absolute;
-    inset-block-start: 12px;
-    inset-inline-end: 12px;
-    font-size: 12px;
-  }
-
-  .mini-map {
-    height: 56px;
-    border-radius: 6px;
-    margin-block-start: 8px;
-    background: var(--paper-2);
-    position: relative;
-
-    &::after {
-      content: '';
-      position: absolute;
-      inset-inline-start: 60%;
-      inset-block-start: 45%;
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: none;
-    }
+    inset-block-start: var(--cj-space-3);
+    inset-inline-end: var(--cj-space-3);
   }
 
   .addr-acts {
     display: flex;
-    gap: 8px;
+    gap: var(--cj-space-2);
     flex-wrap: wrap;
-    margin-block-start: 8px;
+    margin-block-start: var(--cj-space-3);
 
-    .chip {
-      font-size: 12px;
-      padding: 4px 8px;
-
-      &.danger:hover {
-        background: var(--danger);
-        border-color: var(--danger);
-      }
+    .icon-only {
+      padding-inline: 0;
+      min-width: var(--cj-size-control);
     }
   }
 }
 
 .edit-box {
-  border: 1px dashed var(--line);
+  border: 1px solid var(--hairline);
+  background: var(--sunken);
   border-radius: var(--radius-md);
-  padding: 16px;
+  padding: var(--cj-space-4);
   display: grid;
-  gap: 16px;
+  gap: var(--cj-space-4);
 
-  h4 {
-    font-size: 15px;
+  h3 {
+    font-size: var(--cj-text-base);
+    font-weight: 600;
+    margin: 0;
   }
 }
 
 .small {
-  font-size: 13px;
-  margin-block-end: 16px;
+  font-size: var(--cj-text-md);
+  margin-block-end: var(--cj-space-4);
 }
 
-.danger-btn {
+.danger-text {
   color: var(--danger);
-  border-color: var(--danger);
-
-  &::before {
-    background: var(--danger);
-  }
 
   &:hover {
-    color: var(--paper);
+    border-color: var(--danger);
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1023.98px) {
   .addr-cards {
     grid-template-columns: 1fr;
   }

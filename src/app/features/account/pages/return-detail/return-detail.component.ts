@@ -11,7 +11,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { ArrowRight, LucideAngularModule, Package, QrCode, Wallet } from 'lucide-angular';
 import { finalize } from 'rxjs';
 
 import { OrdersApi } from '@core/api/orders.api';
@@ -20,10 +19,10 @@ import { ToastService } from '@core/notifications/toast.service';
 import { RefundMethod, ReturnStatus } from '@domain/enums/order-status.enum';
 import { OrderReturn, ReturnShipmentPayload } from '@domain/models/commerce.model';
 import { EmptyStateComponent, LightboxService, SkeletonComponent } from '@shared/components';
-import { provideLucideIcons } from '@shared/icons';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { FieldErrorComponent } from '../../../commerce-common/field-error.component';
 import { touchAll } from '../../../commerce-common/form.utils';
+import { IconComponent } from '@shared/icons';
 
 /** Seven-step return track: Pending → Approved → Label → Shipped → Received → Restocked → Refunded. */
 const TRACK = [
@@ -48,9 +47,8 @@ const CARRIERS = ['Bosta', 'Aramex', 'DHL', 'Mylerz', 'Other'];
     SkeletonComponent,
     EmptyStateComponent,
     FieldErrorComponent,
-    LucideAngularModule,
+    IconComponent,
   ],
-  providers: [provideLucideIcons({ ArrowRight, Package, QrCode, Wallet })],
   templateUrl: './return-detail.component.html',
   styleUrl: './return-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

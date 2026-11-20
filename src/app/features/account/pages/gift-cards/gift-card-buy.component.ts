@@ -12,12 +12,13 @@ import { PaymentMethod } from '@domain/models/commerce.model';
 import { CustomerAddress } from '@domain/models/customer.model';
 import { GiftCardOffer, GiftCardPurchaseInput } from '@domain/models/money-loyalty.model';
 import { SkeletonComponent } from '@shared/components';
+import { IconComponent } from '@shared/icons';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { AccountStore } from '../../account.store';
 
 @Component({
   selector: 'app-account-gift-card-buy',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, MoneyPipe, SkeletonComponent],
+  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, MoneyPipe, SkeletonComponent, IconComponent],
   templateUrl: './gift-card-buy.component.html',
   styleUrl: './gift-card-buy.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

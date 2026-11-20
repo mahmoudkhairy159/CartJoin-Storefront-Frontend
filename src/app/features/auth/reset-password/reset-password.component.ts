@@ -3,7 +3,6 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { ArrowLeft, ArrowRight, Eye, EyeOff, LucideAngularModule, TriangleAlert } from 'lucide-angular';
 import { finalize, map, startWith } from 'rxjs';
 
 import { AuthService } from '@core/auth/auth.service';
@@ -12,7 +11,7 @@ import { ToastService } from '@core/notifications/toast.service';
 import { FieldErrorComponent } from '../../commerce-common/field-error.component';
 import { passwordStrength, passwordsMatch, touchAll } from '../../commerce-common/form.utils';
 import { ResetFlowStore } from '../reset-flow.store';
-import { provideLucideIcons } from '@shared/icons';
+import { IconComponent } from '@shared/icons';
 
 const STRENGTH_LABELS = ['auth.strength.empty', 'auth.strength.weak', 'auth.strength.fair', 'auth.strength.good', 'auth.strength.strong'];
 
@@ -24,9 +23,8 @@ const STRENGTH_LABELS = ['auth.strength.empty', 'auth.strength.weak', 'auth.stre
     RouterLink,
     TranslatePipe,
     FieldErrorComponent,
-    LucideAngularModule,
+    IconComponent,
   ],
-  providers: [provideLucideIcons({ ArrowLeft, ArrowRight, Eye, EyeOff, TriangleAlert })],
   templateUrl: './reset-password.component.html',
   styleUrl: './reset-password.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

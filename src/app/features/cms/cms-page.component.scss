@@ -1,58 +1,63 @@
-/* CMS page: narrow measure, editorial heading, sanitized HTML body. */
+/* CMS page: narrow measure, display heading, sanitized HTML body. */
 :host {
   display: block;
 }
 
 .page {
-  padding-block: 60px 100px;
-  max-width: 820px;
+  padding-block: var(--cj-space-16) var(--cj-space-24);
+  max-inline-size: 51.25rem;
 }
 
 h1 {
-  font-size: clamp(40px, 6vw, 88px);
-  font-weight: 400;
-  margin: 12px 0 12px;
+  font-size: clamp(var(--cj-text-3xl), 5vw, var(--cj-text-5xl));
+  margin: var(--cj-space-3) 0;
+  text-wrap: balance;
 }
 
 .updated {
-  font-size: 13px;
-  margin-block-end: 28px;
+  font-size: var(--cj-text-sm);
+  margin-block-end: var(--cj-space-8);
 }
 
 .body {
-  font-size: 18px;
-  color: var(--ink-2);
+  font-size: var(--cj-text-base);
+  color: var(--text);
   display: grid;
-  gap: 16px;
-  max-width: 68ch;
-  line-height: 1.7;
+  gap: var(--cj-space-4);
+  max-inline-size: 68ch;
+  line-height: var(--cj-leading-relaxed);
   overflow-wrap: anywhere;
 
   ::ng-deep {
-    h2,
-    h3,
-    h4 {
+    h2 {
       font-family: var(--font-display);
-      font-weight: 400;
+      font-weight: 500;
+      font-size: var(--cj-text-3xl);
       color: var(--ink);
-      line-height: 1.1;
-      margin-block-start: 16px;
+      line-height: var(--cj-leading-tight);
+      margin-block-start: var(--cj-space-4);
+      text-wrap: balance;
     }
 
-    h2 {
-      font-size: clamp(28px, 3vw, 40px);
+    h3,
+    h4 {
+      font-family: var(--font-body);
+      font-weight: 600;
+      color: var(--ink);
+      line-height: var(--cj-leading-snug);
+      margin-block-start: var(--cj-space-3);
     }
 
     h3 {
-      font-size: 26px;
+      font-size: var(--cj-text-xl);
     }
 
     h4 {
-      font-size: 20px;
+      font-size: var(--cj-text-lg);
     }
 
     a {
-      color: var(--ink);
+      color: var(--accent-text);
       text-decoration: underline;
       text-underline-offset: 3px;
     }
@@ -69,36 +74,37 @@ h1 {
     }
 
     blockquote {
-      font-family: var(--font-display);
-      font-style: normal;
-      font-size: 1.3em;
-      padding-inline-start: 24px;
-      border-inline-start: 3px solid var(--accent);
+      margin: 0;
+      padding: var(--cj-space-4) var(--cj-space-5);
+      background: var(--sunken);
+      border-radius: var(--radius-sm);
+      color: var(--ink);
+      font-size: var(--cj-text-lg);
     }
 
     table {
-      width: 100%;
+      inline-size: 100%;
       border-collapse: collapse;
-      font-size: 15px;
+      font-size: var(--cj-text-md);
 
       th,
       td {
-        padding: 8px;
-        border-block-end: 1px solid var(--line);
+        padding: var(--cj-space-2);
+        border-block-end: 1px solid var(--hairline);
         text-align: start;
       }
     }
 
     hr {
       border: 0;
-      border-block-start: 1px solid var(--line);
+      border-block-start: 1px solid var(--hairline);
     }
   }
 }
 
 app-cms-block,
 .cms-media {
-  margin-block-start: 30px;
+  margin-block-start: var(--cj-space-8);
 }
 
 .cms-media {
@@ -110,11 +116,11 @@ app-cms-block,
 
 .line {
   display: block;
-  height: 16px;
-  margin-block-end: 16px;
+  block-size: var(--cj-space-4);
+  margin-block-end: var(--cj-space-4);
 
   &.h72 {
-    height: 72px;
+    block-size: var(--cj-space-16);
   }
 }
 
@@ -136,4 +142,9 @@ app-cms-block,
 
 .w100 {
   width: 100%;
+}
+
+.status {
+  color: var(--muted);
+  font-size: var(--cj-text-md);
 }

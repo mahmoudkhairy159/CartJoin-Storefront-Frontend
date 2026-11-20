@@ -1,50 +1,71 @@
-/* Shared storefront controls. */
+/*
+ * Shared storefront controls — one of each (DESIGN.md §6).
+ * Buttons: `.btn` = primary (accent fill), `.btn.ghost` = secondary (hairline),
+ * `.btn.quiet` = ghost (text only). Storefront actions are 48px; `.btn.sm` is
+ * the 40px compact size. `.btn.accent` is kept as an alias of the primary.
+ */
+@use 'cartjoin-tokens' as cj;
+
+$press: transform var(--dur-fast) var(--ease);
+$colour:
+  color var(--dur-fast) var(--ease),
+  background-color var(--dur-fast) var(--ease),
+  border-color var(--dur-fast) var(--ease);
+
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 12px 20px;
+  gap: var(--cj-space-2);
+  min-height: var(--cj-size-control-lg);
+  padding: 0 var(--cj-space-5);
   border-radius: var(--radius-sm);
-  font: 500 14px/1.4 var(--font-body);
-  border: 1px solid var(--ink);
-  background: var(--ink);
-  color: var(--paper);
-  transition:
-    color 160ms var(--ease),
-    background-color 160ms var(--ease),
-    border-color 160ms var(--ease);
+  font: 500 var(--cj-text-base) / 1.2 var(--font-body);
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+  text-decoration: none;
+  cursor: pointer;
+  transition: $colour, $press;
   &:hover {
-    background: var(--ink-2);
-    border-color: var(--ink-2);
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
   }
-  &:disabled {
-    opacity: 0.5;
+  &:active {
+    transform: scale(0.98);
+  }
+  &:disabled,
+  &[aria-disabled='true'] {
+    opacity: 0.55;
     pointer-events: none;
   }
-  &.accent {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-ink);
-    &:hover {
-      background: var(--ink);
-      border-color: var(--ink);
-      color: var(--paper);
-    }
-  }
   &.ghost {
-    background: transparent;
-    border-color: var(--line);
+    background: var(--surface);
+    border-color: var(--border);
     color: var(--ink);
     &:hover {
-      background: var(--paper-3);
-      border-color: var(--ink-2);
+      background: var(--surface);
+      border-color: var(--control);
     }
   }
+  &.quiet {
+    background: transparent;
+    border-color: transparent;
+    color: var(--text);
+    &:hover {
+      background: var(--sunken);
+      color: var(--ink);
+    }
+  }
+  &.danger {
+    background: var(--danger-soft);
+    border-color: transparent;
+    color: var(--danger);
+  }
   &.sm {
-    padding: 8px 16px;
-    font-size: 13px;
+    min-height: var(--cj-size-control);
+    padding: 0 var(--cj-space-4);
+    font-size: var(--cj-text-md);
   }
   &.block {
     width: 100%;
@@ -55,94 +76,111 @@
 }
 
 .icon-btn {
-  width: 44px;
-  height: 44px;
+  min-width: var(--cj-size-touch);
+  min-height: var(--cj-size-touch);
   border-radius: var(--radius-sm);
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--line);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cj-space-1);
+  border: 1px solid transparent;
+  color: var(--ink);
   position: relative;
-  transition:
-    color 160ms var(--ease),
-    background-color 160ms var(--ease),
-    border-color 160ms var(--ease),
-    opacity 160ms var(--ease);
+  transition: $colour, $press;
 
   &:hover {
-    background: var(--ink);
-    color: var(--paper);
+    background: var(--sunken);
+  }
+  &:active {
+    transform: scale(0.96);
+  }
+  &:has(.count) {
+    padding-inline: var(--cj-space-2);
   }
 
   .count {
-    position: absolute;
-    inset-block-start: -4px;
-    inset-inline-end: -4px;
-    min-width: 18px;
-    height: 18px;
-    border-radius: 4px;
-    background: var(--accent);
-    color: var(--accent-ink);
-    font-size: 12px;
-    font-weight: 500;
-    display: grid;
-    place-items: center;
-    padding: 0 4px;
+    font-size: var(--cj-text-xs);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
 }
 
+/* Text link: accent, underlined on hover. */
+.link {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--dur-fast) var(--ease);
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* Chips: filters, tabs-as-chips, currency pickers. 44px target. */
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--line);
-  font-size: 13px;
-  background: var(--paper-3);
-  transition:
-    color 160ms var(--ease),
-    background-color 160ms var(--ease),
-    border-color 160ms var(--ease),
-    opacity 160ms var(--ease);
+  gap: var(--cj-space-2);
+  min-height: var(--cj-size-touch);
+  padding: 0 var(--cj-space-4);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  font-size: var(--cj-text-sm);
+  font-weight: 500;
+  color: var(--text);
+  background: var(--surface);
+  transition: $colour;
   cursor: pointer;
 
-  &:hover,
-  &.on {
-    background: var(--ink);
-    color: var(--paper);
-    border-color: var(--ink);
+  &:hover {
+    border-color: var(--control);
+    color: var(--ink);
+  }
+  &.on,
+  &[aria-pressed='true'],
+  &[aria-selected='true'] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--ink);
   }
 }
 
+/* Stamp: small outlined label on product media (sale, new). */
 .stamp {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 8px;
-  border: 1.5px solid currentColor;
-  border-radius: var(--radius-sm);
-  font-size: 12px;
-  letter-spacing: 0;
-  text-transform: none;
+  gap: var(--cj-space-1);
+  min-height: 24px;
+  padding: 0 var(--cj-space-2);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--cj-text-xs);
   font-weight: 500;
   &.accent {
-    color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink);
   }
-
   &.basil {
-    color: var(--accent-2);
+    background: var(--success-soft);
+    color: var(--success);
   }
 }
 
+/* Badge: status pill with dot (preview §badges). */
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 8px;
-  border-radius: var(--radius-sm);
-  font-size: 12px;
+  gap: 6px;
+  min-height: 24px;
+  padding: 0 10px;
+  border-radius: var(--radius-full);
+  font-size: var(--cj-text-xs);
   font-weight: 500;
-  letter-spacing: 0;
+  white-space: nowrap;
+  background: var(--sunken);
+  color: var(--text);
 
   &::before {
     content: '';
@@ -153,222 +191,252 @@
   }
 
   &.pending {
-    background: rgba(224, 164, 88, 0.14);
+    background: var(--warn-soft);
     color: var(--warn);
   }
-
   &.ok {
-    background: rgba(143, 184, 154, 0.14);
-    color: var(--accent-2);
+    background: var(--success-soft);
+    color: var(--success);
   }
-
   &.info {
-    background: rgba(141, 180, 226, 0.14);
+    background: var(--info-soft);
     color: var(--info);
   }
-
   &.bad {
-    background: rgba(229, 72, 77, 0.14);
+    background: var(--danger-soft);
     color: var(--danger);
   }
-
   &.accent {
-    background: rgba(216, 185, 120, 0.14);
-    color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-text);
   }
 }
 
+/* One field style: label, control on `--control` edge, hint/error under it. */
 .field {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 
   label {
-    font-size: 12px;
-    letter-spacing: 0;
-    text-transform: none;
-    color: var(--ink-2);
+    font-size: var(--cj-text-sm);
     font-weight: 500;
+    color: var(--ink);
   }
 
   input,
   select,
   textarea {
-    background: var(--paper-3);
-    border: 1px solid var(--line);
+    min-height: var(--cj-size-control-lg);
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--control);
     border-radius: var(--radius-sm);
-    padding: 12px 16px;
-    outline-offset: 3px;
-    transition:
-      color 160ms var(--ease),
-      background-color 160ms var(--ease),
-      border-color 160ms var(--ease),
-      opacity 160ms var(--ease);
+    padding: var(--cj-space-3) var(--cj-space-4);
+    transition: $colour;
 
-    &:focus {
-      border-color: var(--ink);
-      box-shadow: none;
+    &::placeholder {
+      color: var(--muted);
     }
-
-    &[aria-invalid='true'] {
+    &:hover {
+      border-color: var(--ink-2);
+    }
+    &:focus {
+      border-color: var(--accent);
+    }
+    &[aria-invalid='true'],
+    &.ng-invalid.ng-touched {
       border-color: var(--danger);
     }
   }
 
+  textarea {
+    min-height: 96px;
+  }
+
   .hint {
-    font-size: 12px;
-    color: var(--ink-2);
+    min-height: 20px;
+    font-size: var(--cj-text-xs);
+    line-height: var(--cj-leading-normal);
+    color: var(--muted);
   }
 
   &.ok input {
-    border-color: var(--accent-2);
+    border-color: var(--success);
   }
+}
+
+.inline-hint {
+  min-height: 20px;
+  line-height: var(--cj-leading-normal);
 }
 
 .app-field-error {
   color: var(--danger);
-  font-size: 12px;
+  font-size: var(--cj-text-xs);
   display: flex;
-  gap: 8px;
+  gap: var(--cj-space-2);
   align-items: center;
 }
 
+/*
+ * Toggle switch. Use on a <button role="switch" [attr.aria-checked]> or an
+ * <input type="checkbox" role="switch" class="toggle">. 44px hit area,
+ * 40×24 track, knob slides on `transform`.
+ */
 .toggle {
-  width: 42px;
-  height: 24px;
-  border-radius: 12px;
-  background: var(--paper-2);
+  appearance: none;
   position: relative;
-  border: 1px solid var(--line);
   flex: none;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
 
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 10px;
+    inset-inline-start: 2px;
+    width: 40px;
+    height: 24px;
+    border-radius: var(--radius-full);
+    background: var(--sunken);
+    border: 1px solid var(--control);
+    transition: $colour;
+  }
   &::after {
     content: '';
     position: absolute;
-    inset-block-start: 2px;
-    inset-inline-start: 2px;
-    width: 18px;
-    height: 18px;
+    inset-block-start: 14px;
+    inset-inline-start: 6px;
+    width: 16px;
+    height: 16px;
     border-radius: 50%;
-    background: var(--ink);
+    background: var(--control);
     transition:
-      color 160ms var(--ease),
-      background-color 160ms var(--ease),
-      border-color 160ms var(--ease),
-      opacity 160ms var(--ease);
+      transform var(--dur-base) var(--ease),
+      background-color var(--dur-fast) var(--ease);
   }
 
-  &.on {
-    background: var(--accent-2);
-    border-color: var(--accent-2);
-
+  &.on,
+  &[aria-checked='true'],
+  &:checked {
+    &::before {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
     &::after {
-      inset-inline-start: 20px;
-      background: var(--paper);
+      background: var(--accent-ink);
+      transform: translateX(16px);
     }
   }
+}
+html[dir='rtl'] .toggle {
+  &.on,
+  &[aria-checked='true'],
+  &:checked {
+    &::after {
+      transform: translateX(-16px);
+    }
+  }
+}
+
+/* One card. */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-1);
 }
 
 .tbl {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--cj-text-md);
 
   th {
     text-align: start;
-    font-size: 12px;
-    letter-spacing: 0;
-    text-transform: none;
-    color: var(--ink-2);
-    padding: 12px 8px;
-    border-block-end: 1px solid var(--line);
+    font-size: var(--cj-text-xs);
+    color: var(--muted);
+    padding: var(--cj-space-3) var(--cj-space-4);
+    background: var(--sunken);
+    border-block-end: 1px solid var(--hairline);
     font-weight: 500;
   }
 
   td {
-    padding: 16px 8px;
-    border-block-end: 1px solid var(--line);
+    padding: var(--cj-space-3) var(--cj-space-4);
+    border-block-end: 1px solid var(--hairline);
     vertical-align: middle;
   }
 
   tr:hover td {
-    background: var(--paper-3);
+    background: color-mix(in oklab, var(--sunken) 60%, transparent);
   }
 
   .num {
-    font-family: var(--font-display);
-    font-weight: 500;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
   }
 }
 
 .empty {
-  padding: 64px;
+  padding: var(--cj-space-12) var(--cj-space-6);
   text-align: center;
-  border: 1px dashed var(--line);
-  border-radius: var(--radius-lg);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
 
   h3 {
     font-family: var(--font-display);
-    font-size: 32px;
-    font-weight: 400;
-    margin-block-end: 8px;
+    font-weight: var(--disp-weight);
+    font-size: var(--cj-text-2xl);
+    margin-block-end: var(--cj-space-2);
+  }
+
+  @include cj.cj-up(md) {
+    padding: var(--cj-space-16);
   }
 }
 
-/* photo slot: any element carrying `--img` shows the photo over its gradient */
+/* Product-media slot: neutral sunken ground with a centred image glyph. */
 .photo {
-  background-color: var(--paper-2);
+  background-color: var(--sunken);
   background-image: var(--img, none);
   background-size: cover;
   background-position: center;
 }
-
-.chip,
-.stamp,
-.badge {
-  border-radius: var(--radius-xs);
+.media-fallback {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: var(--sunken);
+  color: var(--muted);
+  font-size: var(--cj-text-2xl);
 }
-.field {
-  gap: 8px;
+/* Noir: the sunken step sits too close to the canvas, so an empty frame lifts
+   to the elevated step with an inset hairline (no layout shift). Only the
+   fallback changes; frames with a real image keep their plain ground. */
+@mixin noir-media-fallback {
+  .media-fallback {
+    background: var(--elevated);
+    box-shadow: inset 0 0 0 1px var(--border);
+    border-radius: inherit;
+  }
 }
-.field label,
-.apply label {
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--ink-2);
+html[data-theme='noir'] {
+  @include noir-media-fallback;
 }
-.field .hint,
-.inline-hint {
-  min-height: 20px;
-  line-height: 1.6;
-}
-.icon-btn .count {
-  position: static;
-  min-width: auto;
-  height: auto;
-  padding: 0;
-  background: none;
-  color: inherit;
-  font-size: 12px;
-}
-.icon-btn:has(.count) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  width: auto;
-  padding-inline: 8px;
-}
-.toggle {
-  width: 44px;
-  height: 44px;
-  border-radius: 8px;
-  &::after {
-    inset-block-start: 12px;
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    @include noir-media-fallback;
   }
 }
 
-@media (width < 768px) {
+@include cj.cj-down(md) {
   .crumbs {
     align-items: center;
     flex-wrap: wrap;
@@ -377,8 +445,8 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-inline-size: 44px;
-      min-block-size: 44px;
+      min-inline-size: var(--cj-size-touch);
+      min-block-size: var(--cj-size-touch);
     }
   }
 }

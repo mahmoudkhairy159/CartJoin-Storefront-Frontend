@@ -9,5 +9,5 @@ export const environment = {
   designPreviewOrigins: [] as readonly string[],
   cmsEditorPreviewOrigins: [] as readonly string[],
   devTools: true as boolean,
-  placeholderImages: true as boolean,
+  placeholderImages: false as boolean,
 } as const;

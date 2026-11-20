@@ -47,12 +47,36 @@ interface MenuEntry {
     <ng-container *ngTemplateOutlet="list; context: { $implicit: entries() }" />
   `,
   styles: `
-    :host { display: block; min-inline-size: 0; }
-    .cms-menu { list-style: none; margin: 0; padding: 0; }
-    .cms-menu .cms-menu { padding-inline-start: 1rem; }
-    li { margin-block: .45em; }
-    a, span { display: inline-block; color: var(--ink-2); overflow-wrap: anywhere; }
-    a:hover, a:focus-visible { color: var(--ink); text-decoration: underline; }
+    :host {
+      display: block;
+      min-inline-size: 0;
+    }
+    .cms-menu {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .cms-menu .cms-menu {
+      padding-inline-start: var(--cj-space-4);
+    }
+    a,
+    span {
+      display: flex;
+      align-items: center;
+      min-block-size: var(--cj-size-touch);
+      font-size: var(--cj-text-md);
+      color: var(--text);
+      overflow-wrap: anywhere;
+    }
+    a {
+      transition: color var(--dur-fast) var(--ease);
+    }
+    a:hover,
+    a:focus-visible {
+      color: var(--ink);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
   `,
 })
 export class CmsMenuComponent {

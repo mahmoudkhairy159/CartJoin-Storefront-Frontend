@@ -15,15 +15,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import {
-  ArrowRight,
-  Check,
-  Lock,
-  LucideAngularModule,
-  Sparkles,
-  TriangleAlert,
-  Wallet,
-} from 'lucide-angular';
 
 import { CartApi, WalletShippingContext } from '@core/api/cart.api';
 import { WalletPreview } from '@domain/models/money-loyalty.model';
@@ -34,7 +25,6 @@ import { SessionStore } from '@core/auth/session.store';
 import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
 import { mapLaravelErrorsToForm } from '@core/forms/laravel-errors';
 import { ToastService } from '@core/notifications/toast.service';
-import { gradientFor } from '@core/placeholders';
 import { CartStore } from '@core/state/cart.store';
 import { isPurchaseAvailabilityDenial } from '@core/state/purchase-availability.store';
 import { CartItem, PaymentProvider } from '@domain/models/commerce.model';
@@ -49,7 +39,7 @@ import {
 import { touchAll } from '../commerce-common/form.utils';
 import { CouponEditorComponent } from '../commerce-common/coupon-editor/coupon-editor.component';
 import { CheckoutStep, CheckoutStore, addressLine } from './checkout.store';
-import { provideLucideIcons } from '@shared/icons';
+import { IconComponent } from '@shared/icons';
 
 /**
  * Accordion checkout (Baymard): four `.co-sec` blocks — completed steps
@@ -67,9 +57,8 @@ import { provideLucideIcons } from '@shared/icons';
     PhotoComponent,
     AddressFormComponent,
     CouponEditorComponent,
-    LucideAngularModule,
+    IconComponent,
   ],
-  providers: [provideLucideIcons({ ArrowRight, Check, Lock, Sparkles, TriangleAlert, Wallet })],
   templateUrl: './checkout.component.html',
   styleUrl: './checkout.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -102,7 +91,6 @@ export class CheckoutComponent {
       country: address.country, state: address.state, city: address.city, postal_code: address.postal_code,
     }};
   });
-  readonly gradientFor = gradientFor;
   readonly addressLine = addressLine;
   readonly steps: { n: CheckoutStep; key: string }[] = [
     { n: 1, key: 'checkout.address' },

@@ -1,14 +1,17 @@
 <div class="wrap">
   @if (slug()) {
     @if (sale(); as campaign) {
-      <section class="flashhero photo" [style.--img]="'url(' + heroImage() + ')'" [style.--c]="heroGradient()">
+      <section class="flashhero" [class.has-media]="!!heroImage()">
+        @if (heroImage(); as url) {
+          <img class="fh-media" [src]="url" alt="" fetchpriority="high" decoding="async" />
+        }
         <div class="fh-in">
-          <a routerLink="/flash">{{ 'flash.title' | translate }}</a>
+          <a class="fh-back" routerLink="/flash">{{ 'flash.title' | translate }}</a>
           <span class="stamp accent">{{ (ended() ? 'flash.ended' : scheduled() ? 'flash.upcoming' : 'flash.live') | translate }}</span>
           <h1 class="display">{{ campaign.name }}</h1>
           @if (campaign.description) { <p>{{ campaign.description }}</p> }
           @if (!ended()) {
-            <div class="countdown">
+            <div class="countdown" role="timer" aria-live="off">
               <div><b>{{ countdown().h }}</b><small>{{ 'flash.hrs' | translate }}</small></div>
               <div><b>{{ countdown().m }}</b><small>{{ 'flash.min' | translate }}</small></div>
               <div><b>{{ countdown().s }}</b><small>{{ 'flash.sec' | translate }}</small></div>
@@ -54,7 +57,7 @@
     <section class="block">
       <h1 class="display">{{ 'flash.title' | translate }}</h1>
       @for (campaign of active()?.items; track campaign.id) {
-        <h2 class="display"><a [routerLink]="['/flash', campaign.slug]">{{ campaign.name }}</a></h2>
+        <h2 class="display campaign-title"><a [routerLink]="['/flash', campaign.slug]">{{ campaign.name }}</a></h2>
         <div class="rail">
           @for (item of campaign.products; track item.variant_id) {
             <app-flash-offer [item]="item" [campaignCurrency]="campaign.currency" />
@@ -72,9 +75,9 @@
         </div>
       }
       @if (upcoming()?.items?.length) {
-        <h2 class="display">{{ 'flash.upcoming' | translate }}</h2>
+        <h2 class="display campaign-title">{{ 'flash.upcoming' | translate }}</h2>
         @for (campaign of upcoming()?.items; track campaign.id) {
-          <p><a [routerLink]="['/flash', campaign.slug]">{{ campaign.name }}</a> · {{ campaign.starts_at | date: 'medium' }}</p>
+          <p class="upcoming"><a class="link" [routerLink]="['/flash', campaign.slug]">{{ campaign.name }}</a> · <time [attr.datetime]="campaign.starts_at">{{ campaign.starts_at | date: 'medium' }}</time></p>
         }
         @if (upcoming()?.pagination; as pagination) {
           <div class="chips">

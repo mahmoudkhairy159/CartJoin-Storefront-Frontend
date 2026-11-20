@@ -63,6 +63,7 @@
       "adjustment_debit": "Balance decreased",
       "expiry_debit": "Expired",
       "cancellation_debit": "Cancelled"
-    }
+    },
+    "emailInvalid": "Enter a valid email address for the recipient."
   }
 }

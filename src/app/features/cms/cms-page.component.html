@@ -9,14 +9,14 @@
       }
     </section>
   } @else {
-    <div class="wrap page" role="status">
+    <div class="wrap page status" role="status">
       {{ (live.state() === 'unavailable' ? 'cms.editorUnavailable' : 'cms.editorWaiting') | translate }}
     </div>
   }
 } @else if (state() === 'missing') {
   <app-not-found />
 } @else if (state() === 'error') {
-  <p class="wrap page" role="alert">{{ 'errors.generic' | translate }}</p>
+  <p class="wrap page status" role="alert">{{ 'errors.generic' | translate }}</p>
 } @else if (state() === 'loading') {
   <div class="wrap page">
     <span class="skel line w30"></span>

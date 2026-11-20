@@ -14,23 +14,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import {
-  ArrowLeft,
-  ArrowRight,
-  Lock,
-  LucideAngularModule,
-  Minus,
-  Plus,
-  TriangleAlert,
-  X,
-} from 'lucide-angular';
 import { finalize } from 'rxjs';
 
 import { SessionStore } from '@core/auth/session.store';
 import { CartApi } from '@core/api/cart.api';
 import { MoneyApi } from '@core/api/money.api';
 import { ToastService } from '@core/notifications/toast.service';
-import { gradientFor } from '@core/placeholders';
 import { CartStore } from '@core/state/cart.store';
 import { CheckoutStore } from '../checkout/checkout.store';
 import { WishlistStore } from '@core/state/wishlist.store';
@@ -39,8 +28,8 @@ import { addMoney, compareMoney, isZeroMoney, maxMoney, percent, subMoney } from
 import { LoyaltyRedemptionPreview, WalletPreview } from '@domain/models/money-loyalty.model';
 import { EmptyStateComponent, PhotoComponent, SkeletonComponent } from '@shared/components';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
-import { provideLucideIcons } from '@shared/icons';
 import { CouponEditorComponent } from '../commerce-common/coupon-editor/coupon-editor.component';
+import { IconComponent } from '@shared/icons';
 
 /**
  * TODO(settings): read the threshold from `storefront/settings` once the
@@ -64,9 +53,8 @@ export const FREE_SHIPPING_THRESHOLD = '1500.00';
     EmptyStateComponent,
     SkeletonComponent,
     CouponEditorComponent,
-    LucideAngularModule,
+    IconComponent,
   ],
-  providers: [provideLucideIcons({ ArrowLeft, ArrowRight, Lock, Minus, Plus, TriangleAlert, X })],
   templateUrl: './cart.component.html',
   styleUrl: './cart.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -85,7 +73,6 @@ export class CartComponent implements OnDestroy {
   readonly store = inject(CartStore);
   readonly canRetryCheckout = inject(CheckoutStore).canRetry;
   readonly wishlist = inject(WishlistStore);
-  readonly gradientFor = gradientFor;
 
   readonly cart = this.store.cart;
   readonly groups = this.store.vendorGroups;

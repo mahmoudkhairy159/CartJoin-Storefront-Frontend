@@ -1,19 +1,24 @@
 <div class="wrap page">
-  <span class="eyebrow">{{ 'journal.title' | translate }}</span>
-  <h1 class="display">
-    {{ 'journal.heading1' | translate }}<br />
-    <em>{{ 'journal.heading2' | translate }}</em>
-  </h1>
+  <h1 class="display">{{ 'journal.heading1' | translate }}</h1>
 
-  <div class="rail wide">
-    @if (loading()) {
-      <div class="skel" aria-hidden="true"></div>
-    } @else {
+  @if (loading()) {
+    <div class="grid" aria-busy="true">
+      <app-skeleton kind="card" [count]="3" />
+    </div>
+  } @else if (blocks().length) {
+    <div class="grid">
       @for (block of blocks(); track block.id ?? block.key) {
-        <article class="card">
+        <article class="card entry">
           <app-cms-block [block]="block" />
         </article>
       }
-    }
-  </div>
+    </div>
+  } @else {
+    <app-empty-state
+      [title]="'journal.emptyTitle' | translate"
+      [body]="'journal.emptyBody' | translate"
+    >
+      <a class="btn" routerLink="/shop">{{ 'home.shopEdit' | translate }}</a>
+    </app-empty-state>
+  }
 </div>

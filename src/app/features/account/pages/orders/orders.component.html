@@ -4,34 +4,34 @@
 </h1>
 
 <div class="toolbar">
-  <div class="chips" role="tablist">
+  <div class="chips" role="group" [attr.aria-label]="'account.invoicesShort' | translate">
     @for (option of filters; track option) {
       <button
         type="button"
         class="chip"
-        role="tab"
-        [class.on]="filter() === option"
-        [attr.aria-selected]="filter() === option"
+        [attr.aria-pressed]="filter() === option"
         (click)="setFilter(option)"
       >
         {{ 'account.filters.' + option | translate }}
       </button>
     }
   </div>
-  <input
-    class="chip"
-    type="search"
-    maxlength="100"
-    [attr.aria-label]="'account.searchOrders' | translate"
-    [placeholder]="'account.searchOrders' | translate"
-    [value]="query()"
-    (input)="onSearch($event)"
-  />
+  <div class="field">
+    <label for="orders-search" class="sr-only">{{ 'account.searchOrders' | translate }}</label>
+    <input
+      id="orders-search"
+      type="search"
+      maxlength="100"
+      [placeholder]="'account.searchOrders' | translate"
+      [value]="query()"
+      (input)="onSearch($event)"
+    />
+  </div>
 </div>
 
 @if (exactReference(); as reference) {
   <p class="reference">
-    <bdi>{{ reference }}</bdi>
+    <bdi class="ref">{{ reference }}</bdi>
     <button type="button" class="btn sm ghost" (click)="clearReference()">
       {{ 'account.showAllOrders' | translate }}
     </button>

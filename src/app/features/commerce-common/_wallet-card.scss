@@ -1,54 +1,50 @@
-/* `.wallet-card` — the tilting store-credit / gift card with the glare layer. */
+/* `.wallet-card` — the store-credit / gift-card balance panel (one card style). */
 .wallet-card {
-  background: var(--paper-2);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  padding: 32px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-1);
+  padding: var(--cj-space-6);
   position: relative;
-  overflow: hidden;
-  min-height: 210px;
+  min-height: 200px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 20px;
-  transition:
-    color 160ms var(--ease),
-    background-color 160ms var(--ease),
-    border-color 160ms var(--ease),
-    opacity 160ms var(--ease);
+  gap: var(--cj-space-5);
 
   &.quiet {
     justify-content: center;
     align-items: center;
-    color: var(--ink-2);
+    background: var(--sunken);
+    box-shadow: none;
     text-align: center;
 
-    /* the empty card's only content must read as copy, not as faint meta */
     small {
       max-width: 30ch;
-      font-size: 14px;
-      line-height: 1.6;
-      opacity: 1;
+      font-size: var(--cj-text-md);
+      line-height: var(--cj-leading-relaxed);
+      color: var(--text);
     }
   }
 
   small {
-    font-size: 12px;
-    letter-spacing: 0;
-    text-transform: none;
-    opacity: 0.6;
+    font-size: var(--cj-text-sm);
+    color: var(--muted);
   }
 
   .bal {
-    font-family: var(--font-display);
-    font-size: 56px;
-    font-weight: 400;
-    line-height: 1;
+    font-family: var(--font-body);
+    font-size: var(--cj-text-4xl);
+    font-weight: 600;
+    color: var(--ink);
+    line-height: var(--cj-leading-tight);
     font-variant-numeric: tabular-nums;
 
     .cur {
-      font-size: 0.4em;
+      font-size: 0.45em;
+      font-weight: 500;
+      color: var(--muted);
     }
   }
 
@@ -56,33 +52,15 @@
     display: flex;
     justify-content: space-between;
     align-items: start;
-    gap: 12px;
+    gap: var(--cj-space-3);
 
     &.end {
       align-items: end;
     }
   }
 
+  /* Decorative card-chip retired. */
   .chip-mark {
-    width: 38px;
-    height: 28px;
-    border-radius: 6px;
-    background: var(--paper-2);
-    display: block;
-    position: relative;
-    overflow: hidden;
-    flex: none;
-
-    &::before {
-      content: '';
-      position: absolute;
-      inset: 6px 4px;
-      border: 1px solid color-mix(in srgb, var(--accent-ink) 25%, transparent);
-      border-radius: 3px;
-    }
-  }
-
-  .stamp {
-    transform: none;
+    display: none;
   }
 }

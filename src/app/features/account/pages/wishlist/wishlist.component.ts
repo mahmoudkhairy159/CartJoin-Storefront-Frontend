@@ -1,14 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { LucideAngularModule, ShoppingBag, X } from 'lucide-angular';
 
 import { WishlistStore } from '@core/state/wishlist.store';
 import { WishlistItem } from '@domain/models/commerce.model';
 import { compareMoney } from '@domain/money';
 import { EmptyStateComponent, ProductCardComponent } from '@shared/components';
-import { provideLucideIcons } from '@shared/icons';
 import { wishlistItemToProduct } from '../../../commerce-common/product-adapters';
+import { IconComponent } from '@shared/icons';
 
 /** Saved variants as product cards with "Move to cart" / remove. */
 @Component({
@@ -18,9 +17,8 @@ import { wishlistItemToProduct } from '../../../commerce-common/product-adapters
     TranslatePipe,
     ProductCardComponent,
     EmptyStateComponent,
-    LucideAngularModule,
+    IconComponent,
   ],
-  providers: [provideLucideIcons({ ShoppingBag, X })],
   templateUrl: './wishlist.component.html',
   styleUrl: './wishlist.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

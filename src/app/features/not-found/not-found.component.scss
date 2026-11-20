@@ -1,4 +1,4 @@
-/* 404: giant outlined numerals with the zero in accent italic. */
+/* 404: plain display heading, the status code as a small mono label. */
 :host {
   display: block;
 }
@@ -8,35 +8,30 @@
   display: grid;
   place-items: center;
   text-align: center;
-  padding-block: 60px;
+  padding-block: var(--cj-space-16);
 
-  h1 {
-    font-family: var(--font-display);
-    font-size: clamp(120px, 28vw, 360px);
-    line-height: 0.8;
-    font-weight: 400;
-    font-style: normal;
-    color: transparent;
-    -webkit-text-stroke: 1.5px var(--ink);
-    letter-spacing: 0;
-
-    em {
-      color: inherit;
-      -webkit-text-stroke: 0;
-      font-style: normal;
-    }
+  .code {
+    font-family: var(--font-mono);
+    font-size: var(--cj-text-sm);
+    color: var(--muted);
+    margin: 0;
   }
 
-  p {
-    font-size: 18px;
-    color: var(--ink-2);
+  h1 {
+    font-size: clamp(var(--cj-text-4xl), 6vw, var(--cj-text-5xl));
+    margin: var(--cj-space-3) 0 0;
+  }
+
+  .body {
+    font-size: var(--cj-text-lg);
+    color: var(--text);
     max-width: 40ch;
-    margin: 20px auto;
+    margin: var(--cj-space-4) auto var(--cj-space-6);
   }
 
   .row {
     display: flex;
-    gap: 8px;
+    gap: var(--cj-space-2);
     justify-content: center;
     flex-wrap: wrap;
   }

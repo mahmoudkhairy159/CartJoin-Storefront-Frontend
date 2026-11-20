@@ -12,8 +12,6 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { LayoutGrid, List, LucideAngularModule, SlidersHorizontal, X } from 'lucide-angular';
-import { provideLucideIcons } from '@shared/icons';
 import { Subscription } from 'rxjs';
 
 import { CatalogApi } from '@core/api/catalog.api';
@@ -21,11 +19,8 @@ import { SessionStore } from '@core/auth/session.store';
 import { Category, Product, RecommendedProduct, VendorSummary } from '@domain/models/catalog.model';
 import { EmptyStateComponent, ProductCardComponent, SkeletonComponent } from '@shared/components';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
-import {
-  productGradient,
-  recommendedImage,
-  vendorsFromProducts,
-} from '../catalog-common/product-view';
+import { recommendedToProduct } from '../commerce-common/product-adapters';
+import { vendorsFromProducts } from '../catalog-common/product-view';
 import {
   SHOP_PAGE_SIZE,
   SHOP_SORTS,
@@ -37,11 +32,14 @@ import {
   filtersToParams,
   filtersToRequest,
 } from './shop-filters';
+import { IconComponent } from '@shared/icons';
 
 interface ActiveChip {
   key: keyof ShopFilters;
   label: string;
   translate: boolean;
+  /** Interpolation params when `translate` is true. */
+  params?: Record<string, unknown>;
 }
 
 @Component({
@@ -53,9 +51,8 @@ interface ActiveChip {
     ProductCardComponent,
     SkeletonComponent,
     EmptyStateComponent,
-    LucideAngularModule,
+    IconComponent,
   ],
-  providers: [provideLucideIcons({ SlidersHorizontal, LayoutGrid, List, X })],
   templateUrl: './shop.component.html',
   styleUrl: './shop.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -151,7 +148,7 @@ export class ShopComponent {
         translate: false,
       });
     }
-    if (f.minRating) chips.push({key: 'minRating', label: `${f.minRating} ★`, translate: false});
+    if (f.minRating) chips.push({ key: 'minRating', label: 'designCatalog.ratingUp', translate: true, params: { score: f.minRating } });
     if (f.attributeValueId) chips.push({key: 'attributeValueId', label: this.attributes().find(a => a.id === f.attributeValueId)?.label ?? 'discovery.attribute', translate: !this.attributes().some(a => a.id === f.attributeValueId)});
     if (f.inStock) {
       chips.push({ key: 'inStock', label: 'shop.inStockOnly', translate: true });
@@ -159,8 +156,8 @@ export class ShopComponent {
     return chips;
   });
 
-  readonly recommendedImage = recommendedImage;
-  readonly productGradient = productGradient;
+  /** Recently viewed entries rendered with the same product tile (compact). */
+  readonly recentProducts = computed(() => this.recentlyViewed().map(recommendedToProduct));
 
   constructor() {
     // Any filter change (except page) restarts the list from page 1.

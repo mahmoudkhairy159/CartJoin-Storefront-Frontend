@@ -7,7 +7,6 @@ import { catchError, of } from 'rxjs';
 
 import { ShoppingMeasurementStore } from '@core/measurement/shopping-measurement.store';
 import { ReferenceApi } from '@core/api/reference.api';
-import { ToastService } from '@core/notifications/toast.service';
 import { PreferencesStore } from '@core/preferences/preferences.store';
 import { StorefrontSettingsStore, menuItems } from '@core/state/storefront-settings.store';
 import { Currency } from '@domain/models/customer.model';
@@ -21,31 +20,28 @@ interface SocialLink {
 }
 
 /**
- * `<app-footer>` — five columns (brand + socials, Shop, Help, Account,
- * Journal newsletter + currency chips), the giant outlined wordmark and the
- * copyright line. Currency chips patch `PreferencesStore.currencyId` and
- * reload so every server-side money value re-renders in the new currency.
+ * `<app-footer>` — the tenant's name or logo and socials, then Shop, Help and
+ * Account link columns, the currency picker and the copyright line. Currency
+ * chips patch `PreferencesStore.currencyId` so server-side money re-renders.
+ * No newsletter form: the backend has no guest newsletter endpoint.
  */
 @Component({
   selector: 'app-footer',
   imports: [RouterLink, TranslatePipe, CmsMenuComponent],
   template: `
+    @let storeName = siteName() || ('app.name' | translate);
     <footer class="site">
       <div class="wrap">
         <div class="foot">
-          <div>
-            <a class="logo" routerLink="/">
-              <img
-                class="cartjoin-mark"
-                [src]="designLogo() || 'cartjoin-mark.svg'"
-                width="32"
-                height="32"
-                alt=""
-                aria-hidden="true"
-              />
-              <bdi>{{ siteName() }}</bdi>
+          <div class="brand">
+            <a class="logo" routerLink="/" [attr.aria-label]="storeName">
+              @if (logoUrl(); as url) {
+                <img [src]="url" alt="" height="32" />
+              }
+              @if (!logoUrl() || siteName()) {
+                <bdi>{{ storeName }}</bdi>
+              }
             </a>
-            <p class="muted blurb">{{ 'footer.blurb' | translate }}</p>
             @if (socials().length) {
               <div class="chips">
                 @for (s of socials(); track s.key) {
@@ -54,8 +50,8 @@ interface SocialLink {
               </div>
             }
           </div>
-          <div>
-            <h5>{{ 'footer.shop' | translate }}</h5>
+          <nav [attr.aria-label]="'footer.shop' | translate">
+            <h2>{{ 'footer.shop' | translate }}</h2>
             @if (shopLinks().length) {
               <app-cms-menu [items]="shopLinks()" />
             } @else {
@@ -65,9 +61,9 @@ interface SocialLink {
               <a routerLink="/flash">{{ 'nav.flash' | translate }}</a>
               <a routerLink="/journal">{{ 'nav.journal' | translate }}</a>
             }
-          </div>
-          <div>
-            <h5>{{ 'footer.help' | translate }}</h5>
+          </nav>
+          <nav [attr.aria-label]="'footer.help' | translate">
+            <h2>{{ 'footer.help' | translate }}</h2>
             <a routerLink="/account/support">{{ 'footer.support' | translate }}</a>
             <a routerLink="/track">{{ 'guestTracking.title' | translate }}</a>
             <a routerLink="/faqs">{{ 'footer.helpCentre' | translate }}</a>
@@ -79,225 +75,163 @@ interface SocialLink {
             @if (privacyLink(); as privacy) {
               <a [routerLink]="privacy">{{ 'footer.privacy' | translate }}</a>
             }
-          </div>
-          <div>
-            <h5>{{ 'footer.account' | translate }}</h5>
+          </nav>
+          <nav [attr.aria-label]="'footer.account' | translate">
+            <h2>{{ 'footer.account' | translate }}</h2>
             <a routerLink="/account">{{ 'footer.overview' | translate }}</a>
             <a routerLink="/account/orders">{{ 'footer.invoices' | translate }}</a>
             <a routerLink="/account/wallet">{{ 'footer.wallet' | translate }}</a>
             <a routerLink="/account/loyalty">{{ 'footer.loyalty' | translate }}</a>
             <a routerLink="/account/gift-cards">{{ 'footer.giftCards' | translate }}</a>
-          </div>
-          <div>
-            <h5>{{ 'footer.journal' | translate }}</h5>
-            <p class="journal">{{ 'footer.journalBlurb' | translate }}</p>
-            <form class="news" (submit)="joinNewsletter($event)">
-              <label class="sr-only" for="newsletter-email">{{
-                'footer.emailPlaceholder' | translate
-              }}</label>
-              <input
-                id="newsletter-email"
-                type="email"
-                name="email"
-                required
-                [placeholder]="'footer.emailPlaceholder' | translate"
-              />
-              <button type="submit">{{ 'footer.join' | translate }}</button>
-            </form>
-            @if (currencies().length > 1) {
-              <div
-                class="chips currencies"
-                role="group"
-                [attr.aria-label]="'footer.currency' | translate"
-              >
+          </nav>
+          @if (currencies().length > 1) {
+            <div>
+              <h2 id="footer-currency">{{ 'footer.currency' | translate }}</h2>
+              <div class="chips currencies" role="group" aria-labelledby="footer-currency">
                 @for (c of visibleCurrencies(); track c.id) {
                   <button
                     type="button"
                     class="chip"
-                    [class.on]="isCurrent(c)"
+                    [attr.aria-pressed]="isCurrent(c)"
                     (click)="selectCurrency(c)"
                   >
                     {{ c.code }}
                   </button>
                 }
-                @if (currencies().length > visibleCurrencies().length) {
+                @if (currencies().length > visibleCurrencies().length || currenciesExpanded()) {
                   <button
                     type="button"
                     class="chip"
+                    [attr.aria-expanded]="currenciesExpanded()"
                     (click)="currenciesExpanded.set(!currenciesExpanded())"
                   >
                     {{ (currenciesExpanded() ? 'footer.less' : 'footer.more') | translate }}
                   </button>
                 }
               </div>
-            }
-          </div>
+            </div>
+          }
         </div>
-        <div class="giant" aria-hidden="true">{{ siteName() }}</div>
         <div class="foot-bottom">
-          <span>{{ copyright() }}</span>
-          <button type="button" class="measurement-control" (click)="measurement.manage()">{{ 'shoppingMeasurement.manage' | translate }}@if(measurement.stopPending()){ <span aria-live="polite"> · {{ 'shoppingMeasurement.stopPendingShort' | translate }}</span> }</button>
-          <span>{{ 'app.tagline' | translate }}</span>
+          <span>{{ copyrightText() || '© ' + year + ' ' + storeName }}</span>
+          <button type="button" class="measurement-control" (click)="measurement.manage()">
+            {{ 'shoppingMeasurement.manage' | translate }}
+            @if (measurement.stopPending()) {
+              <span aria-live="polite">· {{ 'shoppingMeasurement.stopPendingShort' | translate }}</span>
+            }
+          </button>
         </div>
       </div>
     </footer>
   `,
   styles: `
-    .measurement-control { background:transparent; border:0; color:inherit; font:inherit; padding:8px; min-block-size:44px; text-decoration:underline; text-underline-offset:4px; cursor:pointer; }
     :host {
       display: block;
     }
 
     footer.site {
-      margin-block-start: 80px;
-      border-block-start: 1px solid var(--line);
-      background: var(--paper-2);
+      margin-block-start: var(--cj-space-20);
+      border-block-start: 1px solid var(--hairline);
+      background: var(--sunken);
     }
 
     .foot {
       display: grid;
-      grid-template-columns: 2fr 1fr 1fr 1fr 1.4fr;
-      gap: 32px;
-      padding-block: 64px;
+      grid-template-columns: 2fr repeat(3, 1fr) 1.4fr;
+      gap: var(--cj-space-8);
+      padding-block: var(--cj-space-16) var(--cj-space-12);
 
-      h5 {
-        font-size: 12px;
-        letter-spacing: 0;
-        text-transform: none;
-        color: var(--ink-2);
-        margin-block-end: 16px;
-        font-weight: 500;
+      h2 {
+        font: 500 var(--cj-text-sm) / 1.4 var(--font-body);
+        color: var(--muted);
+        margin-block-end: var(--cj-space-2);
       }
 
-      a:not(.logo):not(.chip) {
-        display: block;
-        padding: 4px 0;
-        font-size: 14px;
-        color: var(--ink-2);
-        transition:
-          color 160ms var(--ease),
-          background-color 160ms var(--ease),
-          border-color 160ms var(--ease),
-          opacity 160ms var(--ease);
+      nav a {
+        display: flex;
+        align-items: center;
+        min-height: var(--cj-size-touch);
+        font-size: var(--cj-text-md);
+        color: var(--text);
+        transition: color var(--dur-fast) var(--ease);
 
         &:hover {
           color: var(--ink);
+          text-decoration: underline;
+          text-underline-offset: 4px;
         }
       }
     }
 
-    .cartjoin-mark {
-      width: 32px;
-      height: 32px;
-      flex: 0 0 auto;
-    }
-
     .logo {
-      font-family: var(--font-display);
-      font-size: 26px;
-      font-weight: 500;
-      letter-spacing: 0;
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-    }
+      gap: var(--cj-space-2);
+      min-height: var(--cj-size-touch);
+      font: 600 var(--cj-text-xl) / 1.2 var(--font-body);
+      color: var(--ink);
 
-    .blurb {
-      margin-block-start: 16px;
-      max-width: 34ch;
-      font-size: 14px;
-    }
-
-    .journal {
-      font-size: 14px;
-      color: var(--ink-2);
-      margin-block-end: 16px;
+      img {
+        height: 32px;
+        width: auto;
+        max-width: 160px;
+        object-fit: contain;
+      }
     }
 
     .chips {
       display: flex;
-      gap: 8px;
-      margin-block-start: 20px;
+      gap: var(--cj-space-2);
+      margin-block-start: var(--cj-space-5);
       flex-wrap: wrap;
     }
 
     .currencies {
-      margin-block-start: 16px;
-    }
-
-    .news {
-      flex-wrap: wrap;
-      input,
-      button {
-        min-height: 44px;
-      }
-      display: flex;
-      gap: 8px;
-
-      input {
-        flex: 1;
-        border: 1px solid var(--line);
-        border-radius: 8px;
-        background: var(--paper-3);
-        padding: 12px 16px;
-        outline: 0;
-        min-width: 0;
-      }
-
-      button {
-        border-radius: 8px;
-        background: var(--ink);
-        color: var(--paper);
-        padding: 0 16px;
-        font-weight: 500;
-      }
-    }
-
-    .giant {
-      font-family: var(--font-display);
-      font-size: clamp(36px, 6vw, 72px);
-      line-height: 1.2;
-      letter-spacing: 0;
-      color: var(--ink-2);
-      text-align: center;
-      padding-block-start: 20px;
-      user-select: none;
-
-      font-weight: 400;
+      margin-block-start: var(--cj-space-2);
     }
 
     .foot-bottom {
       display: flex;
       justify-content: space-between;
-      padding-block: 24px;
-      border-block-start: 1px solid var(--line);
-      font-size: 12px;
-      color: var(--ink-2);
+      align-items: center;
+      padding-block: var(--cj-space-4);
+      border-block-start: 1px solid var(--hairline);
+      font-size: var(--cj-text-sm);
+      color: var(--muted);
       flex-wrap: wrap;
-      gap: 12px;
+      gap: var(--cj-space-3);
     }
 
-    @media (max-width: 1100px) {
-      .foot {
-        grid-template-columns: 1fr 1fr 1fr;
+    .measurement-control {
+      min-block-size: var(--cj-size-touch);
+      padding: 0;
+      background: transparent;
+      border: 0;
+      color: inherit;
+      font: inherit;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      cursor: pointer;
+
+      &:hover {
+        color: var(--ink);
       }
     }
 
-    @media (max-width: 600px) {
+    @media (max-width: 1279.98px) {
       .foot {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
       }
-      .foot a {
-        min-height: 44px;
-        display: flex;
-        align-items: center;
+      .brand {
+        grid-column: 1 / -1;
       }
     }
 
-    @media (min-width: 601px) and (max-width: 860px) {
+    @media (max-width: 767.98px) {
       .foot {
-        grid-template-columns: 1fr 1fr;
-        padding-block: 48px;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--cj-space-6);
+        padding-block: var(--cj-space-10) var(--cj-space-8);
       }
     }
   `,
@@ -317,10 +251,9 @@ export class FooterComponent {
 
   private readonly settings = inject(StorefrontSettingsStore);
   readonly siteName = this.settings.siteName;
-  readonly designLogo = this.settings.designLogo;
+  readonly logoUrl = this.settings.logoUrl;
   private readonly reference = inject(ReferenceApi);
   private readonly prefs = inject(PreferencesStore);
-  private readonly toast = inject(ToastService);
 
   readonly currencies = signal<Currency[]>([]);
   readonly currenciesExpanded = signal(false);
@@ -339,11 +272,8 @@ export class FooterComponent {
       .filter(([, url]) => typeof url === 'string' && /^https?:\/\//i.test(url))
       .map(([key, url]) => ({ key, url, label: key.charAt(0).toUpperCase() + key.slice(1) })),
   );
-  readonly copyright = computed(
-    () =>
-      this.settings.settings()?.footer_copyright_text ||
-      `© ${new Date().getFullYear()} ${this.siteName()}`,
-  );
+  readonly copyrightText = computed(() => this.settings.settings()?.footer_copyright_text || null);
+  readonly year = new Date().getFullYear();
 
   constructor() {
     this.reference
@@ -391,9 +321,4 @@ export class FooterComponent {
 
   }
 
-  joinNewsletter(event: Event): void {
-    event.preventDefault();
-    (event.target as HTMLFormElement | null)?.reset();
-    this.toast.show('footer.newsletterNoted');
-  }
 }

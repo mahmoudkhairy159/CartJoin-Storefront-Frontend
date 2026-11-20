@@ -4,26 +4,26 @@
 </h1>
 
 <section class="co-sec active">
-  <h3>
-    <span><lucide-icon name="rotate-ccw" /></span>
+  <h2>
+    <span><app-icon name="rotate-ccw" /></span>
     {{ 'account.startReturn' | translate }}
     <small class="muted aside">{{
       'account.stepOf' | translate: { step: step(), total: 3 }
     }}</small>
-  </h3>
+  </h2>
   <div class="wiz" aria-hidden="true">
     <span [class.on]="step() >= 1"></span><span [class.on]="step() >= 2"></span
     ><span [class.on]="step() >= 3"></span>
   </div>
 
   @if (lookupFailed()) {
-    <p role="alert">{{ 'account.returnOrderNotFound' | translate }}</p>
+    <p class="inline-err" role="alert">{{ 'account.returnOrderNotFound' | translate }}</p>
   }
 
   @if (candidatesLoading() && !deliveredOrders().length) {
     <app-skeleton kind="line" [count]="3" />
   } @else if (candidatesFailed() && !deliveredOrders().length) {
-    <p role="alert">{{ 'account.ordersLoadFailed' | translate }}</p>
+    <p class="inline-err" role="alert">{{ 'account.ordersLoadFailed' | translate }}</p>
     <button type="button" class="btn sm" (click)="loadCandidates()">{{ 'account.retryOrders' | translate }}</button>
   } @else if (!deliveredOrders().length) {
     <p class="muted">{{ 'account.noDeliveredOrders' | translate }}</p>
@@ -64,7 +64,7 @@
           <app-skeleton kind="line" [count]="2" />
         } @else if (eligibility() && !eligibility()!.eligible) {
           <div class="inline-err">
-            <lucide-icon name="triangle-alert" /> {{ 'account.notEligible' | translate }}
+            <app-icon name="triangle-alert" /> {{ 'account.notEligible' | translate }}
           </div>
         } @else {
           @for (line of lines(); track line.order_item_id) {
@@ -80,9 +80,10 @@
                   <h3>{{ line.product_name }}</h3>
                   <div class="attrs">{{ line.variant_name }}</div>
                   <div class="ctl" (click)="$event.stopPropagation()">
-                    <div class="qty">
+                    <div class="qty" role="group" [attr.aria-label]="'cart.quantity' | translate">
                       <button
                         type="button"
+                        [attr.aria-label]="'cart.decrease' | translate"
                         (click)="
                           changeQty(
                             line.order_item_id,
@@ -91,11 +92,12 @@
                           )
                         "
                       >
-                        <lucide-icon name="minus" />
+                        <app-icon name="minus" />
                       </button>
-                      <span>{{ pick.quantity }}</span>
+                      <span aria-live="polite">{{ pick.quantity }}</span>
                       <button
                         type="button"
+                        [attr.aria-label]="'cart.increase' | translate"
                         (click)="
                           changeQty(
                             line.order_item_id,
@@ -104,7 +106,7 @@
                           )
                         "
                       >
-                        <lucide-icon name="plus" />
+                        <app-icon name="plus" />
                       </button>
                     </div>
                     <span class="muted small">{{
@@ -114,7 +116,7 @@
                   </div>
                 </div>
                 <div class="end">
-                  <b class="price">{{ line.unit_price | money: selectedOrder()?.currency ?? '' }}</b
+                  <b class="price amt">{{ line.unit_price | money: selectedOrder()?.currency ?? '' }}</b
                   ><br />
                   <input
                     type="checkbox"
@@ -136,7 +138,7 @@
             [disabled]="!selectedLines().length"
           >
             {{ 'account.chooseReason' | translate }}
-            <lucide-icon name="arrow-right" class="arrow icon-directional" />
+            <app-icon name="arrow-right" class="arrow icon-directional" />
           </button>
         }
       </div>
@@ -161,12 +163,12 @@
         </div>
         <div class="actions nav">
           <button type="button" class="btn ghost" (click)="back(1)">
-            <lucide-icon name="arrow-left" class="arrow icon-directional" />
+            <app-icon name="arrow-left" class="arrow icon-directional" />
             {{ 'common.back' | translate }}
           </button>
           <button type="button" class="btn grow" (click)="toRefund()">
             {{ 'account.howToRefund' | translate }}
-            <lucide-icon name="arrow-right" class="arrow icon-directional" />
+            <app-icon name="arrow-right" class="arrow icon-directional" />
           </button>
         </div>
       </div>
@@ -187,16 +189,17 @@
           </ul>
         }
         @if (previewError()) { <button type="button" class="btn" (click)="loadPreview()">{{ 'walletOps.retry' | translate }}</button> }
-        <div class="refund-opt" role="radiogroup" [attr.aria-busy]="previewLoading()">
+        <fieldset class="refund-opt" [attr.aria-busy]="previewLoading()">
+          <legend class="sr-only">{{ 'account.howToRefund' | translate }}</legend>
           @for (option of refundOptions(); track option.method) {
-            <div
-              role="radio"
-              tabindex="0"
-              [class.on]="refundMethod() === option.method"
-              [attr.aria-checked]="refundMethod() === option.method"
-              (click)="chooseRefund(option.method)"
-              (keydown.enter)="chooseRefund(option.method)"
-            >
+            <label class="opt">
+              <input
+                type="radio"
+                name="refund-method"
+                class="sr-only"
+                [checked]="refundMethod() === option.method"
+                (change)="chooseRefund(option.method)"
+              />
               <span class="bonus">
                 @if (option.bonus) {
                   +{{ option.bonus | money: 'EGP' : false }}
@@ -204,7 +207,6 @@
                 } @else if (option.method === RefundMethod.Exchange) {
                   {{ 'account.refund.swap' | translate }}
                 } @else {
-                  &nbsp;
                 }
               </span>
               <b>
@@ -215,22 +217,22 @@
                 }
               </b>
               {{ option.labelKey | translate }} · {{ option.hintKey | translate }}
-            </div>
+            </label>
           }
-        </div>
+        </fieldset>
         <div class="actions nav">
           <button type="button" class="btn ghost" (click)="back(2)">
-            <lucide-icon name="arrow-left" class="arrow icon-directional" />
+            <app-icon name="arrow-left" class="arrow icon-directional" />
             {{ 'common.back' | translate }}
           </button>
           <button
             type="button"
-            class="btn accent grow"
+            class="btn grow"
             (click)="submit()"
             [disabled]="submitting() || previewLoading() || !refundOptions().length"
           >
             {{ (submitting() ? 'account.submitting' : 'account.submitReturn') | translate }}
-            <lucide-icon name="arrow-right" class="arrow icon-directional" />
+            <app-icon name="arrow-right" class="arrow icon-directional" />
           </button>
         </div>
       </div>
@@ -256,7 +258,7 @@
           <th>{{ 'account.items' | translate }}</th>
           <th>{{ 'account.status' | translate }}</th>
           <th>{{ 'account.refundCol' | translate }}</th>
-          <th></th>
+          <th><span class="sr-only">{{ 'common.viewAll' | translate }}</span></th>
         </tr>
       </thead>
       <tbody>
@@ -265,7 +267,7 @@
             <td class="num">
               <a [routerLink]="['/account/returns', entry.id]">{{ entry.return_number }}</a>
             </td>
-            <td>{{ entry.order_number ?? '—' }}</td>
+            <td class="num">{{ entry.order_number ?? '—' }}</td>
             <td>
               @for (item of entry.items ?? []; track $index; let last = $last) {
                 <bdi>{{ item.product_name }}</bdi> ×{{ item.quantity }}
@@ -287,7 +289,7 @@
               {{ entry.refund_method_label }}
             </td>
             <td>
-              <a class="chip" [routerLink]="['/account/returns', entry.id]">{{
+              <a class="btn ghost sm" [routerLink]="['/account/returns', entry.id]">{{
                 (entry.status === 2 ? 'account.shipment' : 'common.viewAll') | translate
               }}</a>
             </td>

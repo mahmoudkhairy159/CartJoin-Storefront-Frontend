@@ -21,14 +21,14 @@ interface ConsentState {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="consent" aria-labelledby="marketing-consent-heading">
-      <div class="eyebrow">{{ 'marketingConsent.storeOnly' | translate }}</div>
-      <h3 id="marketing-consent-heading">{{ 'marketingConsent.title' | translate }}</h3>
+      <p class="eyebrow">{{ 'marketingConsent.storeOnly' | translate }}</p>
+      <h2 id="marketing-consent-heading">{{ 'marketingConsent.title' | translate }}</h2>
       <p>{{ 'marketingConsent.description' | translate }}</p>
       @if (loading()) {
         <p role="status">{{ 'marketingConsent.loading' | translate }}</p>
       } @else if (failed()) {
-        <div role="alert"><p>{{ 'marketingConsent.loadFailed' | translate }}</p>
-          <button type="button" (click)="load()">{{ 'marketingConsent.retry' | translate }}</button>
+        <div role="alert"><p class="err">{{ 'marketingConsent.loadFailed' | translate }}</p>
+          <button type="button" class="btn ghost sm" (click)="load()">{{ 'marketingConsent.retry' | translate }}</button>
         </div>
       } @else {
         @for (purpose of purposes; track purpose) {
@@ -37,8 +37,9 @@ interface ConsentState {
             <p>{{ ('marketingConsent.' + purpose + 'Help') | translate }}</p>
             <div class="choices">
               @for (preference of preferences(purpose); track preference.channel) {
-                <label>
-                  <input type="checkbox" [checked]="preference.granted" [disabled]="saving()"
+                <label class="choice">
+                  <input type="checkbox" role="switch" class="toggle" [checked]="preference.granted"
+                    [attr.aria-checked]="preference.granted" [disabled]="saving()"
                     (change)="change(preference, $event)" />
                   {{ ('marketingConsent.' + preference.channel) | translate }}
                 </label>
@@ -52,21 +53,26 @@ interface ConsentState {
     </section>
   `,
   styles: `
-    :host { display:block; margin-block:2rem; }
-    .consent { padding:clamp(1.25rem,3vw,2rem); border:1px solid var(--line,#d5d8ce); border-radius:1rem; }
-    .eyebrow { font-size:.72rem; text-transform:uppercase; letter-spacing:.09em; color:var(--ink-2); }
-    h3 { margin:.6rem 0; font-size:1.35rem; }
-    p { line-height:1.65; color:var(--ink-2); max-width:65ch; margin:.5rem 0 1rem; }
-    fieldset { border:0; padding:1rem 0; margin:0; border-top:1px solid var(--line,#d5d8ce); }
-    legend { font-weight:650; float:inline-start; width:100%; padding:0; }
-    fieldset p { clear:both; font-size:.875rem; }
-    .choices { display:flex; flex-wrap:wrap; gap:1rem 2rem; }
-    label { display:flex; align-items:center; gap:.6rem; cursor:pointer; padding:.25rem 0; }
-    input { inline-size:1.1rem; block-size:1.1rem; accent-color:var(--accent); }
-    input:focus-visible,button:focus-visible { outline:2px solid currentColor; outline-offset:4px; }
-    .transactional { border-top:1px solid var(--line,#d5d8ce); padding-block-start:1rem; font-size:.8rem; }
-    .feedback { min-block-size:1.5rem; margin:0; font-size:.875rem; }
-    button { border:1px solid currentColor; padding:.5rem 1rem; background:transparent; border-radius:.5rem; color:inherit; cursor:pointer; }
+    :host { display: block; margin-block-end: var(--cj-space-4); }
+    .consent {
+      padding: var(--cj-space-6);
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-1);
+    }
+    .eyebrow { margin: 0; }
+    h2 { margin: var(--cj-space-2) 0; font-size: var(--cj-text-lg); font-weight: 600; }
+    p { line-height: var(--cj-leading-relaxed); color: var(--text); max-width: 65ch; margin: var(--cj-space-2) 0 var(--cj-space-4); }
+    .err { color: var(--danger); }
+    fieldset { border: 0; padding: var(--cj-space-4) 0; margin: 0; border-block-start: 1px solid var(--hairline); }
+    legend { font-weight: 600; color: var(--ink); float: inline-start; width: 100%; padding: 0; }
+    fieldset p { clear: both; font-size: var(--cj-text-md); color: var(--muted); }
+    .choices { display: flex; flex-wrap: wrap; gap: var(--cj-space-2) var(--cj-space-8); }
+    .choice { display: flex; align-items: center; gap: var(--cj-space-2); cursor: pointer; color: var(--ink); }
+    .choice:has(input:disabled) { cursor: progress; color: var(--muted); }
+    .transactional { border-block-start: 1px solid var(--hairline); padding-block-start: var(--cj-space-4); font-size: var(--cj-text-sm); color: var(--muted); }
+    .feedback { min-block-size: 1.5rem; margin: 0; font-size: var(--cj-text-md); }
   `,
 })
 export class MarketingConsentComponent {

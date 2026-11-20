@@ -46,22 +46,79 @@ import { cmsHttpUrl, storefrontPath } from './cms-paths';
     }
   `,
   styles: `
-    :host { display: block; min-inline-size: 0; }
-    img { max-inline-size: 100%; block-size: auto; border-radius: var(--radius-md); }
-    h2 { font-size: clamp(24px, 3vw, 38px); }
-    .block-copy { overflow-wrap: anywhere; }
-    .plain { white-space: pre-wrap; }
-    :host ::ng-deep .block-copy img { max-inline-size: 100%; block-size: auto; }
-    :host ::ng-deep .block-copy table { max-inline-size: 100%; }
-    .cms-cta { display: inline-block; margin-block-start: 10px; text-decoration: underline; }
+    :host {
+      display: block;
+      min-inline-size: 0;
+      color: var(--text);
+    }
+    img {
+      display: block;
+      max-inline-size: 100%;
+      block-size: auto;
+      border-radius: var(--radius-md);
+      background: var(--sunken);
+      margin-block-end: var(--cj-space-4);
+    }
+    h2 {
+      font-size: clamp(var(--cj-text-2xl), 3vw, var(--cj-text-3xl));
+      color: var(--ink);
+    }
+    .block-copy {
+      margin-block-start: var(--cj-space-3);
+      font-size: var(--cj-text-base);
+      line-height: var(--cj-leading-relaxed);
+      overflow-wrap: anywhere;
+    }
+    .plain {
+      white-space: pre-wrap;
+    }
+    :host ::ng-deep .block-copy img {
+      max-inline-size: 100%;
+      block-size: auto;
+    }
+    :host ::ng-deep .block-copy table {
+      max-inline-size: 100%;
+    }
+    :host ::ng-deep .block-copy a {
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .cms-cta {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--cj-size-touch);
+      margin-block-start: var(--cj-space-2);
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
     .products {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+      gap: var(--cj-space-3);
       list-style: none;
+      margin: var(--cj-space-4) 0 0;
       padding: 0;
     }
-    .products img { display: block; inline-size: 100%; aspect-ratio: 1; object-fit: cover; }
+    .products a {
+      display: flex;
+      flex-direction: column;
+      gap: var(--cj-space-2);
+      min-block-size: var(--cj-size-touch);
+      font-size: var(--cj-text-sm);
+      color: var(--ink);
+    }
+    .products a:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .products img {
+      inline-size: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      margin: 0;
+    }
   `,
 })
 export class CmsBlockComponent {

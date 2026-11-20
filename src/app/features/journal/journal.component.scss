@@ -1,39 +1,37 @@
+/* Journal: the tenant's published CMS blocks as hairline cards. */
 :host {
   display: block;
 }
 
 .page {
-  padding-block: 48px 100px;
+  padding-block: var(--cj-space-12) var(--cj-space-24);
 }
 
 h1 {
-  font-size: clamp(44px, 7vw, 110px);
-  font-weight: 400;
-  margin: 12px 0 40px;
+  font-size: clamp(var(--cj-text-4xl), 5vw, var(--cj-text-5xl));
+  max-width: 20ch;
+  margin-block-end: var(--cj-space-10);
+}
 
-  em {
-    color: inherit;
-    font-style: normal;
-    font-weight: 400;
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--cj-space-6);
+}
+
+.entry {
+  min-inline-size: 0;
+  padding: var(--cj-space-6);
+}
+
+@media (max-width: 1023.98px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-.rail {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
-}
-
-.card {
-  min-inline-size: 0;
-}
-
-.skel {
-  min-block-size: 200px;
-}
-
-@media (max-width: 860px) {
-  .rail {
-    grid-template-columns: 1fr;
+@media (max-width: 767.98px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

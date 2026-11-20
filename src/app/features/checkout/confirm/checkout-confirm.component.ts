@@ -10,7 +10,6 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { ArrowRight, Download, LucideAngularModule } from 'lucide-angular';
 
 import { OrdersApi } from '@core/api/orders.api';
 import { SessionStore } from '@core/auth/session.store';
@@ -21,10 +20,10 @@ import { SkeletonComponent } from '@shared/components';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { CheckoutStore } from '../checkout.store';
 import { downloadBlob } from '../../commerce-common/download';
-import { provideLucideIcons } from '@shared/icons';
 import { Payment } from '@domain/models/commerce.model';
 import { InvoicePaymentActionComponent } from '../../commerce-common/invoice-payment-action.component';
 import { GuestAccountComponent } from './guest-account.component';
+import { IconComponent } from '@shared/icons';
 
 /**
  * "Shukran, {name}." — one invoice, one order per vendor. When the gateway
@@ -32,8 +31,7 @@ import { GuestAccountComponent } from './guest-account.component';
  */
 @Component({
   selector: 'app-checkout-confirm',
-  imports: [RouterLink, TranslatePipe, MoneyPipe, SkeletonComponent, LucideAngularModule, GuestAccountComponent, InvoicePaymentActionComponent],
-  providers: [provideLucideIcons({ ArrowRight, Download })],
+  imports: [RouterLink, TranslatePipe, MoneyPipe, SkeletonComponent, IconComponent, GuestAccountComponent, InvoicePaymentActionComponent],
   templateUrl: './checkout-confirm.component.html',
   styleUrl: './checkout-confirm.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

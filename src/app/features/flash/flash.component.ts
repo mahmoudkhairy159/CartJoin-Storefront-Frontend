@@ -9,7 +9,6 @@ import { Observable, catchError, finalize, forkJoin, of } from 'rxjs';
 import { CatalogApi } from '@core/api/catalog.api';
 import { SessionStore } from '@core/auth/session.store';
 import { PreferencesStore } from '@core/preferences/preferences.store';
-import { PLACEHOLDER, gradientFor } from '@core/placeholders';
 import { FlashSale } from '@domain/models/catalog.model';
 import { Paginated } from '@core/models/paginated.model';
 import { EmptyStateComponent } from '@shared/components';
@@ -48,8 +47,8 @@ export class FlashComponent {
   readonly reminder = signal<{ id: number; subscribed: boolean } | null>(null);
   readonly reminderBusy = signal(false);
   readonly reminderFailed = signal(false);
-  readonly heroImage = computed(() => this.sale()?.image_url || PLACEHOLDER.flash);
-  readonly heroGradient = computed(() => gradientFor(this.sale()?.id ?? 0));
+  /** Tenant campaign media only; no stock-photo fallback. */
+  readonly heroImage = computed(() => this.sale()?.image_url || null);
   readonly scheduled = computed(() => this.sale()?.phase === 'scheduled');
   readonly ended = computed(() => {
     const sale = this.sale();

@@ -5,7 +5,7 @@ import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
 import { watchBannerSchedule } from '@core/state/banner-schedule';
 import { HttpContext } from '@angular/common/http';
 import { SILENT_BACKGROUND_REQUEST } from '@core/interceptors/api-request';
-import { DOCUMENT, DatePipe, DecimalPipe, isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, DatePipe, DecimalPipe, NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -22,19 +22,6 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import {
-  Check,
-  Heart,
-  LucideAngularModule,
-  Minus,
-  PackageCheck,
-  Plus,
-  RotateCcw,
-  Sparkles,
-  ThumbsUp,
-  Truck,
-} from 'lucide-angular';
-import { provideLucideIcons } from '@shared/icons';
 import { Subscription, forkJoin, of } from 'rxjs';
 import { catchError, finalize } from 'rxjs/operators';
 
@@ -64,6 +51,7 @@ import {
   DrawerService,
   GuestSheetService,
   LightboxService,
+  PhotoComponent,
   ProductCardComponent,
   SkeletonComponent,
   StatusBadgeComponent,
@@ -76,18 +64,16 @@ import {
   defaultVariant,
   initialOf,
   isVariantAvailable,
-  productGradient,
   productImage,
   ratingOf,
   reviewCountOf,
   savePercent,
-  stars,
 } from '../catalog-common/product-view';
+import { IconComponent } from '@shared/icons';
 
 interface GalleryImage {
   url: string;
   alt: string;
-  gradient: string;
 }
 
 interface ColourOption {
@@ -120,30 +106,21 @@ const REVIEW_FILTERS: readonly { key: ReviewFilter; labelKey: string }[] = [
     MeasuredBannerDirective,
     DatePipe,
     DecimalPipe,
+    NgTemplateOutlet,
     RouterLink,
     TranslatePipe,
     MoneyPipe,
+    PhotoComponent,
     ProductCardComponent,
     SkeletonComponent,
     StatusBadgeComponent,
     NotFoundComponent,
     StorefrontBannerComponent,
     StickyCtaDirective,
-    LucideAngularModule,
+    IconComponent,
   ],
   providers: [
-    provideLucideIcons({
-      Check,
-      Heart,
-      Minus,
-      Plus,
-      PackageCheck,
-      Truck,
-      RotateCcw,
-      Sparkles,
-      ThumbsUp,
-    }),
-  ],
+    ],
   templateUrl: './product.component.html',
   styleUrl: './product.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -217,12 +194,15 @@ export class ProductComponent {
       .filter((u): u is string => !!u);
     const all = [...new Set([...urls, ...variantUrls])];
     if (all.length === 0) {
-      all.push(productImage(product));
+      const fallback = productImage(product);
+      if (fallback) {
+        all.push(fallback);
+      }
     }
+    // No media at all → empty gallery; the template shows the neutral fallback.
     return all.slice(0, 6).map((url, i) => ({
       url,
       alt: product.images?.[i]?.alt_text ?? product.name,
-      gradient: productGradient(product, product.id + i),
     }));
   });
   readonly activeImage = signal(0);
@@ -400,22 +380,12 @@ export class ProductComponent {
       this.variant()?.stock_status === 'low_stock' || (left !== null && left > 0 && left <= 10)
     );
   });
-  readonly points = computed(() =>
-    Math.max(0, Math.round(Number(this.buyerQuote()?.payable_unit_amount ?? this.price()) / 10)),
-  );
   readonly wished = computed(() => this.wishlist.has(this.variant()?.id));
   readonly wishlistAddRestriction = computed(() =>
     this.wished() ? null : this.wishlist.addMessageKey(),
   );
   readonly rating = computed(() => (this.product() ? ratingOf(this.product()!) : 0));
   readonly reviewCount = computed(() => (this.product() ? reviewCountOf(this.product()!) : 0));
-  readonly deliveryWindow = computed(() => {
-    const from = new Date();
-    from.setDate(from.getDate() + 2);
-    const to = new Date();
-    to.setDate(to.getDate() + 4);
-    return { from, to };
-  });
 
   /* ---------- sticky bar ---------- */
   readonly stickyVisible = signal(false);
@@ -456,7 +426,11 @@ export class ProductComponent {
   readonly boughtTogether = signal<Product[]>([]);
   readonly related = signal<Product[]>([]);
 
-  readonly stars = stars;
+  /** Five booleans for the star row (rounded rating). */
+  starFill(rating: number | null | undefined): boolean[] {
+    const full = Math.max(0, Math.min(5, Math.round(rating ?? 0)));
+    return [0, 1, 2, 3, 4].map((i) => i < full);
+  }
   readonly initialOf = initialOf;
   readonly productImage = productImage;
 

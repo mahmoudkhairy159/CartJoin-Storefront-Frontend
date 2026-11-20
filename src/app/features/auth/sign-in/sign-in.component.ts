@@ -3,7 +3,6 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { ArrowRight, Eye, EyeOff, LucideAngularModule, TriangleAlert } from 'lucide-angular';
 import { finalize, map } from 'rxjs';
 
 import { DEFAULT_CUSTOMER_AUTH_CONFIG, ReferenceApi } from '@core/api/reference.api';
@@ -12,7 +11,7 @@ import { mapLaravelErrorsToForm } from '@core/forms/laravel-errors';
 import { ToastService } from '@core/notifications/toast.service';
 import { FieldErrorComponent } from '../../commerce-common/field-error.component';
 import { touchAll } from '../../commerce-common/form.utils';
-import { provideLucideIcons } from '@shared/icons';
+import { IconComponent } from '@shared/icons';
 
 /**
  * Identity (email or phone) + password. Honours `?returnUrl=` set by
@@ -26,9 +25,8 @@ import { provideLucideIcons } from '@shared/icons';
     RouterLink,
     TranslatePipe,
     FieldErrorComponent,
-    LucideAngularModule,
+    IconComponent,
   ],
-  providers: [provideLucideIcons({ ArrowRight, Eye, EyeOff, TriangleAlert })],
   templateUrl: './sign-in.component.html',
   styleUrl: './sign-in.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

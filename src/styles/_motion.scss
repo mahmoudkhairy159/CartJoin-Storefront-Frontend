@@ -10,7 +10,7 @@
   }
 }
 .cart-added {
-  animation: cart-confirm 380ms var(--ease);
+  animation: cart-confirm var(--dur-slow) var(--ease);
 }
 
 @keyframes hero-enter {
@@ -23,14 +23,9 @@
     transform: none;
   }
 }
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 @keyframes loading {
   50% {
-    opacity: 0.55;
+    opacity: 0.6;
   }
 }
 .skel {
@@ -50,8 +45,9 @@
   *,
   *::before,
   *::after {
-    animation: none !important;
-    transition: none !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
 }

@@ -14,9 +14,9 @@ import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
   imports: [TranslatePipe],
   template: `
     @if (show()) {
-      <div class="cookie" role="dialog" [attr.aria-label]="'cookie.title' | translate">
-        <b class="display">{{ 'cookie.title' | translate }}</b>
-        {{ 'cookie.body' | translate }}
+      <section class="cookie" role="region" aria-labelledby="cookie-title">
+        <h2 id="cookie-title" class="display">{{ 'cookie.title' | translate }}</h2>
+        <p>{{ 'cookie.body' | translate }}</p>
         <div class="row">
           <button type="button" class="btn sm" (click)="choose('essential')">
             {{ 'cookie.essential' | translate }}
@@ -25,55 +25,60 @@ import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
             {{ 'cookie.all' | translate }}
           </button>
         </div>
-      </div>
+      </section>
     }
   `,
   styles: `
+    /* Non-modal banner: it never blocks the page or steals focus. */
     .cookie {
       position: fixed;
-      inset-block-end: 24px;
-      inset-inline-end: 24px;
-      width: min(380px, 92vw);
-      background: var(--ink);
-      color: var(--paper);
-      padding: 20px;
+      inset-block-end: var(--cj-space-6);
+      inset-inline-end: var(--cj-space-6);
+      width: min(380px, calc(100vw - 32px));
+      background: var(--elevated);
+      color: var(--text);
+      border: 1px solid var(--hairline);
+      padding: var(--cj-space-5);
       border-radius: var(--radius-lg);
       z-index: 70;
-      box-shadow: var(--shadow-2);
-      font-size: 14px;
-      opacity: 1;
+      box-shadow: var(--shadow-3);
+      font-size: var(--cj-text-md);
+      animation: rise var(--dur-slow) var(--ease);
 
-      b {
-        font-size: 20px;
-        font-weight: 500;
-        display: block;
-        margin-block-end: 8px;
+      h2 {
+        font-size: var(--cj-text-xl);
+        color: var(--ink);
+        margin: 0 0 var(--cj-space-2);
+      }
+
+      p {
+        margin: 0;
+        line-height: var(--cj-leading-normal);
       }
 
       .row {
         display: flex;
-        gap: 8px;
-        margin-block-start: 16px;
+        gap: var(--cj-space-2);
+        margin-block-start: var(--cj-space-4);
         flex-wrap: wrap;
       }
 
       .btn {
-        border-color: var(--paper);
-        background: var(--paper);
-        color: var(--ink);
-
-        &.ghost {
-          background: transparent;
-          color: var(--paper);
-          border-color: color-mix(in srgb, var(--paper) 40%, transparent);
-        }
+        min-height: var(--cj-size-touch);
       }
     }
 
-    @media (max-width: 860px) {
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+    }
+
+    @media (max-width: 1023.98px) {
       .cookie {
-        inset-block-end: calc(16px + var(--mobile-nav-height, 0px));
-        inset-inline: 16px;
+        inset-block-end: calc(var(--cj-space-4) + var(--mobile-nav-height, 0px));
+        inset-inline: var(--cj-space-4);
         width: auto;
       }
     }

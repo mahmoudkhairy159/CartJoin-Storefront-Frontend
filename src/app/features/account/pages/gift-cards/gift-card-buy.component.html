@@ -1,19 +1,26 @@
-<a routerLink="/account/gift-cards">{{ 'account.giftCards' | translate }}</a>
+<div class="crumbs">
+  <a routerLink="/account/gift-cards">{{ 'account.giftCards' | translate }}</a> /
+  <span>{{ 'giftPurchase.buy' | translate }}</span>
+</div>
 <h1 class="display">{{ 'giftPurchase.buy' | translate }}</h1>
 @if (loading()) {
   <app-skeleton kind="line" [count]="4" />
 } @else if (loadFailed()) {
-  <button class="btn" type="button" (click)="load()">{{ 'walletOps.retry' | translate }}</button>
+  <button class="btn ghost" type="button" (click)="load()">{{ 'walletOps.retry' | translate }}</button>
 } @else if (!offers().length) {
-  <p role="status">{{ 'giftPurchase.noOffers' | translate }}</p>
+  <p class="notice" role="status">{{ 'giftPurchase.noOffers' | translate }}</p>
 } @else if (!method()) {
-  <p role="status">{{ 'giftPurchase.noPayment' | translate }}</p>
+  <p class="notice" role="status">{{ 'giftPurchase.noPayment' | translate }}</p>
 } @else if (!addresses().length) {
-  <p>{{ 'giftPurchase.addressRequired' | translate }}</p>
-  <a class="btn" routerLink="/account/profile">{{ 'account.addAddress' | translate }}</a>
+  <div class="notice">
+    <p>{{ 'giftPurchase.addressRequired' | translate }}</p>
+    <a class="btn" routerLink="/account/profile">
+      <app-icon name="plus" /> {{ 'account.addAddress' | translate }}
+    </a>
+  </div>
 } @else {
   <section class="co-sec">
-    <form [formGroup]="form" (ngSubmit)="submit()">
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <fieldset [disabled]="saving()">
         <div class="field">
           <label for="gift-offer">{{ 'giftPurchase.offer' | translate }}</label>
@@ -23,22 +30,52 @@
             }
           </select>
         </div>
+        @let email = form.controls.email;
+        @let emailBad = email.invalid && email.touched;
         <div class="field">
           <label for="gift-recipient-email">{{ 'giftPurchase.recipientEmail' | translate }}</label>
-          <input id="gift-recipient-email" type="email" formControlName="email" required />
+          <input
+            id="gift-recipient-email"
+            type="email"
+            dir="ltr"
+            autocomplete="email"
+            formControlName="email"
+            required
+            [attr.aria-invalid]="emailBad"
+            [attr.aria-describedby]="emailBad ? 'gift-recipient-email-error' : null"
+          />
+          @if (emailBad) {
+            <p id="gift-recipient-email-error" class="app-field-error">
+              <app-icon name="triangle-alert" />
+              {{ (email.hasError('required') ? 'errors.required' : 'giftPurchase.emailInvalid') | translate }}
+            </p>
+          }
         </div>
         <div class="field">
           <label for="gift-recipient-name">{{ 'giftPurchase.recipientName' | translate }}</label>
-          <input id="gift-recipient-name" formControlName="name" maxlength="120" />
+          <input id="gift-recipient-name" autocomplete="off" formControlName="name" maxlength="120" />
         </div>
         <div class="field">
           <label for="gift-message">{{ 'giftPurchase.message' | translate }}</label>
           <textarea id="gift-message" formControlName="message" maxlength="500"></textarea>
         </div>
+        @let futureError = error()?.text === 'giftPurchase.futureDelivery';
         <div class="field">
           <label for="gift-delivery-time">{{ 'giftPurchase.deliveryTime' | translate }}</label>
-          <input id="gift-delivery-time" type="datetime-local" formControlName="deliverAt" />
-          <small>{{ 'giftPurchase.deliveryDefault' | translate }}</small>
+          <input
+            id="gift-delivery-time"
+            type="datetime-local"
+            dir="ltr"
+            formControlName="deliverAt"
+            [attr.aria-invalid]="futureError"
+            [attr.aria-describedby]="futureError ? 'gift-delivery-hint gift-delivery-error' : 'gift-delivery-hint'"
+          />
+          <small id="gift-delivery-hint" class="hint">{{ 'giftPurchase.deliveryDefault' | translate }}</small>
+          @if (futureError) {
+            <p id="gift-delivery-error" class="app-field-error" role="alert">
+              <app-icon name="triangle-alert" /> {{ 'giftPurchase.futureDelivery' | translate }}
+            </p>
+          }
         </div>
         <div class="field">
           <label for="gift-billing">{{ 'giftPurchase.billing' | translate }}</label>
@@ -49,9 +86,14 @@
           </select>
         </div>
         @if (error(); as failure) {
-          <p role="alert">{{ failure.translate ? (failure.text | translate) : failure.text }}</p>
+          @if (!futureError) {
+            <p class="app-field-error" role="alert">
+              <app-icon name="triangle-alert" />
+              {{ failure.translate ? (failure.text | translate) : failure.text }}
+            </p>
+          }
         }
-        <button type="submit" class="btn accent" [disabled]="form.invalid || saving()">
+        <button type="submit" class="btn" [disabled]="saving()">
           {{ (saving() ? 'giftPurchase.starting' : 'giftPurchase.continueToPayment') | translate }}
         </button>
       </fieldset>

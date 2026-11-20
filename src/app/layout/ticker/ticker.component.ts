@@ -50,13 +50,13 @@ const MAX_TIMER_DELAY = 2_147_483_647;
       display: block;
     }
     .ticker {
-      background: var(--paper-2);
-      color: var(--ink-2);
+      background: var(--sunken);
+      color: var(--text);
       padding: 8px var(--gutter);
-      font-size: 12px;
+      font-size: var(--cj-text-xs);
       line-height: 1.6;
       text-align: center;
-      border-block-end: 1px solid var(--line);
+      border-block-end: 1px solid var(--hairline);
     }
     a {
       display: inline-flex;

@@ -3,22 +3,20 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Download, LucideAngularModule } from 'lucide-angular';
 
 import { ApiClient } from '@core/api/api-client.service';
 import { finalize } from 'rxjs';
 import { OrdersApi } from '@core/api/orders.api';
 import { ToastService } from '@core/notifications/toast.service';
-import { gradientFor } from '@core/placeholders';
 import { CartStore } from '@core/state/cart.store';
 import { isPurchaseAvailabilityDenial } from '@core/state/purchase-availability.store';
 import { InvoiceStatus, OrderStatus, ShippingStatus, invoiceDocumentTitle, orderStatusTone, orderStep } from '@domain/enums/order-status.enum';
 import { Invoice, InvoiceItem, Order } from '@domain/models/commerce.model';
 import { PhotoComponent, StatusBadgeComponent } from '@shared/components';
-import { provideLucideIcons } from '@shared/icons';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { AccountStore } from '../../account.store';
 import { downloadBlob } from '../../../commerce-common/download';
+import { IconComponent } from '@shared/icons';
 
 const TRACK_STEPS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered'] as const;
 
@@ -29,8 +27,7 @@ const TRACK_STEPS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered
  */
 @Component({
   selector: 'app-invoice-card',
-  imports: [RouterLink, DatePipe, TranslatePipe, MoneyPipe, PhotoComponent, StatusBadgeComponent, LucideAngularModule],
-  providers: [provideLucideIcons({ Download })],
+  imports: [RouterLink, DatePipe, TranslatePipe, MoneyPipe, PhotoComponent, StatusBadgeComponent, IconComponent],
   templateUrl: './invoice-card.component.html',
   styleUrl: './invoice-card.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,7 +46,6 @@ export class InvoiceCardComponent {
   readonly changed = output<Invoice>();
 
   readonly steps = TRACK_STEPS;
-  readonly gradientFor = gradientFor;
   readonly orderStep = orderStep;
   readonly orderStatusTone = orderStatusTone;
   readonly downloading = signal(false);

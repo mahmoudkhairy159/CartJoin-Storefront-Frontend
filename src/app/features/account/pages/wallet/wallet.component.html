@@ -45,16 +45,16 @@
   }
 
   <section class="co-sec tight">
-    <h3>
-      <span><lucide-icon name="plus" /></span> {{ 'account.addGiftCard' | translate }}
-    </h3>
+    <h2>
+      {{ 'account.addGiftCard' | translate }}
+    </h2>
     <form (submit)="$event.preventDefault(); claim()">
       <div class="field">
         <label for="gc-code">{{ 'cart.giftCard' | translate }}</label>
         <input
           id="gc-code"
           [formControl]="codeControl"
-          placeholder="XXXX-XXXX-XXXX"
+          dir="ltr"
           autocomplete="off"
         />
       </div>
@@ -68,7 +68,7 @@
 
 <h2 class="display tight">{{ 'account.ledger' | translate }}</h2>
 @if (ledgerError()) {
-  <button class="btn" (click)="loadPage(page())">{{ 'walletOps.retry' | translate }}</button>
+  <button type="button" class="btn ghost" (click)="loadPage(page())">{{ 'walletOps.retry' | translate }}</button>
 } @else if (ledgerLoading()) {
   <app-skeleton kind="line" [count]="4" />
 } @else if (!ledger().length) {

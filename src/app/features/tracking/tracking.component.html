@@ -1,9 +1,11 @@
 <div class="wrap page">
-  <div class="crumbs">
-    <a routerLink="/account">{{ 'account.title' | translate }}</a> /
-    <a routerLink="/account/orders">{{ 'account.invoicesShort' | translate }}</a> /
-    <span>{{ orderNo() }}</span>
-  </div>
+  <nav class="crumbs" [attr.aria-label]="'tracking.orderTracking' | translate">
+    <a routerLink="/account">{{ 'account.title' | translate }}</a>
+    <app-icon name="chevron-right" />
+    <a routerLink="/account/orders">{{ 'account.invoicesShort' | translate }}</a>
+    <app-icon name="chevron-right" />
+    <span class="ref" aria-current="page">{{ orderNo() }}</span>
+  </nav>
 
   @if (loading()) {
     <div class="trk">
@@ -21,7 +23,7 @@
     <div class="trk">
       <div>
         <span class="eyebrow">
-          {{ orderNo() }}
+          <span class="ref">{{ orderNo() }}</span>
           @if (order()?.vendor; as vendor) {
             · <bdi>{{ vendor.name }}</bdi>
           }
@@ -30,14 +32,13 @@
               · {{ parcel.carrier }}
             }
             @if (parcel.tracking_number) {
-              {{ parcel.tracking_number }}
+              <span class="ref">{{ parcel.tracking_number }}</span>
             }
           }
         </span>
         <h1 class="display">
           @if (delivered()) {
-            {{ 'tracking.deliveredTitle' | translate }}
-            <em>{{ 'tracking.deliveredEm' | translate }}</em>
+            {{ 'tracking.deliveredTitle' | translate }} {{ 'tracking.deliveredEm' | translate }}
           } @else if (partiallyDelivered()) {
             {{ 'tracking.partiallyDelivered' | translate }}
           } @else {
@@ -52,7 +53,7 @@
         @if (shipments().length > 1) {
           <nav class="parcels" [attr.aria-label]="'tracking.parcels' | translate">
             @for (parcel of shipments(); track parcel.id; let number = $index) {
-              <button type="button" class="chip" [class.on]="selectedShipmentId() === parcel.id"
+              <button type="button" class="chip"
                 [attr.aria-pressed]="selectedShipmentId() === parcel.id" (click)="selectedShipmentId.set(parcel.id)">
                 {{ 'tracking.parcelNumber' | translate: { number: number + 1 } }}
                 @if (parcel.status_label) { · {{ parcel.status_label }} }
@@ -113,7 +114,7 @@
       </div>
 
       <aside class="summary">
-        <h3 class="display">{{ (shipment()?.items ? 'tracking.inThisParcel' : 'account.items') | translate }}</h3>
+        <h2 class="display">{{ (shipment()?.items ? 'tracking.inThisParcel' : 'account.items') | translate }}</h2>
         @for (item of items(); track item.id) {
           <div class="mini">
             <app-photo
@@ -133,7 +134,7 @@
                 }
               </small>
             </div>
-            <span class="mono">{{ item.line_total | money: currency() : false }}</span>
+            <span class="amt">{{ item.line_total | money: currency() : false }}</span>
           </div>
         } @empty {
           <p class="muted small">{{ 'tracking.itemsUnavailable' | translate }}</p>
@@ -157,9 +158,9 @@
             <span class="end">
               {{ parcel.carrier || '—' }}
               @if (parcel.tracking_number) {
-                · {{ parcel.tracking_number }}
-                <button type="button" class="chip copy" (click)="copyTracking()">
-                  <lucide-icon name="copy" /> {{ 'common.copy' | translate }}
+                · <span class="ref">{{ parcel.tracking_number }}</span>
+                <button type="button" class="btn quiet sm copy" (click)="copyTracking()">
+                  <app-icon name="copy" /> {{ 'common.copy' | translate }}
                 </button>
               }
             </span>
@@ -186,7 +187,7 @@
           >
         </div>
         <div class="secure">
-          <lucide-icon name="sparkles" /> {{ 'tracking.pointsOnDelivery' | translate }}
+          <app-icon name="sparkles" /> {{ 'tracking.pointsOnDelivery' | translate }}
         </div>
       </aside>
     </div>

@@ -47,7 +47,8 @@ export class StorefrontSettingsStore {
 
   readonly settings = this.settingsSignal.asReadonly();
   readonly design = computed(() => this.draftDesign() ?? this.settings()?.design);
-  readonly siteName = computed(() => this.design()?.site_name || 'CartJoin');
+  /** Tenant store name; empty until the tenant sets one (never the platform brand). */
+  readonly siteName = computed(() => this.design()?.site_name || '');
   readonly designLogo = computed(() => this.design()?.logo_url || null);
   readonly logoUrl = computed(() => this.designLogo() ?? this.settings()?.branding?.logo_url);
   readonly previewTenantKey = computed(() => this.settings()?.preview_tenant_key);
@@ -73,6 +74,7 @@ export class StorefrontSettingsStore {
 
   constructor() {
     effect(() => {
+      this.theme.applyDefault(this.design()?.default_theme);
       this.theme.applyColors(this.design()?.colors, this.settings()?.branding?.accent_color);
       this.applyFavicon(
         this.design()?.chrome?.favicon_url ?? this.settings()?.branding?.favicon_url,
@@ -173,12 +175,9 @@ export class StorefrontSettingsStore {
   private applyFavicon(url: string | null | undefined): void {
     const link = this.document.querySelector<HTMLLinkElement>('link[rel="icon"]');
     if (link) {
-      link.href = url || 'cartjoin-mark.svg';
-      if (url) {
-        link.removeAttribute('type');
-      } else {
-        link.type = 'image/svg+xml';
-      }
+      // No tenant favicon → an empty icon (never the CartJoin platform mark).
+      link.href = url || 'data:,';
+      link.removeAttribute('type');
     }
   }
 }

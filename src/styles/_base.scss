@@ -1,3 +1,5 @@
+@use 'cartjoin-tokens' as cj;
+
 *,
 *::before,
 *::after {
@@ -12,10 +14,10 @@ html {
 
 body {
   background: var(--paper);
-  color: var(--ink);
+  color: var(--text);
   font-family: var(--font-body);
-  font-size: 16px;
-  line-height: 1.5;
+  font-size: var(--cj-text-base);
+  line-height: var(--cj-leading-normal);
   letter-spacing: 0;
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
@@ -76,30 +78,46 @@ app-root {
   font-variant-numeric: tabular-nums;
 }
 
-/* icons (lucide-angular renders <svg class="lucide">) */
-svg.lucide {
-  width: 1.15em;
-  height: 1.15em;
-  stroke-width: 1.5;
-  flex: none;
-  vertical-align: -0.2em;
-}
-
 .sr-only {
   position: absolute;
   width: 1px;
   height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
 
-:where(button, a, input, select, textarea, summary):focus-visible {
-  outline: 2px solid var(--accent) !important;
-  outline-offset: 4px;
-}
-:where(h1, h2, h3, h4, h5, h6, strong, b) {
+/* Skip link: first focusable element on every page. */
+.skip-link {
+  position: fixed;
+  inset-block-start: var(--cj-space-2);
+  inset-inline-start: var(--cj-space-2);
+  z-index: var(--cj-z-toast);
+  padding: var(--cj-space-3) var(--cj-space-4);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-ink);
   font-weight: 500;
+  transform: translateY(-200%);
+  &:focus-visible {
+    transform: none;
+  }
+}
+
+/* One focus ring everywhere: 2px accent + 2px offset (contrast-guarded --focus). */
+:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus) !important;
+  outline-offset: 2px;
+}
+:where(h1, h2, h3, h4, h5, h6) {
+  color: var(--ink);
+  font-weight: 500;
+}
+:where(strong, b) {
+  font-weight: 600;
 }
 :where(em, i, cite) {
   font-style: normal;
@@ -110,6 +128,10 @@ svg.lucide {
 bdi {
   unicode-bidi: isolate;
 }
+.mono,
+.num {
+  font-family: var(--font-mono);
+}
 .price,
 .mono,
 .qty,
@@ -119,14 +141,14 @@ bdi {
 }
 .maker {
   display: block;
-  font-family: var(--font-accent);
-  font-size: 14px;
-  line-height: 1.6;
+  font-family: var(--font-body);
+  font-size: var(--cj-text-sm);
+  line-height: var(--cj-leading-normal);
   color: var(--ink-2);
 }
 html[dir='rtl'] {
   body {
-    line-height: 1.7;
+    line-height: var(--cj-leading-relaxed);
   }
   *,
   *::before,
@@ -135,9 +157,6 @@ html[dir='rtl'] {
   }
   .display {
     line-height: 1.4;
-  }
-  .maker {
-    font-size: 14px;
   }
   .icon-directional {
     transform: scaleX(-1);
@@ -150,13 +169,14 @@ html[dir='rtl'] {
     text-align: end;
   }
 }
-@media (max-width: 600px) {
+/* Touch targets: 44px minimum on touch-sized screens. */
+@include cj.cj-down(md) {
   button,
   .btn,
   summary {
-    min-height: 44px;
+    min-height: var(--cj-size-touch);
   }
-  button:has(lucide-icon),
+  button:has(app-icon),
   .icon-btn {
     min-width: 44px;
   }
@@ -174,6 +194,6 @@ html[dir='rtl'] {
   a.chip {
     display: inline-flex;
     align-items: center;
-    min-block-size: 44px;
+    min-block-size: var(--cj-size-touch);
   }
 }

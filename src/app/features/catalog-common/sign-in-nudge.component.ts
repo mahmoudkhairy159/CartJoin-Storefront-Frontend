@@ -1,10 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { LogIn, LucideAngularModule } from 'lucide-angular';
-import { provideLucideIcons } from '@shared/icons';
 
 import { EmptyStateComponent } from '@shared/components';
+import { IconComponent } from '@shared/icons';
 
 /**
  * Shown in place of an auth-gated directory (categories, brands, vendors,
@@ -12,13 +11,12 @@ import { EmptyStateComponent } from '@shared/components';
  */
 @Component({
   selector: 'app-sign-in-nudge',
-  imports: [RouterLink, TranslatePipe, EmptyStateComponent, LucideAngularModule],
-  providers: [provideLucideIcons({ LogIn })],
+  imports: [RouterLink, TranslatePipe, EmptyStateComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-empty-state [title]="title() | translate" [body]="body() | translate">
       <a class="btn" routerLink="/auth/sign-in" [queryParams]="{ returnUrl: returnUrl() }">
-        <lucide-icon name="log-in" />
+        <app-icon name="log-in" />
         {{ 'common.signIn' | translate }}
       </a>
     </app-empty-state>

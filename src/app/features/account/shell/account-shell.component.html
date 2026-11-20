@@ -30,45 +30,45 @@
             [routerLinkActiveOptions]="{ exact: item.path === '' }"
             [ariaCurrentWhenActive]="'page'"
           >
-            <span><lucide-icon [name]="item.icon" />{{ item.key | translate }}</span>
+            <span><app-icon [name]="item.icon" />{{ item.key | translate }}</span>
             @if (item.badge && item.badge() > 0) {
               <small>{{ item.badge() }}</small>
             }
           </a>
         }
-        <h6>{{ 'account.money' | translate }}</h6>
+        <p class="group">{{ 'account.money' | translate }}</p>
         @for (item of money; track item.path) {
           <a
             [routerLink]="['/account', item.path]"
             routerLinkActive="on"
             [ariaCurrentWhenActive]="'page'"
           >
-            <span><lucide-icon [name]="item.icon" />{{ item.key | translate }}</span>
+            <span><app-icon [name]="item.icon" />{{ item.key | translate }}</span>
           </a>
         }
-        <h6>{{ 'account.settings' | translate }}</h6>
+        <p class="group">{{ 'account.settings' | translate }}</p>
         @for (item of settings; track item.path) {
           <a
             [routerLink]="['/account', item.path]"
             routerLinkActive="on"
             [ariaCurrentWhenActive]="'page'"
           >
-            <span><lucide-icon [name]="item.icon" />{{ item.key | translate }}</span>
+            <span><app-icon [name]="item.icon" />{{ item.key | translate }}</span>
             @if (item.badge && item.badge() > 0) {
               <small>{{ item.badge() }}</small>
             }
           </a>
         }
         <button type="button" class="signout" (click)="signOut()">
-          <span><lucide-icon name="log-out" />{{ 'common.signOut' | translate }}</span>
+          <span><app-icon name="log-out" />{{ 'common.signOut' | translate }}</span>
         </button>
       </nav>
     </aside>
 
-    <main class="acct-main">
+    <div class="acct-main">
       @if (session.isAuthenticated()) {
         <router-outlet />
       }
-    </main>
+    </div>
   </div>
 </div>

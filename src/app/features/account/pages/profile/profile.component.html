@@ -2,19 +2,19 @@
 
 <!-- Details -->
 <section class="co-sec">
-  <h3>
-    <span><lucide-icon name="user-round" /></span> {{ 'account.details' | translate }}
-  </h3>
+  <h2>
+    <span><app-icon name="user-round" /></span> {{ 'account.details' | translate }}
+  </h2>
   <form [formGroup]="details" (ngSubmit)="saveDetails()" novalidate>
     <div class="avatar-row">
       @if (customer()?.image_url; as url) {
         <img class="avatar" [src]="url" [alt]="customer()?.name ?? ''" />
       } @else {
-        <div class="avatar letter">{{ (customer()?.name ?? '?').charAt(0) }}</div>
+        <div class="avatar letter" aria-hidden="true">{{ (customer()?.name ?? '?').charAt(0) }}</div>
       }
-      <label class="chip">
-        <lucide-icon name="pencil" /> {{ 'account.changePhoto' | translate }}
-        <input type="file" accept="image/*" hidden (change)="onImage($event)" />
+      <label class="btn ghost sm photo-btn">
+        <app-icon name="pencil" /> {{ 'account.changePhoto' | translate }}
+        <input type="file" accept="image/*" class="sr-only" (change)="onImage($event)" />
       </label>
     </div>
     <div class="f2">
@@ -56,7 +56,6 @@
       <button
         type="button"
         class="toggle"
-        [class.on]="darkMode()"
         role="switch"
         [attr.aria-checked]="darkMode()"
         (click)="toggleDarkMode()"
@@ -73,9 +72,9 @@
 <app-marketing-consent />
 
 <section class="co-sec">
-  <h3>
-    <span><lucide-icon name="home" /></span> {{ 'account.addresses' | translate }}
-  </h3>
+  <h2>
+    <span><app-icon name="home" /></span> {{ 'account.addresses' | translate }}
+  </h2>
   @if (addressesLoading()) {
     <div class="addr-cards">
       <div class="skel addr-skel"></div>
@@ -95,17 +94,16 @@
           }}</b>
           {{ addressLine(address) }}
           @if (address.phone) {
-            <br />{{ address.phone }}
+            <br /><bdi dir="ltr">{{ address.phone }}</bdi>
           }
-          <div class="mini-map" aria-hidden="true"></div>
           <div class="addr-acts">
-            <button type="button" class="chip" (click)="startEdit(address)">
+            <button type="button" class="btn ghost sm" (click)="startEdit(address)">
               {{ 'common.edit' | translate }}
             </button>
             @if (!address.is_default_shipping) {
               <button
                 type="button"
-                class="chip"
+                class="btn ghost sm"
                 (click)="setDefault(address, 'shipping')"
                 [disabled]="busyAddress() === address.id"
               >
@@ -115,7 +113,7 @@
             @if (!address.is_default_billing) {
               <button
                 type="button"
-                class="chip"
+                class="btn ghost sm"
                 (click)="setDefault(address, 'billing')"
                 [disabled]="busyAddress() === address.id"
               >
@@ -124,12 +122,12 @@
             }
             <button
               type="button"
-              class="chip danger"
+              class="btn sm danger icon-only"
               (click)="deleteAddress(address)"
               [disabled]="busyAddress() === address.id"
               [attr.aria-label]="'common.remove' | translate"
             >
-              <lucide-icon name="trash-2" />
+              <app-icon name="trash-2" />
             </button>
           </div>
         </div>
@@ -141,7 +139,7 @@
 
   @if (editing(); as target) {
     <div class="edit-box body">
-      <h4>{{ (target === 'new' ? 'checkout.addAddress' : 'account.editAddress') | translate }}</h4>
+      <h3>{{ (target === 'new' ? 'checkout.addAddress' : 'account.editAddress') | translate }}</h3>
       <app-address-form [form]="addressForm()" [showLabel]="true" />
       <div class="actions">
         <button type="button" class="btn ghost sm" (click)="cancelEdit()">
@@ -154,16 +152,16 @@
     </div>
   } @else {
     <button type="button" class="btn ghost sm" (click)="startAdd()">
-      <lucide-icon name="plus" /> {{ 'account.addAddress' | translate }}
+      <app-icon name="plus" /> {{ 'account.addAddress' | translate }}
     </button>
   }
 </section>
 
 <!-- Password -->
 <section class="co-sec">
-  <h3>
-    <span><lucide-icon name="key-round" /></span> {{ 'account.changePassword' | translate }}
-  </h3>
+  <h2>
+    <span><app-icon name="key-round" /></span> {{ 'account.changePassword' | translate }}
+  </h2>
   @if (!showPassword()) {
     <button type="button" class="btn ghost sm" (click)="showPassword.set(true)">
       {{ 'account.changePassword' | translate }}
@@ -216,9 +214,9 @@
 
 <!-- Danger zone -->
 <section class="co-sec danger">
-  <h3>
-    <span><lucide-icon name="triangle-alert" /></span> {{ 'account.dangerZone' | translate }}
-  </h3>
+  <h2>
+    <span><app-icon name="triangle-alert" /></span> {{ 'account.dangerZone' | translate }}
+  </h2>
   <p class="muted small">{{ 'account.deleteAccountBody' | translate }}</p>
   <div class="actions">
     @if (confirmingDelete()) {
@@ -227,14 +225,14 @@
       </button>
       <button
         type="button"
-        class="btn sm danger-btn"
+        class="btn sm danger"
         (click)="deleteAccount()"
         [disabled]="deleting()"
       >
         {{ (deleting() ? 'account.deleting' : 'account.confirmDelete') | translate }}
       </button>
     } @else {
-      <button type="button" class="btn ghost sm danger-btn" (click)="deleteAccount()">
+      <button type="button" class="btn ghost sm danger-text" (click)="deleteAccount()">
         {{ 'account.deleteAccount' | translate }}
       </button>
     }

@@ -9,7 +9,6 @@ import {
 } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Router, RouterLink } from '@angular/router';
-import { LucideAngularModule, Plus } from 'lucide-angular';
 import { Subscription, finalize } from 'rxjs';
 
 import { CartApi } from '@core/api/cart.api';
@@ -19,7 +18,7 @@ import { CartStore } from '@core/state/cart.store';
 import { isZeroMoney } from '@domain/money';
 import { GiftCard, GiftCardPurchase, GiftCardValidation } from '@domain/models/money-loyalty.model';
 import { EmptyStateComponent, SkeletonComponent } from '@shared/components';
-import { provideLucideIcons } from '@shared/icons';
+import { IconComponent } from '@shared/icons';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { AccountStore } from '../../account.store';
 
@@ -34,9 +33,8 @@ import { AccountStore } from '../../account.store';
     MoneyPipe,
     SkeletonComponent,
     EmptyStateComponent,
-    LucideAngularModule,
+    IconComponent,
   ],
-  providers: [provideLucideIcons({ Plus })],
   templateUrl: './gift-cards.component.html',
   styleUrl: './gift-cards.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

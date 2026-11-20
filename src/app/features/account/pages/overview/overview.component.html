@@ -1,5 +1,5 @@
 <h1 class="display">
-  {{ greetingKey() | translate }}, <em>{{ firstName() }}</em>
+  {{ greetingKey() | translate }}, <bdi>{{ firstName() }}</bdi>
 </h1>
 
 <div class="kpis">
@@ -15,7 +15,7 @@
     } @else if (store.walletLoading()) {
       <b class="skel kpi-skel"></b>
     } @else {
-      <button class="btn" (click)="store.loadWallet(true)">{{ 'walletOps.retry' | translate }}</button>
+      <button type="button" class="btn ghost sm" (click)="store.loadWallet(true)">{{ 'walletOps.retry' | translate }}</button>
     }
   </div>
   <div class="kpi saffron">

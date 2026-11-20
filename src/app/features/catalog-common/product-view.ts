@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslateService } from '@ngx-translate/core';
 import { map } from 'rxjs';
 
-import { gradientFor, photoUrl } from '@core/placeholders';
+import { photoUrl } from '@core/placeholders';
 import { Product, ProductVariant, RecommendedProduct } from '@domain/models/catalog.model';
 
 /** One segment of a Vero-style headline; `em` segments render in italic serif. */
@@ -106,8 +106,9 @@ export function productHoverImage(product: Product | null | undefined): string |
   return images.find((_, index) => index !== primaryIndex)?.url ?? null;
 }
 
-export function productGradient(product: Product | RecommendedProduct | null | undefined, seed = 0): string {
-  return gradientFor(product?.id ?? seed);
+/** @deprecated Gradient fallbacks were removed; kept only until remaining callers (home) drop it. Always `'none'`. */
+export function productGradient(_product?: Product | RecommendedProduct | null, _seed = 0): string {
+  return 'none';
 }
 
 export function recommendedImage(item: RecommendedProduct, seed = 0): string {
@@ -122,7 +123,7 @@ export function reviewCountOf(product: Product): number {
   return product.rating_summary?.review_count ?? product.review_count ?? 0;
 }
 
-/** Star string for a 0–5 rating (rounded), e.g. "★★★★☆". */
+/** @deprecated Unicode stars are not icons; render `star` / `star-fill` app-icons instead. */
 export function stars(rating: number): string {
   const full = Math.max(0, Math.min(5, Math.round(rating)));
   return '★'.repeat(full) + '☆'.repeat(5 - full);
@@ -132,7 +133,7 @@ export function initialOf(name: string | null | undefined): string {
   return (name ?? '').trim().charAt(0).toUpperCase();
 }
 
-/** Two-digit index label ("01", "02") used by the editorial lists. */
+/** @deprecated Decorative "01" numbering is retired; no catalogue page uses it any more. */
 export function pad2(index: number): string {
   return String(index + 1).padStart(2, '0');
 }

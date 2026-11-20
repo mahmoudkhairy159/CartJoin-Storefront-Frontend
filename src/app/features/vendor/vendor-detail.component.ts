@@ -11,24 +11,15 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import {
-  BadgeCheck,
-  LucideAngularModule,
-  MapPin,
-  MessageCircle,
-  RotateCcw,
-  Warehouse,
-} from 'lucide-angular';
-import { provideLucideIcons } from '@shared/icons';
 import { Subscription, forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
 import { CatalogApi } from '@core/api/catalog.api';
-import { gradientFor, photoUrl } from '@core/placeholders';
+import { photoUrl } from '@core/placeholders';
 import { Product, Vendor, VendorAddress } from '@domain/models/catalog.model';
-import { EmptyStateComponent, ProductCardComponent, SkeletonComponent } from '@shared/components';
+import { EmptyStateComponent, PhotoComponent, ProductCardComponent, SkeletonComponent } from '@shared/components';
 import { NotFoundComponent } from '../not-found/not-found.component';
-import { initialOf } from '../catalog-common/product-view';
+import { IconComponent } from '@shared/icons';
 
 const ADDRESS_ICONS: Record<string, string> = {
   returns: 'rotate-ccw',
@@ -51,9 +42,9 @@ const ADDRESS_ICONS: Record<string, string> = {
     SkeletonComponent,
     EmptyStateComponent,
     NotFoundComponent,
-    LucideAngularModule,
+    IconComponent,
+    PhotoComponent,
   ],
-  providers: [provideLucideIcons({ MapPin, Warehouse, RotateCcw, BadgeCheck, MessageCircle })],
   templateUrl: './vendor-detail.component.html',
   styleUrl: './vendor.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -79,12 +70,10 @@ export class VendorDetailComponent {
   readonly logo = computed(() =>
     photoUrl(this.vendor()?.logo_url, 'vendors', this.vendor()?.id ?? 0),
   );
-  readonly gradient = computed(() => gradientFor(this.vendor()?.id ?? 0));
   readonly since = computed(() => {
     const raw = this.vendor()?.approved_since;
     return raw ? String(new Date(raw).getFullYear()) : null;
   });
-  readonly initialOf = initialOf;
 
   constructor() {
     effect(() => {

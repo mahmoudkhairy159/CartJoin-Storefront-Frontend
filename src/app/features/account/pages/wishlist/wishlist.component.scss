@@ -3,13 +3,13 @@
 .wl {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
+  gap: var(--cj-space-6);
 }
 
 .acts {
   display: flex;
-  gap: 8px;
-  margin-block-start: 8px;
+  gap: var(--cj-space-2);
+  margin-block-start: var(--cj-space-2);
 
   .grow {
     flex: 1;
@@ -17,10 +17,10 @@
 }
 
 .badge {
-  margin-block-start: 8px;
+  margin-block-start: var(--cj-space-2);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1023.98px) {
   .wl {
     grid-template-columns: repeat(2, 1fr);
   }

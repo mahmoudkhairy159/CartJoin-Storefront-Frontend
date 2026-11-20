@@ -1,77 +1,111 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { Toast, ToastService } from '@core/notifications/toast.service';
+import { IconComponent } from '@shared/icons';
 
-/** `<app-toast-host>` — the single bottom pill from `ToastService.current`, with an Undo chip. */
+/**
+ * `<app-toast-host>` — the single bottom toast from `ToastService.current`,
+ * with an Undo action. Both live regions stay in the DOM so screen readers
+ * hear every message; errors are announced assertively.
+ */
 @Component({
   selector: 'app-toast-host',
-  imports: [TranslatePipe],
+  imports: [NgTemplateOutlet, TranslatePipe, IconComponent],
   template: `
-    @if (toast.current(); as t) {
-      <div class="toast" [class]="t.tone" role="status" aria-live="polite">
-        <i></i>
-        <span>{{ t.translate ? (t.message | translate) : t.message }}</span>
+    <div class="live" role="status" aria-live="polite" aria-atomic="true">
+      @if (toast.current(); as t) {
+        @if (t.tone !== 'danger') {
+          <ng-container *ngTemplateOutlet="body; context: { $implicit: t }" />
+        }
+      }
+    </div>
+    <div class="live" role="alert" aria-live="assertive" aria-atomic="true">
+      @if (toast.current(); as t) {
+        @if (t.tone === 'danger') {
+          <ng-container *ngTemplateOutlet="body; context: { $implicit: t }" />
+        }
+      }
+    </div>
+
+    <ng-template #body let-t>
+      <div class="toast" [class]="t.tone">
+        @if (t.tone !== 'neutral') {
+          <app-icon class="tone" [name]="t.tone === 'danger' ? 'triangle-alert' : 'check'" />
+        }
+        <span class="msg">{{ t.translate ? (t.message | translate) : t.message }}</span>
         @if (t.undo) {
-          <button type="button" class="undo" (click)="undo(t)">
+          <button type="button" class="btn sm ghost undo" (click)="undo(t)">
             {{ 'common.undo' | translate }}
           </button>
         }
+        <button
+          type="button"
+          class="icon-btn"
+          (click)="toast.dismiss(t.id)"
+          [attr.aria-label]="'common.close' | translate"
+        >
+          <app-icon name="x" />
+        </button>
       </div>
-    }
+    </ng-template>
   `,
   styles: `
     .toast {
       position: fixed;
-      inset-block-end: 24px;
-      inset-inline: 16px;
+      inset-block-end: var(--cj-space-6);
+      inset-inline: var(--cj-space-4);
       margin-inline: auto;
-
-      background: var(--ink);
-      color: var(--paper);
-      padding: 16px 24px;
-      border-radius: var(--radius-sm);
-      font-size: 14px;
+      width: fit-content;
+      max-width: min(calc(100vw - 32px), 560px);
+      background: var(--elevated);
+      color: var(--ink);
+      border: 1px solid var(--hairline);
+      padding-inline: var(--cj-space-4) var(--cj-space-1);
+      border-radius: var(--radius-md);
+      font-size: var(--cj-text-md);
       font-weight: 500;
       z-index: 99;
-      box-shadow: var(--shadow-2);
+      box-shadow: var(--shadow-3);
       display: flex;
-      gap: 12px;
+      gap: var(--cj-space-3);
       align-items: center;
-      max-width: min(92vw, 560px);
-      i {
-        width: 8px;
-        height: 8px;
-        background: var(--accent);
-        border-radius: 50%;
+      animation: rise var(--dur-base) var(--ease);
+
+      .tone {
         flex: none;
+        color: var(--muted);
       }
-
-      &.success i {
-        background: var(--accent-2);
+      &.success .tone {
+        color: var(--success);
       }
-
-      &.danger i {
-        background: var(--danger);
+      &.danger {
+        border-color: color-mix(in oklab, var(--danger) 35%, var(--hairline));
+        .tone {
+          color: var(--danger);
+        }
+      }
+      .msg {
+        padding-block: var(--cj-space-2);
       }
     }
 
     .undo {
-      display: inline-flex;
-      gap: 8px;
-      align-items: center;
-      margin-inline-start: 4px;
-      padding: 4px 8px;
-      border-radius: var(--radius-sm);
-      background: var(--accent);
-      color: var(--accent-ink);
-      font-size: 12px;
-      font-weight: 500;
+      flex: none;
+      min-height: var(--cj-size-touch);
     }
 
-    @media (max-width: 860px) {
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+    }
+
+    @media (max-width: 1023.98px) {
       .toast {
-        inset-block-end: calc(16px + var(--mobile-nav-height, 0px));
+        inset-block-end: calc(var(--cj-space-4) + var(--mobile-nav-height, 0px));
       }
     }
   `,
