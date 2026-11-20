@@ -8,6 +8,7 @@ import { compareMoney } from '@domain/money';
 import { EmptyStateComponent, ProductCardComponent, SkeletonComponent } from '@shared/components';
 import { wishlistItemToProduct } from '../../../commerce-common/product-adapters';
 import { IconComponent } from '@shared/icons';
+import { PageNavComponent } from '@shared/components/page-nav/page-nav.component';
 
 /** Saved variants as product cards with "Move to cart" / remove. */
 @Component({
@@ -19,6 +20,7 @@ import { IconComponent } from '@shared/icons';
     EmptyStateComponent,
     SkeletonComponent,
     IconComponent,
+    PageNavComponent,
   ],
   templateUrl: './wishlist.component.html',
   styleUrl: './wishlist.component.scss',

@@ -9,8 +9,8 @@ import { ApiClient } from './api-client.service';
 export class WishlistApi {
   private readonly api = inject(ApiClient);
 
-  get(): Observable<Wishlist | undefined> {
-    return this.api.get<Wishlist>('wishlist');
+  get(page = 1): Observable<Wishlist | undefined> {
+    return this.api.get<Wishlist>('wishlist', { params: { page } });
   }
 
   add(variantId: number): Observable<Wishlist | undefined> {

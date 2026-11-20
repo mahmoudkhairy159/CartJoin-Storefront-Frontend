@@ -1,5 +1,5 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
-import { Subscription, finalize } from 'rxjs';
+import { Subscription, finalize, of, switchMap } from 'rxjs';
 
 import { WishlistApi } from '@core/api/wishlist.api';
 import { ToastService } from '@core/notifications/toast.service';
@@ -18,16 +18,20 @@ export class WishlistStore {
   private readonly readingScope = signal<string | null>(null);
   private request?: Subscription;
 
-  readonly items = computed<WishlistItem[]>(() => {
+  private readonly activeWishlist = computed(() => {
     const current = this.wishlistSignal();
-    return current?.scope === this.access.scope() ? current.wishlist?.items ?? [] : [];
+    return current?.scope === this.access.scope() ? current.wishlist : null;
   });
-  readonly count = computed(() => this.items().length);
+  readonly items = computed<WishlistItem[]>(() => this.activeWishlist()?.items ?? []);
+  readonly count = computed(() => this.activeWishlist()?.items_count ?? this.items().length);
+  readonly pagination = computed(() => this.activeWishlist()?.pagination ?? null);
   readonly loading = computed(() => {
     const scope = this.access.scope();
     return scope !== null && this.readingScope() === scope;
   });
-  readonly variantIds = computed(() => new Set(this.items().map((item) => item.variant.id)));
+  readonly variantIds = computed(() =>
+    new Set(this.activeWishlist()?.variant_ids ?? this.items().map((item) => item.variant.id)),
+  );
   readonly purchasesPaused = this.cart.purchasesPaused;
   readonly canAdd = computed(() => this.access.isAvailable(WISHLIST_ADD));
   readonly addMessageKey = computed(() => this.access.messageKey(WISHLIST_ADD));
@@ -50,14 +54,29 @@ export class WishlistStore {
     return variantId !== undefined && this.variantIds().has(variantId);
   }
 
-  refresh(force = false): void {
+  selectPage(page: number): void {
+    const pagination = this.pagination();
+    if (pagination && page !== pagination.current_page && page >= 1 && page <= pagination.last_page) {
+      this.refresh(true, page);
+    }
+  }
+
+  refresh(force = false, page = this.pagination()?.current_page ?? 1): void {
     const scope = this.access.scope();
     if (!scope || (!force && scope === this.readingScope())) {
       return;
     }
     this.request?.unsubscribe();
     this.readingScope.set(scope);
-    this.request = this.api.get().pipe(finalize(() => this.readingScope.set(null))).subscribe({
+    this.request = this.api.get(page).pipe(
+      switchMap((wishlist) => {
+        const pagination = wishlist?.pagination;
+        return pagination && pagination.current_page > pagination.last_page
+          ? this.api.get(pagination.last_page)
+          : of(wishlist);
+      }),
+      finalize(() => this.readingScope.set(null)),
+    ).subscribe({
       next: (wishlist) => {
         if (scope === this.access.scope()) {
           this.wishlistSignal.set({ scope, wishlist: wishlist ?? null });
@@ -90,9 +109,6 @@ export class WishlistStore {
         if (scope !== this.access.scope()) {
           return;
         }
-        // The mutation answers with the whole refreshed wishlist — re-sync
-        // from the server instead of setting it wholesale (an item-shaped
-        // payload here used to wipe items() until a full page reload).
         this.refresh(true);
         this.toast.show(added ? 'wishlist.saved' : 'wishlist.removed');
       },

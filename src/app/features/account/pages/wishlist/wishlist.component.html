@@ -40,6 +40,8 @@
       </div>
     }
   </div>
+  <app-page-nav [pagination]="wishlist.pagination()" [busy]="wishlist.loading()"
+    (pageChange)="wishlist.selectPage($event)" />
 } @else {
   <app-empty-state
     [title]="'account.nothingSaved' | translate"

@@ -11,10 +11,12 @@ import {
   throwError,
 } from 'rxjs';
 
+import { offsetPageParams } from '@cartjoin/dashboard-core/pagination';
 import { EngagementApi } from '@core/api/engagement.api';
 import { MoneyApi } from '@core/api/money.api';
 import { OrdersApi } from '@core/api/orders.api';
 import { SessionStore } from '@core/auth/session.store';
+import { Paginated } from '@core/models/paginated.model';
 import { TenantService } from '@core/tenant/tenant.service';
 import { OrderStatus, orderStep } from '@domain/enums/order-status.enum';
 import { Invoice } from '@domain/models/commerce.model';
@@ -22,7 +24,7 @@ import { LoyaltyAccount, WalletAccount } from '@domain/models/money-loyalty.mode
 
 interface AccountData {
   invoices: Invoice[];
-  wallet: WalletAccount[];
+  wallet: { page: Paginated<WalletAccount> | null; primary: WalletAccount | null };
   loyalty: LoyaltyAccount | null;
   unread: number;
 }
@@ -59,7 +61,7 @@ export class AccountStore {
     source: this.scope,
     computation: (): AccountCache => ({
       invoices: { value: [], loaded: false, loading: false },
-      wallet: { value: [], loaded: false, loading: false },
+      wallet: { value: { page: null, primary: null }, loaded: false, loading: false },
       loyalty: { value: null, loaded: false, loading: false },
       unread: { value: 0, loaded: false, loading: false },
     }),
@@ -68,7 +70,8 @@ export class AccountStore {
   readonly invoices = computed(() => this.cache().invoices.value);
   readonly invoicesLoaded = computed(() => this.cache().invoices.loaded);
   readonly invoicesLoading = computed(() => this.cache().invoices.loading);
-  readonly wallets = computed(() => this.cache().wallet.value);
+  readonly walletPage = computed(() => this.cache().wallet.value.page);
+  readonly wallets = computed(() => this.walletPage()?.items ?? []);
   readonly walletLoaded = computed(() => this.cache().wallet.loaded);
   readonly walletLoading = computed(() => this.cache().wallet.loading);
   readonly loyalty = computed(() => this.cache().loyalty.value);
@@ -77,12 +80,7 @@ export class AccountStore {
   readonly unreadNotifications = computed(() => this.cache().unread.value);
   readonly notificationsLoaded = computed(() => this.cache().unread.loaded);
 
-  readonly primaryWallet = computed(
-    () =>
-      this.wallets().find((w) => w.status.name.toLowerCase() === 'active') ??
-      this.wallets()[0] ??
-      null,
-  );
+  readonly primaryWallet = computed(() => this.cache().wallet.value.primary);
   readonly openOrders = computed(() =>
     this.invoices()
       .flatMap((invoice) => invoice.orders ?? [])
@@ -129,8 +127,11 @@ export class AccountStore {
     this.patch('invoices', { value: next });
   }
 
-  loadWallet(force = false): void {
-    this.load('wallet', this.money.walletAccounts(), (accounts) => accounts, force);
+  loadWallet(force = false, page = this.walletPage()?.pagination.current_page ?? 1): void {
+    this.load('wallet', this.money.walletAccounts(offsetPageParams(page)), (result) => ({
+      page: result,
+      primary: result.pagination.current_page === 1 ? (result.items[0] ?? null) : this.primaryWallet(),
+    }), force || page !== this.walletPage()?.pagination.current_page);
   }
 
   loadLoyalty(force = false): void {

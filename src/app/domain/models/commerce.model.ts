@@ -1,3 +1,4 @@
+import type { Pagination } from '@core/models/paginated.model';
 import {
   InvoiceStatus,
   OrderStatus,
@@ -528,4 +529,7 @@ export interface WishlistItem {
 
 export interface Wishlist {
   items: WishlistItem[];
+  items_count?: number;
+  pagination?: Pagination;
+  variant_ids?: number[];
 }

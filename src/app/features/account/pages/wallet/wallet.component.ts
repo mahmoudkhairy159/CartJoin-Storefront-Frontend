@@ -20,9 +20,11 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
 
 import { MoneyApi } from '@core/api/money.api';
+import { Pagination } from '@core/models/paginated.model';
 import { ToastService } from '@core/notifications/toast.service';
 import { WalletCashback, WalletLedgerEntry } from '@domain/models/money-loyalty.model';
 import { EmptyStateComponent, SkeletonComponent } from '@shared/components';
+import { PageNavComponent } from '@shared/components/page-nav/page-nav.component';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { AccountStore } from '../../account.store';
 
@@ -36,6 +38,7 @@ import { AccountStore } from '../../account.store';
     MoneyPipe,
     SkeletonComponent,
     EmptyStateComponent,
+    PageNavComponent,
   ],
   templateUrl: './wallet.component.html',
   styleUrl: './wallet.component.scss',
@@ -50,16 +53,15 @@ export class WalletComponent {
 
   readonly store = inject(AccountStore);
   readonly selectedId = signal('');
-  readonly wallet = computed(() => this.store.wallets().find(a => a.public_id === this.selectedId()) ?? this.store.primaryWallet());
-  readonly page = signal(1);
-  readonly lastPage = signal(1);
+  readonly wallet = computed(() => this.store.wallets().find(a => a.public_id === this.selectedId()) ?? this.store.wallets()[0] ?? null);
+  readonly ledgerPagination = signal<Pagination | null>(null);
   readonly ledgerError = signal(false);
   private ledgerRequest = 0;
   readonly ledger = signal<WalletLedgerEntry[]>([]);
   readonly ledgerLoading = signal(false);
   readonly cashback = signal<WalletCashback[]>([]);
-  readonly cashbackPage = signal(1);
-  readonly cashbackLastPage = signal(1);
+  readonly cashbackPagination = signal<Pagination | null>(null);
+  readonly cashbackLoading = signal(false);
   readonly cashbackError = signal(false);
   private cashbackRequest = 0;
   readonly claiming = signal(false);
@@ -80,8 +82,10 @@ export class WalletComponent {
         ++this.cashbackRequest;
         this.ledger.set([]);
         this.ledgerFor.set(null);
-        this.page.set(1);
-        this.lastPage.set(1);
+        this.selectedId.set('');
+        this.ledgerPagination.set(null);
+        this.cashbackPagination.set(null);
+        this.cashbackLoading.set(false);
         this.cashback.set([]);
         this.cashbackError.set(false);
         this.ledgerLoading.set(false);
@@ -93,6 +97,8 @@ export class WalletComponent {
       const account = this.wallet();
       if (account && this.ledgerFor() !== account.public_id) {
         this.ledgerFor.set(account.public_id);
+        this.ledger.set([]);
+        this.ledgerPagination.set(null);
         this.loadPage(1);
       }
     });
@@ -101,12 +107,15 @@ export class WalletComponent {
   loadCashback(page: number): void {
     const request = ++this.cashbackRequest;
     this.cashbackError.set(false);
-    this.store.request(this.api.cashback(page)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.cashbackLoading.set(true);
+    this.store.request(this.api.cashback(page)).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => { if (request === this.cashbackRequest) this.cashbackLoading.set(false); }),
+    ).subscribe({
       next: data => {
         if (request !== this.cashbackRequest) return;
         this.cashback.set(data?.items ?? []);
-        this.cashbackPage.set(data?.current_page ?? page);
-        this.cashbackLastPage.set(data?.last_page ?? 1);
+        this.cashbackPagination.set(data.pagination);
       },
       error: () => { if (request === this.cashbackRequest) this.cashbackError.set(true); },
     });
@@ -150,14 +159,13 @@ export class WalletComponent {
     const publicId = this.wallet()?.public_id;
     if (!publicId) return;
     const request = ++this.ledgerRequest;
-    this.page.set(page);
     this.ledgerError.set(false);
     this.ledgerLoading.set(true);
     this.store.request(this.api.walletLedger(publicId, { page, per_page: 20 })).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (response) => {
         if (request !== this.ledgerRequest || this.wallet()?.public_id !== publicId) return;
         this.ledger.set(response.items);
-        this.lastPage.set(response.pagination.last_page);
+        this.ledgerPagination.set(response.pagination);
         this.ledgerLoading.set(false);
       },
       error: () => {

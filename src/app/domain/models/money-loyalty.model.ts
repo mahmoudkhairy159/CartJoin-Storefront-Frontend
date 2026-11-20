@@ -10,6 +10,7 @@ export interface WalletAccount {
 export interface WalletCashback {
   order_id: number;
   currency_id: number;
+  currency_code?: string | null;
   basis_points: number;
   status: 'pending' | 'posted' | 'recovery';
   expected_amount: string;

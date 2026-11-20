@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { EMPTY, Observable, expand, map, reduce } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
 import { Paginated } from '@core/models/paginated.model';
 import {
@@ -21,12 +21,8 @@ export class MoneyApi {
   private readonly api = inject(ApiClient);
 
   /* ---------- Wallet ---------- */
-  walletAccounts(): Observable<WalletAccount[]> {
-    const load = (page: number) => this.api.list<WalletAccount>('wallet/accounts', { params: {page, per_page: 100} });
-    return load(1).pipe(
-      expand(result => result.pagination.current_page < result.pagination.last_page ? load(result.pagination.current_page + 1) : EMPTY),
-      reduce((all, result) => all.concat(result.items), [] as WalletAccount[]),
-    );
+  walletAccounts(params: QueryParams = {}): Observable<Paginated<WalletAccount>> {
+    return this.api.list<WalletAccount>('wallet/accounts', { params });
   }
 
   walletAccount(publicId: string): Observable<WalletAccount | undefined> {
@@ -35,7 +31,7 @@ export class MoneyApi {
   }
 
   cashback(page = 1) {
-    return this.api.get<{items: WalletCashback[]; current_page: number; last_page: number}>('wallet/cashback', {params: {page}});
+    return this.api.list<WalletCashback>('wallet/cashback', { params: { page } });
   }
 
   walletLedger(publicId: string, params: QueryParams = {}): Observable<Paginated<WalletLedgerEntry>> {
