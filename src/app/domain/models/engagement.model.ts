@@ -1,3 +1,5 @@
+import type { ImageSource } from '@cartjoin/dashboard-core/image';
+
 /* ---------- Reviews & Q&A ---------- */
 export interface ReviewResponse {
   body: string;
@@ -11,7 +13,7 @@ export interface Review {
   rating: number;
   title?: string | null;
   body: string;
-  images?: { url: string }[];
+  images?: { id?: number; url: string | null; variants?: ImageSource[] }[];
   is_verified_purchase: boolean;
   helpful_count: number;
   author_name?: string;

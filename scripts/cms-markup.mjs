@@ -87,24 +87,27 @@ function prepareBlock(block, base, language) {
   };
 }
 
-function renderBlock(block) {
+function renderBlock(block, base) {
   const heading = block.title ? '<h2>' + htmlEscape(block.title) + '</h2>' : '';
   const body = block.rendered_html ||
     (block.body || (!block.title && block.content)
       ? '<p>' + htmlEscape(block.body ?? block.content) + '</p>'
       : '');
-  const image = block.image_url
-    ? '<img class="cms-editorial-image" src="' + htmlEscape(block.image_url) + '" alt="' +
-      htmlEscape(block.image_alt) + '"' + imageLoadingMarkup + '>'
-    : '';
+  const image = renderImage({
+    url: block.image_url, alt_text: block.image_alt,
+    width: block.image_width ?? block.width, height: block.image_height ?? block.height,
+    variants: block.image_variants ?? block.variants,
+  }, base);
   const action = block.link_url && block.cta_label
     ? '<a href="' + htmlEscape(block.link_url) + '" rel="noopener noreferrer">' + htmlEscape(block.cta_label) + '</a>'
     : '';
   const products = block.products?.map((product) =>
     '<li><a href="' + htmlEscape(product.href) + '">' +
-    (product.image_url
-      ? '<img class="cms-editorial-image" src="' + htmlEscape(product.image_url) + '" alt=""' + imageLoadingMarkup + '>'
-      : '') +
+    renderImage({
+      url: product.image_url,
+      width: product.image_width ?? product.width, height: product.image_height ?? product.height,
+      variants: product.image_variants ?? product.variants,
+    }, base, '1 / 1') +
     htmlEscape(product.title) + '</a></li>'
   ).join('');
   const locale = block.content_locale;
@@ -114,19 +117,26 @@ function renderBlock(block) {
 }
 
 function renderMedia(media, base) {
-  const src = safeUrl(media.url, base);
-  if (!src || !/^image\/(avif|webp|png|jpeg|gif)$/iu.test(media.mime_type ?? '')) return '';
-  const srcset = (media.variants ?? []).flatMap((variant) => {
-    const url = safeUrl(variant.url, base);
-    return url && !url.includes(',') && Number.isSafeInteger(variant.width) && variant.width > 0
-      ? [url + ' ' + variant.width + 'w'] : [];
-  }).join(', ');
-  const dimensions = ['width', 'height'].map((key) =>
-    Number.isSafeInteger(media[key]) && media[key] > 0 ? ' ' + key + '="' + media[key] + '"' : ''
-  ).join('');
-  return '<img class="cms-editorial-image" src="' + htmlEscape(src) + '" alt="' + htmlEscape(media.alt_text) + '"' + dimensions +
-    (srcset ? ' srcset="' + htmlEscape(srcset) + '" sizes="(max-width: 820px) 100vw, 820px"' : '') +
-    imageLoadingMarkup + '>';
+  return /^image\/(avif|webp|png|jpeg|gif)$/iu.test(media.mime_type ?? '') ? renderImage(media, base) : '';
+}
+
+function renderImage(image, base, ratio = '16 / 9') {
+  const src = safeUrl(image.url, base);
+  if (!src) return '';
+  const variants = Array.isArray(image.variants) ? image.variants : [];
+  const srcset = variants.flatMap((variant) => {
+    const url = safeUrl(variant?.url, base);
+    return url && !url.includes(',') && Number.isSafeInteger(variant?.width) && variant.width > 0
+      ? [{ url, width: variant.width }] : [];
+  }).sort((left, right) => left.width - right.width).map(({ url, width }) => url + ' ' + width + 'w').join(', ');
+  const dimensions = ['width', 'height'].every((key) => Number.isSafeInteger(image[key]) && image[key] > 0)
+    ? ' width="' + image.width + '" height="' + image.height + '"' : '';
+  const responsive = srcset ? ' srcset="' + htmlEscape(srcset) + '" sizes="(max-width: 820px) 100vw, 820px"' : '';
+  const reserved = dimensions
+    ? ' style="max-inline-size:100%;block-size:auto"'
+    : ' style="display:block;inline-size:100%;aspect-ratio:' + ratio + ';object-fit:contain"';
+  return '<img class="cms-editorial-image" src="' + htmlEscape(src) + '" alt="' + htmlEscape(image.alt_text) + '"' +
+    dimensions + responsive + imageLoadingMarkup + reserved + '>';
 }
 
 export function renderCmsPage(page, base, requestedLanguage, preview, design) {
@@ -142,7 +152,7 @@ export function renderCmsPage(page, base, requestedLanguage, preview, design) {
     markup: '<article lang="' + lang + '" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '">' +
       previewNotice + '<h1>' + htmlEscape(page.title) + '</h1><div>' + html + '</div>' +
       (page.media ?? []).map((item) => renderMedia(item, base)).join('') +
-      blocks.map(renderBlock).join('') + '</article>',
+      blocks.map((block) => renderBlock(block, base)).join('') + '</article>',
     payload: { ...page, content: undefined, seo, rendered_html: html, blocks },
   };
 }

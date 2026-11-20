@@ -3,22 +3,25 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { finalize, forkJoin } from 'rxjs';
+import { Subscription, finalize, forkJoin } from 'rxjs';
+import { offsetPageParams } from '@cartjoin/dashboard-core/pagination';
 
 import { AccountApi } from '@core/api/account.api';
 import { CheckoutApi } from '@core/api/checkout.api';
 import { MoneyApi } from '@core/api/money.api';
+import { Paginated, Pagination } from '@core/models/paginated.model';
 import { PaymentMethod } from '@domain/models/commerce.model';
 import { CustomerAddress } from '@domain/models/customer.model';
 import { GiftCardOffer, GiftCardPurchaseInput } from '@domain/models/money-loyalty.model';
 import { SkeletonComponent } from '@shared/components';
+import { PageNavComponent } from '@shared/components/page-nav/page-nav.component';
 import { IconComponent } from '@shared/icons';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { AccountStore } from '../../account.store';
 
 @Component({
   selector: 'app-account-gift-card-buy',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, MoneyPipe, SkeletonComponent, IconComponent],
+  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, MoneyPipe, SkeletonComponent, PageNavComponent, IconComponent],
   templateUrl: './gift-card-buy.component.html',
   styleUrl: './gift-card-buy.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,6 +34,8 @@ export class GiftCardBuyComponent {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private attempt?: { fingerprint: string; key: string };
+  private request?: Subscription;
+  private requestedPage = 1;
 
   readonly form = inject(NonNullableFormBuilder).group({
     offer: ['', Validators.required],
@@ -41,6 +46,7 @@ export class GiftCardBuyComponent {
     billing: ['', Validators.required],
   });
   readonly offers = signal<GiftCardOffer[]>([]);
+  readonly pagination = signal<Pagination | null>(null);
   readonly addresses = signal<CustomerAddress[]>([]);
   readonly method = signal<PaymentMethod | null>(null);
   readonly loading = signal(false);
@@ -52,21 +58,40 @@ export class GiftCardBuyComponent {
     effect(() => {
       const scope = this.account.scope();
       untracked(() => {
+        this.request?.unsubscribe();
         this.form.reset();
         this.attempt = undefined;
+        this.offers.set([]);
+        this.pagination.set(null);
         this.addresses.set([]);
+        this.method.set(null);
+        this.loadFailed.set(false);
         this.error.set(null);
-        if (scope) this.load();
+        if (scope) this.load(1);
       });
     });
   }
 
-  load(): void {
+  load(page = this.requestedPage): void {
     if (this.loading()) return;
+    this.requestedPage = page;
     this.loading.set(true);
     this.loadFailed.set(false);
-    this.account.request(forkJoin({
-      offers: this.money.giftCardOffers(),
+
+    const offersRequest = this.money.giftCardOffers(offsetPageParams(page));
+    if (this.pagination()) {
+      this.request = this.account.request(offersRequest).pipe(
+        finalize(() => this.loading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      ).subscribe({
+        next: (offers) => this.applyOfferPage(offers),
+        error: () => this.loadFailed.set(true),
+      });
+      return;
+    }
+
+    this.request = this.account.request(forkJoin({
+      offers: offersRequest,
       addresses: this.accountApi.addresses(),
       payments: this.checkout.paymentMethods(),
     })).pipe(
@@ -74,12 +99,9 @@ export class GiftCardBuyComponent {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
       next: ({ offers, addresses, payments }) => {
-        this.offers.set(offers);
+        this.applyOfferPage(offers);
         this.addresses.set(addresses);
         this.method.set(payments.find((entry) => entry.provider === 'paymob') ?? null);
-        if (!offers.some((offer) => offer.public_id === this.form.controls.offer.value)) {
-          this.form.controls.offer.setValue(offers[0]?.public_id ?? '');
-        }
         if (!addresses.some((address) => String(address.id) === this.form.controls.billing.value)) {
           const address = addresses.find((entry) => entry.is_default_billing) ?? addresses[0];
           this.form.controls.billing.setValue(address ? String(address.id) : '');
@@ -89,8 +111,16 @@ export class GiftCardBuyComponent {
     });
   }
 
+  private applyOfferPage({ items, pagination }: Paginated<GiftCardOffer>): void {
+    this.offers.set(items);
+    this.pagination.set(pagination);
+    if (!items.some((offer) => offer.public_id === this.form.controls.offer.value)) {
+      this.form.controls.offer.setValue(items[0]?.public_id ?? '');
+    }
+  }
+
   submit(): void {
-    if (this.form.invalid || this.saving() || !this.method()) {
+    if (this.form.invalid || this.loading() || this.saving() || !this.method()) {
       this.form.markAllAsTouched();
       return;
     }

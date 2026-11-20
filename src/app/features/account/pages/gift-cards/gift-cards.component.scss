@@ -1,9 +1,8 @@
 @use '../../acct-page';
 @use '../../../commerce-common/wallet-card';
 
-.card-skel {
-  min-height: 180px;
-  border-radius: var(--radius-md);
+.card-skeletons {
+  --cj-skeleton-card-size: 7rem;
 }
 
 .wallet-card.short {

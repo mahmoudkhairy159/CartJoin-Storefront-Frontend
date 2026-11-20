@@ -5,20 +5,20 @@
   </a>
 </header>
 
-@if (loading()) {
-  <div class="grid2">
-    <div class="skel card-skel"></div>
-    <div class="skel card-skel"></div>
+@if (listFailed()) {
+  <button type="button" class="btn" (click)="load(requestedPage)">{{ 'walletOps.retry' | translate }}</button>
+}
+@if (loading() && !pagination()) {
+  <div class="grid2 card-skeletons" aria-busy="true">
+    <app-skeleton kind="block" [count]="2" [label]="'common.loading' | translate" />
   </div>
-} @else if (listFailed()) {
-  <button type="button" class="btn" (click)="load(page())">{{ 'walletOps.retry' | translate }}</button>
-} @else if (!cards().length) {
+} @else if (!cards().length && !listFailed()) {
   <app-empty-state
     [title]="'account.noGiftCardsTitle' | translate"
     [body]="'account.noGiftCardsBody' | translate"
   />
-} @else {
-  <div class="grid2">
+} @else if (cards().length) {
+  <div class="grid2" [attr.aria-busy]="loading()">
     @for (card of cards(); track card.public_id) {
       <div class="wallet-card short" [class.depleted]="isDepleted(card)">
         <div class="row">
@@ -72,13 +72,8 @@
       </div>
     }
   </div>
-  @if (lastPage() > 1) {
-    <div class="row">
-      <button type="button" class="btn" [disabled]="page() <= 1" (click)="load(page() - 1)">{{ 'account.previousOrderPage' | translate }}</button>
-      <button type="button" class="btn" [disabled]="page() >= lastPage()" (click)="load(page() + 1)">{{ 'account.nextOrderPage' | translate }}</button>
-    </div>
-  }
 }
+<app-page-nav [pagination]="pagination()" [busy]="loading()" (pageChange)="load($event)" />
 
 <section class="co-sec add">
   <h2>
@@ -124,12 +119,13 @@
 
 <section class="co-sec add">
   <h2>{{ 'giftPurchase.history' | translate }}</h2>
-  @if (purchasesLoading()) {
-    <app-skeleton kind="line" [count]="2" />
-  } @else if (purchasesFailed()) {
-    <button type="button" class="btn" (click)="loadPurchases(purchasesPage())">{{ 'walletOps.retry' | translate }}</button>
-  } @else {
-    <ul class="purchases">
+  @if (purchasesFailed()) {
+    <button type="button" class="btn" (click)="loadPurchases(requestedPurchasesPage)">{{ 'walletOps.retry' | translate }}</button>
+  }
+  @if (purchasesLoading() && !purchasesPagination()) {
+    <app-skeleton kind="table-row" [count]="2" [columns]="3" [label]="'common.loading' | translate" />
+  } @else if (purchases().length || !purchasesFailed()) {
+    <ul class="purchases" [attr.aria-busy]="purchasesLoading()">
       @for (purchase of purchases(); track purchase.public_id) {
         <li>
           <a [routerLink]="['/account/gift-cards/purchases', purchase.public_id]">
@@ -142,11 +138,6 @@
         <li class="muted">{{ 'giftPurchase.noPurchases' | translate }}</li>
       }
     </ul>
-    @if (purchasesLastPage() > 1) {
-      <div class="row">
-        <button type="button" class="btn" [disabled]="purchasesPage() <= 1" (click)="loadPurchases(purchasesPage() - 1)">{{ 'account.previousOrderPage' | translate }}</button>
-        <button type="button" class="btn" [disabled]="purchasesPage() >= purchasesLastPage()" (click)="loadPurchases(purchasesPage() + 1)">{{ 'account.nextOrderPage' | translate }}</button>
-      </div>
-    }
   }
+  <app-page-nav [pagination]="purchasesPagination()" [busy]="purchasesLoading()" (pageChange)="loadPurchases($event)" />
 </section>

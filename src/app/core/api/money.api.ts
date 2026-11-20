@@ -77,8 +77,8 @@ export class MoneyApi {
     return this.api.get<GiftCard>(`gift-cards/${publicId}`);
   }
 
-  giftCardOffers(): Observable<GiftCardOffer[]> {
-    return this.api.get<GiftCardOffer[]>('gift-card-offers').pipe(map((offers) => offers ?? []));
+  giftCardOffers(params: QueryParams = {}): Observable<Paginated<GiftCardOffer>> {
+    return this.api.list<GiftCardOffer>('gift-card-offers', { params });
   }
 
   purchaseGiftCard(payload: GiftCardPurchaseInput): Observable<GiftCardPurchase | undefined> {

@@ -425,7 +425,7 @@
           <p class="muted small" role="status">{{ message | translate }}</p>
         }
       </div>
-      <div>
+      <div [attr.aria-busy]="reviewsLoading()">
         <div class="toolbar">
           <div class="chips">
             @for (f of reviewFilters; track f.key) {
@@ -445,11 +445,11 @@
             {{ message | translate }}
           </p>
         }
-        @if (reviewsLoading()) {
+        @if (reviewsLoading() && !reviews().length) {
           @for (i of [0, 1, 2]; track i) {
             <div class="review">
-              <div class="av skel"></div>
-              <div><span class="skel line w40"></span><span class="skel line w90"></span></div>
+              <app-skeleton kind="avatar" [label]="$first ? ('common.loading' | translate) : undefined" />
+              <div><app-skeleton kind="text" [count]="2" /></div>
             </div>
           }
         } @else {
@@ -469,15 +469,17 @@
                 <p>{{ review.body }}</p>
                 @if (review.images?.length) {
                   <div class="imgs">
-                    @for (img of review.images; track img.url) {
-                      <button
-                        type="button"
-                        class="rimg"
-                        (click)="openImage(img.url)"
-                        [attr.aria-label]="'product.viewPhoto' | translate"
-                      >
-                        <app-photo [src]="img.url" ratio="1/1" />
-                      </button>
+                    @for (img of review.images; track img.id ?? img.url) {
+                      @if (img.url; as photoUrl) {
+                        <button
+                          type="button"
+                          class="rimg"
+                          (click)="openImage(photoUrl)"
+                          [attr.aria-label]="'product.viewPhoto' | translate"
+                        >
+                          <app-photo [src]="photoUrl" [sources]="img.variants" sizes="64px" ratio="1/1" />
+                        </button>
+                      }
                     }
                   </div>
                 }

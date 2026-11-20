@@ -32,6 +32,8 @@ import { ReferenceApi } from './reference.api';
 
 export interface ReviewListFilters {
   rating?: number;
+  maximumRating?: number;
+  hasPhotos?: boolean;
   isVerifiedPurchase?: boolean;
   search?: string;
   page?: number;
@@ -151,6 +153,8 @@ export class CatalogApi {
     return this.api.list<Review>(`products/${productId}/reviews`, {
       params: {
         rating: filters.rating,
+        maximumRating: filters.maximumRating,
+        hasPhotos: filters.hasPhotos ? 1 : undefined,
         isVerifiedPurchase:
           filters.isVerifiedPurchase === undefined ? undefined : filters.isVerifiedPurchase ? 1 : 0,
         search: filters.search,
