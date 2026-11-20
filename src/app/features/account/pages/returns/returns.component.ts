@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -68,7 +67,6 @@ interface RefundOption {
   imports: [
     FormsModule,
     RouterLink,
-    DatePipe,
     TranslatePipe,
     MoneyPipe,
     PhotoComponent,
@@ -329,6 +327,8 @@ export class ReturnsComponent {
       case ReturnStatus.Restocked:
         return 'ok';
       case ReturnStatus.Rejected:
+      case ReturnStatus.Cancelled:
+      case ReturnStatus.Expired:
         return 'bad';
       case ReturnStatus.Received:
       case ReturnStatus.Approved:

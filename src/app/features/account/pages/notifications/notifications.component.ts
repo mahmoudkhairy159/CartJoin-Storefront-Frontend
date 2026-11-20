@@ -117,6 +117,13 @@ export class NotificationsComponent {
   }
 
   actionUrl(item: AppNotification): string | null {
+    const shipmentId = item.data?.['shipment_id'];
+    if (typeof shipmentId === 'number' && Number.isSafeInteger(shipmentId) && shipmentId > 0) {
+      const orderNumber = item.data?.['order_number'];
+      return typeof orderNumber === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(orderNumber)
+        ? this.router.serializeUrl(this.router.createUrlTree(['/track', orderNumber]))
+        : null;
+    }
     const url = item.action_url ?? null;
     if (item.data?.['type'] !== DRAFT_REMINDER || url === null) return url;
 

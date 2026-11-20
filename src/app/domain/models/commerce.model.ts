@@ -88,6 +88,11 @@ export interface ShippingEstimateRequest {
 }
 
 export interface ShippingMethod {
+  shipping_charges?: {
+    buyer_shipping_quote_total: string;
+    checkout_shipping_total: string;
+    shipping_discount_total: string;
+  };
   id: number;
   name: string;
   description?: string | null;
@@ -388,6 +393,7 @@ export interface OrderReturn {
   shipments?: ReturnShipment[];
   shipment?: { carrier?: string; tracking_number?: string; label_url?: string } | null;
   rejection_reason?: string | null;
+  closure_reason?: string | null;
   can_attach_shipment?: boolean;
   cancelled_at?: string | null;
   expires_at?: string | null;

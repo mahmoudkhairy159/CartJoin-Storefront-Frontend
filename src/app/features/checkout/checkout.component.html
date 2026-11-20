@@ -193,7 +193,7 @@
             @if (store.selectedDay(); as day) {
               · {{ day.date | date: 'EEE d MMM' }}
             }
-            · {{ (store.quote()?.shipping_total ?? store.selectedShipping()?.cost ?? '0') | money: currency() }}
+            · {{ (store.selectedShipping()?.shipping_charges?.checkout_shipping_total ?? store.quote()?.shipping_total ?? store.selectedShipping()?.cost ?? '0') | money: currency() }}
           </div>
         } @else if (stateOf(2) === 'active') {
           <div class="body">
@@ -245,10 +245,10 @@
                       }}</small>
                     </div>
                     <b>
-                      @if (isFree(method.quote?.shipping_total ?? method.cost)) {
+                      @if (isFree(method.shipping_charges?.checkout_shipping_total ?? method.quote?.shipping_total ?? method.cost)) {
                         {{ 'checkout.free' | translate }}
                       } @else {
-                        {{ (method.quote?.shipping_total ?? method.cost) | money: currency() }}
+                        {{ (method.shipping_charges?.checkout_shipping_total ?? method.quote?.shipping_total ?? method.cost) | money: currency() }}
                       }
                     </b>
                   </div>
@@ -574,7 +574,7 @@
           <span>{{ 'cart.shipping' | translate }}</span
           ><span class="mono">{{
             store.selectedShipping()
-              ? (store.selectedShipping()!.cost | money: currency())
+              ? ((store.selectedShipping()!.shipping_charges?.buyer_shipping_quote_total ?? store.selectedShipping()!.cost) | money: currency())
               : ('checkout.selectDelivery' | translate)
           }}</span>
         </div>

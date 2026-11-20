@@ -19,7 +19,7 @@
     @if (ret.reason_label || ret.reason) {
       · {{ 'account.reasonLabel' | translate }}: {{ ret.reason_label ?? ret.reason }}
     }
-    · {{ 'account.refundTo' | translate }} {{ ret.refund_method_label }}
+    @if (ret.refund_method_label) { · {{ 'account.refundTo' | translate }} {{ ret.refund_method_label }} }
   </p>
 
   @if (stepIndex() < 0) {
@@ -34,8 +34,8 @@
     </div>
   }
 
-  @if (ret.rejection_reason) {
-    <p>{{ ret.rejection_reason }}</p>
+  @if (ret.closure_reason || ret.rejection_reason) {
+    <p>{{ ret.closure_reason ?? ret.rejection_reason }}</p>
   }
   @if (ret.pickup; as pickup) {
     <p role="status">
@@ -120,6 +120,7 @@
     </section>
   }
 
+  @if (stepIndex() >= 0 || ret.refund_progress) {
   <section class="co-sec">
     <h3>
       <span><lucide-icon name="wallet" /></span> {{ 'account.refundCol' | translate }}
@@ -151,4 +152,5 @@
       </p>
     }
   </section>
+  }
 }
