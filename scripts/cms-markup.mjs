@@ -87,7 +87,7 @@ function prepareBlock(block, base, language) {
   };
 }
 
-function renderBlock(block, base) {
+function renderBlock(block, base, leading) {
   const heading = block.title ? '<h2>' + htmlEscape(block.title) + '</h2>' : '';
   const body = block.rendered_html ||
     (block.body || (!block.title && block.content)
@@ -97,7 +97,7 @@ function renderBlock(block, base) {
     url: block.image_url, alt_text: block.image_alt,
     width: block.image_width ?? block.width, height: block.image_height ?? block.height,
     variants: block.image_variants ?? block.variants,
-  }, base);
+  }, base, { priority: leading && block.format === 'image_cta' });
   const action = block.link_url && block.cta_label
     ? '<a href="' + htmlEscape(block.link_url) + '" rel="noopener noreferrer">' + htmlEscape(block.cta_label) + '</a>'
     : '';
@@ -107,7 +107,7 @@ function renderBlock(block, base) {
       url: product.image_url,
       width: product.image_width ?? product.width, height: product.image_height ?? product.height,
       variants: product.image_variants ?? product.variants,
-    }, base, '1 / 1') +
+    }, base, { ratio: '1 / 1' }) +
     htmlEscape(product.title) + '</a></li>'
   ).join('');
   const locale = block.content_locale;
@@ -120,7 +120,7 @@ function renderMedia(media, base) {
   return /^image\/(avif|webp|png|jpeg|gif)$/iu.test(media.mime_type ?? '') ? renderImage(media, base) : '';
 }
 
-function renderImage(image, base, ratio = '16 / 9') {
+function renderImage(image, base, { ratio = '16 / 9', priority = false } = {}) {
   const src = safeUrl(image.url, base);
   if (!src) return '';
   const variants = Array.isArray(image.variants) ? image.variants : [];
@@ -135,8 +135,9 @@ function renderImage(image, base, ratio = '16 / 9') {
   const reserved = dimensions
     ? ' style="max-inline-size:100%;block-size:auto"'
     : ' style="display:block;inline-size:100%;aspect-ratio:' + ratio + ';object-fit:contain"';
+  const loading = priority ? ' loading="eager" decoding="async" fetchpriority="high"' : imageLoadingMarkup;
   return '<img class="cms-editorial-image" src="' + htmlEscape(src) + '" alt="' + htmlEscape(image.alt_text) + '"' +
-    dimensions + responsive + imageLoadingMarkup + reserved + '>';
+    dimensions + responsive + loading + reserved + '>';
 }
 
 export function renderCmsPage(page, base, requestedLanguage, preview, design) {
@@ -144,6 +145,7 @@ export function renderCmsPage(page, base, requestedLanguage, preview, design) {
     ? page.content_locale : requestedLanguage;
   const blocks = (page.blocks ?? []).map((block) => prepareBlock(block, base, requestedLanguage));
   const html = sanitizeContent(page.rendered_html ?? page.content);
+  const media = (page.media ?? []).map((item) => renderMedia(item, base)).join('');
   const previewLabel = requestedLanguage === 'ar' ? 'معاينة خاصة' : 'Private preview';
   const previewNotice = preview ? '<p>' + previewLabel + '</p>' : '';
   const seo = { ...page.seo };
@@ -151,8 +153,7 @@ export function renderCmsPage(page, base, requestedLanguage, preview, design) {
   return {
     markup: '<article lang="' + lang + '" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '">' +
       previewNotice + '<h1>' + htmlEscape(page.title) + '</h1><div>' + html + '</div>' +
-      (page.media ?? []).map((item) => renderMedia(item, base)).join('') +
-      blocks.map((block) => renderBlock(block, base)).join('') + '</article>',
+      media + blocks.map((block, index) => renderBlock(block, base, index === 0 && !html.trim() && !media)).join('') + '</article>',
     payload: { ...page, content: undefined, seo, rendered_html: html, blocks },
   };
 }

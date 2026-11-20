@@ -145,6 +145,7 @@ test('CMS renders the authored body, placed blocks and actual localized URLs in 
   assert.match(response.body, /<p>2 &lt; 3<\/p>/);
   assert.match(response.body, /<strong>Markdown<\/strong>/);
   assert.match(response.body, /loading="lazy"/);
+  assert.doesNotMatch(response.body, /fetchpriority="high"/);
   assert.match(response.body, /<img src="\/editorial\.webp" alt="Shop" width="400" height="250" loading="lazy" decoding="async" class="cms-editorial-image"/);
   assert.match(response.body, /width="1000" height="600" srcset="https:\/\/b\.test\/photo-480\.jpg 480w"/);
   assert.match(response.body, /alt="A &amp; B" width="1200" height="675" srcset="https:\/\/b\.test\/a-480\.webp 480w"/);
@@ -159,6 +160,24 @@ test('CMS renders the authored body, placed blocks and actual localized URLs in 
   const bootstrap = response.body.match(/id="storefront-cms-page"[^>]*>([^<]+)<\/script>/)?.[1];
   assert.ok(bootstrap);
   assert.match(JSON.parse(bootstrap).rendered_html, /<em>formatting<\/em>/);
+});
+
+test('CMS eagerly loads the first image CTA when it leads the article content', async () => {
+  const response = await render('b.test', '/page/offers', (url) => {
+    if (url.pathname.endsWith('/design')) return Response.json({ data: {} });
+    return Response.json({ data: {
+      id: 4, slug: 'offers', title: 'Offers', rendered_html: '',
+      blocks: [
+        { id: 1, key: 'hero', format: 'image_cta', image_url: '/hero.webp' },
+        { id: 2, key: 'followup', format: 'image_cta', image_url: '/followup.webp' },
+      ],
+    } });
+  });
+
+  assert.equal(response.code, 200);
+  assert.match(response.body, /src="https:\/\/b\.test\/hero\.webp"[^>]+loading="eager" decoding="async" fetchpriority="high"/);
+  assert.match(response.body, /src="https:\/\/b\.test\/followup\.webp"[^>]+loading="lazy"/);
+  assert.equal((response.body.match(/fetchpriority="high"/g) ?? []).length, 1);
 });
 
 test('CMS follows a local retired slug and preserves public 404 for unknown or invalid redirects', async () => {

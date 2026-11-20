@@ -81,6 +81,45 @@ describe('CMS storefront', () => {
     expect(root.querySelector('app-cms-block strong')?.textContent).toBe('محتوى');
   });
 
+  it.each([
+    { content: '', firstLoading: 'eager' },
+    { content: '<p>Article before the CTA</p>', firstLoading: 'lazy' },
+  ])('renders the first CTA as $firstLoading when the body is "$content"', async ({ content, firstLoading }) => {
+    const language = signal<AppLanguage>('en');
+    const params = convertToParamMap({ slug: 'offers' });
+    const page = vi.fn(() => of({
+      id: 4, slug: 'offers', title: 'Offers', rendered_html: content,
+      blocks: [
+        { id: 1, key: 'hero', format: 'image_cta', image_url: '/hero.webp' },
+        { id: 2, key: 'followup', format: 'image_cta', image_url: '/followup.webp' },
+      ],
+    }));
+    TestBed.configureTestingModule({
+      imports: [CmsPageComponent],
+      providers: [
+        provideTranslateService(),
+        provideRouter([]),
+        { provide: StorefrontApi, useValue: { page } },
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: of(params), queryParamMap: of(convertToParamMap({})), snapshot: { paramMap: params } },
+        },
+        { provide: I18nService, useValue: { language } },
+        { provide: CmsMetadataService, useValue: { apply: vi.fn(), clear: vi.fn() } },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(CmsPageComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const root: HTMLElement = fixture.nativeElement;
+    const [first, second] = root.querySelectorAll('app-cms-block img');
+    expect(first?.getAttribute('loading')).toBe(firstLoading);
+    expect(first?.getAttribute('fetchpriority')).toBe(firstLoading === 'eager' ? 'high' : null);
+    expect(second?.getAttribute('loading')).toBe('lazy');
+    expect(second?.getAttribute('fetchpriority')).toBeNull();
+  });
+
   it('renders typed links inside a hierarchy and keeps group labels non-clickable', async () => {
     TestBed.configureTestingModule({
       imports: [CmsMenuComponent],
