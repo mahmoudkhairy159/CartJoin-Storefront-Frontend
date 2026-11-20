@@ -11,7 +11,7 @@
 <app-footer />
 <app-tabbar />
 
-@if (!preview.state()) {
+@if (!preview.state() && !cmsEditor) {
   <app-palette />
   <app-toast-host />
   <app-cookie-consent />

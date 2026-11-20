@@ -26,9 +26,9 @@ import { SessionStore } from '@core/auth/session.store';
 import { I18nService } from '@core/i18n/i18n.service';
 import { ThemeService } from '@core/preferences/theme.service';
 import { CartStore } from '@core/state/cart.store';
-import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
+import { StorefrontSettingsStore, menuItems } from '@core/state/storefront-settings.store';
 import { WishlistStore } from '@core/state/wishlist.store';
-import { NavigationMenuItem } from '@domain/models/storefront.model';
+import { CmsMenuComponent } from '../cms-menu/cms-menu.component';
 import { provideLucideIcons } from '@shared/icons';
 import { CartBumpDirective } from '@shared/effects/cart-bump.directive';
 import { PaletteService } from '../palette/palette.service';
@@ -36,7 +36,7 @@ import { PaletteService } from '../palette/palette.service';
 /** Storefront navigation, tenant logo, search, account, language, theme and cart. */
 @Component({
   selector: 'app-header',
-  imports: [RouterLink, RouterLinkActive, TranslatePipe, LucideAngularModule, CartBumpDirective],
+  imports: [RouterLink, RouterLinkActive, TranslatePipe, LucideAngularModule, CartBumpDirective, CmsMenuComponent],
   providers: [
     provideLucideIcons({ Search, Heart, UserRound, ShoppingBag, Sun, Moon, Menu, X, Languages }),
   ],
@@ -45,7 +45,7 @@ import { PaletteService } from '../palette/palette.service';
     '(document:keydown.escape)': 'closeMenus()',
   },
   template: `
-    <header class="site" [class.menu-open]="mobileOpen()">
+    <header class="site" [class.menu-open]="mobileOpen() || previewLocation() === 'mobile'">
       <div class="wrap nav">
         <nav id="storefront-navigation" class="left" [attr.aria-label]="'nav.shop' | translate">
           <a
@@ -78,6 +78,9 @@ import { PaletteService } from '../palette/palette.service';
             (mouseenter)="closeMega()"
             >{{ 'nav.journal' | translate }}</a
           >
+          @if (mobileItems().length) {
+            <app-cms-menu class="mobile-cms" [items]="mobileItems()" (activated)="mobileOpen.set(false)" />
+          }
         </nav>
 
         <a
@@ -118,7 +121,7 @@ import { PaletteService } from '../palette/palette.service';
           type="button"
           class="icon-btn menu-toggle"
           (click)="mobileOpen.update(toggle)"
-          [attr.aria-expanded]="mobileOpen()"
+          [attr.aria-expanded]="mobileOpen() || previewLocation() === 'mobile'"
           aria-controls="storefront-navigation storefront-tools"
           [attr.aria-label]="'nav.menu' | translate"
         >
@@ -183,22 +186,16 @@ import { PaletteService } from '../palette/palette.service';
 
         <div
           class="mega"
-          [class.open]="megaOpen()"
+          [class.open]="megaOpen() || previewLocation() === 'header'"
           (mouseenter)="openMega()"
           (mouseleave)="closeMega()"
         >
           <div class="inner">
             <div>
               <h5>{{ 'header.mega.departments' | translate }}</h5>
-              @for (item of menuItems(); track item.url + item.label) {
-                @if (isExternal(item.url)) {
-                  <a [href]="item.url" [target]="item.target || '_self'" rel="noopener">{{
-                    item.label
-                  }}</a>
-                } @else {
-                  <a [routerLink]="item.url" (click)="closeMega()">{{ item.label }}</a>
-                }
-              } @empty {
+              @if (menuItems().length) {
+                <app-cms-menu [items]="menuItems()" (activated)="closeMega()" />
+              } @else {
                 <a routerLink="/shop" (click)="closeMega()">{{ 'shop.allProducts' | translate }}</a>
                 <a routerLink="/brands" (click)="closeMega()">{{ 'nav.brands' | translate }}</a>
                 <a routerLink="/vendor" (click)="closeMega()">{{ 'nav.vendors' | translate }}</a>
@@ -375,7 +372,8 @@ import { PaletteService } from '../palette/palette.service';
       }
     }
     .menu-toggle,
-    .mobile-cart {
+    .mobile-cart,
+    .mobile-cms {
       display: none;
     }
     @media (max-width: 1200px) {
@@ -429,6 +427,12 @@ import { PaletteService } from '../palette/palette.service';
         border-block-start: 1px solid var(--line);
         padding-block: 12px;
       }
+      .menu-open .mobile-cms {
+        display: block;
+        border-block-start: 1px solid var(--line);
+        margin-block-start: 8px;
+        padding-block-start: 8px;
+      }
       .menu-open .right {
         display: flex;
         order: 5;
@@ -467,9 +471,9 @@ export class HeaderComponent {
   readonly accountLink = computed(() =>
     this.session.isAuthenticated() ? '/account' : '/auth/sign-in',
   );
-  readonly menuItems = computed<NavigationMenuItem[]>(
-    () => this.settings.headerMenu()?.items ?? [],
-  );
+  readonly previewLocation = this.settings.cmsPreviewLocation;
+  readonly menuItems = computed(() => menuItems(this.settings.headerMenu()));
+  readonly mobileItems = computed(() => menuItems(this.settings.mobileMenu()));
   /* the palette binds metaKey || ctrlKey, so the hint follows the platform */
   readonly searchKbd = /Mac|iPhone|iPad|iPod/.test(navigator.platform) ? '⌘K' : 'Ctrl K';
 
@@ -512,7 +516,4 @@ export class HeaderComponent {
     }
   }
 
-  isExternal(url: string): boolean {
-    return /^https?:\/\//i.test(url);
-  }
 }

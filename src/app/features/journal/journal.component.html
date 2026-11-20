@@ -6,23 +6,14 @@
   </h1>
 
   <div class="rail wide">
-    @for (card of cards(); track card.key; let i = $index) {
-      <article class="card">
-        <div class="ph">
-          <div
-            class="fill photo"
-            [style.--img]="'url(' + card.image + ')'"
-            [style.--c]="card.gradient"
-          ></div>
-        </div>
-        <div>
-          <span class="eyebrow">{{ card.eyebrow ?? (card.eyebrowKey! | translate) }}</span>
-          <h3 class="display">{{ card.title ?? (card.titleKey! | translate) }}</h3>
-          @if (card.body) {
-            <p class="muted">{{ card.body }}</p>
-          }
-        </div>
-      </article>
+    @if (loading()) {
+      <div class="skel" aria-hidden="true"></div>
+    } @else {
+      @for (block of blocks(); track block.id ?? block.key) {
+        <article class="card">
+          <app-cms-block [block]="block" />
+        </article>
+      }
     }
   </div>
 </div>

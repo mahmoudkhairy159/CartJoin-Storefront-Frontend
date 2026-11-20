@@ -106,3 +106,105 @@ test('distinguishes missing public products from backend outages',async()=>{
     assert.equal((await render('a.test','/product/item',()=>new Response(null,{status:upstream}))).code,expected);
   }
 });
+
+test('CMS renders the authored body, placed blocks and actual localized URLs in crawlable HTML', async () => {
+  const response = await render('b.test', '/page/about?lang=ar', async (url, { headers }) => {
+    assert.equal(headers['X-Tenant-ID'], '2');
+    assert.equal(headers['Accept-Language'], 'ar');
+    if (url.pathname.endsWith('/design')) {
+      return Response.json({ data: { design: { chrome: { share_image_url: '/site.png' } } } });
+    }
+    assert.equal(url.pathname, '/api/user/v1/cms/pages/about');
+    return Response.json({ data: {
+      id: 2, slug: 'about', title: 'عن المتجر', content_locale: 'ar',
+      content: '<h2>عن منتجاتنا</h2><p>Public page copy with <em>formatting</em></p><script>discarded</script>',
+      canonical_path: '/page/عن-المتجر?lang=ar',
+      localized_paths: { en: '/page/about', ar: '/page/عن-المتجر?lang=ar' },
+      seo: { title: 'SEO title', description: 'SEO description', og_image: '/page.png', noindex: true },
+      media: [{ id: 1, url: '/photo.jpg', alt_text: 'Shop photo', mime_type: 'image/jpeg', width: 1000, height: 600,
+        variants: [{ width: 480, url: '/photo-480.jpg' }] }],
+      blocks: [
+        { id: 2, key: 'plain', format: 'text', body: '2 < 3' },
+        { id: 3, key: 'rich', format: 'markdown', rendered_html: '<p><strong>Markdown</strong></p>' },
+        { id: 4, key: 'action', format: 'image_cta', image_url: '/a.png', image_alt: 'A & B', link_url: '/shop', cta_label: 'Open shop' },
+        { id: 5, key: 'list', format: 'product_list', products: [{ id: 1, title: 'Visible product', href: '/product/visible' }] },
+      ],
+    } });
+  });
+  assert.equal(response.code, 200);
+  assert.match(response.body, /<article lang="ar" dir="rtl">/);
+  assert.match(response.body, /<h1>عن المتجر<\/h1>/);
+  assert.match(response.body, /<h2>عن منتجاتنا<\/h2>/);
+  assert.match(response.body, /<em>formatting<\/em>/);
+  assert.match(response.body, /<p>2 &lt; 3<\/p>/);
+  assert.match(response.body, /<strong>Markdown<\/strong>/);
+  assert.match(response.body, /loading="lazy"/);
+  assert.match(response.body, /width="1000" height="600" srcset="https:\/\/b\.test\/photo-480\.jpg 480w"/);
+  assert.match(response.body, /<a href="https:\/\/b\.test\/shop" rel="noopener noreferrer">Open shop<\/a>/);
+  assert.match(response.body, /<a href="https:\/\/b\.test\/product\/visible\?lang=ar">Visible product<\/a>/);
+  assert.match(response.body, /hreflang="en" href="https:\/\/b\.test\/page\/about"/);
+  assert.match(response.body, /hreflang="ar" href="https:\/\/b\.test\/page\/%D8/);
+  assert.match(response.body, /property="og:image" content="https:\/\/b\.test\/page\.png"/);
+  assert.match(response.body, /content="noindex,follow"/);
+  assert.doesNotMatch(response.body, /discarded|<p>SEO description<\/p>/);
+  const bootstrap = response.body.match(/id="storefront-cms-page"[^>]*>([^<]+)<\/script>/)?.[1];
+  assert.ok(bootstrap);
+  assert.match(JSON.parse(bootstrap).rendered_html, /<em>formatting<\/em>/);
+});
+
+test('CMS follows a local retired slug and preserves public 404 for unknown or invalid redirects', async () => {
+  for (const [to, expected] of [['/page/new?lang=ar', 301], ['https://outside.test/page/new', 404], [null, 404]]) {
+    const response = await render('b.test', '/page/old', (url) => {
+      if (url.pathname.endsWith('/redirect') && to) {
+        return Response.json({ data: { to, status: 301 } });
+      }
+      return new Response(null, { status: 404 });
+    });
+    assert.equal(response.code, expected);
+    assert.equal(response.headers.Location, expected === 301 ? to : undefined);
+  }
+  const alias = await render('b.test', '/pages/old?lang=ar', () => assert.fail('unexpected read'));
+  assert.equal(alias.code, 301);
+  assert.equal(alias.headers.Location, '/page/old?lang=ar');
+});
+
+test('signed CMS preview is private and missing preview never retries a public endpoint', async () => {
+  for (const valid of [true, false]) {
+    const response = await render('b.test', '/preview/cms/demo_token', (url, { headers }) => {
+      assert.equal(headers.Authorization, undefined);
+      assert.equal(headers.Cookie, undefined);
+      if (url.pathname.endsWith('/design')) return new Response(null, { status: 404 });
+      assert.equal(url.pathname, '/api/user/v1/cms/preview/demo_token');
+      return valid
+        ? Response.json({ data: { title: 'Preview only', content: '<p>Saved draft</p>' } })
+        : new Response(null, { status: 404 });
+    });
+    assert.equal(response.code, valid ? 200 : 404);
+    assert.equal(response.headers['Cache-Control'], 'private, no-store');
+    assert.equal(response.headers['X-Robots-Tag'], 'noindex, nofollow');
+    assert.equal(response.headers['Referrer-Policy'], 'no-referrer');
+    if (valid) {
+      assert.match(response.body, /<p>Saved draft<\/p>/);
+      assert.doesNotMatch(response.body, /rel="canonical"|hreflang|property="og:title"/);
+    }
+  }
+});
+test('CMS editor serves the shell only to an exact trusted dashboard and never fetches content', async () => {
+  const path = '/preview/cms-editor?previewNonce=1d87c6d6-89d9-4543-bbb6-6d22107cc294&lang=ar';
+  const tenant = 'https://tenant-cart-join.mahmoud-khairy.com';
+  const response = await render('b.test', path + '&previewOrigin=' + encodeURIComponent(tenant),
+    () => assert.fail('editor shell must not fetch upstream content'));
+  assert.equal(response.code, 200);
+  assert.equal(response.headers['Content-Security-Policy'], 'frame-ancestors ' + tenant);
+  assert.equal(response.headers['X-Robots-Tag'], 'noindex, nofollow');
+  assert.equal(response.headers['Cache-Control'], 'private, no-store');
+  assert.equal(response.headers['Referrer-Policy'], 'no-referrer');
+  assert.match(response.body, /lang="ar" dir="rtl"/);
+
+  for (const origin of [tenant + '/', 'https://dashboard.example', 'http://localhost:4400']) {
+    const denied = await render('b.test', path + '&previewOrigin=' + encodeURIComponent(origin),
+      () => assert.fail('untrusted preview must not fetch upstream content'));
+    assert.equal(denied.code, 404);
+    assert.equal(denied.headers['Content-Security-Policy'], "frame-ancestors 'none'");
+  }
+});

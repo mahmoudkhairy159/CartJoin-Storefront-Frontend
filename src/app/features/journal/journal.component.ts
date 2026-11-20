@@ -1,79 +1,38 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
+import { catchError, of, switchMap, tap } from 'rxjs';
 
-import { CatalogApi } from '@core/api/catalog.api';
-import { PLACEHOLDER, gradientFor } from '@core/placeholders';
+import { StorefrontApi } from '@core/api/storefront.api';
+import { I18nService } from '@core/i18n/i18n.service';
 import { ContentBlock } from '@domain/models/storefront.model';
+import { CmsBlockComponent } from '../cms/cms-block.component';
 
-interface JournalCard {
-  key: string;
-  eyebrow: string | null;
-  eyebrowKey: string | null;
-  title: string | null;
-  titleKey: string | null;
-  body: string | null;
-  image: string;
-  gradient: string;
-}
-
-const FALLBACK: readonly { key: string; image: string; gradient: string }[] = [
-  { key: 'glazing', image: PLACEHOLDER.story2, gradient: gradientFor(1) },
-  { key: 'tanning', image: PLACEHOLDER.story, gradient: gradientFor(0) },
-  { key: 'siwa', image: PLACEHOLDER.story3, gradient: gradientFor(2) },
-];
-
-/** `/journal` — three editorial cards from `cms/content-blocks`, with a static fallback while a tenant has none. */
 @Component({
   selector: 'app-journal',
-  imports: [TranslatePipe],
+  imports: [CmsBlockComponent, TranslatePipe],
   templateUrl: './journal.component.html',
   styleUrl: './journal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JournalComponent {
-  private readonly catalog = inject(CatalogApi);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly storefront = inject(StorefrontApi);
+  private readonly language = inject(I18nService).language;
 
   readonly blocks = signal<ContentBlock[]>([]);
   readonly loading = signal(true);
 
-  readonly cards = computed<JournalCard[]>(() => {
-    // Live CMS content only — a tenant with no blocks shows the empty state,
-    // never seeded fake stories. Placeholder photography remains for blocks
-    // without their own image (content has no image channel yet).
-    return this.blocks()
-      .filter((b) => b.title || b.body)
-      .slice(0, 6)
-      .map((block, i) => ({
-        key: block.key,
-        eyebrow: block.key.replace(/[-_]/g, ' '),
-        eyebrowKey: null,
-        title: block.title ?? null,
-        titleKey: null,
-        body: block.body ?? null,
-        image: block.image_url || FALLBACK[i % FALLBACK.length]!.image,
-        gradient: gradientFor(i),
-      }));
-  });
-
   constructor() {
-    this.catalog
-      .contentBlocks()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (blocks) => {
-          this.blocks.set(blocks);
-          this.loading.set(false);
-        },
-        error: () => this.loading.set(false),
-      });
+    toObservable(this.language).pipe(
+      tap(() => {
+        this.loading.set(true);
+        this.blocks.set([]);
+      }),
+      switchMap(() => this.storefront.journalBlocks().pipe(catchError(() => of([])))),
+      takeUntilDestroyed(),
+    ).subscribe((blocks) => {
+      this.blocks.set(blocks);
+      this.loading.set(false);
+    });
   }
 }

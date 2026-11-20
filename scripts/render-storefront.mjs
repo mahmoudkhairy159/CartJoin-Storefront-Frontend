@@ -2,20 +2,9 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
-const htmlEscape = (value) => String(value ?? '').replace(/[&<>"']/g, (char) =>
-  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
-const plain = (value) => String(value ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+import { cmsBootstrap, cmsPageUrl, htmlEscape, renderCmsPage, safeUrl } from './cms-markup.mjs';
 
-function safeUrl(value, base, sameOrigin = false) {
-  if (!value) return null;
-  try {
-    const url = new URL(value, base);
-    return ['https:', 'http:'].includes(url.protocol) && (!sameOrigin || url.origin === base.origin)
-      ? url.href : null;
-  } catch {
-    return null;
-  }
-}
+const plain = (value) => String(value ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 
 function bannerMarkup(banner, base, headingTag) {
   const title = String(banner.title ?? '').trim();
@@ -37,8 +26,27 @@ function bannerMarkup(banner, base, headingTag) {
   return '<article><' + headingTag + '>' + content + '</' + headingTag + '>' + copy + '</article>';
 }
 
+const defaultEditorOrigins = [
+  'https://tenant-cart-join.mahmoud-khairy.com',
+  'https://admin-cart-join.mahmoud-khairy.com',
+];
+const editorNonce = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/iu;
+
+function editorOrigin(value, storefront, configured) {
+  const isLocal = (host) => ['localhost', '127.0.0.1', '[::1]'].includes(host) || host.endsWith('.localhost');
+  try {
+    const candidate = new URL(value);
+    return candidate.origin === value && ['http:', 'https:'].includes(candidate.protocol) &&
+      ((candidate.protocol === 'https:' && configured.includes(value)) ||
+        (isLocal(candidate.hostname) && isLocal(storefront.hostname)))
+      ? value : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Only public reads go to the configured API origin. Caller credentials never enter the render. */
-export function createRenderer({ apiOrigin, sites, shell, fetcher = fetch }) {
+export function createRenderer({ apiOrigin, sites, shell, fetcher = fetch, editorPreviewOrigins = defaultEditorOrigins }) {
   const tenants = new Map(sites.map(({ origin, tenantId, apiOrigin: channelOrigin }) => {
     const base = new URL(origin);
     const upstream = new URL(channelOrigin ?? apiOrigin);
@@ -50,9 +58,12 @@ export function createRenderer({ apiOrigin, sites, shell, fetcher = fetch }) {
   }));
   return async (request, response) => {
     const site = tenants.get(request.headers.host?.toLowerCase());
-    const finish = (status, body) => {
+    let privatePreview = false;
+    const finish = (status, body, extra = {}) => {
+      const previewHeaders = privatePreview
+        ? { 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex, nofollow' } : {};
       response.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store',
-        'X-Content-Type-Options': 'nosniff' });
+        'X-Content-Type-Options': 'nosniff', ...previewHeaders, ...extra });
       response.end(request.method === 'HEAD' ? '' : body);
     };
     if (!site) return finish(404, '');
@@ -62,60 +73,83 @@ export function createRenderer({ apiOrigin, sites, shell, fetcher = fetch }) {
       if (url.origin !== site.base.origin) return finish(404, '');
       const lang = url.searchParams.get('lang') === 'ar' ? 'ar' : 'en';
       const product = url.pathname.match(/^\/product\/([^/]+)\/?$/u);
-      const page = url.pathname.match(/^\/page\/([^/]+)\/?$/u);
+      const page = url.pathname.match(/^\/pages?\/([^/]+)\/?$/u);
+      const preview = url.pathname.match(/^\/preview\/cms\/([a-zA-Z0-9_-]+)\/?$/u);
+      const editor = /^\/preview\/cms-editor\/?$/u.test(url.pathname);
+      privatePreview = editor || url.pathname.startsWith('/preview/cms/');
+      if (editor) {
+        const origin = editorOrigin(url.searchParams.get('previewOrigin'), site.base, editorPreviewOrigins);
+        const valid = origin && editorNonce.test(url.searchParams.get('previewNonce') ?? '');
+        const framing = { 'Content-Security-Policy': "frame-ancestors " + (valid ? origin : "'none'") };
+        if (!valid) return finish(404, '', framing);
+
+        const previewHtml = shell
+          .replace(/<html[^>]*>/i, '<html lang="' + lang + '" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '">')
+          .replace('</head>', '<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"></head>');
+        return finish(200, previewHtml, framing);
+      }
       const listing = url.pathname === '/shop' || url.pathname === '/';
-      if (!product && !page && !listing) return finish(404, '');
+      if (!product && !page && !listing && !preview) return finish(404, '');
+      if (page && url.pathname.startsWith('/pages/')) {
+        return finish(301, '', { Location: '/page/' + page[1] + url.search });
+      }
       const publicUrl = new URL(url.pathname, site.base);
       for (const key of ['lang', 'categoryId', 'brandId', 'vendorId', 'minPrice', 'maxPrice', 'inStock', 'sort', 'search', 'page', 'minRating', 'attributeValueId']) {
         if (url.searchParams.has(key)) publicUrl.searchParams.set(key, url.searchParams.get(key));
       }
       const home = url.pathname === '/';
       const endpoint = new URL('/api/user/v1/' + (product ? 'storefront/products/' + encodeURIComponent(decodeURIComponent(product[1]))
-        : page ? 'cms/pages/' + encodeURIComponent(decodeURIComponent(page[1])) : home ? 'storefront/home' : 'storefront/products'), site.upstream);
+        : page ? 'cms/pages/' + encodeURIComponent(decodeURIComponent(page[1]))
+        : preview ? 'cms/preview/' + preview[1]
+        : home ? 'storefront/home' : 'storefront/products'), site.upstream);
       if (listing) {
         for (const key of ['categoryId','brandId','vendorId','minPrice','maxPrice','inStock','sort','search','page','minRating','attributeValueId']) {
           if (url.searchParams.has(key)) endpoint.searchParams.set(key, url.searchParams.get(key));
         }
       }
       const headers = { Accept: 'application/json', 'Accept-Language': lang, 'X-Tenant-ID': String(site.tenantId) };
+      const pagePresentation = page || preview
+        ? readDesign(fetcher, site.upstream, headers)
+        : null;
       const api = await fetcher(endpoint, { redirect: 'error', signal: AbortSignal.timeout(6000), headers });
+      if (api.status === 404 && page) {
+        const redirect = await readCmsRedirect(fetcher, endpoint, headers, site.base);
+        if (redirect && redirect.path !== url.pathname + url.search) {
+          return finish(redirect.status, '', { Location: redirect.path });
+        }
+      }
       if (api.status === 404 && product && site.channel) {
         // Let the authenticated application check restricted products.
         return finish(200, shell.replace('</head>', '<meta name="robots" content="noindex,follow"></head>'));
       }
       if (!api.ok) return finish(api.status === 404 ? 404 : 503, '');
       const { data } = await api.json();
-      const item = product ? data.product : page ? data : null;
+      const item = product ? data.product : (page || preview) ? data : null;
       const seo = data.seo ?? {};
-      let design = data.settings?.design;
-      if (!design && !home) {
-        // Presentation is optional here. A missing or unreachable design does not
-        // change the canonical catalog or CMS response.
-        try {
-          const presentation = await fetcher(new URL('/api/user/v1/storefront/design', site.upstream), {
-            redirect: 'error', signal: AbortSignal.timeout(1500), headers,
-          });
-          if (presentation.ok) design = (await presentation.json()).data?.design;
-        } catch {
-          design = null;
-        }
-      }
+      const design = data.settings?.design ??
+        (pagePresentation ? await pagePresentation : !home ? await readDesign(fetcher, site.upstream, headers) : null);
       const hero = design?.sections?.hero === false ? null : design?.hero?.[lang];
       const introduction = home ? null : design?.templates?.[product ? 'product' : page ? 'page' : 'shop']?.[lang];
       const siteName = design?.site_name;
       const name = plain(seo.title || item?.meta_title || item?.title || item?.name || (home ? siteName || site.base.hostname : introduction?.heading) || (lang === 'ar' ? 'تسوق المنتجات' : 'Shop products'));
-      const description = plain(seo.description || item?.meta_description || item?.short_description || item?.description || item?.content || (home ? hero?.description || data.content_blocks?.[0]?.body : introduction?.description));
-      const canonical = new URL(safeUrl(seo.canonical_url, site.base, true) || publicUrl.href);
-      canonical.searchParams.delete('lang');
-      if (lang === 'ar') canonical.searchParams.set('lang', 'ar');
-      const alternates = ['en','ar'].map(locale => {
-        const translated = new URL(canonical);
-        translated.searchParams.set('lang', locale);
+      const description = plain(seo.description || item?.meta_description || item?.short_description || item?.description || item?.content || (home ? hero?.description : introduction?.description));
+      const canonical = new URL(safeUrl(seo.canonical_url, site.base, true) ||
+        (page && (cmsPageUrl(data.canonical_path, site.base)?.href || cmsPageUrl(data.localized_paths?.[lang], site.base)?.href)) || publicUrl.href);
+      if (!page) {
+        canonical.searchParams.delete('lang');
+        if (lang === 'ar') canonical.searchParams.set('lang', 'ar');
+      }
+      const alternates = ['en', 'ar'].map(locale => {
+        const translated = page ? cmsPageUrl(data.localized_paths?.[locale], site.base) : new URL(canonical);
+        if (!translated) return '';
+        if (!page) translated.searchParams.set('lang', locale);
         return '<link data-storefront-seo rel="alternate" hreflang="'+locale+'" href="'+htmlEscape(translated.href)+'">';
       }).join('');
       const image = safeUrl(seo.og_image || item?.image_url, site.base) || safeUrl(design?.chrome?.share_image_url, site.base);
       const favicon = safeUrl(design?.chrome?.favicon_url, site.base);
-      const head = '<link data-storefront-seo rel="canonical" href="'+htmlEscape(canonical.href)+'">'+alternates+
+      const head = preview
+        ? '<meta data-storefront-seo name="robots" content="noindex,nofollow"><meta data-storefront-seo name="referrer" content="no-referrer">'
+        : '<link data-storefront-seo rel="canonical" href="'+htmlEscape(canonical.href)+'">'+alternates+
         '<meta data-storefront-seo property="og:type" content="'+(product ? 'product' : 'website')+'">'+
         '<meta data-storefront-seo property="og:title" content="'+htmlEscape(name)+'">'+
         (siteName ? '<meta data-storefront-seo property="og:site_name" content="'+htmlEscape(siteName)+'">' : '')+
@@ -145,20 +179,54 @@ export function createRenderer({ apiOrigin, sites, shell, fetcher = fetch }) {
       const headingMarkup = heroBanners.length
         ? heroBanners.map((banner, i) => bannerMarkup(banner, site.base, i === 0 ? 'h1' : 'h2')).join('')
         : '<h1>'+htmlEscape(visibleHeading)+'</h1><p>'+htmlEscape(visibleDescription)+'</p>';
-      const visible = '<main>'+introductionMarkup+headingMarkup+secondaryBanners+(links ? '<ul>'+links+'</ul>' : '')+'</main>';
+      const cms = page || preview ? renderCmsPage(data, site.base, lang, Boolean(preview), design) : null;
+      const visible = '<main>' + introductionMarkup +
+        (cms?.markup ?? headingMarkup + secondaryBanners + (links ? '<ul>' + links + '</ul>' : '')) + '</main>';
+      const bootstrap = cms ? cmsBootstrap(cms.payload, url.pathname, lang) : '';
       const icon = favicon ? '<link rel="icon" href="'+htmlEscape(favicon)+'">' : '';
       const index = icon ? shell.replace(/<link\b[^>]*\brel=["']icon["'][^>]*>/iu, '') : shell;
       finish(200, index.replace(/<html[^>]*>/i, '<html data-storefront-url="'+htmlEscape(publicUrl.pathname+publicUrl.search)+'" lang="'+lang+'" dir="'+(lang==='ar'?'rtl':'ltr')+'">')
         .replace(/<title>.*?<\/title>/is, () => '<title>'+htmlEscape(name)+'</title>')
-        .replace('</head>', () => icon+head+'</head>').replace('<app-root></app-root>', () => '<app-root>'+visible+'</app-root>'));
+        .replace('</head>', () => icon+head+'</head>')
+        .replace('<app-root></app-root>', () => bootstrap+'<app-root>'+visible+'</app-root>'));
     } catch {
       finish(503, '');
     }
   };
 }
 
+async function readDesign(fetcher, upstream, headers) {
+  try {
+    const response = await fetcher(new URL('/api/user/v1/storefront/design', upstream), {
+      redirect: 'error', signal: AbortSignal.timeout(1500), headers,
+    });
+    return response.ok ? (await response.json()).data?.design : null;
+  } catch {
+    return null;
+  }
+}
+
+async function readCmsRedirect(fetcher, pageEndpoint, headers, base) {
+  const outcome = await fetcher(new URL(pageEndpoint.href + '/redirect'), {
+    redirect: 'error', signal: AbortSignal.timeout(1500), headers,
+  });
+  if (!outcome.ok) return null;
+  const { data } = await outcome.json();
+  if (![301, 302].includes(data?.status) || typeof data?.to !== 'string' ||
+      !data.to.startsWith('/') || data.to.startsWith('//')) return null;
+  const destination = cmsPageUrl(data.to, base);
+  return destination ? { path: destination.pathname + destination.search, status: data.status } : null;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const shell = await readFile(process.env.STOREFRONT_INDEX || 'dist/Angular-Multitenancy-Ecommerce-Storefront-Frontend/browser/index.html','utf8');
-  const handler = createRenderer({ shell, sites: JSON.parse(process.env.STOREFRONT_SITES || '[]'), apiOrigin: new URL(process.env.STOREFRONT_API_ORIGIN).origin });
+  const handler = createRenderer({
+    shell,
+    sites: JSON.parse(process.env.STOREFRONT_SITES || '[]'),
+    apiOrigin: new URL(process.env.STOREFRONT_API_ORIGIN).origin,
+    editorPreviewOrigins: process.env.STOREFRONT_CMS_EDITOR_ORIGINS
+      ? JSON.parse(process.env.STOREFRONT_CMS_EDITOR_ORIGINS)
+      : defaultEditorOrigins,
+  });
   createServer(handler).listen(Number(process.env.PORT || 4305), '127.0.0.1');
 }

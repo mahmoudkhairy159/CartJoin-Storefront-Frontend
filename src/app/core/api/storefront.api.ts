@@ -4,12 +4,19 @@ import { Observable, map } from 'rxjs';
 
 import {
   CmsPage,
+  CmsPolicyLinks,
   ContentBlock,
+  NavigationLocation,
   NavigationMenu,
   PublishedStorefrontDesign,
   StorefrontHome,
   StorefrontSettings,
 } from '@domain/models/storefront.model';
+import {
+  SILENT_BACKGROUND_REQUEST,
+  SKIP_CUSTOMER_TOKEN,
+  SKIP_LEGACY_SESSION_ID,
+} from '@core/interceptors/api-request';
 import { ApiClient } from './api-client.service';
 
 export type ListEnvelope<T> = T[] | { data?: T[]; items?: T[] } | undefined;
@@ -43,15 +50,43 @@ export class StorefrontApi {
     return this.api.get<StorefrontHome>('storefront/home', { context });
   }
 
-  navigation(location: 'header' | 'footer'): Observable<NavigationMenu | undefined> {
-    return this.api.get<NavigationMenu>(`cms/navigation-menus/${location}`);
+  navigationMenus(): Observable<
+    (Record<NavigationLocation, NavigationMenu | null> & { policies?: CmsPolicyLinks }) | undefined
+  > {
+    return this.api.get('cms/navigation-menus', {
+      context: new HttpContext().set(SILENT_BACKGROUND_REQUEST, true),
+    });
+  }
+
+  navigation(location: NavigationLocation): Observable<NavigationMenu | undefined> {
+    return this.api.get<NavigationMenu>(`cms/navigation-menus/${location}`, {
+      context: new HttpContext().set(SILENT_BACKGROUND_REQUEST, true),
+    });
   }
 
   page(slug: string): Observable<CmsPage | undefined> {
     return this.api.get<CmsPage>(`cms/pages/${encodeURIComponent(slug)}`);
   }
 
-  contentBlocks(): Observable<ContentBlock[]> {
-    return this.api.get<ListEnvelope<ContentBlock>>('cms/content-blocks').pipe(map(asArray));
+  pageRedirect(slug: string): Observable<{ to: string; status: 301 | 302 } | undefined> {
+    return this.api.get(`cms/pages/${encodeURIComponent(slug)}/redirect`, {
+      context: new HttpContext().set(SILENT_BACKGROUND_REQUEST, true),
+    });
+  }
+
+  previewPage(token: string): Observable<CmsPage | undefined> {
+    return this.api.get<CmsPage>(`cms/preview/${encodeURIComponent(token)}`, {
+      context: new HttpContext()
+        .set(SKIP_CUSTOMER_TOKEN, true)
+        .set(SKIP_LEGACY_SESSION_ID, true)
+        .set(SILENT_BACKGROUND_REQUEST, true),
+      headers: { 'Cache-Control': 'no-store' },
+    });
+  }
+
+  journalBlocks(): Observable<ContentBlock[]> {
+    return this.api.get<ListEnvelope<ContentBlock>>('cms/content-blocks', {
+      params: { placement: 'journal' },
+    }).pipe(map(asArray));
   }
 }

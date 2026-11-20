@@ -1485,7 +1485,10 @@
   "cms": {
     "title": "صفحة",
     "eyebrow": "من المتجر",
-    "updated": "آخر تحديث {{date}}"
+    "updated": "آخر تحديث {{date}}",
+    "preview": "معاينة خاصة",
+    "editorWaiting": "في انتظار محرر المحتوى…",
+    "editorUnavailable": "معاينة محرر المحتوى غير متاحة."
   },
   "notFound": {
     "title": "غير موجود",

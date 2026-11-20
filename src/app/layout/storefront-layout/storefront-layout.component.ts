@@ -1,9 +1,12 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ArrowUp, LucideAngularModule } from 'lucide-angular';
 
+import { isCmsEditorPreview } from '@core/state/cms-editor-preview-path';
 import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
 import { StorefrontDesignPreviewService } from '@core/state/storefront-design-preview.service';
 import { DrawerComponent } from '@shared/components/drawer/drawer.component';
@@ -52,10 +55,15 @@ export class StorefrontLayoutComponent {
   readonly scroll = inject(ScrollService);
   readonly preview = inject(StorefrontDesignPreviewService);
   private readonly document = inject(DOCUMENT);
+  readonly cmsEditor = isCmsEditorPreview(this.document.location.pathname);
 
   constructor() {
-    // Kick off settings + navigation fetches as soon as the shell exists.
-    inject(StorefrontSettingsStore).load();
+    const settings = inject(StorefrontSettingsStore);
+    settings.load();
+    inject(Router).events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      takeUntilDestroyed(),
+    ).subscribe(() => settings.refreshMenus());
   }
 
   toTop(): void {

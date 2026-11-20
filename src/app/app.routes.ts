@@ -17,6 +17,12 @@ import { guestGuard } from '@core/guards/guest.guard';
  */
 export const routes: Routes = [
   {
+    path: 'preview/cms/:token',
+    loadComponent: () =>
+      import('@features/cms/cms-page.component').then((m) => m.CmsPageComponent),
+    title: 'cms.preview',
+  },
+  {
     path: 'auth',
     canMatch: [guestGuard],
     loadChildren: () => import('@features/auth/auth.routes').then((m) => m.authRoutes),
@@ -88,6 +94,12 @@ export const routes: Routes = [
         path: 'pages/:slug',
         redirectTo: 'page/:slug',
         pathMatch: 'full',
+      },
+      {
+        path: 'preview/cms-editor',
+        loadComponent: () =>
+          import('@features/cms/cms-page.component').then((m) => m.CmsPageComponent),
+        data: { cmsEditor: true, storefrontTemplate: 'page' },
       },
       {
         path: 'page/:slug',

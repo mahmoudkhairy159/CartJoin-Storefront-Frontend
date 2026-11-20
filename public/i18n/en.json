@@ -1485,7 +1485,10 @@
   "cms": {
     "title": "Page",
     "eyebrow": "From the store",
-    "updated": "Updated {{date}}"
+    "updated": "Updated {{date}}",
+    "preview": "Private preview",
+    "editorWaiting": "Waiting for the CMS editor…",
+    "editorUnavailable": "The CMS editor preview is unavailable."
   },
   "notFound": {
     "title": "Not found",

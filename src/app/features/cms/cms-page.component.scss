@@ -26,6 +26,7 @@ h1 {
   gap: 16px;
   max-width: 68ch;
   line-height: 1.7;
+  overflow-wrap: anywhere;
 
   ::ng-deep {
     h2,
@@ -62,6 +63,8 @@ h1 {
     }
 
     img {
+      max-inline-size: 100%;
+      block-size: auto;
       border-radius: var(--radius-md);
     }
 
@@ -91,6 +94,18 @@ h1 {
       border-block-start: 1px solid var(--line);
     }
   }
+}
+
+app-cms-block,
+.cms-media {
+  margin-block-start: 30px;
+}
+
+.cms-media {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  border-radius: var(--radius-md);
 }
 
 .line {
