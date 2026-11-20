@@ -1,10 +1,9 @@
 # CODING-STANDARDS.md — Storefront Frontend
 
 Binding conventions for this repository. It is the customer-facing storefront
-for the backend checkout `../Laravel-Multitenancy-Ecommerce-Single-DB` on the
-`user-api` guard (`/api/user/v1`). The visual source of truth is the design
-prototype in that repo: `design/storefront/index.html` (Noir default, Ivory
-light variant, Vero-style typography, Lucide icons).
+for the backend checkout `../CartJoin-Backend` on the `user-api` guard
+(`/api/user/v1`). Use the app's existing theme and components for Noir,
+Ivory, typography and icons. See `AGENTS.md` for repository guidance.
 
 ## Tenant & auth model
 - The tenant is resolved by the backend from the host subdomain. Locally,
