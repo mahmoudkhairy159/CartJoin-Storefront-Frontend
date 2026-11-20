@@ -6,8 +6,17 @@
   gap: var(--cj-space-6);
 }
 
+.wallet-accounts {
+  min-inline-size: 0;
+}
+
+.wallet-accounts select {
+  max-inline-size: 100%;
+  margin-block-end: var(--cj-space-3);
+}
+
 .card-skel {
-  min-height: 210px;
+  min-block-size: 200px;
   border-radius: var(--radius-md);
 }
 

@@ -71,10 +71,7 @@
         } @else if (stateOf(1) === 'active') {
           <div class="body">
             @if (store.addressesLoading() && !store.addresses().length) {
-              <div class="addr-cards">
-                <div class="skel addr-skel"></div>
-                <div class="skel addr-skel"></div>
-              </div>
+              <div class="skel addr-skel" aria-hidden="true"></div>
             } @else if (store.addresses().length) {
               <fieldset class="addr-cards">
                 <legend class="sr-only">{{ 'checkout.shippingAddress' | translate }}</legend>

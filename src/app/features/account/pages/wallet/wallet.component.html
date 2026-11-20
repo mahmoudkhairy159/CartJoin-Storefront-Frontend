@@ -1,50 +1,52 @@
 <h1 class="display">{{ 'account.wallet' | translate }}</h1>
 
 <div class="grid2 top">
-  @if (store.walletLoaded()) {
-    @if (store.wallets().length > 1) {
-      <select [value]="wallet()?.public_id" (change)="selectedId.set($any($event.target).value)" [attr.aria-label]="'account.wallet' | translate">
-        @for (item of store.wallets(); track item.public_id) { <option [value]="item.public_id">{{ item.currency?.code }} · {{ item.status.label }}</option> }
-      </select>
-    }
-    <app-page-nav [pagination]="store.walletPage()?.pagination ?? null" [busy]="store.walletLoading()"
-      (pageChange)="store.loadWallet(false, $event)" />
-    @if (wallet(); as account) {
-      <div class="wallet-card brackets">
-        <div class="row">
-          <small
-            >{{ 'account.storeCredit' | translate }} · {{ account.currency?.code }} ·
-            {{ account.status.label }}</small
-          >
-          <span class="chip-mark" aria-hidden="true"></span>
-        </div>
-        <div>
-          <div class="bal">
-            <span>{{ account.available_balance | money: account.currency?.code ?? '' : false }}</span>
+  <div class="wallet-accounts">
+    @if (store.walletLoaded()) {
+      @if (store.wallets().length > 1) {
+        <select [value]="wallet()?.public_id" (change)="selectedId.set($any($event.target).value)" [attr.aria-label]="'account.wallet' | translate">
+          @for (item of store.wallets(); track item.public_id) { <option [value]="item.public_id">{{ item.currency?.code }} · {{ item.status.label }}</option> }
+        </select>
+      }
+      <app-page-nav [pagination]="store.walletPage()?.pagination ?? null" [busy]="store.walletLoading()"
+        (pageChange)="store.loadWallet(false, $event)" />
+      @if (wallet(); as account) {
+        <div class="wallet-card brackets">
+          <div class="row">
+            <small
+              >{{ 'account.storeCredit' | translate }} · {{ account.currency?.code }} ·
+              {{ account.status.label }}</small
+            >
+            <span class="chip-mark" aria-hidden="true"></span>
           </div>
-          <small>
-            {{ 'account.available' | translate }} ·
-            {{ account.held_balance | money: account.currency?.code ?? '' : false }}
-            {{ 'account.held' | translate }} ·
-            {{ account.posted_balance | money: account.currency?.code ?? '' : false }}
-            {{ 'account.posted' | translate }}
-          </small>
+          <div>
+            <div class="bal">
+              <span>{{ account.available_balance | money: account.currency?.code ?? '' : false }}</span>
+            </div>
+            <small>
+              {{ 'account.available' | translate }} ·
+              {{ account.held_balance | money: account.currency?.code ?? '' : false }}
+              {{ 'account.held' | translate }} ·
+              {{ account.posted_balance | money: account.currency?.code ?? '' : false }}
+              {{ 'account.posted' | translate }}
+            </small>
+          </div>
+          <div class="row end">
+            <small>{{ maskedId() }}</small>
+            <span class="stamp">{{ 'app.name' | translate }}</span>
+          </div>
         </div>
-        <div class="row end">
-          <small>{{ maskedId() }}</small>
-          <span class="stamp">{{ 'app.name' | translate }}</span>
+      } @else {
+        <div class="wallet-card quiet">
+          <small>{{ 'account.noWalletYet' | translate }}</small>
         </div>
-      </div>
+      }
+    } @else if (!store.walletLoading()) {
+      <button class="btn" (click)="store.loadWallet(true)">{{ 'walletOps.retry' | translate }}</button>
     } @else {
-      <div class="wallet-card quiet">
-        <small>{{ 'account.noWalletYet' | translate }}</small>
-      </div>
+      <div class="skel card-skel"></div>
     }
-  } @else if (!store.walletLoading()) {
-    <button class="btn" (click)="store.loadWallet(true)">{{ 'walletOps.retry' | translate }}</button>
-  } @else {
-    <div class="skel card-skel"></div>
-  }
+  </div>
 
   <section class="co-sec tight">
     <h2>

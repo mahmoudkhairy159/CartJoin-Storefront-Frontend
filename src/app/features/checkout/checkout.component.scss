@@ -124,12 +124,12 @@ fieldset {
 
 .addr-skel,
 .radio-skel {
-  height: 120px;
+  block-size: 76px;
   border-radius: var(--radius-md);
 }
 
-.radio-skel {
-  height: 76px;
+.addr-skel {
+  margin-block-end: var(--cj-space-4);
 }
 
 .addr {

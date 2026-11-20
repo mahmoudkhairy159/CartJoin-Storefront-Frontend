@@ -12,6 +12,10 @@
   font-size: var(--cj-text-xs);
 }
 
+.history-section {
+  min-block-size: 15rem;
+}
+
 .history-section + .history-section {
   margin-block-start: var(--cj-space-8);
 }

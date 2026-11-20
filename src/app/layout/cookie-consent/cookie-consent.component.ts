@@ -58,6 +58,7 @@ import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
 
       .row {
         display: flex;
+        min-block-size: var(--cj-size-touch);
         gap: var(--cj-space-2);
         margin-block-start: var(--cj-space-4);
         flex-wrap: wrap;
@@ -80,6 +81,11 @@ import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
         inset-block-end: calc(var(--cj-space-4) + var(--mobile-nav-height, 0px));
         inset-inline: var(--cj-space-4);
         width: auto;
+
+        .row {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
       }
     }
   `,
