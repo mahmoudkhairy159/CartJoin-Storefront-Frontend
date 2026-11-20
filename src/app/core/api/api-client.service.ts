@@ -1,6 +1,6 @@
 import { HttpClient, HttpContext, HttpHeaders, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map, concatMap } from 'rxjs';
+import { Observable, catchError, concatMap, map, throwError } from 'rxjs';
 import { GuestShoppingAccess } from './guest-shopping-access.service';
 
 import { ApiResponse } from '@core/models/api-response.model';
@@ -70,14 +70,24 @@ export class ApiClient {
   }
 
   request<T>(method: string, path: string, options: ApiRequestOptions = {}): Observable<T | undefined> {
-    return this.guests.resolve(path, options.headers).pipe(concatMap((access) => this.http
-      .request<ApiResponse<T>>(method, this.toUrl(access.path), {
-        body: options.body,
-        context: options.context,
-        headers: access.headers,
-        params: toHttpParams(options.params),
-      })
-      .pipe(map((response) => response?.data))));
+    const send = (retryRejectedGuest: boolean): Observable<T | undefined> =>
+      this.guests.resolve(path, options.headers).pipe(concatMap((access) => this.http
+        .request<ApiResponse<T>>(method, this.toUrl(access.path), {
+          body: options.body,
+          context: options.context,
+          headers: access.headers,
+          params: toHttpParams(options.params),
+        })
+        .pipe(
+          map((response) => response?.data),
+          // A stale guest token would otherwise fail every basket call silently (404s never toast).
+          catchError((error: unknown) =>
+            retryRejectedGuest && this.guests.discardRejected(access.path, access.headers, error)
+              ? send(false)
+              : throwError(() => error),
+          ),
+        )));
+    return send(true);
   }
 
   toUrl(path: string): string {

@@ -83,7 +83,11 @@
   },
   "guest": {
     "title": "Sign in to save your cart",
-    "body": "Sign in to access your cart on other devices and use your wallet, loyalty points and gift cards."
+    "body": "Sign in to access your cart on other devices and use your wallet, loyalty points and gift cards.",
+    "wishlistTitle": "Sign in to save favourites",
+    "wishlistBody": "Your wishlist is kept on your account, so it follows you to every device.",
+    "accountTitle": "Sign in to continue",
+    "accountBody": "Asking questions and voting on reviews need a customer account."
   },
   "preloader": {
     "l1": "Where",

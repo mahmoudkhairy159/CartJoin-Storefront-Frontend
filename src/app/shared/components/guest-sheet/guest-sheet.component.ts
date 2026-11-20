@@ -16,8 +16,20 @@ import { GuestSheetService } from './guest-sheet.service';
       [attr.aria-hidden]="!sheet.visible()"
     >
       <div>
-        <b class="display">{{ 'guest.title' | translate }}</b>
-        <small>{{ 'guest.body' | translate }}</small>
+        @switch (sheet.reason()) {
+          @case ('wishlist') {
+            <b class="display">{{ 'guest.wishlistTitle' | translate }}</b>
+            <small>{{ 'guest.wishlistBody' | translate }}</small>
+          }
+          @case ('account') {
+            <b class="display">{{ 'guest.accountTitle' | translate }}</b>
+            <small>{{ 'guest.accountBody' | translate }}</small>
+          }
+          @default {
+            <b class="display">{{ 'guest.title' | translate }}</b>
+            <small>{{ 'guest.body' | translate }}</small>
+          }
+        }
       </div>
       <a
         class="btn accent sm"

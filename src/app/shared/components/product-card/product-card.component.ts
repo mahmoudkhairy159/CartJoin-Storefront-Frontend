@@ -293,7 +293,7 @@ export class ProductCardComponent {
       return;
     }
     if (!this.session.isAuthenticated()) {
-      this.guestSheet.show();
+      this.guestSheet.show('wishlist');
       return;
     }
     this.wishlist.toggle(variant.id);
