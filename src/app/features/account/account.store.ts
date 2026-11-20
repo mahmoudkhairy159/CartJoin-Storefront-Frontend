@@ -66,7 +66,7 @@ export class AccountStore {
   readonly unreadNotifications = computed(() => this.cache().unread.value);
   readonly notificationsLoaded = computed(() => this.cache().unread.loaded);
 
-  readonly primaryWallet = computed(() => this.wallets().find((w) => w.status === 'active') ?? this.wallets()[0] ?? null);
+  readonly primaryWallet = computed(() => this.wallets().find((w) => w.status.name.toLowerCase() === 'active') ?? this.wallets()[0] ?? null);
   readonly openOrders = computed(() =>
     this.invoices()
       .flatMap((invoice) => invoice.orders ?? [])
@@ -146,7 +146,7 @@ export class AccountStore {
       .subscribe({
         next: (result) => this.patch(key, { value: select(result), loaded: true }),
         error: () => {
-          if (scope === this.scope()) this.patch(key, { loaded: true });
+          if (scope === this.scope()) this.patch(key, { loaded: key !== 'wallet' });
         },
       });
   }

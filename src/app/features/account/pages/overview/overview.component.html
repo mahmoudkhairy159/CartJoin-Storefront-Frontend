@@ -6,10 +6,10 @@
   <div class="kpi ink brackets">
     <small>{{ 'account.wallet' | translate }}</small>
     @if (store.walletLoaded()) {
-      <b>{{ wallet()?.available_balance ?? '0' | money: 'EGP' : false }}</b>
+      <b>{{ wallet()?.available_balance ?? '0' | money: wallet()?.currency?.code ?? '' : false }}</b>
       <span
-        >{{ wallet()?.currency ?? 'EGP' }} {{ 'account.available' | translate }} ·
-        {{ wallet()?.held_balance ?? '0' | money: wallet()?.currency ?? 'EGP' : false }}
+        >{{ wallet()?.currency?.code ?? '' }} {{ 'account.available' | translate }} ·
+        {{ wallet()?.held_balance ?? '0' | money: wallet()?.currency?.code ?? '' : false }}
         {{ 'account.held' | translate }}</span
       >
     } @else {

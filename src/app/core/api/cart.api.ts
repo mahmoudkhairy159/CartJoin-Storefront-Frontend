@@ -67,23 +67,24 @@ export class CartApi {
    * `currencyId` comes from the customer's selected currency (PreferencesStore).
    */
   walletPreview(currencyId: number): Observable<WalletPreview | undefined> {
-    return this.api.post<WalletPreview>('cart/wallet/preview', { currency_id: currencyId });
+    return this.api.post<WalletPreview>('cart/wallet/preview', { currency_id: currencyId, use_maximum: 1 });
   }
 
   /**
    * `PUT cart/wallet` — ApplyWalletRequest needs `currency_id`,
    * `policy_checksum` (from the preview) and an Idempotency-Key header.
    */
-  applyWallet(currencyId: number, policyChecksum: string): Observable<Cart | undefined> {
-    return this.api.put<Cart>(
-      'cart/wallet',
-      { currency_id: currencyId, policy_checksum: policyChecksum },
-      { headers: { 'Idempotency-Key': `wallet-apply-${Date.now()}` } },
-    );
+  applyWallet(preview: WalletPreview, key: string): Observable<Cart | undefined> {
+    return this.api.put('cart/wallet', {
+      currency_id: preview.currency_id, use_maximum: 1,
+      policy_checksum: preview.policy_checksum, quote_revision: preview.quote_revision,
+    }, { headers: { 'Idempotency-Key': key } }).pipe(concatMap(() => this.get()));
   }
 
-  removeWallet(): Observable<Cart | undefined> {
-    return this.api.delete<Cart>('cart/wallet');
+  removeWallet(holdId: string, key: string): Observable<Cart | undefined> {
+    return this.api.delete('cart/wallet', {
+      headers: { 'Idempotency-Key': key }, params: { hold_public_id: holdId },
+    }).pipe(concatMap(() => this.get()));
   }
 
   /**

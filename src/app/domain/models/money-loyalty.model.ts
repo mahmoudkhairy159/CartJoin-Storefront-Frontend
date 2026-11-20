@@ -1,25 +1,22 @@
 /* ---------- Wallet (`GET wallet/accounts`) ---------- */
 export interface WalletAccount {
   public_id: string;
-  label?: string | null;
-  currency: string;
-  posted_balance: string;
-  held_balance: string;
+  currency: { id: number; code: string } | null;
   available_balance: string;
-  status: 'active' | 'frozen' | 'closing' | 'closed' | string;
+  held_balance: string;
+  posted_balance: string;
+  status: { value: number; name: string; label: string };
 }
-
 export interface WalletLedgerEntry {
-  id: number;
-  type: string;
-  type_label?: string;
-  amount: string;
+  public_id: string;
+  entry_type: { value: number; name: string; label: string };
   direction: 'credit' | 'debit';
-  reference?: string | null;
+  amount: string;
+  balance_after: string;
   description?: string | null;
-  posted_at: string;
+  effective_at: string | null;
+  created_at: string;
 }
-
 /**
  * `POST cart/wallet/preview` — mirrors WalletPreviewResult (Modules/Wallet).
  * `policy_checksum` + `currency_id` are required by `PUT cart/wallet` (apply).
@@ -33,6 +30,9 @@ export interface WalletPreview {
   currency_id: number;
   policy_checksum: string;
   reason_codes?: string[];
+  quote_revision?: string;
+  spend_limit_percent?: number;
+  spend_limit_amount?: string;
 }
 
 /* ---------- Loyalty (`GET loyalty/account`) ---------- */

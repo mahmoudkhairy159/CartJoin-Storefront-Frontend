@@ -130,6 +130,10 @@ export class CartComponent implements OnDestroy {
   readonly giftCardBusy = signal(false);
 
   /* ---------- wallet & loyalty ---------- */
+  private walletIntent: { signature: string; key: string } | null = null;
+  readonly increment = (value: number) => value + 1;
+  readonly previewRefresh = signal(0);
+  readonly previewFailed = signal(false);
   readonly walletPreview = signal<WalletPreview | null>(null);
   readonly walletBusy = signal(false);
   readonly walletOn = computed(() => Number(this.cart()?.wallet_applied ?? 0) > 0);
@@ -148,6 +152,18 @@ export class CartComponent implements OnDestroy {
     // PreviewLoyaltyRedemptionRequest require currency_id). The cart carries
     // its own currency id, so (re)load the previews whenever the cart's
     // currency becomes known or changes.
+    effect((cleanup) => {
+      this.previewRefresh();
+      const cart = this.cart();
+      this.walletPreview.set(null);
+      this.previewFailed.set(false);
+      if (!this.session.isAuthenticated() || !cart?.currency_id) return;
+      const sub = this.api.walletPreview(cart.currency_id).subscribe({
+        next: preview => this.walletPreview.set(preview ?? null),
+        error: () => this.previewFailed.set(true),
+      });
+      cleanup(() => sub.unsubscribe());
+    });
     let loadedFor: number | null = null;
     effect(() => {
       const currencyId = this.currencyId();
@@ -156,14 +172,6 @@ export class CartComponent implements OnDestroy {
       }
       loadedFor = currencyId;
       untracked(() => {
-        this.api
-          .walletPreview(currencyId)
-          .pipe(takeUntilDestroyed(this.destroyRef))
-          .subscribe({
-            next: (preview) => this.walletPreview.set(preview ?? null),
-            error: () => undefined,
-          });
-
         this.money
           .loyaltyAccount()
           .pipe(
@@ -251,20 +259,32 @@ export class CartComponent implements OnDestroy {
     if (this.walletBusy()) {
       return;
     }
+    const preview = this.walletPreview();
+    const hold = this.cart()?.wallet_hold_public_id;
+    const removing = this.walletOn();
+    if ((removing && !hold) || (!removing && !preview?.eligible)) {
+      this.store.refresh();
+      return;
+    }
+    const signature = JSON.stringify([this.cart()?.id, removing ? hold : preview?.policy_checksum, removing]);
+    if (signature !== this.walletIntent?.signature) this.walletIntent = { signature, key: crypto.randomUUID() };
     this.walletBusy.set(true);
-    const mutation = this.walletOn()
-      ? this.api.removeWallet()
-      : this.api.applyWallet(
-          this.walletPreview()!.currency_id,
-          this.walletPreview()!.policy_checksum,
-        );
+    const mutation = removing
+      ? this.api.removeWallet(hold!, this.walletIntent.key)
+      : this.api.applyWallet(preview!, this.walletIntent.key);
     this.store
       .apply(mutation)
       .pipe(
         finalize(() => this.walletBusy.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe({ next: () => undefined, error: () => undefined });
+      .subscribe({
+        next: () => { this.walletIntent = null; },
+        error: (error: unknown) => {
+          this.toast.show(serverMessage(error) ?? 'errors.generic', { translate: !serverMessage(error), tone: 'danger' });
+          this.store.refresh();
+        },
+      });
   }
 
   toggleLoyalty(): void {

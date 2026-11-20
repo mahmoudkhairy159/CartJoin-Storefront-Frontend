@@ -2,24 +2,29 @@
 
 <div class="grid2 top">
   @if (store.walletLoaded()) {
+    @if (store.wallets().length > 1) {
+      <select [value]="wallet()?.public_id" (change)="selectedId.set($any($event.target).value)" [attr.aria-label]="'account.wallet' | translate">
+        @for (item of store.wallets(); track item.public_id) { <option [value]="item.public_id">{{ item.currency?.code }} · {{ item.status.label }}</option> }
+      </select>
+    }
     @if (wallet(); as account) {
       <div class="wallet-card brackets">
         <div class="row">
           <small
-            >{{ 'account.storeCredit' | translate }} · {{ account.currency }} ·
-            {{ account.status }}</small
+            >{{ 'account.storeCredit' | translate }} · {{ account.currency?.code }} ·
+            {{ account.status.label }}</small
           >
           <span class="chip-mark" aria-hidden="true"></span>
         </div>
         <div>
           <div class="bal">
-            <span>{{ account.available_balance | money: 'EGP' : false }}</span>
+            <span>{{ account.available_balance | money: account.currency?.code ?? '' : false }}</span>
           </div>
           <small>
             {{ 'account.available' | translate }} ·
-            {{ account.held_balance | money: account.currency : false }}
+            {{ account.held_balance | money: account.currency?.code ?? '' : false }}
             {{ 'account.held' | translate }} ·
-            {{ account.posted_balance | money: account.currency : false }}
+            {{ account.posted_balance | money: account.currency?.code ?? '' : false }}
             {{ 'account.posted' | translate }}
           </small>
         </div>
@@ -33,6 +38,8 @@
         <small>{{ 'account.noWalletYet' | translate }}</small>
       </div>
     }
+  } @else if (!store.walletLoading()) {
+    <button class="btn" (click)="store.loadWallet(true)">{{ 'common.retry' | translate }}</button>
   } @else {
     <div class="skel card-skel"></div>
   }
@@ -60,7 +67,9 @@
 </div>
 
 <h2 class="display tight">{{ 'account.ledger' | translate }}</h2>
-@if (ledgerLoading()) {
+@if (ledgerError()) {
+  <button class="btn" (click)="loadPage(page())">{{ 'common.retry' | translate }}</button>
+} @else if (ledgerLoading()) {
   <app-skeleton kind="line" [count]="4" />
 } @else if (!ledger().length) {
   <app-empty-state
@@ -69,22 +78,28 @@
   />
 } @else {
   <ul class="ledger">
-    @for (entry of ledger(); track entry.id) {
+    @for (entry of ledger(); track entry.public_id) {
       <li>
         <div>
-          {{ entry.description || entry.type_label || entry.type }}
+          {{ entry.description || entry.entry_type.label }}
           <small
-            >{{ entry.posted_at | date: 'd MMM yyyy' }}
-            @if (entry.reference) {
-              · {{ entry.reference }}
-            }
+            >{{ (entry.effective_at || entry.created_at) | date: 'd MMM yyyy' }}
+            · {{ entry.public_id }}
           </small>
         </div>
         <span [class.plus]="isCredit(entry)" [class.minus]="!isCredit(entry)">
           {{ isCredit(entry) ? '+' : '−'
-          }}{{ entry.amount | money: wallet()?.currency ?? 'EGP' : false }}
+          }}{{ entry.amount | money: wallet()?.currency?.code ?? '' : false }}
         </span>
       </li>
     }
   </ul>
+}
+
+@if (lastPage() > 1) {
+  <div class="row">
+    <button class="btn" [disabled]="page() <= 1 || ledgerLoading()" (click)="loadPage(page()-1)">‹</button>
+    {{ page() }} / {{ lastPage() }}
+    <button class="btn" [disabled]="page() >= lastPage() || ledgerLoading()" (click)="loadPage(page()+1)">›</button>
+  </div>
 }

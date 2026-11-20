@@ -69,6 +69,7 @@ export interface Cart {
   gift_card_applications?: GiftCardApplication[];
   currency_id?: number | null;
   wallet_applied?: string | null;
+  wallet_hold_public_id?: string | null;
   loyalty_redemption?: { points: number; value: string } | null;
   currency: string;
   expires_at?: string | null;

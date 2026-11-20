@@ -52,7 +52,12 @@ export class WalletComponent {
   private readonly ledgerFor = signal<string | null>(null);
 
   readonly store = inject(AccountStore);
-  readonly wallet = this.store.primaryWallet;
+  readonly selectedId = signal('');
+  readonly wallet = computed(() => this.store.wallets().find(a => a.public_id === this.selectedId()) ?? this.store.primaryWallet());
+  readonly page = signal(1);
+  readonly lastPage = signal(1);
+  readonly ledgerError = signal(false);
+  private ledgerRequest = 0;
   readonly ledger = signal<WalletLedgerEntry[]>([]);
   readonly ledgerLoading = signal(false);
   readonly claiming = signal(false);
@@ -71,7 +76,7 @@ export class WalletComponent {
       const account = this.wallet();
       if (account && this.ledgerFor() !== account.public_id) {
         this.ledgerFor.set(account.public_id);
-        this.loadLedger(account.public_id);
+        this.loadPage(1);
       }
     });
   }
@@ -92,11 +97,6 @@ export class WalletComponent {
         next: () => {
           this.codeControl.setValue('');
           this.toast.show('account.giftCardClaimed', { tone: 'success' });
-          this.store.loadWallet(true);
-          const id = this.wallet()?.public_id;
-          if (id) {
-            this.loadLedger(id);
-          }
         },
         error: (error: unknown) => {
           const message = (error as { error?: { message?: string } } | null)?.error?.message;
@@ -112,14 +112,25 @@ export class WalletComponent {
     return entry.direction === 'credit' || (!entry.direction && !entry.amount.startsWith('-'));
   }
 
-  private loadLedger(publicId: string): void {
+  loadPage(page: number): void {
+    const publicId = this.wallet()?.public_id;
+    if (!publicId) return;
+    const request = ++this.ledgerRequest;
+    this.page.set(page);
+    this.ledgerError.set(false);
     this.ledgerLoading.set(true);
-    this.api
-      .walletLedger(publicId, { per_page: 20 })
-      .pipe(
-        finalize(() => this.ledgerLoading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({ next: (page) => this.ledger.set(page.items), error: () => undefined });
+    this.api.walletLedger(publicId, { page, per_page: 20 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (response) => {
+        if (request !== this.ledgerRequest || this.wallet()?.public_id !== publicId) return;
+        this.ledger.set(response.items);
+        this.lastPage.set(response.pagination.last_page);
+        this.ledgerLoading.set(false);
+      },
+      error: () => {
+        if (request !== this.ledgerRequest) return;
+        this.ledgerError.set(true);
+        this.ledgerLoading.set(false);
+      }
+    });
   }
 }

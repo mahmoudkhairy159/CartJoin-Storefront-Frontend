@@ -187,13 +187,14 @@
         }
 
         }
-        @if (walletPreview(); as wallet) {
-          @if (wallet.eligible) {
+        @if (walletOn() || walletPreview()?.eligible) {
+          @let wallet = walletPreview();
+
             <div class="credit">
               <div>
                 <b>{{ 'cart.wallet' | translate }}</b>
                 {{
-                  'cart.useWallet' | translate: { amount: wallet.wallet_amount | money: currency() }
+                  'cart.useWallet' | translate: { amount: (wallet?.wallet_amount ?? cart()?.wallet_applied) | money: currency() }
                 }}
               </div>
               <button
@@ -206,7 +207,11 @@
                 [disabled]="walletBusy()"
               ></button>
             </div>
+          @if (wallet?.spend_limit_percent != null && wallet!.spend_limit_percent! < 100) {
+            <small>{{ 'cart.walletLimit' | translate: { percent: wallet!.spend_limit_percent } }}</small>
           }
+        } @else if (previewFailed()) {
+          <button class="btn" (click)="previewRefresh.update(increment)">{{ 'common.retry' | translate }}</button>
         }
         @if (loyaltyPreview(); as loyalty) {
           @if (loyalty.applicable_points > 0) {

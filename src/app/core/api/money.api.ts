@@ -20,13 +20,13 @@ export class MoneyApi {
 
   /* ---------- Wallet ---------- */
   walletAccounts(): Observable<WalletAccount[]> {
-    return this.api
-      .get<WalletAccount[] | { data: WalletAccount[] }>('wallet/accounts')
-      .pipe(map((result) => (Array.isArray(result) ? result : (result?.data ?? []))));
+    return this.api.list<WalletAccount>('wallet/accounts', { params: { per_page: 100 } })
+      .pipe(map((page) => page.items));
   }
 
   walletAccount(publicId: string): Observable<WalletAccount | undefined> {
-    return this.api.get<WalletAccount>(`wallet/accounts/${publicId}`);
+    return this.api.get<{account: WalletAccount}>(`wallet/accounts/${publicId}`)
+      .pipe(map((response) => response?.account));
   }
 
   walletLedger(publicId: string, params: QueryParams = {}): Observable<Paginated<WalletLedgerEntry>> {
@@ -54,7 +54,7 @@ export class MoneyApi {
     return this.api.post<GiftCardValidation>('gift-cards/validate', { code, currency_code: currencyCode });
   }
 
-  /** Claims the card's balance into the customer's wallet. */
+  /** Assigns the gift card to the signed-in customer. */
   claimGiftCard(code: string): Observable<GiftCard | undefined> {
     return this.api.post<GiftCard>('gift-cards/claim', { code });
   }
