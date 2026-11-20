@@ -1,3 +1,4 @@
+import { AppImageComponent } from '@cartjoin/dashboard-core/image';
 import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -43,6 +44,7 @@ const PRIORITIES = [
 @Component({
   selector: 'app-account-support',
   imports: [
+    AppImageComponent,
     ReactiveFormsModule,
     RouterLink,
     DatePipe,

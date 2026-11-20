@@ -9,16 +9,17 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Subscription } from 'rxjs';
+import { Subscription, debounceTime, distinctUntilChanged, map } from 'rxjs';
 
 import { CatalogApi } from '@core/api/catalog.api';
 import { SessionStore } from '@core/auth/session.store';
+import { Pagination } from '@core/models/paginated.model';
 import { Category, Product, RecommendedProduct, VendorSummary } from '@domain/models/catalog.model';
 import { EmptyStateComponent, ProductCardComponent, SkeletonComponent } from '@shared/components';
-import { MoneyPipe } from '@shared/pipes/money.pipe';
+import { PageNavComponent } from '@shared/components/page-nav/page-nav.component';
 import { recommendedToProduct } from '../commerce-common/product-adapters';
 import { vendorsFromProducts } from '../catalog-common/product-view';
 import {
@@ -47,11 +48,11 @@ interface ActiveChip {
   imports: [
     RouterLink,
     TranslatePipe,
-    MoneyPipe,
     ProductCardComponent,
     SkeletonComponent,
     EmptyStateComponent,
     IconComponent,
+    PageNavComponent,
   ],
   templateUrl: './shop.component.html',
   styleUrl: './shop.component.scss',
@@ -81,10 +82,10 @@ export class ShopComponent {
   readonly loading = signal(true);
   readonly loadingMore = signal(false);
   readonly failed = signal(false);
-  private loadedPage = 1;
+  private readonly loadedPage = signal(1);
   private request: Subscription | null = null;
 
-  readonly hasMore = computed(() => this.loadedPage < this.lastPage());
+  readonly hasMore = computed(() => this.loadedPage() < this.lastPage());
   readonly shownCount = computed(() => this.items().length);
   readonly progress = computed(() =>
     this.total() ? Math.min(100, (this.shownCount() / this.total()) * 100) : 0,
@@ -96,10 +97,22 @@ export class ShopComponent {
   readonly attributes = signal<{id: number; label: string; count: number}[]>([]);
   readonly limits = signal<{min: string; max: string} | null>(null);
   readonly categories = signal<Category[]>([]);
+  readonly categoryPagination = signal<Pagination | null>(null);
+  readonly categoryPage = signal(1);
+  readonly categoryTrail = signal<{ category: Category; page: number }[]>([]);
+  readonly currentCategoryGroup = computed(() => this.categoryTrail().at(-1)?.category);
+  readonly loadingCategories = signal(true);
+  private readonly selectedCategory = signal<Category | null>(null);
   readonly apiVendors = signal<VendorSummary[]>([]);
+  readonly vendorPage = signal(1);
+  readonly vendorPagination = signal<Pagination | null>(null);
+  readonly vendorSearch = signal('');
+  private readonly vendorTerm = toSignal(toObservable(this.vendorSearch).pipe(
+    map((term) => term.trim()), debounceTime(250), distinctUntilChanged(),
+  ), { initialValue: '' });
   readonly vendors = computed<VendorSummary[]>(() => {
     const fromApi = this.apiVendors();
-    return fromApi.length ? fromApi : vendorsFromProducts(this.items());
+    return this.vendorPagination() ? fromApi : vendorsFromProducts(this.items());
   });
   readonly recentlyViewed = signal<RecommendedProduct[]>([]);
 
@@ -110,12 +123,19 @@ export class ShopComponent {
 
   readonly activeCategory = computed(() => {
     const id = this.filters().categoryId;
-    return id ? findCategory(this.categories(), id) : null;
+    const selected = this.selectedCategory();
+    return this.categories().find((category) => category.id === id)
+      ?? (selected?.id === id ? selected : null);
   });
 
+  private readonly selectedVendor = signal<VendorSummary | null>(null);
   readonly activeVendor = computed(() => {
     const id = this.filters().vendorId;
-    return id ? (this.vendors().find((v) => v.id === id) ?? null) : null;
+    const selected = this.selectedVendor();
+    return this.vendors().find((vendor) => vendor.id === id)
+      ?? (selected?.id === id ? selected : null)
+      ?? vendorsFromProducts(this.items()).find((vendor) => vendor.id === id)
+      ?? null;
   });
 
   readonly chips = computed<ActiveChip[]>(() => {
@@ -162,12 +182,20 @@ export class ShopComponent {
   constructor() {
     // Any filter change (except page) restarts the list from page 1.
     let lastKey = '';
+    let lastViewer = '';
     effect(() => {
       const filters = this.filters();
-      const key = JSON.stringify([filterKey(filters), this.preferences.language(), this.preferences.currencyId(), this.isAuthenticated()]);
+      const viewer = JSON.stringify([this.isAuthenticated(), this.session.customer()?.id]);
+      const key = JSON.stringify([filterKey(filters), this.preferences.language(), this.preferences.currencyId(), viewer]);
       untracked(() => {
         if (key !== lastKey) {
           lastKey = key;
+          if (lastViewer !== viewer) {
+            this.items.set([]);
+            this.total.set(0);
+            this.lastPage.set(1);
+            lastViewer = viewer;
+          }
           this.priceMin.set(filters.minPrice ?? '');
           this.priceMax.set(filters.maxPrice ?? '');
           this.loadPage(filters, 1, false);
@@ -191,21 +219,63 @@ export class ShopComponent {
       cleanup(() => sub.unsubscribe());
     });
 
-    // Catalog facets load for guests too — the backend user-api endpoints are public.
-    this.catalog
-      .categoriesTree()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (tree) => this.categories.set(tree),
-        error: () => this.categories.set([]),
+    effect((cleanup) => {
+      this.preferences.language();
+      const parent = this.currentCategoryGroup()?.id;
+      const page = this.categoryPage();
+      this.loadingCategories.set(true);
+      const request = this.catalog.categoriesTree(parent, page).subscribe({
+        next: (result) => {
+          this.categories.set(result.items);
+          this.categoryPagination.set(result.pagination);
+          this.loadingCategories.set(false);
+        },
+        error: () => {
+          this.categories.set([]);
+          this.categoryPagination.set(null);
+          this.loadingCategories.set(false);
+        },
       });
-    this.catalog
-      .vendors()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (page) => this.apiVendors.set(page.items),
-        error: () => this.apiVendors.set([]),
+      cleanup(() => request.unsubscribe());
+    });
+
+    const categoryId = computed(() => this.filters().categoryId);
+    effect((cleanup) => {
+      this.preferences.language();
+      const id = categoryId();
+      this.selectedCategory.set(null);
+      if (!id) return;
+      const request = this.catalog.category(id).subscribe({
+        next: (category) => this.selectedCategory.set(category ?? null),
+        error: () => this.selectedCategory.set(null),
       });
+      cleanup(() => request.unsubscribe());
+    });
+
+    let lastVendorTerm = '';
+    effect((cleanup) => {
+      this.preferences.language();
+      const term = this.vendorTerm();
+      const page = this.vendorPage();
+      if (term !== lastVendorTerm) {
+        lastVendorTerm = term;
+        if (page !== 1) {
+          this.vendorPage.set(1);
+          return;
+        }
+      }
+      const request = this.catalog.vendors(term || undefined, { page, per_page: 10 }).subscribe({
+        next: (result) => {
+          this.apiVendors.set(result.items);
+          this.vendorPagination.set(result.pagination);
+        },
+        error: () => {
+          this.apiVendors.set([]);
+          this.vendorPagination.set(null);
+        },
+      });
+      cleanup(() => request.unsubscribe());
+    });
 
     this.catalog
       .recentlyViewed()
@@ -254,7 +324,21 @@ export class ShopComponent {
   }
 
   toggleVendor(vendor: VendorSummary): void {
+    this.selectedVendor.set(vendor);
     this.patch({ vendorId: this.filters().vendorId === vendor.id ? null : vendor.id });
+  }
+
+  browseChildren(category: Category): void {
+    this.categoryTrail.update((trail) => [...trail, { category, page: this.categoryPage() }]);
+    this.categoryPage.set(1);
+  }
+
+  browseParent(): void {
+    const parent = this.categoryTrail().at(-1);
+    if (parent) {
+      this.categoryTrail.update((trail) => trail.slice(0, -1));
+      this.categoryPage.set(parent.page);
+    }
   }
 
   toggleInStock(): void {
@@ -278,10 +362,14 @@ export class ShopComponent {
   }
 
   loadMore(): void {
-    if (this.loadingMore() || !this.hasMore()) {
+    if (this.loading() || this.loadingMore() || !this.hasMore()) {
       return;
     }
-    this.loadPage(this.filters(), this.loadedPage + 1, true);
+    this.loadPage(this.filters(), this.loadedPage() + 1, true);
+  }
+
+  retry(): void {
+    this.loadPage(this.filters(), 1, false);
   }
 
   isSelectedCategory(id: number): boolean {
@@ -300,7 +388,7 @@ export class ShopComponent {
       this.loadingMore.set(true);
     } else {
       this.loading.set(true);
-      this.items.set([]);
+      this.loadingMore.set(false);
     }
     const request = filtersToRequest(filters, page);
     const source =
@@ -313,7 +401,7 @@ export class ShopComponent {
         this.items.set(append ? [...this.items(), ...result.items] : result.items);
         this.total.set(result.pagination.total);
         this.lastPage.set(result.pagination.last_page);
-        this.loadedPage = result.pagination.current_page || page;
+        this.loadedPage.set(result.pagination.current_page || page);
         this.loading.set(false);
         this.loadingMore.set(false);
       },
@@ -326,17 +414,4 @@ export class ShopComponent {
   }
 
   readonly pageSize = SHOP_PAGE_SIZE;
-}
-
-function findCategory(tree: Category[], id: number): Category | null {
-  for (const node of tree) {
-    if (node.id === id) {
-      return node;
-    }
-    const child = node.children ? findCategory(node.children, id) : null;
-    if (child) {
-      return child;
-    }
-  }
-  return null;
 }

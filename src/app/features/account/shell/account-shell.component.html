@@ -1,9 +1,15 @@
 <div class="wrap">
   <div class="acct">
     <aside class="acct-nav">
+      @if (!session.customer() && session.isAuthenticated()) {
+        <div class="who" aria-busy="true">
+          <app-skeleton kind="avatar" [label]="'common.loading' | translate" />
+          <div class="who-skeleton"><app-skeleton kind="line" [count]="2" /></div>
+        </div>
+      } @else {
       <div class="who">
         @if (session.customer()?.image_url; as avatar) {
-          <img class="av img" [src]="avatar" [alt]="session.customer()?.name ?? ''" />
+          <img appImage [appImagePriority]="true" [appImagePlaceholder]="true" class="av img" [src]="avatar" [alt]="session.customer()?.name ?? ''" />
         } @else {
           <div class="av" aria-hidden="true">{{ initial() }}</div>
         }
@@ -21,6 +27,7 @@
           }
         </div>
       </div>
+      }
 
       <nav [attr.aria-label]="'account.title' | translate">
         @for (item of primary; track item.path) {

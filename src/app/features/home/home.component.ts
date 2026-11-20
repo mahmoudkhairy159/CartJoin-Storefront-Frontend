@@ -1,3 +1,4 @@
+import { AppImageComponent } from '@cartjoin/dashboard-core/image';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -36,6 +37,7 @@ import {
 } from '@domain/models/catalog.model';
 import {
   StorefrontHome,
+  StorefrontDesign,
   StorefrontSectionKey,
   StorefrontTemplateKey,
 } from '@domain/models/storefront.model';
@@ -87,6 +89,7 @@ interface TileFallback {
   slug: string;
   name: string;
   image?: string | null;
+  imageVariants?: Product['image_variants'];
   price?: string | null;
   currency?: string;
 }
@@ -100,6 +103,7 @@ function tileProduct(base: Product | undefined, row: TileFallback): Product {
     slug: base?.slug ?? row.slug,
     name: base?.name ?? row.name,
     image_url: base?.image_url ?? row.image ?? null,
+    image_variants: base?.image_url ? base.image_variants : row.imageVariants,
     currency: row.currency ?? base?.currency,
     ...(priceRange ? { price_range: priceRange } : {}),
   };
@@ -113,6 +117,7 @@ function tileProduct(base: Product | undefined, row: TileFallback): Product {
 @Component({
   selector: 'app-home',
   imports: [
+    AppImageComponent,
     RouterLink,
     TranslatePipe,
     ProductCardComponent,
@@ -147,6 +152,8 @@ export class HomeComponent {
 
   /* ---------- data ---------- */
   readonly home = signal<StorefrontHome | null>(null);
+  readonly homeResolved = signal(false);
+  readonly departmentsLoading = signal(true);
   private readonly publishedHero = computed(
     () => this.home()?.banners?.homepage_hero ?? this.home()?.homepage_hero ?? [],
   );
@@ -241,7 +248,7 @@ export class HomeComponent {
     return this.trending().map((item) =>
       tileProduct(
         loaded.find((product) => product.id === item.id),
-        { id: item.id, slug: item.slug, name: item.name, image: item.image, price: item.price },
+        { id: item.id, slug: item.slug, name: item.name, image: item.image, imageVariants: item.image_variants, price: item.price },
       ),
     );
   });
@@ -266,7 +273,19 @@ export class HomeComponent {
       this.isAuthenticated();
       untracked(() => {
         this.reload.next();
-        this.load();
+        this.loadHome();
+      });
+    });
+
+    effect(() => {
+      this.preferences.language();
+      this.preferences.currencyId();
+      this.isAuthenticated();
+      if (!this.settings.settingsLoaded()) return;
+      const sections = this.settings.design()?.sections;
+      untracked(() => {
+        this.reloadSections.next();
+        this.loadSections(sections);
       });
     });
 
@@ -302,6 +321,7 @@ export class HomeComponent {
   /* ---------- helpers ---------- */
   private readonly preferences = inject(PreferencesStore);
   private readonly reload = new Subject<void>();
+  private readonly reloadSections = new Subject<void>();
   private readonly refreshFlash = new Subject<void>();
   private flashClockOffset = 0;
 
@@ -310,6 +330,8 @@ export class HomeComponent {
   }
 
   private refreshBanners(): void {
+    if (!this.sectionVisible('hero') && !this.sectionVisible('promotions')) return;
+
     this.storefront
       .home(new HttpContext().set(SILENT_BACKGROUND_REQUEST, true))
       .pipe(takeUntil(this.reload), takeUntilDestroyed(this.destroyRef))
@@ -326,65 +348,91 @@ export class HomeComponent {
       });
   }
 
-  private load(): void {
+  private loadHome(): void {
     this.storefront
       .home()
       .pipe(takeUntil(this.reload), takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (home) => this.home.set(home ?? null), error: () => this.home.set(null) });
-
-    this.catalog
-      .products({ sort: 'newest', per_page: 8 })
-      .pipe(takeUntil(this.reload), takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (page) => {
-          this.newest.set(page.items);
-          this.newestLoading.set(false);
+        next: (home) => {
+          this.home.set(home ?? null);
+          this.homeResolved.set(true);
         },
-        error: () => this.newestLoading.set(false),
+        error: () => this.homeResolved.set(true),
       });
+  }
+
+  private loadSections(sections: StorefrontDesign['sections']): void {
+    const visible = (section: StorefrontSectionKey) => sections?.[section] !== false;
+
+    if (visible('newest') || visible('featured') || visible('makers')) {
+      this.newestLoading.set(true);
+      this.catalog
+        .products({ sort: 'newest', per_page: 8 })
+        .pipe(takeUntil(this.reloadSections), takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (page) => {
+            this.newest.set(page.items);
+            this.newestLoading.set(false);
+          },
+          error: () => this.newestLoading.set(false),
+        });
+    } else {
+      this.newestLoading.set(false);
+    }
 
     this.loadFlash();
 
-    this.catalog
-      .trending()
-      .pipe(takeUntil(this.reload), takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (items) => this.trending.set(items.slice(0, 4)),
-        error: () => this.trending.set([]),
-      });
+    if (visible('featured')) {
+      this.catalog
+        .trending()
+        .pipe(takeUntil(this.reloadSections), takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (items) => this.trending.set(items.slice(0, 4)),
+          error: () => this.trending.set([]),
+        });
+    }
 
-    // Browsing surfaces are public on the backend — load for guests too.
-    this.catalog
-      .vendors()
-      .pipe(takeUntil(this.reload), takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (page) =>
-          this.apiVendors.set(
-            page.items.slice(0, 6).map((vendor) => ({
-              id: vendor.id,
-              name: vendor.name,
-              slug: vendor.slug ?? null,
-              logo: vendor.logo_url || null,
-              tag: vendor.description?.trim() || null,
-              rating: vendor.rating ?? null,
-              count: vendor.products_count ?? null,
-              since: vendor.approved_since
-                ? new Date(vendor.approved_since).getFullYear().toString()
-                : null,
-            })),
-          ),
-        error: () => this.apiVendors.set(null),
-      });
+    if (visible('makers')) {
+      this.catalog
+        .vendors(undefined, { per_page: 6 })
+        .pipe(takeUntil(this.reloadSections), takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (page) =>
+            this.apiVendors.set(
+              page.items.slice(0, 6).map((vendor) => ({
+                id: vendor.id,
+                name: vendor.name,
+                slug: vendor.slug ?? null,
+                logo: vendor.logo_url || null,
+                tag: vendor.description?.trim() || null,
+                rating: vendor.rating ?? null,
+                count: vendor.products_count ?? null,
+                since: vendor.approved_since
+                  ? new Date(vendor.approved_since).getFullYear().toString()
+                  : null,
+              })),
+            ),
+          error: () => this.apiVendors.set(null),
+        });
+    }
 
     this.loadBrands();
 
-    this.catalog
-      .categoriesTree()
-      .pipe(takeUntil(this.reload), takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (tree) => this.apiCategories.set(tree),
-        error: () => this.apiCategories.set(null),
-      });
+    if (visible('departments')) {
+      this.departmentsLoading.set(true);
+      this.catalog
+        .categoriesTree(undefined, 1, 8)
+        .pipe(takeUntil(this.reloadSections), takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (page) => {
+            this.apiCategories.set(page.items);
+            this.departmentsLoading.set(false);
+          },
+          error: () => this.departmentsLoading.set(false),
+        });
+    } else {
+      this.departmentsLoading.set(false);
+    }
   }
 
   private loadBrands(): void {
@@ -394,7 +442,7 @@ export class HomeComponent {
     }
     this.catalog
       .brands({ per_page: 12 })
-      .pipe(takeUntil(this.reload), takeUntilDestroyed(this.destroyRef))
+      .pipe(takeUntil(this.reloadSections), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (page) => this.wallBrands.set(page.items.filter((brand) => !!brand.name?.trim())),
         error: () => this.wallBrands.set([]),
@@ -415,12 +463,13 @@ export class HomeComponent {
   }
 
   private loadFlash(): void {
+    if (!this.sectionVisible('promotions')) return;
     this.refreshFlash.next();
     this.catalog
       .flashSale()
       .pipe(
         takeUntil(this.refreshFlash),
-        takeUntil(this.reload),
+        takeUntil(this.reloadSections),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({

@@ -4,8 +4,12 @@
   <p class="sub" role="status" data-testid="wishlist-add-access-note">{{ message | translate }}</p>
 }
 
-@if (cards().length) {
-  <div class="wl">
+@if (wishlist.loading() && !cards().length) {
+  <div class="wl" aria-busy="true">
+    <app-skeleton kind="card" [count]="3" [label]="'common.loading' | translate" />
+  </div>
+} @else if (cards().length) {
+  <div class="wl" [attr.aria-busy]="wishlist.loading()">
     @for (entry of cards(); track entry.item.variant.id) {
       <div>
         <app-product-card [product]="entry.product" />

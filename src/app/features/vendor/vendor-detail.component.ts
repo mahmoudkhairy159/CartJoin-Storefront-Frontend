@@ -11,8 +11,7 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Subscription, forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { Subscription } from 'rxjs';
 
 import { CatalogApi } from '@core/api/catalog.api';
 import { photoUrl } from '@core/placeholders';
@@ -103,6 +102,8 @@ export class VendorDetailComponent {
     this.vendor.set(null);
     this.addresses.set([]);
     this.products.set([]);
+    this.productsLoading.set(false);
+    this.productsTotal.set(0);
     this.notFound.set(false);
 
     if (!slug) {
@@ -111,7 +112,8 @@ export class VendorDetailComponent {
       return;
     }
     this.loading.set(true);
-    this.request = this.catalog
+    const request = (this.request = new Subscription());
+    request.add(this.catalog
       .vendorBySlug(slug)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -123,33 +125,35 @@ export class VendorDetailComponent {
           }
           this.vendor.set(vendor);
           this.addresses.set(vendor.addresses ?? []);
-          this.loadSecondary(vendor);
+          this.loadSecondary(vendor, request);
         },
         error: () => {
           this.loading.set(false);
           this.notFound.set(true);
         },
-      });
+      }));
   }
 
-  private loadSecondary(vendor: Vendor): void {
+  private loadSecondary(vendor: Vendor, request: Subscription): void {
     this.productsLoading.set(true);
-    forkJoin({
-      addresses: this.catalog
-        .vendorAddresses(vendor.id)
-        .pipe(catchError(() => of([] as VendorAddress[]))),
-      products: this.catalog
-        .products({ vendorId: vendor.id, per_page: 24 })
-        .pipe(catchError(() => of(null))),
-    })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(({ addresses, products }) => {
-        if (addresses.length) {
-          this.addresses.set(addresses);
-        }
-        this.products.set(products?.items ?? []);
-        this.productsTotal.set(products?.pagination.total ?? vendor.products_count ?? 0);
-        this.productsLoading.set(false);
-      });
+    this.productsTotal.set(vendor.products_count ?? 0);
+
+    // The vendor detail normally includes its addresses. Older responses can omit them.
+    if (vendor.addresses == null) {
+      request.add(this.catalog.vendorAddresses(vendor.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: (addresses) => this.addresses.set(addresses),
+        error: () => undefined,
+      }));
+    }
+
+    request.add(this.catalog.products({ vendorId: vendor.id, per_page: 24 })
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: (products) => {
+          this.products.set(products.items);
+          this.productsTotal.set(products.pagination.total);
+          this.productsLoading.set(false);
+        },
+        error: () => this.productsLoading.set(false),
+      }));
   }
 }

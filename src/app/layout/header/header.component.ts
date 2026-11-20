@@ -1,3 +1,4 @@
+import { AppImageComponent } from '@cartjoin/dashboard-core/image';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -24,7 +25,7 @@ import { IconComponent } from '@shared/icons';
 /** Storefront navigation, tenant logo, search, account, language, theme and cart. */
 @Component({
   selector: 'app-header',
-  imports: [RouterLink, RouterLinkActive, TranslatePipe, IconComponent, CartBumpDirective, CmsMenuComponent],
+  imports: [AppImageComponent, RouterLink, RouterLinkActive, TranslatePipe, IconComponent, CartBumpDirective, CmsMenuComponent],
   host: {
     '(document:click)': 'onDocumentClick($event)',
     '(document:keydown.escape)': 'closeMenus()',
@@ -71,7 +72,7 @@ import { IconComponent } from '@shared/icons';
         @let storeName = siteName() || ('app.name' | translate);
         <a class="logo" routerLink="/" [attr.aria-label]="storeName">
           @if (logoUrl(); as url) {
-            <img [src]="url" alt="" />
+            <img appImage [appImagePriority]="true" [appImagePlaceholder]="true" [src]="url" alt="" />
           }
           @if (!logoUrl() || siteName()) {
             <bdi>{{ storeName }}</bdi>
@@ -241,9 +242,8 @@ import { IconComponent } from '@shared/icons';
         text-overflow: ellipsis;
       }
       img {
-        height: 32px;
-        width: auto;
-        max-width: 160px;
+        block-size: 32px;
+        inline-size: clamp(48px, 10vw, 120px);
         object-fit: contain;
       }
     }

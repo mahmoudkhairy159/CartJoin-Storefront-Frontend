@@ -1,3 +1,5 @@
+import { AppImageComponent } from '@cartjoin/dashboard-core/image';
+import { CmsEditorialContentDirective } from './cms-editorial-content.directive';
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -9,7 +11,7 @@ import { cmsHttpUrl, storefrontPath } from './cms-paths';
 
 @Component({
   selector: 'app-cms-block',
-  imports: [RouterLink],
+  imports: [AppImageComponent, CmsEditorialContentDirective, RouterLink],
   host: {
     '[attr.lang]': 'block().content_locale',
     '[attr.dir]': "block().content_locale === 'ar' ? 'rtl' : block().content_locale === 'en' ? 'ltr' : null",
@@ -17,13 +19,13 @@ import { cmsHttpUrl, storefrontPath } from './cms-paths';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (imageUrl(); as image) {
-      <img [src]="image" [alt]="block().image_alt ?? ''" loading="lazy" decoding="async" />
+      <img appImage [appImagePlaceholder]="true" [src]="image" [alt]="block().image_alt ?? ''" />
     }
     @if (block().title) {
       <h2 class="display">{{ block().title }}</h2>
     }
     @if (richBody(); as html) {
-      <div class="block-copy" [innerHTML]="html"></div>
+      <div class="block-copy" [appCmsEditorialContent]="html"></div>
     } @else if (textBody(); as text) {
       <p class="block-copy plain">{{ text }}</p>
     }
@@ -36,7 +38,7 @@ import { cmsHttpUrl, storefrontPath } from './cms-paths';
           <li>
             <a [routerLink]="product.route">
               @if (product.image; as image) {
-                <img [src]="image" alt="" loading="lazy" decoding="async" />
+                <img appImage [appImagePlaceholder]="true" [src]="image" alt="" />
               }
               {{ product.title }}
             </a>
@@ -53,8 +55,10 @@ import { cmsHttpUrl, storefrontPath } from './cms-paths';
     }
     img {
       display: block;
+      inline-size: 100%;
       max-inline-size: 100%;
-      block-size: auto;
+      aspect-ratio: 16 / 9;
+      object-fit: contain;
       border-radius: var(--radius-md);
       background: var(--sunken);
       margin-block-end: var(--cj-space-4);

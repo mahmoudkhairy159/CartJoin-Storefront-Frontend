@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { OrdersApi, PhysicalProgress } from '@core/api/orders.api';
 import { I18nService } from '@core/i18n/i18n.service';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 
 const COPY = {
   en: { title: 'Delivery progress', loading: 'Loading parcel progress…', failed: 'Parcel progress is temporarily unavailable.', retry: 'Try again', required: 'Units still required', dispatched: 'Handed to carrier', delivered: 'Received by customer', pending: 'Awaiting physical confirmation', test: 'Test / preview evidence', unknown: 'Actual carrier handoff time is unknown.', parcel: 'Parcel', note: 'Delivery progress does not confirm payment collection.', unverified: 'Verified parcel coverage is not available yet. Check the order status or contact the store for help.' },
@@ -10,12 +11,12 @@ const COPY = {
 
 @Component({
   selector: 'app-order-fulfillment-progress',
-  imports: [DatePipe],
+  imports: [DatePipe, SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="fulfillment" [attr.aria-label]="copy().title">
+    <section class="fulfillment" [attr.aria-label]="copy().title" [attr.aria-busy]="loading()">
       <h3>{{ copy().title }} · {{ orderNumber() }}</h3>
-      @if (loading()) { <p role="status">{{ copy().loading }}</p> }
+      @if (loading() && !progress()) { <app-skeleton kind="table-row" [columns]="3" [label]="copy().loading" /> }
       @if (failed()) { <p role="alert">{{ copy().failed }}</p><button class="btn sm" type="button" (click)="retry.update(increment)">{{ copy().retry }}</button> }
       @if (progress(); as record) {
         <dl><div><dt>{{ copy().required }}</dt><dd>{{ record.required_quantity }}</dd></div>
@@ -53,7 +54,7 @@ export class OrderFulfillmentProgressComponent {
   readonly orderId = input.required<number>();
   readonly orderNumber = input('');
   readonly copy = computed(() => COPY[this.i18n.language()]);
-  readonly progress = signal<PhysicalProgress | null>(null);
+  readonly progress = linkedSignal({ source: this.orderId, computation: (): PhysicalProgress | null => null });
   readonly loading = signal(false);
   readonly failed = signal(false);
   readonly retry = signal(0);
@@ -61,7 +62,7 @@ export class OrderFulfillmentProgressComponent {
   constructor() {
     effect((onCleanup) => {
       const id = this.orderId(); this.retry();
-      this.progress.set(null); this.loading.set(true); this.failed.set(false);
+      this.loading.set(true); this.failed.set(false);
       const request = this.api.fulfillmentProgress(id).subscribe({
         next: (result) => { this.progress.set(result ?? null); this.loading.set(false); this.failed.set(!result); },
         error: () => { this.loading.set(false); this.failed.set(true); },

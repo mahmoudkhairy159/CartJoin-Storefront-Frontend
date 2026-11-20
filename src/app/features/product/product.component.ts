@@ -20,10 +20,11 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import type { ImageSource } from '@cartjoin/dashboard-core/image';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Subscription, forkJoin, of } from 'rxjs';
-import { catchError, finalize } from 'rxjs/operators';
+import { Subscription } from 'rxjs';
+import { finalize } from 'rxjs/operators';
 
 import { CatalogApi } from '@core/api/catalog.api';
 import { ApiClient } from '@core/api/api-client.service';
@@ -74,6 +75,7 @@ import { IconComponent } from '@shared/icons';
 interface GalleryImage {
   url: string;
   alt: string;
+  sources?: ImageSource[];
 }
 
 interface ColourOption {
@@ -188,22 +190,25 @@ export class ProductComponent {
     if (!product) {
       return [];
     }
-    const urls = (product.images ?? []).map((img) => img.url).filter((u): u is string => !!u);
-    const variantUrls = (product.variants ?? [])
-      .map((v) => v.image_url)
-      .filter((u): u is string => !!u);
-    const all = [...new Set([...urls, ...variantUrls])];
-    if (all.length === 0) {
-      const fallback = productImage(product);
-      if (fallback) {
-        all.push(fallback);
+    const images = new Map<string, GalleryImage>();
+    for (const image of product.images ?? []) {
+      if (image.url && !images.has(image.url)) {
+        images.set(image.url, { url: image.url, alt: image.alt_text ?? product.name, sources: image.image_variants });
       }
     }
-    // No media at all → empty gallery; the template shows the neutral fallback.
-    return all.slice(0, 6).map((url, i) => ({
-      url,
-      alt: product.images?.[i]?.alt_text ?? product.name,
-    }));
+    for (const variant of product.variants ?? []) {
+      const url = variant.image_url;
+      if (url && !images.has(url)) {
+        images.set(url, { url, alt: product.name, sources: variant.image_variants });
+      }
+    }
+    if (images.size === 0) {
+      const fallback = productImage(product);
+      if (fallback) {
+        images.set(fallback, { url: fallback, alt: product.name, sources: product.image_variants });
+      }
+    }
+    return [...images.values()].slice(0, 6);
   });
   readonly activeImage = signal(0);
   readonly mainImage = computed(
@@ -386,8 +391,8 @@ export class ProductComponent {
   readonly wishlistAddRestriction = computed(() =>
     this.wished() ? null : this.wishlist.addMessageKey(),
   );
-  readonly rating = computed(() => (this.product() ? ratingOf(this.product()!) : 0));
-  readonly reviewCount = computed(() => (this.product() ? reviewCountOf(this.product()!) : 0));
+  readonly rating = computed(() => this.summary()?.avg_rating ?? (this.product() ? ratingOf(this.product()!) : 0));
+  readonly reviewCount = computed(() => this.summary()?.review_count ?? (this.product() ? reviewCountOf(this.product()!) : 0));
 
   /* ---------- sticky bar ---------- */
   readonly stickyVisible = signal(false);
@@ -473,12 +478,17 @@ export class ProductComponent {
       );
       this.quantity.set(1);
     });
+    let lastViewerKey: string | undefined;
     effect(() => {
       this.preferences.language();
       this.preferences.currencyId();
-      this.isAuthenticated();
       const slug = this.slug().get('slug');
-      untracked(() => this.load(slug));
+      const viewerKey = JSON.stringify([slug, this.isAuthenticated(), this.session.customer()?.id]);
+      untracked(() => {
+        const retain = viewerKey === lastViewerKey && this.product() !== null;
+        lastViewerKey = viewerKey;
+        this.load(slug, retain);
+      });
     });
 
     effect((cleanup) => {
@@ -626,7 +636,8 @@ export class ProductComponent {
   }
 
   openImage(url: string): void {
-    this.lightbox.open(url, this.product()?.name ?? '');
+    const image = this.gallery().find((candidate) => candidate.url === url);
+    this.lightbox.open(url, image?.alt ?? this.product()?.name ?? '', image?.sources);
   }
 
   /* ---------- Q&A ---------- */
@@ -764,25 +775,27 @@ export class ProductComponent {
   }
 
   /* ---------- loading ---------- */
-  private load(slug: string | null): void {
+  private load(slug: string | null, retain: boolean): void {
     this.loadRequest?.unsubscribe();
     this.promotionRequest?.unsubscribe();
-    this.promotionOffers.set(null);
     this.loading.set(true);
     this.notFound.set(false);
-    this.product.set(null);
-    this.publishedSideBanners.set([]);
-    this.bannerSchedule.set(undefined);
-    this.activeImage.set(0);
-    this.manuallySelected.set(false);
-    this.selectedColour.set(null);
-    this.selectedSize.set(null);
-    this.quantity.set(1);
-    this.questions.set([]);
-    this.reviews.set([]);
-    this.summary.set(null);
-    this.boughtTogether.set([]);
-    this.related.set([]);
+    if (!retain) {
+      this.product.set(null);
+      this.promotionOffers.set(null);
+      this.publishedSideBanners.set([]);
+      this.bannerSchedule.set(undefined);
+      this.activeImage.set(0);
+      this.manuallySelected.set(false);
+      this.selectedColour.set(null);
+      this.selectedSize.set(null);
+      this.quantity.set(1);
+      this.questions.set([]);
+      this.reviews.set([]);
+      this.summary.set(null);
+      this.boughtTogether.set([]);
+      this.related.set([]);
+    }
 
     if (!slug) {
       this.loading.set(false);
@@ -790,52 +803,58 @@ export class ProductComponent {
       return;
     }
 
-    this.loadRequest = this.catalog
+    const request = (this.loadRequest = new Subscription());
+    request.add(this.catalog
       .product(slug)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (product) => {
           this.loading.set(false);
           if (!product) {
+            this.product.set(null);
             this.notFound.set(true);
             return;
           }
           this.syncOfferClock(product);
+          this.promotionOffers.set(null);
           this.product.set(product);
           this.setBanners(product);
-          this.loadSecondary(product);
+          this.loadSecondary(product, request);
         },
-        error: () => {
-          // 404 (unknown or cross-tenant slug) renders inline; other statuses are already toasted by the interceptor.
+        error: (error: { status?: number; statusCode?: number } | null) => {
           this.loading.set(false);
-          this.notFound.set(true);
+          if (!retain || [401, 403, 404].includes(error?.statusCode ?? error?.status ?? 0)) {
+            this.product.set(null);
+            this.notFound.set(true);
+          }
         },
-      });
+      }));
   }
 
-  private loadSecondary(product: Product): void {
+  private loadSecondary(product: Product, request: Subscription): void {
     const id = product.id;
-    this.catalog
-      .trackView(id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ error: () => undefined });
+    const related = (items: Product[]) => items.filter((item) => item.id !== id).slice(0, 4);
+    if (product.rating_summary) this.summary.set(product.rating_summary);
+    if (product.related_products) this.related.set(related(product.related_products));
 
-    forkJoin({
-      summary: this.catalog.reviewSummary(id).pipe(catchError(() => of(undefined))),
-      questions: this.catalog.questions(id).pipe(catchError(() => of(null))),
-      together: this.catalog.boughtTogether(id).pipe(catchError(() => of([] as Product[]))),
-      related: this.catalog.related(id).pipe(catchError(() => of([] as Product[]))),
-    })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(({ summary, questions, together, related }) => {
-        this.summary.set(summary ?? product.rating_summary ?? null);
-        this.questions.set(questions?.items ?? []);
-        this.boughtTogether.set(together.filter((p) => p.id !== id).slice(0, 4));
-        const fallbackRelated = product.related_products ?? [];
-        this.related.set(
-          (related.length ? related : fallbackRelated).filter((p) => p.id !== id).slice(0, 4),
-        );
-      });
+    request.add(this.catalog.trackView(id).pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ error: () => undefined }));
+    request.add(this.catalog.reviewSummary(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (summary) => { if (summary) this.summary.set(summary); },
+      error: () => undefined,
+    }));
+    request.add(this.catalog.questions(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (page) => this.questions.set(page.items),
+      error: () => undefined,
+    }));
+    request.add(this.catalog.boughtTogether(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (items) => this.boughtTogether.set(related(items)),
+      error: () => undefined,
+    }));
+    request.add(this.catalog.related(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (items) => { if (items.length) this.related.set(related(items)); },
+      error: () => undefined,
+    }));
   }
 
   showMoreReviews(): void {

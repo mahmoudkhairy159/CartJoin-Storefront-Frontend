@@ -48,6 +48,22 @@ describe('Storefront banner', () => {
     expect(banner.querySelector('h2')?.textContent).toBe('تشكيلة الموسم');
   });
 
+  it('uses independently sized candidates for desktop and mobile artwork', () => {
+    const desktop = 'https://cdn.example.com/banner-1600.webp';
+    const mobile = 'https://cdn.example.com/banner-mobile-320.webp';
+    const banner = render({
+      image_url: 'https://cdn.example.com/banner.webp',
+      mobile_image_url: 'https://cdn.example.com/banner-mobile.webp',
+      image_variants: [{ width: 1600, url: desktop }],
+      mobile_image_variants: [{ width: 320, url: mobile }],
+    });
+
+    expect(banner.querySelector('source')?.getAttribute('media')).toBe('(max-width: 767.98px)');
+    expect(banner.querySelector('source')?.getAttribute('srcset')).toBe(`${mobile} 320w`);
+    expect(banner.querySelector('img')?.getAttribute('srcset')).toBe(`${desktop} 1600w`);
+    expect(banner.querySelector('img')?.getAttribute('src')).toBe('https://cdn.example.com/banner.webp');
+  });
+
   it.each(['javascript:alert(1)', '//other.example.com/offer'])(
     'omits an unsupported destination while keeping the content visible (%s)',
     (link_url) => {

@@ -40,6 +40,19 @@
   }
 }
 
+.hero-loading {
+  min-block-size: clamp(14rem, 25vw, 19rem);
+  display: grid;
+  grid-template-columns: minmax(0, 32rem);
+  align-content: center;
+  gap: var(--cj-space-4);
+
+  .cta {
+    display: block;
+    max-inline-size: 22rem;
+  }
+}
+
 /* ---------- sections ---------- */
 .block {
   padding-block: var(--cj-space-16) 0;

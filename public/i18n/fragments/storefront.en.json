@@ -1,4 +1,10 @@
 {
+  "pagination": {
+    "label": "Pagination",
+    "previous": "Previous page",
+    "next": "Next page",
+    "page": "Page {{page}} of {{total}}"
+  },
   "common": {
     "viewPromotion": "View promotion",
     "signInToSee": "Sign in to see this",
@@ -133,6 +139,9 @@
     "meetMakers": "View vendors"
   },
   "shop": {
+    "parentCategories": "Parent categories",
+    "browseSubcategories": "Browse subcategories of {{category}}",
+    "subcategories": "Subcategories",
     "intro": "{{total}} products",
     "showResults": "Show {{count}} results",
     "clear": "clear",

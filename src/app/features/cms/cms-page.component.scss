@@ -107,6 +107,12 @@ app-cms-block,
   margin-block-start: var(--cj-space-8);
 }
 
+.cms-media:not([width][height]) {
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+}
+
 .cms-media {
   display: block;
   max-inline-size: 100%;

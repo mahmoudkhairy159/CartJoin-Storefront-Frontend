@@ -9,7 +9,7 @@
       <h1 class="display">
         {{ 'vendor.listTitle1' | translate }} {{ 'vendor.listTitle2' | translate }}
       </h1>
-      @if (!loading()) {
+      @if (!loading() || vendors().length) {
         <p class="muted count">{{ 'vendor.approvedCount' | translate: { count: total() } }}</p>
       }
     </div>
@@ -26,15 +26,15 @@
     </div>
   </div>
 
-  @if (loading()) {
-    <app-skeleton kind="line" [count]="5" />
+  @if (loading() && !vendors().length) {
+    <app-skeleton kind="table-row" [columns]="3" [count]="5" [label]="'common.loading' | translate" />
   } @else if (vendors().length === 0) {
     <app-empty-state
       [title]="'vendor.emptyTitle' | translate"
       [body]="'vendor.emptyBody' | translate"
     />
   } @else {
-    <ul class="maisons">
+    <ul class="maisons" [attr.aria-busy]="loading()">
       @for (vendor of vendors(); track vendor.id) {
         <li>
           <a
@@ -65,4 +65,5 @@
       }
     </ul>
   }
+  <app-page-nav [pagination]="pagination()" [busy]="loading()" (pageChange)="page.set($event)" />
 </div>

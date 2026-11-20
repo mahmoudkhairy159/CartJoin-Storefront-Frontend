@@ -10,12 +10,12 @@
   <p class="muted intro">{{ 'branches.intro' | translate }}</p>
 
   @if (loading()) {
-    <div class="branches">
+    <div class="branches" aria-busy="true">
       @for (i of [0, 1, 2]; track i) {
         <div class="branch">
           <div class="ph skel"></div>
           <div class="bd">
-            <span class="skel line w40"></span><span class="skel line w80"></span>
+            <app-skeleton kind="text" [count]="2" [label]="$first ? ('common.loading' | translate) : undefined" />
           </div>
         </div>
       }
@@ -30,7 +30,7 @@
       @for (branch of branches(); track branch.id) {
         <article class="branch">
           @if (branch.image_url) {
-            <img class="ph" [src]="branch.image_url" alt="" loading="lazy" decoding="async" />
+            <img appImage [appImagePlaceholder]="true" class="ph" [src]="branch.image_url" alt="" />
           }
           <div class="bd">
             <h2 class="nm">

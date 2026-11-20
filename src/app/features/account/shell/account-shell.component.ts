@@ -1,3 +1,4 @@
+import { AppImageComponent } from '@cartjoin/dashboard-core/image';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -8,6 +9,7 @@ import { SessionStore } from '@core/auth/session.store';
 import { WishlistStore } from '@core/state/wishlist.store';
 import { AccountStore } from '../account.store';
 import { IconComponent } from '@shared/icons';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 
 interface NavItem {
   path: string;
@@ -19,9 +21,7 @@ interface NavItem {
 /** `.acct` two-column shell: sticky nav (avatar, three groups, sign out) + outlet. */
 @Component({
   selector: 'app-account-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe, IconComponent],
-  providers: [
-    ],
+  imports: [AppImageComponent, RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe, IconComponent, SkeletonComponent],
   templateUrl: './account-shell.component.html',
   styleUrl: './account-shell.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

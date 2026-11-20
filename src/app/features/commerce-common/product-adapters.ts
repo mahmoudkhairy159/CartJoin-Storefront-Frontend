@@ -22,6 +22,7 @@ export function recommendedToProduct(entry: RecommendedProduct): Product {
     name: entry.name,
     slug: entry.slug,
     image_url: entry.image ?? null,
+    image_variants: entry.image_variants,
     price_range: { min: entry.price, max: entry.price },
   };
 }

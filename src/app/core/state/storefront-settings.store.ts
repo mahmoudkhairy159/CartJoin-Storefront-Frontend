@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription, catchError, forkJoin, fromEvent, of, switchMap } from 'rxjs';
 
 import { StorefrontApi } from '@core/api/storefront.api';
+import { ReferenceApi } from '@core/api/reference.api';
 import { AppLanguage, I18nService } from '@core/i18n/i18n.service';
 import { ThemeService } from '@core/preferences/theme.service';
 import {
@@ -26,6 +27,7 @@ import {
 @Injectable({ providedIn: 'root' })
 export class StorefrontSettingsStore {
   private readonly api = inject(StorefrontApi);
+  private readonly reference = inject(ReferenceApi);
   private readonly theme = inject(ThemeService);
   private readonly document = inject(DOCUMENT);
   private readonly i18n = inject(I18nService);
@@ -43,7 +45,7 @@ export class StorefrontSettingsStore {
   private started = false;
   private menuRequest?: Subscription;
   private menuLanguage: AppLanguage | null = null;
-  private nextMenuRefresh = 0;
+  private nextMenuRetry = 0;
 
   readonly settings = this.settingsSignal.asReadonly();
   readonly design = computed(() => this.draftDesign() ?? this.settings()?.design);
@@ -140,7 +142,7 @@ export class StorefrontSettingsStore {
 
   refreshMenus(language = this.i18n.language()): void {
     const changedLanguage = this.menuLanguage !== language;
-    if (!changedLanguage && (this.menuRequest?.closed === false || Date.now() < this.nextMenuRefresh)) {
+    if (!changedLanguage && (this.menuRequest?.closed === false || Date.now() < this.nextMenuRetry)) {
       return;
     }
     this.menuRequest?.unsubscribe();
@@ -153,12 +155,15 @@ export class StorefrontSettingsStore {
       this.menusLoaded.set(false);
     }
 
-    this.menuRequest = this.api.navigationMenus().pipe(
-      catchError((error: { status?: number }) => error.status === 404 ? forkJoin({
-        header: this.api.navigation('header').pipe(catchError(() => of(undefined))),
-        footer: this.api.navigation('footer').pipe(catchError(() => of(undefined))),
-        mobile: this.api.navigation('mobile').pipe(catchError(() => of(undefined))),
-      }) : of(undefined)),
+    this.menuRequest = this.reference.read('configuration', { name: 'navigation-menus', language }, () =>
+      this.api.navigationMenus().pipe(
+        catchError((error: { status?: number }) => error.status === 404 ? forkJoin({
+          header: this.api.navigation('header').pipe(catchError(() => of(undefined))),
+          footer: this.api.navigation('footer').pipe(catchError(() => of(undefined))),
+          mobile: this.api.navigation('mobile').pipe(catchError(() => of(undefined))),
+        }) : of(undefined)),
+      ),
+    ).pipe(
       takeUntilDestroyed(this.destroyRef),
     ).subscribe((menus) => {
       this.headerMenuSignal.set(menus?.header ?? null);
@@ -168,7 +173,7 @@ export class StorefrontSettingsStore {
         ? menus.policies ?? null
         : menus ? { terms: '/page/terms', privacy: '/page/privacy' } : null);
       this.menusLoaded.set(true);
-      this.nextMenuRefresh = Date.now() + (menus ? 60_000 : 15_000);
+      this.nextMenuRetry = menus ? 0 : Date.now() + 15_000;
     });
   }
 

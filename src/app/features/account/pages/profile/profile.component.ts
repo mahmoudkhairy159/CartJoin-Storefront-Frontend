@@ -1,3 +1,4 @@
+import { AppImageComponent } from '@cartjoin/dashboard-core/image';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -43,6 +44,7 @@ import { IconComponent } from '@shared/icons';
 @Component({
   selector: 'app-account-profile',
   imports: [
+    AppImageComponent,
     MarketingConsentComponent,
     ReactiveFormsModule,
     TranslatePipe,

@@ -1,4 +1,10 @@
 {
+  "pagination": {
+    "label": "التنقل بين الصفحات",
+    "previous": "الصفحة السابقة",
+    "next": "الصفحة التالية",
+    "page": "صفحة {{page}} من {{total}}"
+  },
   "common": {
     "viewPromotion": "عرض الحملة",
     "signInToSee": "سجّل الدخول لعرض هذا القسم",
@@ -133,6 +139,9 @@
     "meetMakers": "عرض البائعين"
   },
   "shop": {
+    "parentCategories": "الأقسام الرئيسية",
+    "browseSubcategories": "تصفح الأقسام الفرعية لـ {{category}}",
+    "subcategories": "الأقسام الفرعية",
     "intro": "{{total}} منتج",
     "showResults": "عرض {{count}} نتيجة",
     "clear": "مسح",

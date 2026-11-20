@@ -1,3 +1,4 @@
+import { AppImageComponent } from '@cartjoin/dashboard-core/image';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -18,6 +19,7 @@ import { IconComponent } from '@shared/icons';
 @Component({
   selector: 'app-auth-layout',
   imports: [
+    AppImageComponent,
     RouterOutlet,
     TemplateCopyComponent,
     RouterLink,
@@ -33,7 +35,7 @@ import { IconComponent } from '@shared/icons';
       <aside class="side">
         <a class="logo" routerLink="/" [attr.aria-label]="storeName">
           @if (logoUrl(); as url) {
-            <img [src]="url" alt="" height="32" />
+            <img appImage [appImagePriority]="true" [appImagePlaceholder]="true" [src]="url" alt="" height="32" />
           }
           @if (!logoUrl() || siteName()) {
             <bdi>{{ storeName }}</bdi>
@@ -131,9 +133,8 @@ import { IconComponent } from '@shared/icons';
       color: var(--paper);
 
       img {
-        height: 32px;
-        width: auto;
-        max-width: 160px;
+        block-size: 32px;
+        inline-size: clamp(48px, 10vw, 120px);
         object-fit: contain;
       }
     }

@@ -5,7 +5,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { WishlistStore } from '@core/state/wishlist.store';
 import { WishlistItem } from '@domain/models/commerce.model';
 import { compareMoney } from '@domain/money';
-import { EmptyStateComponent, ProductCardComponent } from '@shared/components';
+import { EmptyStateComponent, ProductCardComponent, SkeletonComponent } from '@shared/components';
 import { wishlistItemToProduct } from '../../../commerce-common/product-adapters';
 import { IconComponent } from '@shared/icons';
 
@@ -17,6 +17,7 @@ import { IconComponent } from '@shared/icons';
     TranslatePipe,
     ProductCardComponent,
     EmptyStateComponent,
+    SkeletonComponent,
     IconComponent,
   ],
   templateUrl: './wishlist.component.html',

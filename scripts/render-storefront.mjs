@@ -108,10 +108,9 @@ export function createRenderer({ apiOrigin, sites, shell, fetcher = fetch, edito
         }
       }
       const headers = { Accept: 'application/json', 'Accept-Language': lang, 'X-Tenant-ID': String(site.tenantId) };
-      const pagePresentation = page || preview
-        ? readDesign(fetcher, site.upstream, headers)
-        : null;
-      const api = await fetcher(endpoint, { redirect: 'error', signal: AbortSignal.timeout(6000), headers });
+      const apiRequest = fetcher(endpoint, { redirect: 'error', signal: AbortSignal.timeout(6000), headers });
+      const pagePresentation = home ? null : readDesign(fetcher, site.upstream, headers);
+      const api = await apiRequest;
       if (api.status === 404 && page) {
         const redirect = await readCmsRedirect(fetcher, endpoint, headers, site.base);
         if (redirect && redirect.path !== url.pathname + url.search) {
@@ -126,8 +125,7 @@ export function createRenderer({ apiOrigin, sites, shell, fetcher = fetch, edito
       const { data } = await api.json();
       const item = product ? data.product : (page || preview) ? data : null;
       const seo = data.seo ?? {};
-      const design = data.settings?.design ??
-        (pagePresentation ? await pagePresentation : !home ? await readDesign(fetcher, site.upstream, headers) : null);
+      const design = data.settings?.design ?? await pagePresentation;
       const hero = design?.sections?.hero === false ? null : design?.hero?.[lang];
       const introduction = home ? null : design?.templates?.[product ? 'product' : page ? 'page' : 'shop']?.[lang];
       const siteName = design?.site_name;

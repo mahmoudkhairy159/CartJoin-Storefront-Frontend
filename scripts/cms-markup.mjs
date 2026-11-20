@@ -1,5 +1,9 @@
 import sanitizeHtml from 'sanitize-html';
 
+const imageLoading = { loading: 'lazy', decoding: 'async' };
+const imageLoadingMarkup = Object.entries(imageLoading).map(([name, value]) => ' ' + name + '="' + value + '"').join('');
+const editorialClasses = ['ql-align-center', 'ql-align-right', 'ql-align-justify', 'ql-direction-rtl'];
+
 const editorialMarkup = {
   allowedTags: [
     'a', 'b', 'blockquote', 'br', 'caption', 'code', 'dd', 'del', 'div', 'dl', 'dt', 'em', 'figure',
@@ -14,7 +18,10 @@ const editorialMarkup = {
     th: ['colspan', 'rowspan', 'scope'],
     '*': ['dir', 'lang', 'class'],
   },
-  allowedClasses: { '*': ['ql-align-center', 'ql-align-right', 'ql-align-justify', 'ql-direction-rtl'] },
+  allowedClasses: {
+    '*': editorialClasses,
+    img: [...editorialClasses, 'cms-editorial-image'],
+  },
   nonTextTags: ['applet', 'embed', 'iframe', 'math', 'noscript', 'object', 'script', 'style', 'svg', 'template', 'textarea'],
   allowedSchemes: ['https', 'http', 'mailto'],
   allowedSchemesByTag: { img: ['https', 'http'] },
@@ -26,7 +33,11 @@ const editorialMarkup = {
     }),
     img: (tagName, attributes) => ({
       tagName,
-      attribs: { ...attributes, loading: 'lazy', decoding: 'async' },
+      attribs: {
+        ...attributes,
+        ...imageLoading,
+        class: [attributes.class, 'cms-editorial-image'].filter(Boolean).join(' '),
+      },
     }),
   },
 };
@@ -83,8 +94,8 @@ function renderBlock(block) {
       ? '<p>' + htmlEscape(block.body ?? block.content) + '</p>'
       : '');
   const image = block.image_url
-    ? '<img src="' + htmlEscape(block.image_url) + '" alt="' +
-      htmlEscape(block.image_alt) + '" loading="lazy" decoding="async">'
+    ? '<img class="cms-editorial-image" src="' + htmlEscape(block.image_url) + '" alt="' +
+      htmlEscape(block.image_alt) + '"' + imageLoadingMarkup + '>'
     : '';
   const action = block.link_url && block.cta_label
     ? '<a href="' + htmlEscape(block.link_url) + '" rel="noopener noreferrer">' + htmlEscape(block.cta_label) + '</a>'
@@ -92,7 +103,7 @@ function renderBlock(block) {
   const products = block.products?.map((product) =>
     '<li><a href="' + htmlEscape(product.href) + '">' +
     (product.image_url
-      ? '<img src="' + htmlEscape(product.image_url) + '" alt="" loading="lazy" decoding="async">'
+      ? '<img class="cms-editorial-image" src="' + htmlEscape(product.image_url) + '" alt=""' + imageLoadingMarkup + '>'
       : '') +
     htmlEscape(product.title) + '</a></li>'
   ).join('');
@@ -113,9 +124,9 @@ function renderMedia(media, base) {
   const dimensions = ['width', 'height'].map((key) =>
     Number.isSafeInteger(media[key]) && media[key] > 0 ? ' ' + key + '="' + media[key] + '"' : ''
   ).join('');
-  return '<img src="' + htmlEscape(src) + '" alt="' + htmlEscape(media.alt_text) + '"' + dimensions +
+  return '<img class="cms-editorial-image" src="' + htmlEscape(src) + '" alt="' + htmlEscape(media.alt_text) + '"' + dimensions +
     (srcset ? ' srcset="' + htmlEscape(srcset) + '" sizes="(max-width: 820px) 100vw, 820px"' : '') +
-    ' loading="lazy" decoding="async">';
+    imageLoadingMarkup + '>';
 }
 
 export function renderCmsPage(page, base, requestedLanguage, preview, design) {

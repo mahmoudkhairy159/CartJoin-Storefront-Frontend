@@ -1,72 +1,72 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { CatalogApi } from '@core/api/catalog.api';
+import { Pagination } from '@core/models/paginated.model';
+import { PreferencesStore } from '@core/preferences/preferences.store';
 import { Brand } from '@domain/models/catalog.model';
 import { EmptyStateComponent, PhotoComponent, SkeletonComponent } from '@shared/components';
+import { PageNavComponent } from '@shared/components/page-nav/page-nav.component';
 
-const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const LATIN_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const ARABIC_LETTERS = 'اأإآبتثجحخدذرزسشصضطظعغفقكلمنهوي'.split('');
 
 /** `/brands` — brand logo tiles with an A–Z filter. `GET brands` is a public browsing surface. */
 @Component({
   selector: 'app-brands',
-  imports: [RouterLink, TranslatePipe, SkeletonComponent, EmptyStateComponent, PhotoComponent],
+  imports: [RouterLink, TranslatePipe, EmptyStateComponent, PhotoComponent, PageNavComponent, SkeletonComponent],
   templateUrl: './brands.component.html',
   styleUrl: './brands.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BrandsComponent {
   private readonly catalog = inject(CatalogApi);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly preferences = inject(PreferencesStore);
 
-  readonly letters = LETTERS;
+  readonly letters = computed(() =>
+    this.preferences.language() === 'ar' ? ARABIC_LETTERS : LATIN_LETTERS,
+  );
   readonly brands = signal<Brand[]>([]);
-  readonly loading = signal(false);
+  readonly loading = signal(true);
   readonly letter = signal<string | null>(null);
-
-  readonly sorted = computed(() => [...this.brands()].sort((a, b) => a.name.localeCompare(b.name)));
-  readonly present = computed(() => new Set(this.sorted().map((b) => initialLetter(b.name))));
-  readonly visible = computed(() => {
-    const letter = this.letter();
-    return letter ? this.sorted().filter((b) => initialLetter(b.name) === letter) : this.sorted();
-  });
+  readonly page = signal(1);
+  readonly pagination = signal<Pagination | null>(null);
 
   constructor() {
-    this.loading.set(true);
-    this.catalog
-      .brands()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (page) => {
-          this.brands.set(page.items);
+    effect((cleanup) => {
+      const letters = this.letters();
+      const letter = this.letter();
+      const initial = letter && letters.includes(letter) ? letter : undefined;
+      this.loading.set(true);
+      const request = this.catalog.brands({ page: this.page(), sort: 'name', name_initial: initial }).subscribe({
+        next: (result) => {
+          this.brands.set(result.items);
+          this.pagination.set(result.pagination);
           this.loading.set(false);
         },
-        error: () => this.loading.set(false),
+        error: () => {
+          this.loading.set(false);
+        },
       });
+      cleanup(() => request.unsubscribe());
+    });
   }
 
-  pick(letter: string): void {
-    if (!this.present().has(letter)) {
-      return;
-    }
+  pick(letter: string | null): void {
     this.letter.set(this.letter() === letter ? null : letter);
+    this.page.set(1);
   }
 
   /** The brand's own image only — never a product placeholder. */
   image(brand: Brand): string | null {
     return brand.image_url || null;
   }
-}
-
-function initialLetter(name: string): string {
-  return name.trim().charAt(0).toUpperCase();
 }

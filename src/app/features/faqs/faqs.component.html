@@ -9,11 +9,9 @@
   </h1>
 
   <div class="faq">
-    <aside class="faq-cats">
-      @if (loading()) {
-        @for (i of [0, 1, 2, 3]; track i) {
-          <span class="skel line"></span>
-        }
+    <aside class="faq-cats" [attr.aria-busy]="loading()">
+      @if (loading() && !categoryPage()) {
+        <cj-skeleton class="category-skeleton" kind="table-row" [repeat]="4" [columns]="2" />
       } @else {
         @for (category of categories(); track category.id) {
           <button
@@ -30,17 +28,17 @@
           </button>
         }
       }
+      <app-page-nav [busy]="loading()" [pagination]="categoryPage()?.pagination ?? null"
+        (pageChange)="loadCategories($event)" />
       <div class="empty still">
         <h2>{{ 'faqs.stillStuck' | translate }}</h2>
         <a class="btn sm" routerLink="/account/support">{{ 'faqs.openTicket' | translate }}</a>
       </div>
     </aside>
 
-    <div class="acc">
-      @if (faqsLoading()) {
-        @for (i of [0, 1, 2, 3, 4]; track i) {
-          <span class="skel line tall"></span>
-        }
+    <div class="acc" [attr.aria-busy]="faqsLoading()">
+      @if (faqsLoading() && !faqPage()) {
+        <cj-skeleton class="question-skeleton" kind="table-row" [repeat]="5" [columns]="2" />
       } @else if (visible().length === 0) {
         <app-empty-state
           [title]="'faqs.emptyTitle' | translate"
@@ -54,6 +52,8 @@
           </details>
         }
       }
+      <app-page-nav [busy]="faqsLoading()" [pagination]="faqPage()?.pagination ?? null"
+        (pageChange)="loadQuestions($event)" />
     </div>
   </div>
 </div>

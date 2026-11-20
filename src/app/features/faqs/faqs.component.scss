@@ -140,14 +140,12 @@ h1 {
   }
 }
 
-.line {
-  display: block;
-  height: 16px;
-  margin: 16px 0;
+.category-skeleton {
+  --cj-skeleton-row-size: 48px;
+}
 
-  &.tall {
-    height: 56px;
-  }
+.question-skeleton {
+  --cj-skeleton-row-size: 56px;
 }
 
 @media (max-width: 1023.98px) {

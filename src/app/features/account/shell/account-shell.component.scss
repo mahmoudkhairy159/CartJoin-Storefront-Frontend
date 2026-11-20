@@ -145,3 +145,8 @@
     position: static;
   }
 }
+.who-skeleton {
+  display: grid;
+  gap: var(--cj-space-2);
+  flex: 1;
+}

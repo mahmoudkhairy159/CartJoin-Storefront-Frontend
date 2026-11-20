@@ -23,7 +23,7 @@
       </h1>
     </div>
     <p class="muted intro">
-      @if (!loading()) {
+      @if (!loading() || items().length) {
         {{ 'shop.intro' | translate: { total: total() } }}
       }
     </p>
@@ -45,7 +45,15 @@
             </button>
           }
         </h2>
-        @if (categories().length) {
+        @if (currentCategoryGroup(); as parent) {
+          <button type="button" class="clear-btn" (click)="browseParent()">
+            {{ 'shop.parentCategories' | translate }}
+          </button>
+          <p class="muted">{{ parent.name }}</p>
+        }
+        @if (loadingCategories() && !categories().length) {
+          <app-skeleton kind="table-row" [columns]="2" [count]="4" />
+        } @else {
           @for (category of categories(); track category.id) {
             <label>
               <input
@@ -58,27 +66,19 @@
                 <span class="muted count">{{ category.products_count }}</span>
               }
             </label>
-            @for (child of category.children ?? []; track child.id) {
-              <label class="child">
-                <input
-                  type="checkbox"
-                  [checked]="isSelectedCategory(child.id)"
-                  (change)="toggleCategory(child)"
-                />
-                {{ child.name }}
-              </label>
+            @if (category.children_count) {
+              <button type="button" class="clear-btn" (click)="browseChildren(category)"
+                [attr.aria-label]="'shop.browseSubcategories' | translate: { category: category.name }">
+                {{ 'shop.subcategories' | translate }}
+              </button>
             }
           }
-        } @else {
-          <div class="skel-list">
-            @for (i of [0, 1, 2, 3]; track i) {
-              <span class="skel"></span>
-            }
-          </div>
         }
+        <app-page-nav [pagination]="categoryPagination()" [busy]="loadingCategories()"
+          (pageChange)="categoryPage.set($event)" />
       </div>
 
-      @if (vendors().length) {
+      @if (vendors().length || vendorSearch()) {
         <div class="fgroup">
           <h2 class="fhead">
             <span>{{ 'shop.vendor' | translate }}</span>
@@ -88,6 +88,9 @@
               </button>
             }
           </h2>
+          <input type="search" [attr.aria-label]="'vendor.search' | translate"
+            [placeholder]="'vendor.search' | translate" [value]="vendorSearch()"
+            (input)="vendorSearch.set($any($event.target).value)" />
           @for (vendor of vendors(); track vendor.id) {
             <label>
               <input
@@ -98,6 +101,7 @@
               <bdi>{{ vendor.name }}</bdi>
             </label>
           }
+          <app-page-nav [pagination]="vendorPagination()" (pageChange)="vendorPage.set($event)" />
         </div>
       }
 
@@ -161,7 +165,7 @@
       </div>
     </aside>
 
-    <div>
+    <div [attr.aria-busy]="loading() || loadingMore()">
       <div class="toolbar">
         <div class="chips">
           @for (chip of chips(); track chip.key) {
@@ -214,12 +218,15 @@
         </div>
       </div>
 
-      @if (loading()) {
-        <div class="rail wide">
+      @if (loading() && !items().length) {
+        <div class="rail wide" [class.list]="view() === 'list'">
           @for (i of skeletons; track i) {
             <app-skeleton kind="card" />
           }
         </div>
+      } @else if (failed() && !items().length) {
+        <p role="alert">{{ 'errors.generic' | translate }}</p>
+        <button type="button" class="btn sm ghost" (click)="retry()">{{ 'flash.retry' | translate }}</button>
       } @else if (items().length === 0) {
         <app-empty-state
           [title]="'shop.emptyTitle' | translate"
@@ -248,7 +255,7 @@
               type="button"
               class="btn ghost sm"
               (click)="loadMore()"
-              [disabled]="loadingMore()"
+              [disabled]="loading() || loadingMore()"
             >
               {{ 'common.loadMore' | translate }}
             </button>

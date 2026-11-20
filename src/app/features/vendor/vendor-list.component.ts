@@ -1,13 +1,16 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
+import { debounceTime, distinctUntilChanged, map } from 'rxjs';
 
 import { CatalogApi } from '@core/api/catalog.api';
+import { Pagination } from '@core/models/paginated.model';
+import { PreferencesStore } from '@core/preferences/preferences.store';
 import { photoUrl } from '@core/placeholders';
 import { Vendor } from '@domain/models/catalog.model';
 import { EmptyStateComponent, PhotoComponent, SkeletonComponent } from '@shared/components';
+import { PageNavComponent } from '@shared/components/page-nav/page-nav.component';
 import { IconComponent } from '@shared/icons';
 
 /**
@@ -17,32 +20,56 @@ import { IconComponent } from '@shared/icons';
  */
 @Component({
   selector: 'app-vendor-list',
-  imports: [RouterLink, TranslatePipe, SkeletonComponent, EmptyStateComponent, IconComponent, PhotoComponent],
+  imports: [RouterLink, TranslatePipe, SkeletonComponent, EmptyStateComponent, IconComponent, PhotoComponent, PageNavComponent],
   templateUrl: './vendor-list.component.html',
   styleUrl: './vendor.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VendorListComponent {
   private readonly catalog = inject(CatalogApi);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly search$ = new Subject<string>();
+  private readonly preferences = inject(PreferencesStore);
 
   readonly vendors = signal<Vendor[]>([]);
-  readonly total = signal(0);
-  readonly loading = signal(false);
+  readonly pagination = signal<Pagination | null>(null);
+  readonly total = computed(() => this.pagination()?.total ?? 0);
+  readonly loading = signal(true);
   readonly search = signal('');
+  private readonly term = toSignal(toObservable(this.search).pipe(
+    map((value) => value.trim()), debounceTime(300), distinctUntilChanged(),
+  ), { initialValue: '' });
+  readonly page = signal(1);
 
   constructor() {
-    this.load('');
-    this.search$
-      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
-      .subscribe((term) => this.load(term));
+    let previousTerm = '';
+    effect((cleanup) => {
+      this.preferences.language();
+      const term = this.term();
+      const page = this.page();
+      if (term !== previousTerm) {
+        previousTerm = term;
+        if (page !== 1) {
+          this.page.set(1);
+          return;
+        }
+      }
+      this.loading.set(true);
+      const request = this.catalog.vendors(term || undefined, { page }).subscribe({
+        next: (result) => {
+          this.vendors.set(result.items);
+          this.pagination.set(result.pagination);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.loading.set(false);
+        },
+      });
+      cleanup(() => request.unsubscribe());
+    });
   }
 
   onSearch(event: Event): void {
     const value = (event.target as HTMLInputElement).value;
     this.search.set(value);
-    this.search$.next(value.trim());
   }
 
   logo(vendor: Vendor): string {
@@ -53,18 +80,4 @@ export class VendorListComponent {
     return vendor.approved_since ? String(new Date(vendor.approved_since).getFullYear()) : null;
   }
 
-  private load(term: string): void {
-    this.loading.set(true);
-    this.catalog
-      .vendors(term || undefined)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (page) => {
-          this.vendors.set(page.items);
-          this.total.set(page.pagination.total);
-          this.loading.set(false);
-        },
-        error: () => this.loading.set(false),
-      });
-  }
 }

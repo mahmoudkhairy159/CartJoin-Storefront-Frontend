@@ -1,3 +1,4 @@
+import type { ImageSource } from '@cartjoin/dashboard-core/image';
 import { Product } from './catalog.model';
 
 /** `GET storefront/settings` */
@@ -132,7 +133,9 @@ export interface Banner {
   subtitle?: string | null;
   description?: string | null;
   image_url?: string | null;
+  image_variants?: ImageSource[];
   mobile_image_url?: string | null;
+  mobile_image_variants?: ImageSource[];
   alt_text?: string | null;
   link_url?: string | null;
   link_target?: string | null;
@@ -175,7 +178,6 @@ export interface StorefrontHome {
   homepage_promo?: Banner[];
   featured_products?: Product[];
   featured_category?: { id: number; name: string; slug: string; products?: Product[] } | null;
-  content_blocks?: ContentBlock[];
 }
 
 /** Product data with the merchandising carried by `GET storefront/products/{slug}`. */

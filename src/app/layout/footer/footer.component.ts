@@ -1,3 +1,4 @@
+import { AppImageComponent } from '@cartjoin/dashboard-core/image';
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -27,7 +28,7 @@ interface SocialLink {
  */
 @Component({
   selector: 'app-footer',
-  imports: [RouterLink, TranslatePipe, CmsMenuComponent],
+  imports: [AppImageComponent, RouterLink, TranslatePipe, CmsMenuComponent],
   template: `
     @let storeName = siteName() || ('app.name' | translate);
     <footer class="site">
@@ -36,7 +37,7 @@ interface SocialLink {
           <div class="brand">
             <a class="logo" routerLink="/" [attr.aria-label]="storeName">
               @if (logoUrl(); as url) {
-                <img [src]="url" alt="" height="32" />
+                <img appImage [appImagePlaceholder]="true" [src]="url" alt="" height="32" />
               }
               @if (!logoUrl() || siteName()) {
                 <bdi>{{ storeName }}</bdi>
@@ -172,9 +173,8 @@ interface SocialLink {
       color: var(--ink);
 
       img {
-        height: 32px;
-        width: auto;
-        max-width: 160px;
+        block-size: 32px;
+        inline-size: clamp(48px, 10vw, 120px);
         object-fit: contain;
       }
     }

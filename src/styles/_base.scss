@@ -42,6 +42,18 @@ img {
   max-width: 100%;
 }
 
+.cms-editorial-image {
+  max-inline-size: 100%;
+  block-size: auto;
+  background-color: var(--sunken);
+
+  &:not([width][height]) {
+    inline-size: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: contain;
+  }
+}
+
 input,
 select,
 textarea {

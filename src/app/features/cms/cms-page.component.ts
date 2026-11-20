@@ -1,3 +1,4 @@
+import { AppImageComponent } from '@cartjoin/dashboard-core/image';
 import { DatePipe, DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -19,13 +20,14 @@ import { AppLanguage, I18nService } from '@core/i18n/i18n.service';
 import { CmsPage } from '@domain/models/storefront.model';
 import { NotFoundComponent } from '../not-found/not-found.component';
 import { CmsBlockComponent } from './cms-block.component';
+import { CmsEditorialContentDirective } from './cms-editorial-content.directive';
 import { CmsEditorPreviewService } from './cms-editor-preview.service';
 import { CmsMetadataService } from './cms-metadata.service';
 import { cmsHttpUrl, cmsPagePath, cmsRedirectPath } from './cms-paths';
 
 @Component({
   selector: 'app-cms-page',
-  imports: [CmsBlockComponent, DatePipe, NgTemplateOutlet, TranslatePipe, NotFoundComponent],
+  imports: [AppImageComponent, CmsBlockComponent, CmsEditorialContentDirective, DatePipe, NgTemplateOutlet, TranslatePipe, NotFoundComponent],
   providers: [CmsEditorPreviewService],
   templateUrl: './cms-page.component.html',
   styleUrl: './cms-page.component.scss',
@@ -59,12 +61,11 @@ export class CmsPageComponent {
     if (!url || !/^image\/(avif|webp|png|jpeg|gif)$/i.test(item.mime_type ?? '')) {
       return [];
     }
-    const srcset = (item.variants ?? []).flatMap((variant) => {
+    const sources = (item.variants ?? []).flatMap((variant) => {
       const source = cmsHttpUrl(variant.url, origin);
-      return source && !source.href.includes(',') && Number.isSafeInteger(variant.width) &&
-        variant.width > 0 ? [`${source.href} ${variant.width}w`] : [];
-    }).join(', ');
-    return [{ ...item, src: url.href, srcset }];
+      return source ? [{ url: source.href, width: variant.width }] : [];
+    });
+    return [{ ...item, src: url.href, sources }];
   }));
 
   constructor() {
