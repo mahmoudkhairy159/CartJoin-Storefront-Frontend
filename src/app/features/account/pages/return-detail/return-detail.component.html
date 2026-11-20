@@ -48,7 +48,7 @@
   }
   @if (ret.replacement_order; as replacement) {
     <section class="co-sec">
-      <h3>{{ 'account.replacementOrder' | translate }} · <bdi>{{ replacement.order_number }}</bdi></h3>
+      <h2>{{ 'account.replacementOrder' | translate }} · <bdi>{{ replacement.order_number }}</bdi></h2>
       <a class="btn sm" [routerLink]="['/track', replacement.order_number]" [queryParams]="{ return: ret.id }">
         {{ 'account.trackParcel' | translate }}
       </a>
@@ -56,9 +56,9 @@
   }
   @if (needsShipment()) {
     <section class="co-sec active">
-      <h3>
-        <span><lucide-icon name="package" /></span> {{ 'account.returnShipment' | translate }}
-      </h3>
+      <h2>
+        <span><app-icon name="package" /></span> {{ 'account.returnShipment' | translate }}
+      </h2>
       <form [formGroup]="form" (ngSubmit)="confirmShipment()" novalidate>
         <div class="f2">
           <div class="field">
@@ -74,7 +74,7 @@
             <input
               id="ret-tracking"
               formControlName="tracking_number"
-              placeholder="BST-RET-40219"
+              dir="ltr"
             />
             <app-field-error [control]="form.controls.tracking_number" />
           </div>
@@ -86,22 +86,22 @@
               >{{ 'account.labelBody' | translate }}
             </div>
             <button type="button" class="btn sm ghost" (click)="showLabel()">
-              <lucide-icon name="qr-code" /> {{ 'account.showQr' | translate }}
+              <app-icon name="qr-code" /> {{ 'account.showQr' | translate }}
             </button>
           </div>
         }
         <button type="submit" class="btn block confirm" [disabled]="submitting()">
           {{ (submitting() ? 'account.submitting' : 'account.confirmShipment') | translate }}
-          <lucide-icon name="arrow-right" class="arrow icon-directional" />
+          <app-icon name="arrow-right" class="arrow icon-directional" />
         </button>
       </form>
     </section>
   }
   @if (reverseShipments().length || ret.shipment?.tracking_number) {
     <section class="co-sec">
-      <h3>
-        <span><lucide-icon name="package" /></span> {{ 'account.returnShipment' | translate }}
-      </h3>
+      <h2>
+        <span><app-icon name="package" /></span> {{ 'account.returnShipment' | translate }}
+      </h2>
       @for (parcel of reverseShipments(); track parcel.id) {
         <div class="row">
           <span>{{ parcel.carrier }}</span>
@@ -112,6 +112,8 @@
           }
           @if (parcel.received_at) {
             <span>{{ 'account.returnSteps.received' | translate }} · {{ parcel.received_at | date: 'd MMM' }}</span>
+          } @else if (parcel.missing_at) {
+            <span>{{ 'account.returnSteps.missing' | translate }}</span>
           }
         </div>
       } @empty {
@@ -122,9 +124,9 @@
 
   @if (stepIndex() >= 0 || ret.refund_progress) {
   <section class="co-sec">
-    <h3>
-      <span><lucide-icon name="wallet" /></span> {{ 'account.refundCol' | translate }}
-    </h3>
+    <h2>
+      <span><app-icon name="wallet" /></span> {{ 'account.refundCol' | translate }}
+    </h2>
     <div class="row">
       <span
         >{{ ret.refund_method_label }}

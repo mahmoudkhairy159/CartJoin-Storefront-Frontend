@@ -28,6 +28,8 @@ export interface StorefrontDesign {
   logo_url?: string | null;
   hero?: Partial<Record<'en' | 'ar', StorefrontHero | null>> | null;
   colors?: Partial<Record<'noir' | 'ivory', StorefrontColors | null>> | null;
+  /** Tenant's default theme for shoppers who never chose one (else the OS scheme). */
+  default_theme?: 'noir' | 'ivory' | null;
   templates?: Partial<Record<StorefrontTemplateKey, StorefrontTemplateCopy | null>> | null;
   sections?: Partial<Record<StorefrontSectionKey, boolean | null>> | null;
   chrome?: { favicon_url?: string | null; share_image_url?: string | null } | null;
@@ -143,10 +145,20 @@ export interface Banner {
 }
 
 export interface ContentBlock {
+  id?: number;
   key: string;
+  type?: number;
+  format?: 'html' | 'text' | 'markdown' | 'image_cta' | 'product_list';
+  content_locale?: 'en' | 'ar' | null;
   title?: string | null;
   body?: string | null;
+  content?: string | null;
+  rendered_html?: string | null;
   image_url?: string | null;
+  image_alt?: string | null;
+  link_url?: string | null;
+  cta_label?: string | null;
+  products?: Array<{ id: number; slug: string; title: string; image_url?: string | null; href: string }>;
 }
 
 export interface BannerSchedule {
@@ -177,23 +189,58 @@ export interface CmsPage {
   id: number;
   slug: string;
   title: string;
-  body: string;
+  content?: string | null;
+  rendered_html?: string | null;
+  content_locale?: 'en' | 'ar' | null;
+  canonical_path?: string;
+  localized_paths?: Partial<Record<'en' | 'ar', string>>;
+  revision?: number | null;
+  blocks?: ContentBlock[];
+  media?: CmsPageMedia[];
   meta_title?: string | null;
   meta_description?: string | null;
+  seo?: {
+    title?: string | null;
+    description?: string | null;
+    canonical_url?: string | null;
+    og_image?: string | null;
+    noindex?: boolean;
+  };
   updated_at?: string;
 }
 
-export interface NavigationMenuItem {
-  label: string;
+export interface CmsPageMedia {
+  id: number;
   url: string;
+  mime_type?: string | null;
+  alt_text?: string | null;
+  width?: number | null;
+  height?: number | null;
+  variants?: Array<{ width: number; height?: number; url: string }>;
+}
+
+export type NavigationLocation = 'header' | 'footer' | 'mobile';
+
+export interface CmsPolicyLinks {
+  terms: string | null;
+  privacy: string | null;
+}
+
+export interface NavigationMenuItem {
+  id: number;
+  label: string;
+  label_locale?: 'en' | 'ar' | null;
+  href?: string | null;
+  url?: string | null;
   target?: '_self' | '_blank';
   children?: NavigationMenuItem[];
 }
 
 /** `GET cms/navigation-menus/{location}` */
 export interface NavigationMenu {
-  location: 'header' | 'footer';
+  location: NavigationLocation;
   items: NavigationMenuItem[];
+  tree?: NavigationMenuItem[];
 }
 
 /** `GET tenant-branches` */

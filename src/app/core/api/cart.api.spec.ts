@@ -7,7 +7,8 @@ import { CartApi } from './cart.api';
 describe('CartApi loyalty redemption', () => {
   it('sends the idempotency key in the body (and keeps the header), as the backend requires', async () => {
     const put = vi.fn(() => of({ id: 1 }));
-    TestBed.configureTestingModule({ providers: [{ provide: ApiClient, useValue: { put } }] });
+    const get = vi.fn(() => of({ id: 1 }));
+    TestBed.configureTestingModule({ providers: [{ provide: ApiClient, useValue: { put, get } }] });
 
     await firstValueFrom(
       TestBed.inject(CartApi).applyLoyalty(
@@ -30,7 +31,8 @@ describe('CartApi loyalty redemption', () => {
 
   it('sends the gift card requested_amount as a decimal string', async () => {
     const post = vi.fn(() => of({ id: 1 }));
-    TestBed.configureTestingModule({ providers: [{ provide: ApiClient, useValue: { post } }] });
+    const get = vi.fn(() => of({ id: 1 }));
+    TestBed.configureTestingModule({ providers: [{ provide: ApiClient, useValue: { post, get } }] });
 
     await firstValueFrom(TestBed.inject(CartApi).applyGiftCard('GC-1234-5678', '250.00'));
 

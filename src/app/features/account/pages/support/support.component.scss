@@ -2,9 +2,13 @@
 
 .layout {
   display: grid;
-  grid-template-columns: 1fr 1.4fr;
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: var(--cj-space-6);
   align-items: start;
+}
+
+.ref {
+  font-family: var(--font-mono);
 }
 
 .tight {
@@ -12,105 +16,117 @@
 }
 
 .gap {
-  margin-block-start: 12px;
+  margin-block-start: var(--cj-space-3);
 }
 
 .attach {
-  margin-block-start: 12px;
-  cursor: pointer;
+  margin-block-start: var(--cj-space-3);
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
 }
 
 .submit {
-  margin-block-start: 16px;
+  margin-block-start: var(--cj-space-4);
 }
 
 .ticket.pick {
   width: 100%;
   text-align: start;
   cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease);
 
   &:hover {
-    border-color: var(--ink);
+    border-color: var(--control);
+  }
+
+  .t {
+    display: block;
+    font-weight: 600;
+    color: var(--ink);
   }
 }
 
 .ticket .head {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--cj-space-3);
   align-items: center;
 }
 
 .sla {
   display: flex;
-  gap: 8px;
+  gap: var(--cj-space-2);
   align-items: center;
-  font-size: 12px;
-  color: var(--ink-2);
-  margin-block-start: 8px;
+  font-size: var(--cj-text-sm);
+  color: var(--muted);
+  margin-block-start: var(--cj-space-2);
 
   i {
     width: 8px;
     height: 8px;
-    border-radius: 50%;
-    background: var(--accent-2);
+    border-radius: var(--radius-full);
+    background: var(--success);
   }
 }
 
 .thread {
   display: grid;
-  gap: 16px;
-  margin-block-start: 16px;
+  gap: var(--cj-space-4);
+  margin-block-start: var(--cj-space-4);
 }
 
 .msg {
   max-width: 78%;
-  padding: 16px 16px;
-  border-radius: 12px;
-  font-size: 14px;
-  background: var(--paper-2);
-  position: relative;
+  padding: var(--cj-space-3) var(--cj-space-4);
+  border-radius: var(--radius-md);
+  font-size: var(--cj-text-md);
+  background: var(--sunken);
+  color: var(--text);
   white-space: pre-wrap;
 
   &.me {
     margin-inline-start: auto;
-    background: var(--ink);
-    color: var(--paper);
-    border-end-end-radius: 4px;
+    background: var(--accent-soft);
+    color: var(--ink);
+    border-end-end-radius: var(--radius-xs);
   }
 
   &.them {
-    border-end-start-radius: 4px;
+    border-end-start-radius: var(--radius-xs);
   }
 
   &.pending {
-    color: var(--ink-2);
-    font-style: normal;
+    color: var(--muted);
   }
 
   small {
     display: block;
-    font-size: 12px;
-    opacity: 0.6;
-    margin-block-start: 8px;
+    font-size: var(--cj-text-xs);
+    color: var(--muted);
+    margin-block-start: var(--cj-space-2);
   }
 
   .official {
-    font-size: 12px;
-    letter-spacing: 0;
-    text-transform: none;
-    color: var(--accent);
-    font-weight: 500;
+    font-size: var(--cj-text-xs);
+    color: var(--accent-text);
+    font-weight: 600;
   }
 
   .attachment {
     display: block;
-    margin-block-start: 8px;
-    border-radius: 8px;
+    margin-block-start: var(--cj-space-2);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--hairline);
     overflow: hidden;
     max-width: 200px;
 
@@ -121,15 +137,15 @@
 }
 
 .quick {
-  padding: 28px;
-  margin-block-start: 12px;
+  padding: var(--cj-space-6);
+  margin-block-start: var(--cj-space-3);
 
-  h3 {
-    font-size: 22px;
+  h2 {
+    font-size: var(--cj-text-xl);
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1023.98px) {
   .layout {
     grid-template-columns: 1fr;
   }

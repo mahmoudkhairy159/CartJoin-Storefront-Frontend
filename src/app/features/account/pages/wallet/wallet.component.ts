@@ -17,14 +17,12 @@ import {
   Validators,
 } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
-import { LucideAngularModule, Plus } from 'lucide-angular';
 import { finalize } from 'rxjs';
 
 import { MoneyApi } from '@core/api/money.api';
 import { ToastService } from '@core/notifications/toast.service';
 import { WalletCashback, WalletLedgerEntry } from '@domain/models/money-loyalty.model';
 import { EmptyStateComponent, SkeletonComponent } from '@shared/components';
-import { provideLucideIcons } from '@shared/icons';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { AccountStore } from '../../account.store';
 
@@ -38,9 +36,7 @@ import { AccountStore } from '../../account.store';
     MoneyPipe,
     SkeletonComponent,
     EmptyStateComponent,
-    LucideAngularModule,
   ],
-  providers: [provideLucideIcons({ Plus })],
   templateUrl: './wallet.component.html',
   styleUrl: './wallet.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,7 +65,7 @@ export class WalletComponent {
   readonly claiming = signal(false);
   readonly codeControl: FormControl<string> = this.fb.control('', [
     Validators.required,
-    Validators.minLength(6),
+    Validators.minLength(12),
   ]);
   readonly maskedId = computed(() => {
     const id = this.wallet()?.public_id ?? '';
@@ -126,8 +122,7 @@ export class WalletComponent {
       return;
     }
     this.claiming.set(true);
-    this.api
-      .claimGiftCard(this.codeControl.value.trim())
+    this.store.request(this.api.claimGiftCard(this.codeControl.value.trim()))
       .pipe(
         finalize(() => this.claiming.set(false)),
         takeUntilDestroyed(this.destroyRef),

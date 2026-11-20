@@ -35,14 +35,16 @@ const COPY = {
     </section>
   `,
   styles: `
-    :host { display:block; margin-block:20px; }
-    .fulfillment { padding:20px; border:1px solid var(--line); border-radius:10px; }
-    h3 { margin:0 0 16px; font-size:17px; }
-    dl { display:flex; flex-wrap:wrap; gap:20px 40px; margin:0; }
-    dt,.note,time { font-size:13px; color:var(--ink-2); }
-    dd { margin:6px 0 0; font-size:21px; font-variant-numeric:tabular-nums; }
-    ul { padding:0; list-style:none; } li { display:flex; flex-wrap:wrap; gap:8px 18px; padding-block:10px; border-block-end:1px solid var(--line); }
-    .marker { border-inline-start:3px solid currentColor; padding-inline:12px; } .note { margin-block-end:0; }
+    :host { display: block; margin-block: var(--cj-space-5); }
+    .fulfillment { padding: var(--cj-space-5); background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius-md); box-shadow: var(--shadow-1); }
+    h3 { margin: 0 0 var(--cj-space-4); font-size: var(--cj-text-base); font-weight: 600; }
+    dl { display: flex; flex-wrap: wrap; gap: var(--cj-space-5) var(--cj-space-10); margin: 0; }
+    dt, .note, time { font-size: var(--cj-text-sm); color: var(--muted); }
+    dd { margin: 6px 0 0; font-size: var(--cj-text-xl); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+    ul { padding: 0; list-style: none; }
+    li { display: flex; flex-wrap: wrap; gap: var(--cj-space-2) var(--cj-space-4); padding-block: var(--cj-space-3); border-block-end: 1px solid var(--hairline); }
+    .marker { display: inline-flex; padding: 2px var(--cj-space-2); border-radius: var(--radius-xs); background: var(--info-soft); color: var(--info); font-size: var(--cj-text-sm); font-weight: 500; }
+    .note { margin-block-end: 0; }
   `,
 })
 export class OrderFulfillmentProgressComponent {

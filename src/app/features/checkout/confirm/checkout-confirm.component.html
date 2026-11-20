@@ -3,10 +3,10 @@
     <app-skeleton kind="line" [count]="4" />
   } @else {
     @if (invoice(); as inv) {
-      <span class="stamp" [class.basil]="invoicePaid()" [class.accent]="!invoicePaid()">
+      <span class="badge" [class.ok]="invoicePaid()" [class.accent]="!invoicePaid()">
         {{ invoiceDocumentTitle(inv.status, inv.document_status) | translate }}
         @if (inv.invoice_number; as invoiceNumber) {
-          <bdi>{{ invoiceNumber }}</bdi>
+          <bdi class="ref">{{ invoiceNumber }}</bdi>
         }
       </span>
     }
@@ -32,11 +32,9 @@
           <b>{{ orderCount() }}</b>
           <span>{{ vendorNames() || ('checkout.onePerVendor' | translate) }}</span>
         </div>
-        <div class="kpi ink">
-          <small>{{
-            (invoiceClosed() ? 'testPayment.originalTotal' : 'account.grandTotal') | translate
-          }}</small>
-          <b>{{ inv.grand_total | money: inv.currency : !!inv.currency }}</b>
+        <div class="kpi">
+          <small>{{ (invoiceClosed() ? 'testPayment.originalTotal' : 'account.grandTotal') | translate }}</small>
+          <b>{{ inv.grand_total | money: inv.currency : false }}</b>
           <span>
             @if (inv.currency) {
               {{ inv.currency }}
@@ -50,17 +48,17 @@
           </span>
         </div>
         @if (session.isAuthenticated() && !invoiceClosed()) {
-          <div class="kpi saffron">
-            <small>{{ 'checkout.pointsEarned' | translate }}</small>
-            @if (pointsEarned() !== null) {
-              <b
-                >+<span>{{ pointsEarned() ?? 0 }}</span></b
-              >
-            } @else {
-              <b>—</b>
-            }
-            <span>{{ 'checkout.pointsAfterDelivery' | translate }}</span>
-          </div>
+        <div class="kpi">
+          <small>{{ 'checkout.pointsEarned' | translate }}</small>
+          @if (pointsEarned() !== null) {
+            <b
+              >+<span>{{ pointsEarned() ?? 0 }}</span></b
+            >
+          } @else {
+            <b>—</b>
+          }
+          <span>{{ 'checkout.pointsAfterDelivery' | translate }}</span>
+        </div>
         }
       </div>
     }
@@ -76,14 +74,14 @@
         />
       }
       @if (session.isAuthenticated()) {
-        <a class="btn" routerLink="/account/orders"
-          >{{ 'checkout.trackOrders' | translate }}
-          <lucide-icon name="arrow-right" class="arrow icon-directional"
-        /></a>
+      <a class="btn" routerLink="/account/orders"
+        >{{ 'checkout.trackOrders' | translate }}
+        <app-icon name="arrow-right" class="arrow icon-directional"
+      /></a>
       }
       @if (invoice()) {
         <button type="button" class="btn ghost" (click)="downloadPdf()" [disabled]="downloading()">
-          <lucide-icon name="download" /> {{ 'checkout.downloadInvoice' | translate }}
+          <app-icon name="download" /> {{ 'checkout.downloadInvoice' | translate }}
         </button>
       }
       <a class="btn ghost" routerLink="/shop">{{ 'cart.continueShopping' | translate }}</a>

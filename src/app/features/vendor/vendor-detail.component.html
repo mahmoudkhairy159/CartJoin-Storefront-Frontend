@@ -13,15 +13,16 @@
   </div>
 } @else if (vendor(); as v) {
   <div class="wrap">
-    <div class="crumbs">
-      <a routerLink="/">{{ 'nav.home' | translate }}</a> /
-      <a routerLink="/vendor">{{ 'nav.vendors' | translate }}</a> / <span>{{ v.name }}</span>
-    </div>
+    <nav class="crumbs" [attr.aria-label]="'designCatalog.breadcrumb' | translate">
+      <a routerLink="/">{{ 'nav.home' | translate }}</a>
+      <span class="sep" aria-hidden="true">/</span>
+      <a routerLink="/vendor">{{ 'nav.vendors' | translate }}</a>
+      <span class="sep" aria-hidden="true">/</span>
+      <span aria-current="page"><bdi>{{ v.name }}</bdi></span>
+    </nav>
 
     <div class="vhero">
-      <div class="lg photo" [style.--img]="'url(' + logo() + ')'" [style.--c]="gradient()">
-        {{ initialOf(v.name) }}
-      </div>
+      <app-photo class="lg" [src]="logo()" ratio="1/1" fit="contain" />
       <div>
         <span class="eyebrow">
           {{ 'vendor.approvedVendor' | translate }}
@@ -29,30 +30,23 @@
             · {{ 'vendor.since' | translate: { year: year } }}
           }
         </span>
-        <h1 class="display">{{ v.name }}</h1>
+        <h1 class="display"><bdi>{{ v.name }}</bdi></h1>
         @if (v.description) {
           <p>{{ v.description }}</p>
         }
-        <div class="facts">
-          @if (v.rating !== undefined) {
+        <!-- Facts from the vendor record only; dispatch/return times are not invented. -->
+        <dl class="facts">
+          @if (v.rating !== undefined && v.rating !== null) {
             <div>
-              <b>{{ v.rating }}</b
-              >{{ 'vendor.rating' | translate }}
+              <dt>{{ 'vendor.rating' | translate }}</dt>
+              <dd>{{ v.rating }}</dd>
             </div>
           }
           <div>
-            <b>{{ productsTotal() }}</b
-            >{{ 'vendor.products' | translate }}
+            <dt>{{ 'vendor.products' | translate }}</dt>
+            <dd>{{ productsTotal() }}</dd>
           </div>
-          <div>
-            <b>{{ 'vendor.dispatchDays' | translate }}</b
-            >{{ 'vendor.dispatch' | translate }}
-          </div>
-          <div>
-            <b>{{ 'vendor.returnDays' | translate }}</b
-            >{{ 'vendor.returns' | translate }}
-          </div>
-        </div>
+        </dl>
       </div>
       <div class="actions">
         @if (v.website) {
@@ -61,7 +55,7 @@
           }}</a>
         }
         <a class="btn ghost" routerLink="/account/support"
-          ><lucide-icon name="message-circle" /> {{ 'vendor.askQuestion' | translate }}</a
+          ><app-icon name="message-circle" /> {{ 'vendor.askQuestion' | translate }}</a
         >
       </div>
     </div>
@@ -69,26 +63,25 @@
     <div class="vaddr">
       @for (address of addresses(); track address.id) {
         <div>
-          <lucide-icon [name]="addressIcon(address)" />
+          <app-icon [name]="addressIcon(address)" />
           <span
-            ><b>{{ 'vendor.addressType.' + address.type | translate }}</b
-            ><br />{{ addressLine(address) }}</span
+            ><b>{{ 'vendor.addressType.' + address.type | translate }}</b>
+            <span class="addr">{{ addressLine(address) }}</span></span
           >
         </div>
       }
       <div>
-        <lucide-icon name="badge-check" />
+        <app-icon name="badge-check" />
         <span>
-          <b>{{ 'vendor.approvedHere' | translate }}</b
-          ><br />
-          {{ 'vendor.approvedHereBody' | translate }}
+          <b>{{ 'vendor.approvedHere' | translate }}</b>
+          <span class="addr">{{ 'vendor.approvedHereBody' | translate }}</span>
         </span>
       </div>
     </div>
 
     <section class="block">
       <div class="toolbar">
-        <h2 class="display">{{ 'vendor.shelf' | translate }}</h2>
+        <h2 class="display sec-title">{{ 'vendor.shelf' | translate }}</h2>
         <span class="muted">{{ productsTotal() }} {{ 'vendor.products' | translate }}</span>
       </div>
       @if (productsLoading()) {

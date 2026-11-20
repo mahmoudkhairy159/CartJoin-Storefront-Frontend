@@ -9,47 +9,32 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import {
-  Heart,
-  LucideAngularModule,
-  Menu,
-  Moon,
-  Search,
-  ShoppingBag,
-  Sun,
-  UserRound,
-  X,
-  Languages,
-} from 'lucide-angular';
 
 import { SessionStore } from '@core/auth/session.store';
 import { I18nService } from '@core/i18n/i18n.service';
 import { ThemeService } from '@core/preferences/theme.service';
 import { CartStore } from '@core/state/cart.store';
-import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
+import { StorefrontSettingsStore, menuItems } from '@core/state/storefront-settings.store';
 import { WishlistStore } from '@core/state/wishlist.store';
-import { NavigationMenuItem } from '@domain/models/storefront.model';
-import { provideLucideIcons } from '@shared/icons';
+import { CmsMenuComponent } from '../cms-menu/cms-menu.component';
 import { CartBumpDirective } from '@shared/effects/cart-bump.directive';
 import { PaletteService } from '../palette/palette.service';
+import { IconComponent } from '@shared/icons';
 
 /** Storefront navigation, tenant logo, search, account, language, theme and cart. */
 @Component({
   selector: 'app-header',
-  imports: [RouterLink, RouterLinkActive, TranslatePipe, LucideAngularModule, CartBumpDirective],
-  providers: [
-    provideLucideIcons({ Search, Heart, UserRound, ShoppingBag, Sun, Moon, Menu, X, Languages }),
-  ],
+  imports: [RouterLink, RouterLinkActive, TranslatePipe, IconComponent, CartBumpDirective, CmsMenuComponent],
   host: {
     '(document:click)': 'onDocumentClick($event)',
     '(document:keydown.escape)': 'closeMenus()',
   },
   template: `
-    <header class="site" [class.menu-open]="mobileOpen()">
+    <header class="site" [class.menu-open]="mobileOpen() || previewLocation() === 'mobile'">
       <div class="wrap nav">
         <nav id="storefront-navigation" class="left" [attr.aria-label]="'nav.shop' | translate">
           <a
-            class="link"
+            class="nav-link"
             routerLink="/shop"
             routerLinkActive="active"
             (mouseenter)="openMega()"
@@ -58,47 +43,38 @@ import { PaletteService } from '../palette/palette.service';
             {{ 'nav.shop' | translate }}
           </a>
           <a
-            class="link"
+            class="nav-link"
             routerLink="/vendor"
             routerLinkActive="active"
             (mouseenter)="closeMega()"
             >{{ 'nav.vendors' | translate }}</a
           >
           <a
-            class="link accent"
+            class="nav-link flash"
             routerLink="/flash"
             routerLinkActive="active"
             (mouseenter)="closeMega()"
             >{{ 'nav.flash' | translate }}</a
           >
           <a
-            class="link"
+            class="nav-link"
             routerLink="/journal"
             routerLinkActive="active"
             (mouseenter)="closeMega()"
             >{{ 'nav.journal' | translate }}</a
           >
+          @if (mobileItems().length) {
+            <app-cms-menu class="mobile-cms" [items]="mobileItems()" (activated)="mobileOpen.set(false)" />
+          }
         </nav>
 
-        <a
-          class="logo"
-          routerLink="/"
-          [attr.aria-label]="customName() || (logoUrl() ? ('app.name' | translate) : siteName())"
-        >
+        @let storeName = siteName() || ('app.name' | translate);
+        <a class="logo" routerLink="/" [attr.aria-label]="storeName">
           @if (logoUrl(); as url) {
             <img [src]="url" alt="" />
-          } @else {
-            <img
-              class="cartjoin-mark"
-              src="cartjoin-mark.svg"
-              width="32"
-              height="32"
-              alt=""
-              aria-hidden="true"
-            />
           }
-          @if (!logoUrl() || customName()) {
-            <bdi>{{ siteName() }}</bdi>
+          @if (!logoUrl() || siteName()) {
+            <bdi>{{ storeName }}</bdi>
           }
         </a>
 
@@ -107,7 +83,7 @@ import { PaletteService } from '../palette/palette.service';
           routerLink="/cart"
           [appCartBump]="cart.bumpVersion()"
           [attr.aria-label]="('nav.cart' | translate) + ': ' + cart.count()"
-          ><lucide-icon name="shopping-bag" /><span
+          ><app-icon name="shopping-bag" /><span
             class="count"
             aria-live="polite"
             aria-atomic="true"
@@ -118,11 +94,11 @@ import { PaletteService } from '../palette/palette.service';
           type="button"
           class="icon-btn menu-toggle"
           (click)="mobileOpen.update(toggle)"
-          [attr.aria-expanded]="mobileOpen()"
+          [attr.aria-expanded]="mobileOpen() || previewLocation() === 'mobile'"
           aria-controls="storefront-navigation storefront-tools"
           [attr.aria-label]="'nav.menu' | translate"
         >
-          <lucide-icon [name]="mobileOpen() ? 'x' : 'menu'" />
+          <app-icon [name]="mobileOpen() ? 'x' : 'menu'" />
         </button>
         <div class="right" id="storefront-tools">
           <button
@@ -131,32 +107,41 @@ import { PaletteService } from '../palette/palette.service';
             (click)="palette.open()"
             [attr.aria-label]="'header.openSearch' | translate"
           >
-            <lucide-icon name="search" />
+            <app-icon name="search" />
             <span class="ph">{{ 'nav.search' | translate }}</span>
             <kbd>{{ searchKbd }}</kbd>
           </button>
           <button
             type="button"
-            class="icon-btn lang"
+            class="icon-btn tool lang"
             (click)="i18n.toggle()"
-            [attr.aria-label]="'nav.language' | translate"
+            [attr.title]="'nav.language' | translate"
           >
-            {{ i18n.language() === 'en' ? 'ع' : 'EN' }}
+            <app-icon name="languages" />
+            @if (i18n.language() === 'en') {
+              <span class="tool-label" lang="ar">العربية</span>
+            } @else {
+              <span class="tool-label" lang="en">English</span>
+            }
           </button>
           <button
             type="button"
-            class="icon-btn"
+            class="icon-btn tool"
             (click)="theme.toggle()"
-            [attr.aria-label]="'header.toggleTheme' | translate"
+            [attr.title]="'header.toggleTheme' | translate"
           >
-            <lucide-icon [name]="theme.theme() === 'noir' ? 'sun' : 'moon'" />
+            <app-icon [name]="theme.theme() === 'noir' ? 'sun' : 'moon'" />
+            <span class="tool-label">{{
+              (theme.theme() === 'noir' ? 'header.themeLight' : 'header.themeDark') | translate
+            }}</span>
           </button>
           <a
             class="icon-btn"
             routerLink="/account/wishlist"
             [attr.aria-label]="'nav.wishlist' | translate"
           >
-            <lucide-icon name="heart" />
+            <app-icon name="heart" />
+            <span class="tool-label">{{ 'nav.wishlist' | translate }}</span>
             @if (wishlist.count(); as n) {
               <span class="count">{{ n }}</span>
             }
@@ -166,39 +151,34 @@ import { PaletteService } from '../palette/palette.service';
             [routerLink]="accountLink()"
             [attr.aria-label]="'nav.account' | translate"
           >
-            <lucide-icon name="user-round" />
+            <app-icon name="user-round" />
+            <span class="tool-label">{{ 'nav.account' | translate }}</span>
           </a>
           <a
-            class="icon-btn"
+            class="icon-btn cart-tool"
             routerLink="/cart"
             [appCartBump]="cart.bumpVersion()"
             #cartAnchor
             data-cart-anchor
             [attr.aria-label]="('nav.cart' | translate) + ': ' + cart.count()"
           >
-            <lucide-icon name="shopping-bag" />
+            <app-icon name="shopping-bag" />
             <span class="count" aria-live="polite" aria-atomic="true">{{ cart.count() }}</span>
           </a>
         </div>
 
         <div
           class="mega"
-          [class.open]="megaOpen()"
+          [class.open]="megaOpen() || previewLocation() === 'header'"
           (mouseenter)="openMega()"
           (mouseleave)="closeMega()"
         >
           <div class="inner">
             <div>
               <h5>{{ 'header.mega.departments' | translate }}</h5>
-              @for (item of menuItems(); track item.url + item.label) {
-                @if (isExternal(item.url)) {
-                  <a [href]="item.url" [target]="item.target || '_self'" rel="noopener">{{
-                    item.label
-                  }}</a>
-                } @else {
-                  <a [routerLink]="item.url" (click)="closeMega()">{{ item.label }}</a>
-                }
-              } @empty {
+              @if (menuItems().length) {
+                <app-cms-menu [items]="menuItems()" (activated)="closeMega()" />
+              } @else {
                 <a routerLink="/shop" (click)="closeMega()">{{ 'shop.allProducts' | translate }}</a>
                 <a routerLink="/brands" (click)="closeMega()">{{ 'nav.brands' | translate }}</a>
                 <a routerLink="/vendor" (click)="closeMega()">{{ 'nav.vendors' | translate }}</a>
@@ -215,19 +195,12 @@ import { PaletteService } from '../palette/palette.service';
               <a routerLink="/brands" (click)="closeMega()">{{
                 'header.mega.brandsAz' | translate
               }}</a>
-              <a routerLink="/flash" class="accent" (click)="closeMega()">{{
+              <a routerLink="/flash" (click)="closeMega()">{{
                 'header.mega.flash' | translate
               }}</a>
               <a routerLink="/branches" (click)="closeMega()">{{
                 'header.mega.branches' | translate
               }}</a>
-            </div>
-            <div class="feature">
-              <span class="eyebrow">{{ 'header.mega.pick' | translate }}</span>
-              <h3 class="display">{{ 'header.mega.pickTitle' | translate }}</h3>
-              <a class="btn sm ghost" routerLink="/shop" (click)="closeMega()"
-                >{{ 'header.mega.explore' | translate }} <span aria-hidden="true">→</span></a
-              >
             </div>
           </div>
         </div>
@@ -243,25 +216,27 @@ import { PaletteService } from '../palette/palette.service';
     }
     .site {
       background: var(--paper);
-      border-block-end: 1px solid var(--line);
+      border-block-end: 1px solid var(--hairline);
     }
     .nav {
       display: flex;
       align-items: center;
-      gap: 24px;
-      min-height: 80px;
+      gap: var(--cj-space-6);
+      min-height: 72px;
       position: relative;
     }
     .logo {
       order: 1;
       display: flex;
       align-items: center;
-      gap: 8px;
-      font: 400 28px/1 var(--font-display);
+      gap: var(--cj-space-2);
+      min-height: var(--cj-size-touch);
+      font: 600 var(--cj-text-xl) / 1.2 var(--font-body);
+      color: var(--ink);
       white-space: nowrap;
       min-width: 0;
       bdi {
-        max-width: min(25vw, 220px);
+        max-width: min(40vw, 240px);
         overflow: hidden;
         text-overflow: ellipsis;
       }
@@ -276,111 +251,137 @@ import { PaletteService } from '../palette/palette.service';
       order: 2;
       display: flex;
       align-items: center;
-      gap: 20px;
+      gap: var(--cj-space-5);
     }
     .right {
       order: 3;
       margin-inline-start: auto;
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: var(--cj-space-1);
     }
-    .link {
+    .nav-link {
       display: inline-flex;
       align-items: center;
-      min-height: 44px;
-      font-size: 14px;
-      font-weight: 400;
-      color: var(--ink-2);
+      min-height: var(--cj-size-touch);
+      font-size: var(--cj-text-md);
+      font-weight: 500;
+      color: var(--text);
       white-space: nowrap;
-      &:hover,
+      text-decoration: underline;
+      text-decoration-color: transparent;
+      text-underline-offset: 8px;
+      text-decoration-thickness: 2px;
+      transition:
+        color var(--dur-fast) var(--ease),
+        text-decoration-color var(--dur-fast) var(--ease);
+      &:hover {
+        color: var(--ink);
+      }
       &.active {
         color: var(--ink);
-        text-decoration: underline;
-        text-underline-offset: 8px;
+        text-decoration-color: var(--accent);
+      }
+      &.flash {
+        color: var(--accent-text);
       }
     }
     .search {
       display: flex;
       align-items: center;
-      gap: 8px;
-      min-height: 44px;
-      width: 160px;
-      padding: 8px 12px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      color: var(--ink-2);
-      font-size: 14px;
+      gap: var(--cj-space-2);
+      min-height: var(--cj-size-touch);
+      width: 180px;
+      padding: 0 var(--cj-space-3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: var(--cj-text-md);
+      transition: border-color var(--dur-fast) var(--ease);
       .ph {
         flex: 1;
         text-align: start;
       }
       kbd {
-        font: 400 12px var(--font-body);
+        font: 500 var(--cj-text-xs) var(--font-body);
+        padding: 2px var(--cj-space-1);
+        border: 1px solid var(--hairline);
+        border-radius: var(--radius-xs);
       }
       &:hover {
-        background: var(--paper-3);
+        border-color: var(--control);
       }
     }
     .icon-btn {
       border-color: transparent;
     }
+    /* Tool labels: read by screen readers everywhere, shown in the mobile menu. */
+    .tool-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+      border: 0;
+    }
     .mega {
       position: absolute;
       inset-block-start: 100%;
-      inset-inline: var(--gutter);
+      inset-inline: 0;
       visibility: hidden;
       opacity: 0;
+      transform: translateY(-4px);
       pointer-events: none;
-      background: var(--paper-3);
-      border: 1px solid var(--line);
-      border-radius: 12px;
+      background: var(--elevated, var(--surface));
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-md);
       box-shadow: var(--shadow-2);
-      transition: opacity 160ms var(--ease);
+      transition:
+        opacity var(--dur-base) var(--ease),
+        transform var(--dur-base) var(--ease),
+        visibility var(--dur-base);
       z-index: 5;
       &.open {
         visibility: visible;
         opacity: 1;
+        transform: none;
         pointer-events: auto;
       }
       .inner {
         display: grid;
-        grid-template-columns: 1fr 1fr 1.2fr;
-        gap: 32px;
-        padding: 32px;
+        grid-template-columns: repeat(2, minmax(0, 240px));
+        gap: var(--cj-space-8);
+        padding: var(--cj-space-6) var(--cj-space-8);
       }
       h5 {
-        font-size: 14px;
+        font-size: var(--cj-text-sm);
         font-weight: 500;
-        color: var(--ink-2);
-        margin-block-end: 12px;
+        color: var(--muted);
+        margin-block-end: var(--cj-space-2);
       }
-      a:not(.btn) {
+      a {
         display: flex;
         align-items: center;
-        min-height: 44px;
-        font-size: 15px;
+        min-height: var(--cj-size-touch);
+        font-size: var(--cj-text-md);
+        color: var(--ink);
         &:hover {
-          text-decoration: underline;
-        }
-      }
-      .feature {
-        background: var(--paper-2);
-        border-radius: 12px;
-        padding: 24px;
-        h3 {
-          font-size: 32px;
-          margin-block: 12px 24px;
+          color: var(--accent-text);
         }
       }
     }
     .menu-toggle,
-    .mobile-cart {
+    .mobile-cart,
+    .mobile-cms {
       display: none;
     }
-    @media (max-width: 1200px) {
+    @media (max-width: 1279.98px) {
       .search {
-        width: 44px;
+        width: var(--cj-size-touch);
         padding: 0;
         justify-content: center;
         .ph,
@@ -389,21 +390,20 @@ import { PaletteService } from '../palette/palette.service';
         }
       }
       .nav {
-        gap: 16px;
+        gap: var(--cj-space-4);
       }
       .left {
-        gap: 16px;
+        gap: var(--cj-space-4);
       }
     }
-    @media (max-width: 900px) {
+    @media (max-width: 1023.98px) {
       .nav {
         flex-wrap: wrap;
-        gap: 8px;
+        gap: var(--cj-space-2);
         min-height: 64px;
-        padding-block: 8px;
+        padding-block: var(--cj-space-2);
       }
       .logo {
-        font-size: 24px;
         margin-inline-end: auto;
       }
       .mobile-cart {
@@ -411,7 +411,7 @@ import { PaletteService } from '../palette/palette.service';
         order: 2;
       }
       .menu-toggle {
-        display: grid;
+        display: inline-flex;
         order: 3;
       }
       .left,
@@ -426,22 +426,51 @@ import { PaletteService } from '../palette/palette.service';
         order: 4;
         flex-basis: 100%;
         gap: 0;
+        border-block-start: 1px solid var(--hairline);
+        padding-block: var(--cj-space-2);
+      }
+      .menu-open .mobile-cms {
+        display: block;
         border-block-start: 1px solid var(--line);
-        padding-block: 12px;
+        margin-block-start: var(--cj-space-2);
+        padding-block-start: var(--cj-space-2);
       }
       .menu-open .right {
-        display: flex;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         order: 5;
         flex-basis: 100%;
-        flex-wrap: wrap;
         margin: 0;
-        padding-block-end: 8px;
-        gap: 8px;
+        padding-block: var(--cj-space-2) var(--cj-space-3);
+        gap: var(--cj-space-2);
+        border-block-start: 1px solid var(--hairline);
       }
-    }
-    @media (width < 768px) {
-      .logo {
-        min-block-size: 44px;
+      .menu-open .right .search {
+        grid-column: 1 / -1;
+        width: 100%;
+        padding: 0 var(--cj-space-3);
+        justify-content: start;
+        .ph {
+          display: block;
+        }
+      }
+      .menu-open .right .icon-btn {
+        justify-content: start;
+        gap: var(--cj-space-2);
+        padding-inline: var(--cj-space-3);
+        border-color: var(--hairline);
+      }
+      .menu-open .cart-tool {
+        display: none;
+      }
+      .menu-open .tool-label {
+        position: static;
+        width: auto;
+        height: auto;
+        margin: 0;
+        overflow: visible;
+        clip: auto;
+        font-size: var(--cj-text-md);
       }
     }
   `,
@@ -467,9 +496,9 @@ export class HeaderComponent {
   readonly accountLink = computed(() =>
     this.session.isAuthenticated() ? '/account' : '/auth/sign-in',
   );
-  readonly menuItems = computed<NavigationMenuItem[]>(
-    () => this.settings.headerMenu()?.items ?? [],
-  );
+  readonly previewLocation = this.settings.cmsPreviewLocation;
+  readonly menuItems = computed(() => menuItems(this.settings.headerMenu()));
+  readonly mobileItems = computed(() => menuItems(this.settings.mobileMenu()));
   /* the palette binds metaKey || ctrlKey, so the hint follows the platform */
   readonly searchKbd = /Mac|iPhone|iPad|iPod/.test(navigator.platform) ? '⌘K' : 'Ctrl K';
 
@@ -512,7 +541,4 @@ export class HeaderComponent {
     }
   }
 
-  isExternal(url: string): boolean {
-    return /^https?:\/\//i.test(url);
-  }
 }

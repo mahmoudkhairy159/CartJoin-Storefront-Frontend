@@ -5,29 +5,32 @@
 }
 
 .confirm {
-  padding-block: 80px;
+  padding-block: var(--cj-space-16) var(--cj-space-20);
   text-align: center;
   max-width: 760px;
 
   h1 {
-    font-size: clamp(48px, 8vw, 120px);
-    font-weight: 400;
-    margin: 20px 0;
+    font-size: clamp(var(--cj-text-4xl), 7vw, var(--cj-text-5xl));
+    margin: var(--cj-space-5) 0 var(--cj-space-4);
   }
 
   .body {
-    font-size: 18px;
-    color: var(--ink-2);
+    font-size: var(--cj-text-lg);
+    color: var(--text);
+  }
+
+  .ref {
+    font-family: var(--font-mono);
   }
 
   .kpis {
-    margin-block-start: 36px;
+    margin-block-start: var(--cj-space-8);
     text-align: start;
   }
 
   .ctas {
     display: flex;
-    gap: 12px;
+    gap: var(--cj-space-3);
     justify-content: center;
     flex-wrap: wrap;
   }

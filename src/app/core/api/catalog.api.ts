@@ -22,7 +22,6 @@ import { Currency } from '@domain/models/customer.model';
 import { ProductQuestion, Review } from '@domain/models/engagement.model';
 import {
   Branch,
-  ContentBlock,
   Faq,
   FaqCategory,
   StorefrontProduct,
@@ -201,11 +200,6 @@ export class CatalogApi {
   /** `GET tenant-branches` */
   branches(): Observable<Branch[]> {
     return this.api.get<Branch[] | RawPaginated<Branch>>('tenant-branches').pipe(map(toArray));
-  }
-
-  /** `GET cms/content-blocks` */
-  contentBlocks(): Observable<ContentBlock[]> {
-    return this.api.get<ContentBlock[] | RawPaginated<ContentBlock>>('cms/content-blocks').pipe(map(toArray));
   }
 
   /** `GET currencies` */

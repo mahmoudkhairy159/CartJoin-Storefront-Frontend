@@ -11,7 +11,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { LucideAngularModule, Star } from 'lucide-angular';
 import { finalize } from 'rxjs';
 
 import { EngagementApi } from '@core/api/engagement.api';
@@ -22,10 +21,10 @@ import { orderStep } from '@domain/enums/order-status.enum';
 import { InvoiceItem, Order } from '@domain/models/commerce.model';
 import { Review } from '@domain/models/engagement.model';
 import { EmptyStateComponent, PhotoComponent, SkeletonComponent } from '@shared/components';
-import { provideLucideIcons } from '@shared/icons';
 import { FieldErrorComponent } from '../../../commerce-common/field-error.component';
 import { touchAll } from '../../../commerce-common/form.utils';
 import { AccountStore } from '../../account.store';
+import { IconComponent } from '@shared/icons';
 
 interface Awaiting {
   item: InvoiceItem;
@@ -52,9 +51,8 @@ interface Posted extends Awaiting {
     SkeletonComponent,
     EmptyStateComponent,
     FieldErrorComponent,
-    LucideAngularModule,
+    IconComponent,
   ],
-  providers: [provideLucideIcons({ Star })],
   templateUrl: './reviews.component.html',
   styleUrl: './reviews.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

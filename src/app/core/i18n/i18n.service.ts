@@ -25,7 +25,8 @@ export class I18nService {
     // A ?lang= query parameter is an explicit share/override signal: it wins
     // over the stored preference and is persisted, so the choice survives a
     // reload. Without it the stored preference decides (old behaviour).
-    const requested = new URL(this.document.location.href).searchParams.get('lang');
+    const requested = new URL(this.document.location.href).searchParams.get('lang') ??
+      this.document.getElementById('storefront-cms-page')?.dataset['language'];
     const stored = this.preferences.language();
     const language: AppLanguage = APP_LANGUAGES.includes(requested as AppLanguage)
       ? (requested as AppLanguage)

@@ -1,12 +1,14 @@
 :host {
   display: block;
-  margin-block: 1.25rem;
+  margin-block: var(--cj-space-5);
 }
 
 .buyer-changes {
-  padding: 1.25rem;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  padding: var(--cj-space-5);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-1);
   scroll-margin-block-start: 6rem;
 }
 
@@ -15,39 +17,77 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--cj-space-3);
 }
 
-.buyer-changes-header { justify-content: space-between; }
-h2, h3, h4 { margin: 0; }
+.buyer-changes-header {
+  justify-content: space-between;
+}
+
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-size: var(--cj-text-base);
+  font-weight: 600;
+}
 
 .buyer-changes article {
-  border-block-start: 1px solid var(--line);
-  padding-block: 0.8rem;
+  border-block-start: 1px solid var(--hairline);
+  padding-block: var(--cj-space-3);
 }
 
+/* Same control look as the global `.field` (labels wrap their inputs here). */
 .buyer-change-form {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(6rem, 1fr);
   align-items: end;
-  gap: 0.75rem;
-  margin-block: 0.9rem 1.2rem;
+  gap: var(--cj-space-3);
+  margin-block: var(--cj-space-4) var(--cj-space-5);
 
-  label { display: grid; gap: 0.4rem; }
-  .reason { grid-column: 1 / -1; }
-  button { justify-self: start; }
+  label {
+    display: grid;
+    gap: 6px;
+    font-size: var(--cj-text-sm);
+    font-weight: 500;
+    color: var(--ink);
+  }
 
-  input, select, textarea {
+  .reason {
+    grid-column: 1 / -1;
+  }
+
+  button {
+    justify-self: start;
+  }
+
+  input,
+  select,
+  textarea {
     width: 100%;
-    padding: 0.5rem 0.65rem;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background: transparent;
-    color: inherit;
+    min-height: var(--cj-size-control-lg);
+    padding: var(--cj-space-3) var(--cj-space-4);
+    border: 1px solid var(--control);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--ink);
     font: inherit;
+    font-weight: 400;
+    transition: border-color var(--dur-fast) var(--ease);
+
+    &:focus {
+      border-color: var(--accent);
+    }
+
+    &[aria-invalid='true'],
+    &.ng-invalid.ng-touched {
+      border-color: var(--danger);
+    }
   }
 }
 
-@media (max-width: 520px) {
-  .buyer-change-form { grid-template-columns: 1fr; }
+@media (max-width: 767.98px) {
+  .buyer-change-form {
+    grid-template-columns: 1fr;
+  }
 }

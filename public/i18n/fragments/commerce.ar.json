@@ -104,6 +104,9 @@
     "giftCardAmountInvalid": "أدخل مبلغًا بين 0.01 و{{amount}}.",
     "giftCardAmountTooMuch": "أقصى ما يمكن تطبيقه هو {{amount}}.",
     "walletCredit": "رصيد المحفظة",
+    "pointsToRedeem": "عدد النقاط للاستبدال",
+    "removeLoyalty": "إزالة النقاط",
+    "loyaltyUnavailable": "تعذّر استخدام هذه النقاط. تحقّق من العدد وحاول مجددًا.",
     "loyaltyCredit": "الولاء · {{points}} نقطة",
     "shipping": "الشحن",
     "secure": "إتمام الطلب بأمان · فاتورة واحدة لعدد {{count}} من الطلبات",
@@ -214,6 +217,9 @@
     "continueToGateway": "المتابعة إلى الدفع"
   },
   "account": {
+    "returnSteps": {
+      "missing": "أُغلق الطرد بسبب الفقد"
+    },
     "returnPickupStatus": {
       "queued": "تم طلب استلام المرتجع",
       "submitting": "جارٍ ترتيب استلام المرتجع",
@@ -455,12 +461,12 @@
     "noLedgerBody": "المبالغ المستردة ورصيد بطاقات الهدايا ونقاط الولاء المحوّلة هتظهر هنا.",
     "loyaltyTitle": "الولاء",
     "noLoyaltyTitle": "لا حساب ولاء بعد",
-    "noLoyaltyBody": "تبدأ النقاط بالتراكم مع أول طلب يُوصَّل.",
+    "noLoyaltyBody": "تكسب الطلبات المؤهلة نقاطًا بعد التوصيل وتسوية الدفع.",
     "points": "نقطة",
     "percentTo": "{{percent}}٪ إلى {{tier}}",
     "memberSince": "عضو {{tier}} منذ",
     "ptsTo": "{{points}} نقطة إلى",
-    "pointsPostOnDelivery": "تُسجَّل النقاط عند توصيل الطرد.",
+    "pointsPostOnDelivery": "تُسجَّل النقاط بعد التوصيل وتسوية الدفع.",
     "topTier": "أنت في أعلى فئة.",
     "earn": "كسب",
     "expiringSoon": "تنتهي قريباً",

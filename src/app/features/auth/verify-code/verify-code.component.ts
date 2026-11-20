@@ -12,14 +12,13 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { ArrowLeft, ArrowRight, LucideAngularModule, TriangleAlert } from 'lucide-angular';
 import { finalize } from 'rxjs';
 
 import { DEFAULT_CUSTOMER_AUTH_CONFIG, ReferenceApi } from '@core/api/reference.api';
 import { AuthService } from '@core/auth/auth.service';
 import { ToastService } from '@core/notifications/toast.service';
-import { provideLucideIcons } from '@shared/icons';
 import { ResetFlowStore } from '../reset-flow.store';
+import { IconComponent } from '@shared/icons';
 
 const CODE_LENGTH = 6;
 
@@ -29,8 +28,7 @@ const CODE_LENGTH = 6;
  */
 @Component({
   selector: 'app-verify-code',
-  imports: [RouterLink, TranslatePipe, LucideAngularModule],
-  providers: [provideLucideIcons({ ArrowLeft, ArrowRight, TriangleAlert })],
+  imports: [RouterLink, TranslatePipe, IconComponent],
   templateUrl: './verify-code.component.html',
   styleUrl: './verify-code.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

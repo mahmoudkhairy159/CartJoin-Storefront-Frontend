@@ -11,19 +11,18 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Copy, LucideAngularModule, Sparkles } from 'lucide-angular';
 import { EMPTY, Observable, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 
 import { OrdersApi, PhysicalProgress } from '@core/api/orders.api';
 import { ToastService } from '@core/notifications/toast.service';
 import { Invoice, Order, Shipment, ShipmentEvent } from '@domain/models/commerce.model';
 import { orderStep } from '@domain/enums/order-status.enum';
-import { provideLucideIcons } from '@shared/icons';
 import { EmptyStateComponent, PhotoComponent, SkeletonComponent } from '@shared/components';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { ParcelMapComponent } from './parcel-map.component';
 import { ShipmentTimelineComponent } from './shipment-timeline.component';
 import { TimelineStep, buildTimeline, timelineProgress } from './shipment-timeline';
+import { IconComponent } from '@shared/icons';
 
 /**
  * `/track/:orderNo` — "On its way." Finds the order through the customer's
@@ -42,9 +41,8 @@ import { TimelineStep, buildTimeline, timelineProgress } from './shipment-timeli
     EmptyStateComponent,
     ParcelMapComponent,
     ShipmentTimelineComponent,
-    LucideAngularModule,
+    IconComponent,
   ],
-  providers: [provideLucideIcons({ Copy, Sparkles })],
   templateUrl: './tracking.component.html',
   styleUrl: './tracking.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

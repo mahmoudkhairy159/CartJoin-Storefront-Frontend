@@ -4,12 +4,7 @@
     <header class="head">
       <div>
         <b
-          ><a [routerLink]="['/account/invoices', inv.id]"
-            >{{ invoiceDocumentTitle(inv.status, inv.document_status) | translate }}
-            @if (inv.invoice_number; as invoiceNumber) {
-              <bdi>{{ invoiceNumber }}</bdi>
-            }
-          </a></b
+          ><a [routerLink]="['/account/invoices', inv.id]">{{ invoiceDocumentTitle(inv.status, inv.document_status) | translate }} @if (inv.invoice_number; as invoiceNumber) {<bdi class="ref">{{ invoiceNumber }}</bdi>}</a></b
         >
         <small>
           {{ 'account.issued' | translate }} {{ inv.created_at | date: 'd MMM yyyy' }} ·
@@ -19,14 +14,14 @@
       </div>
       <div class="meta">
         <app-status-badge [tone]="invoiceTone()" [label]="inv.status_label" />
-        <span class="price">{{ inv.grand_total | money: currency() }}</span>
+        <span class="price amt">{{ inv.grand_total | money: currency() }}</span>
         <button
           type="button"
           class="btn sm ghost"
           (click)="downloadPdf()"
           [disabled]="downloading()"
         >
-          PDF <lucide-icon name="download" />
+          PDF <app-icon name="download" />
         </button>
       </div>
     </header>
@@ -35,15 +30,14 @@
   @for (order of orders(); track order.id) {
     <div class="ord">
       <div>
-        <h5>
-          <i [style.background]="gradientFor(order.vendor?.id ?? order.id)"></i>
-          {{ order.vendor?.name || ('cart.marketplace' | translate) }}
-          <span class="muted">· {{ order.order_number }}</span>
+        <p class="ord-head">
+          <bdi>{{ order.vendor?.name || ('cart.marketplace' | translate) }}</bdi>
+          <span class="muted">· <span class="ref">{{ order.order_number }}</span></span>
           <app-status-badge
             [tone]="orderStatusTone(order.status)"
             [label]="order.status_label ?? ''"
           />
-        </h5>
+        </p>
         <div class="items">
           @for (item of itemsOf(order); track item.id) {
             <div class="order-item">
@@ -62,7 +56,7 @@
                 }
                 <small
                   >{{ 'account.qty' | translate }} {{ item.quantity }}
-                  <span class="price">{{ item.line_total | money: currency() }}</span></small
+                  <span class="price amt">{{ item.line_total | money: currency() }}</span></small
                 >
               </div>
             </div>

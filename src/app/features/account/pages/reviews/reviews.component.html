@@ -7,9 +7,9 @@
 }
 
 <section class="co-sec" [class.active]="active()">
-  <h3>
-    <span><lucide-icon name="star" /></span> {{ 'account.awaitingReview' | translate }}
-  </h3>
+  <h2>
+    <span><app-icon name="star" /></span> {{ 'account.awaitingReview' | translate }}
+  </h2>
 
   @if (store.invoicesLoading() && !store.invoicesLoaded()) {
     <app-skeleton kind="line" [count]="3" />
@@ -55,25 +55,29 @@
 
         @if (active()?.item.id === entry.item.id) {
           <form class="review-form body" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-            <div class="field">
-              <label>{{ 'account.yourRating' | translate }}</label>
-              <div class="stars" role="radiogroup" (mouseleave)="hover.set(0)">
+            <fieldset class="field rating">
+              <legend>{{ 'account.yourRating' | translate }}</legend>
+              <div class="stars" (mouseleave)="hover.set(0)">
                 @for (star of stars; track star) {
-                  <button
-                    type="button"
-                    role="radio"
-                    [attr.aria-checked]="form.controls.rating.value === star"
-                    [attr.aria-label]="star"
+                  <label
                     [class.on]="star <= (hover() || form.controls.rating.value)"
                     (mouseenter)="hover.set(star)"
-                    (click)="rate(star)"
                   >
-                    ★
-                  </button>
+                    <input
+                      type="radio"
+                      name="review-rating"
+                      class="sr-only"
+                      [value]="star"
+                      [checked]="form.controls.rating.value === star"
+                      (change)="rate(star)"
+                    />
+                    <app-icon [name]="star <= (hover() || form.controls.rating.value) ? 'star-fill' : 'star'" />
+                    <span class="sr-only">{{ star }} / 5</span>
+                  </label>
                 }
               </div>
               <app-field-error [control]="form.controls.rating" />
-            </div>
+            </fieldset>
             <div class="field">
               <label for="rv-title">{{ 'account.reviewTitle' | translate }}</label>
               <input
@@ -111,14 +115,16 @@
   <h2 class="display">{{ 'account.postedReviews' | translate }}</h2>
   @for (entry of posted(); track entry.review.id) {
     <article class="review">
-      <div class="av">{{ entry.item.product_name.charAt(0) }}</div>
+      <div class="av" aria-hidden="true"><app-icon name="image" /></div>
       <div>
-        <span class="stars-static" aria-hidden="true"
-          >{{ '★★★★★'.slice(0, entry.review.rating)
-          }}<span class="dim">{{ '★★★★★'.slice(entry.review.rating) }}</span></span
-        >
+        <span class="stars-static">
+          @for (star of stars; track star) {
+            <app-icon [name]="star <= entry.review.rating ? 'star-fill' : 'star'" [class.dim]="star > entry.review.rating" />
+          }
+          <span class="sr-only">{{ entry.review.rating }} / 5</span>
+        </span>
         @if (entry.review.title) {
-          <h4>{{ entry.review.title }}</h4>
+          <h3>{{ entry.review.title }}</h3>
         }
         <p>{{ entry.review.body }}</p>
         <div class="foot">

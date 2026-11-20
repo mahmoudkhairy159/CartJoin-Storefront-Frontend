@@ -63,6 +63,16 @@ export const accountRoutes: Routes = [
         data: { title: 'account.giftCards', storefrontTemplate: 'gift_cards' },
       },
       {
+        path: 'gift-cards/buy',
+        loadComponent: () => import('./pages/gift-cards/gift-card-buy.component').then((m) => m.GiftCardBuyComponent),
+        data: { title: 'giftPurchase.buy', storefrontTemplate: 'gift_cards' },
+      },
+      {
+        path: 'gift-cards/purchases/:publicId',
+        loadComponent: () => import('./pages/gift-cards/gift-card-purchase.component').then((m) => m.GiftCardPurchaseComponent),
+        data: { title: 'giftPurchase.purchase', storefrontTemplate: 'gift_cards' },
+      },
+      {
         path: 'payments',
         loadComponent: () => import('./pages/payments/payments.component').then((m) => m.PaymentsComponent),
         data: { title: 'account.payments', storefrontTemplate: 'payments' },

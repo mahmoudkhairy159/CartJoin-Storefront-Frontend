@@ -1,4 +1,4 @@
-/* Maintenance: centred stage with a Vero-style heading and a retry button. */
+/* Maintenance: centred message with a retry button. */
 :host {
   display: block;
 }
@@ -8,21 +8,23 @@
   display: grid;
   place-items: center;
   text-align: center;
-  padding-block: 60px;
+  padding-block: var(--cj-space-16);
 
-  h1 {
-    font-size: clamp(48px, 9vw, 150px);
-    font-weight: 400;
-    line-height: 0.9;
-    letter-spacing: 0;
-    margin: 16px auto 20px;
-    max-width: 14ch;
+  .eyebrow {
+    display: block;
+    margin: 0;
   }
 
-  p {
-    font-size: 18px;
-    color: var(--ink-2);
+  h1 {
+    font-size: clamp(var(--cj-text-4xl), 6vw, var(--cj-text-5xl));
+    margin: var(--cj-space-3) auto var(--cj-space-4);
+    max-width: 18ch;
+  }
+
+  .body {
+    font-size: var(--cj-text-lg);
+    color: var(--text);
     max-width: 44ch;
-    margin: 0 auto 28px;
+    margin: 0 auto var(--cj-space-6);
   }
 }

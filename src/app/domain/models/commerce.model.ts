@@ -56,7 +56,16 @@ export interface CartItem {
   flash_sale?: CartFlashOffer | null;
 }
 
-export interface Cart {
+export interface TenderProjection {
+  gift_card_applications?: GiftCardApplication[];
+  gift_card_total?: string;
+  wallet_tender_total?: string;
+  wallet_needs_refresh?: boolean;
+  loyalty_discount_total?: string;
+  external_payment_due?: string;
+}
+
+export interface Cart extends TenderProjection {
   id?: number;
   items: CartItem[];
   items_count: number;
@@ -71,7 +80,6 @@ export interface Cart {
   coupon_reason_code?: string | null;
   coupon_message?: string | null;
   coupon_pending_shipping?: boolean;
-  gift_card_applications?: GiftCardApplication[];
   currency_id?: number | null;
   wallet_applied?: string | null;
   wallet_hold_public_id?: string | null;
@@ -84,8 +92,11 @@ export interface Cart {
 
 export interface GiftCardApplication {
   id: number;
+  public_id: string;
   masked_code: string;
   amount: string;
+  requested_amount: string;
+  available_amount: string;
 }
 
 export interface ShippingEstimateRequest {
@@ -108,7 +119,7 @@ export interface ShippingMethod {
   vendor?: VendorSummary | null;
 }
 
-export interface CheckoutQuote {
+export interface CheckoutQuote extends TenderProjection {
   subtotal: string;
   discount_total: string;
   coupon_discount: string;
@@ -147,7 +158,8 @@ export interface CheckoutPayload {
   shipping_method_id: number;
   quoted_shipping_cost?: string;
   quote_revision?: string;
-  payment_method: PaymentProvider | 'paymob_apple_pay';
+  quoted_external_payment_due?: string;
+  payment_method?: PaymentProvider | 'paymob_apple_pay';
   shipping_address: CheckoutAddress;
   billing_address?: CheckoutAddress;
   notes?: string;
@@ -463,6 +475,7 @@ export interface ReturnShipment {
   tracking_url?: string | null;
   shipped_at?: string | null;
   received_at?: string | null;
+  missing_at?: string | null;
   label_url?: string | null;
 }
 
@@ -483,6 +496,12 @@ export interface Refund {
   status_label?: string | null;
   destination?: RefundDestination | null;
   funding_rail?: RefundFundingRail | null;
+  gift_card_destinations?: {
+    card_public_id: string;
+    masked_code: string;
+    amount: string;
+    kind: 'original_gift_card' | 'replacement_gift_card';
+  }[];
   order_id?: number | null;
   order_number?: string | null;
   invoice_id?: number | null;

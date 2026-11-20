@@ -1,7 +1,9 @@
+import { DOCUMENT } from '@angular/common';
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 
 import { PreferencesStore } from '@core/preferences/preferences.store';
+import { isCmsEditorPreview } from '@core/state/cms-editor-preview-path';
 import { isApiRequest, SKIP_LEGACY_SESSION_ID } from './api-request';
 
 /**
@@ -20,10 +22,12 @@ export const localeInterceptor: HttpInterceptorFn = (request, next) => {
   }
   const prefs = inject(PreferencesStore);
   const currencyId = prefs.currencyId();
-  const skipLegacy = request.context.get(SKIP_LEGACY_SESSION_ID);
+  const document = inject(DOCUMENT);
+  const editor = isCmsEditorPreview(document.location.pathname);
+  const skipLegacy = editor || request.context.get(SKIP_LEGACY_SESSION_ID);
   const headers = (skipLegacy ? request.headers.delete('X-Session-Id') : request.headers).set(
     'Accept-Language',
-    prefs.language(),
+    editor && document.documentElement.lang === 'ar' ? 'ar' : editor ? 'en' : prefs.language(),
   );
   let cloned = request.clone({
     headers: skipLegacy ? headers : headers.set('X-Session-Id', prefs.sessionId()),

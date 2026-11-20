@@ -20,15 +20,6 @@ import {
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import {
-  ArrowRight,
-  Check,
-  Lock,
-  LucideAngularModule,
-  Sparkles,
-  TriangleAlert,
-  Wallet,
-} from 'lucide-angular';
 
 import { CartApi, WalletShippingContext } from '@core/api/cart.api';
 import { WalletPreview } from '@domain/models/money-loyalty.model';
@@ -39,7 +30,6 @@ import { SessionStore } from '@core/auth/session.store';
 import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
 import { mapLaravelErrorsToForm } from '@core/forms/laravel-errors';
 import { ToastService } from '@core/notifications/toast.service';
-import { gradientFor } from '@core/placeholders';
 import { CartStore } from '@core/state/cart.store';
 import { isPurchaseAvailabilityDenial } from '@core/state/purchase-availability.store';
 import { CartItem, PaymentProvider } from '@domain/models/commerce.model';
@@ -54,7 +44,7 @@ import {
 import { touchAll } from '../commerce-common/form.utils';
 import { CouponEditorComponent } from '../commerce-common/coupon-editor/coupon-editor.component';
 import { CheckoutStep, CheckoutStore, addressLine } from './checkout.store';
-import { provideLucideIcons } from '@shared/icons';
+import { IconComponent } from '@shared/icons';
 
 /**
  * Accordion checkout (Baymard): four `.co-sec` blocks — completed steps
@@ -72,9 +62,8 @@ import { provideLucideIcons } from '@shared/icons';
     PhotoComponent,
     AddressFormComponent,
     CouponEditorComponent,
-    LucideAngularModule,
+    IconComponent,
   ],
-  providers: [provideLucideIcons({ ArrowRight, Check, Lock, Sparkles, TriangleAlert, Wallet })],
   templateUrl: './checkout.component.html',
   styleUrl: './checkout.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -113,7 +102,6 @@ export class CheckoutComponent {
       },
     };
   });
-  readonly gradientFor = gradientFor;
   readonly addressLine = addressLine;
   readonly steps: { n: CheckoutStep; key: string }[] = [
     { n: 1, key: 'checkout.address' },
@@ -123,16 +111,8 @@ export class CheckoutComponent {
   ];
 
   private readonly applePayDevice = signal(false);
-  readonly applePayAvailable = computed(
-    () =>
-      this.applePayDevice() &&
-      this.session.isAuthenticated() &&
-      this.store
-        .paymentMethods()
-        .some(
-          (method) => method.provider === 'paymob' && method.hosted_methods?.includes('Apple Pay'),
-        ),
-  );
+  readonly applePayAvailable = computed(() => this.applePayDevice() && this.session.isAuthenticated() && this.store.requiresExternalPayment() &&
+    this.store.paymentMethods().some(method => method.provider === 'paymob' && method.hosted_methods?.includes('Apple Pay')));
   readonly newAddressForm = createAddressForm(this.fb);
   readonly contactEmail = new FormControl('', {
     nonNullable: true,
@@ -142,7 +122,9 @@ export class CheckoutComponent {
   readonly saveNewAddress = signal(true);
   readonly savingAddress = signal(false);
   readonly currency = computed(() => this.cart.cart()?.currency);
-  readonly walletApplied = computed(() => this.cart.cart()?.wallet_applied ?? null);
+  readonly walletApplied = computed(() =>
+    this.store.quote()?.wallet_tender_total ?? this.cart.cart()?.wallet_applied ?? null,
+  );
   readonly hasWallet = computed(() => !isZeroMoney(this.walletApplied()));
   readonly isZeroMoney = isZeroMoney;
   readonly couponBusy = computed(() => this.couponEditor()?.busy() ?? false);
@@ -352,7 +334,7 @@ export class CheckoutComponent {
   }
 
   reviewWithApplePay(): void {
-    if (!this.applePayAvailable() || this.store.selectedShippingId() === null) return;
+    if (!this.applePayAvailable() || this.store.selectedShippingId() === null || !this.store.requiresExternalPayment()) return;
     this.store.selectedPayment.set('paymob');
     this.store.expressApplePay.set(true);
     this.reviewOrder();
@@ -364,7 +346,7 @@ export class CheckoutComponent {
   }
 
   reviewOrder(): void {
-    if (!this.store.selectedPayment()) {
+    if (this.store.requiresExternalPayment() && !this.store.selectedPayment()) {
       this.toast.show('checkout.pickPayment', { tone: 'danger' });
       return;
     }
@@ -380,6 +362,11 @@ export class CheckoutComponent {
   placeOrder(): void {
     const retry = this.store.canRetry();
     if (this.walletBusy() || this.store.submitting() || (this.store.purchasesPaused() && !retry)) {
+      return;
+    }
+    if (!retry && this.store.requiresExternalPayment() && !this.store.selectedPayment()) {
+      this.edit(3);
+      this.toast.show('checkout.pickPayment', { tone: 'danger' });
       return;
     }
     if (!retry && !this.store.agreed()) {
@@ -442,7 +429,7 @@ export class CheckoutComponent {
             this.edit(3);
             return;
           }
-          if (status === 422 && fields?.['quote_revision']) {
+          if (status === 422 && (fields?.['quote_revision'] || fields?.['external_payment_due'])) {
             this.store.refreshAfterQuoteChange();
             return;
           }

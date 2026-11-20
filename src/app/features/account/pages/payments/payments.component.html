@@ -9,7 +9,7 @@
           <app-skeleton kind="line" />
         }
         @case ('error') {
-          <p role="alert">{{ 'account.invoicePaymentFailed' | translate }}</p>
+          <p class="inline-err" role="alert">{{ 'account.invoicePaymentFailed' | translate }}</p>
         }
         @case ('unavailable') {
           <p role="status">{{ 'account.transferProofUnavailable' | translate }}</p>
@@ -33,7 +33,7 @@
         [disabled]="!needsProof(lookup.item)"
         (click)="openProof(lookup.item)"
       >
-        <lucide-icon name="upload" /> {{ 'account.uploadProof' | translate }}
+        <app-icon name="upload" /> {{ 'account.uploadProof' | translate }}
       </button>
     }
   </section>
@@ -48,7 +48,7 @@
           <app-skeleton kind="line" />
         }
         @case ('error') {
-          <p role="alert">{{ 'account.creditNoteLoadFailed' | translate }}</p>
+          <p class="inline-err" role="alert">{{ 'account.creditNoteLoadFailed' | translate }}</p>
         }
         @case ('unavailable') {
           <p role="status">{{ 'account.creditNoteUnavailable' | translate }}</p>
@@ -81,7 +81,7 @@
   @if (payments.status === 'loading') {
     <app-skeleton kind="line" [count]="4" />
   } @else if (payments.status === 'error') {
-    <p role="alert">{{ 'account.paymentsLoadFailed' | translate }}</p>
+    <p class="inline-err" role="alert">{{ 'account.paymentsLoadFailed' | translate }}</p>
     <button type="button" class="btn sm ghost" (click)="paymentHistory.retry()">
       {{ 'account.retryOrders' | translate }}
     </button>
@@ -148,7 +148,7 @@
                   }
                   @if (needsProof(payment)) {
                     <button type="button" class="btn sm" (click)="openProof(payment)">
-                      <lucide-icon name="upload" /> {{ 'account.uploadProof' | translate }}
+                      <app-icon name="upload" /> {{ 'account.uploadProof' | translate }}
                     </button>
                   } @else if (canRetry(payment)) {
                     <button
@@ -190,12 +190,12 @@
 
 <section class="history-section" aria-labelledby="refund-history-title">
   <h2 class="display" id="refund-history-title">{{ 'account.refundHistory.title' | translate }}</h2>
-  @if (receiptError()) { <p role="alert">{{ 'account.refundHistory.loadFailed' | translate }}</p> }
+  @if (receiptError()) { <p class="inline-err" role="alert">{{ 'account.refundHistory.loadFailed' | translate }}</p> }
   @let refunds = refundHistory.state();
   @if (refunds.status === 'loading') {
     <app-skeleton kind="line" [count]="3" />
   } @else if (refunds.status === 'error') {
-    <p role="alert">{{ 'account.refundHistory.loadFailed' | translate }}</p>
+    <p class="inline-err" role="alert">{{ 'account.refundHistory.loadFailed' | translate }}</p>
     <button type="button" class="btn sm ghost" (click)="refundHistory.retry()">
       {{ 'account.retryOrders' | translate }}
     </button>
@@ -226,6 +226,18 @@
             <p>{{ receipt()?.status_label }}
               @if (receipt()?.wallet_ledger_public_id; as ledgerId) { · <bdi>{{ ledgerId }}</bdi> }
             </p>
+          }
+          @let evidence = receipt()?.id === refund.id ? receipt() : refund;
+          @if (evidence?.gift_card_destinations; as cards) {
+            <ul class="muted small">
+              @for (card of cards; track card.card_public_id) {
+                <li>
+                  {{ ('giftPurchase.refund.' + card.kind) | translate }}
+                  · <bdi>{{ card.masked_code }}</bdi>
+                  · {{ card.amount | money: refund.currency ?? '' : !!refund.currency }}
+                </li>
+              }
+            </ul>
           }
           @if (refund.credit_note_id; as creditNoteId) {
             <a
@@ -259,7 +271,7 @@
   @if (creditNotes.status === 'loading') {
     <app-skeleton kind="line" [count]="3" />
   } @else if (creditNotes.status === 'error') {
-    <p role="alert">{{ 'account.creditNotesLoadFailed' | translate }}</p>
+    <p class="inline-err" role="alert">{{ 'account.creditNotesLoadFailed' | translate }}</p>
     <button type="button" class="btn sm ghost" (click)="creditNoteHistory.retry()">
       {{ 'account.retryOrders' | translate }}
     </button>
@@ -332,9 +344,9 @@
   @if (proofFor(); as payment) {
     <span class="eyebrow"
       >{{ payment.provider_label ?? payment.provider }} ·
-      {{ payment.reference || 'PAY-' + payment.id }}</span
+      <span class="ref">{{ payment.reference || 'PAY-' + payment.id }}</span></span
     >
-    <h3 class="display drawer-title">{{ 'account.uploadProof' | translate }}</h3>
+    <h2 class="display drawer-title">{{ 'account.uploadProof' | translate }}</h2>
     @if (payment.proof_expires_at) {
       <p class="muted">
         {{
@@ -350,11 +362,11 @@
           → {{ bankDetails.bank_name }}
         }
         @if (bankDetails.iban) {
-          · IBAN {{ bankDetails.iban }}
+          · IBAN <bdi class="ref" dir="ltr">{{ bankDetails.iban }}</bdi>
         }
       }
       @if (payment.invoice_number) {
-        · {{ 'account.reference' | translate }} <b>{{ payment.invoice_number }}</b>
+        · {{ 'account.reference' | translate }} <b class="ref">{{ payment.invoice_number }}</b>
       }
     </p>
     <label
@@ -365,7 +377,7 @@
       (dragleave)="dragging.set(false)"
       (drop)="onDrop($event)"
     >
-      <lucide-icon name="image-up" />
+      <app-icon name="image-up" />
       <span>
         @if (proofFile(); as file) {
           {{ file.name }} · {{ sizeLabel(file) }}
@@ -373,7 +385,7 @@
           {{ 'account.dropReceipt' | translate }}
         }
       </span>
-      <input type="file" accept="image/*,.pdf" hidden (change)="onPick($event)" />
+      <input type="file" accept="image/*,.pdf" class="sr-only" (change)="onPick($event)" />
     </label>
     <div class="field drawer-field">
       <label for="proof-note">{{ 'account.noteOptional' | translate }}</label>
@@ -385,7 +397,7 @@
       />
     </div>
     @if (proofUploadFailed()) {
-      <p role="alert">{{ 'account.proofUploadFailed' | translate }}</p>
+      <p class="inline-err" role="alert">{{ 'account.proofUploadFailed' | translate }}</p>
     }
     <button
       type="button"
@@ -394,7 +406,7 @@
       [disabled]="!proofFile() || uploading()"
     >
       {{ (uploading() ? 'account.uploading' : 'account.submitProof') | translate }}
-      <lucide-icon name="arrow-right" class="arrow icon-directional" />
+      <app-icon name="arrow-right" class="arrow icon-directional" />
     </button>
   }
 </ng-template>

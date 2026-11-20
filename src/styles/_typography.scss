@@ -1,8 +1,11 @@
+/* Display = Fraunces 500 (Noto Naskh Arabic 600 in RTL): section and product
+   headings only. UI, buttons and body stay in Plex Sans. */
 .display {
   font-family: var(--font-display);
-  font-weight: 400;
-  letter-spacing: 0;
+  font-weight: var(--disp-weight);
+  letter-spacing: var(--disp-track);
   line-height: var(--disp-lh);
+  color: var(--ink);
 }
 .display em,
 h1 em,
@@ -18,40 +21,40 @@ h2 em,
 .eyebrow,
 .idx-lbl {
   font-family: var(--font-body);
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: var(--cj-text-xs);
+  line-height: var(--cj-leading-normal);
   letter-spacing: 0;
-  color: var(--ink-2);
-  font-weight: 400;
+  color: var(--muted);
+  font-weight: 500;
 }
 .idx-lbl {
   display: inline-flex;
-  gap: 8px;
+  gap: var(--cj-space-2);
   align-items: center;
 }
 .price {
   font-family: var(--font-body);
-  font-weight: 500;
+  font-weight: 600;
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 .strike {
   text-decoration: line-through;
-  color: var(--ink-2);
+  color: var(--muted);
   font-weight: 400;
 }
 .sec-head {
   display: flex;
   align-items: end;
   justify-content: space-between;
-  gap: 24px;
-  margin-block-end: 32px;
+  gap: var(--cj-space-6);
+  margin-block-end: var(--cj-space-8);
   h2 {
-    font-size: clamp(32px, 4vw, 56px);
-    font-weight: 400;
+    font-size: clamp(var(--cj-text-3xl), 4vw, var(--cj-text-5xl));
   }
   .more {
-    min-height: 44px;
-    font-size: 14px;
+    min-height: var(--cj-size-touch);
+    font-size: var(--cj-text-md);
     font-weight: 500;
     display: inline-flex;
     gap: 8px;

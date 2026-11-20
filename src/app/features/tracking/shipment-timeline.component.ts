@@ -55,7 +55,7 @@ import { TimelineStep, timelineProgress } from './shipment-timeline';
         inset-block-end: 8px;
         inset-inline-start: 9px;
         width: 2px;
-        background: var(--line);
+        background: var(--border);
       }
 
       .fill {
@@ -64,12 +64,8 @@ import { TimelineStep, timelineProgress } from './shipment-timeline';
         inset-inline-start: 9px;
         width: 2px;
         height: var(--h, 0%);
-        background: var(--accent-2);
-        transition:
-          color 160ms var(--ease),
-          background-color 160ms var(--ease),
-          border-color 160ms var(--ease),
-          opacity 160ms var(--ease);
+        background: var(--success);
+        transition: height var(--dur-slow) var(--ease);
       }
     }
 
@@ -84,22 +80,22 @@ import { TimelineStep, timelineProgress } from './shipment-timeline';
         width: 20px;
         height: 20px;
         border-radius: 50%;
-        background: var(--paper-3);
-        border: 2px solid var(--line);
+        background: var(--surface);
+        border: 2px solid var(--control);
         position: relative;
         z-index: 1;
       }
 
       &.done i {
-        background: var(--accent-2);
-        border-color: var(--accent-2);
+        background: var(--success);
+        border-color: var(--success);
 
         &::after {
           content: '';
           position: absolute;
           inset: 5px;
           border-radius: 50%;
-          background: var(--paper);
+          background: var(--surface);
         }
       }
 
@@ -108,23 +104,25 @@ import { TimelineStep, timelineProgress } from './shipment-timeline';
         border-color: var(--accent);
       }
 
-      &.next {
-        opacity: 0.45;
+      /* Upcoming steps: muted copy at AA contrast (no opacity fade). */
+      &.next b {
+        color: var(--muted);
+        font-weight: 500;
       }
 
       b {
         display: block;
-        font-size: 15px;
+        font-size: var(--cj-text-md);
       }
 
       small {
-        color: var(--ink-2);
-        font-size: 12px;
+        color: var(--muted);
+        font-size: var(--cj-text-sm);
       }
 
       .when {
-        font-size: 12px;
-        color: var(--ink-2);
+        font-size: var(--cj-text-sm);
+        color: var(--muted);
         white-space: nowrap;
         font-variant-numeric: tabular-nums;
       }

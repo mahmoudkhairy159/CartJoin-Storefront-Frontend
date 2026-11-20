@@ -1,78 +1,37 @@
-/* Journal: three editorial 4:3 cards. */
+/* Journal: the tenant's published CMS blocks as hairline cards. */
 :host {
   display: block;
 }
 
 .page {
-  padding-block: 48px 100px;
+  padding-block: var(--cj-space-12) var(--cj-space-24);
 }
 
 h1 {
-  font-size: clamp(44px, 7vw, 110px);
-  font-weight: 400;
-  margin: 12px 0 40px;
-
-  em {
-    color: inherit;
-    font-style: normal;
-    font-weight: 400;
-  }
+  font-size: clamp(var(--cj-text-4xl), 5vw, var(--cj-text-5xl));
+  max-width: 20ch;
+  margin-block-end: var(--cj-space-10);
 }
 
-.rail {
+.grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--cj-space-6);
 }
 
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.entry {
+  min-inline-size: 0;
+  padding: var(--cj-space-6);
+}
 
-  .ph {
-    position: relative;
-    aspect-ratio: 4 / 3;
-    border-radius: var(--radius-md);
-    overflow: hidden;
-    background: var(--paper-2);
-    isolation: isolate;
-  }
-
-  .fill {
-    position: absolute;
-    inset: 0;
-    background-image: var(--img, none), var(--c, none);
-    transition:
-      color 160ms var(--ease),
-      background-color 160ms var(--ease),
-      border-color 160ms var(--ease),
-      opacity 160ms var(--ease);
-  }
-
-  &:hover .fill {
-    transform: none;
-  }
-
-  h3 {
-    font-size: 28px;
-    font-weight: 400;
-    margin-block-start: 8px;
-  }
-
-  p {
-    margin-block-start: 8px;
-    font-size: 14px;
-    line-height: 1.6;
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+@media (max-width: 1023.98px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 860px) {
-  .rail {
-    grid-template-columns: 1fr;
+@media (max-width: 767.98px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

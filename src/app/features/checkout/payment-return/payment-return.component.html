@@ -36,7 +36,7 @@
         @if (session.isAuthenticated()) {
           <a class="btn" [routerLink]="['/account/invoices', s.invoice_id]">
             {{ 'checkout.paymentReturn.viewInvoice' | translate }}
-            <lucide-icon name="arrow-right" class="arrow icon-directional" />
+            <app-icon name="arrow-right" class="arrow icon-directional" />
           </a>
           <a class="btn ghost" routerLink="/account/orders">
             {{ 'checkout.paymentReturn.viewOrders' | translate }}
@@ -44,7 +44,7 @@
         } @else {
           <a class="btn" [routerLink]="['/checkout/confirm', s.invoice_id]">
             {{ 'checkout.paymentReturn.viewInvoice' | translate }}
-            <lucide-icon name="arrow-right" class="arrow icon-directional" />
+            <app-icon name="arrow-right" class="arrow icon-directional" />
           </a>
           <a class="btn ghost" routerLink="/auth/sign-in" [queryParams]="{ returnUrl: returnUrl }">
             {{ 'checkout.paymentReturn.signIn' | translate }}

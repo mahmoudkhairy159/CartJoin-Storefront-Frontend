@@ -17,27 +17,49 @@ interface TrackingSummary {
   selector: 'app-guest-tracking',
   imports: [ReactiveFormsModule, TranslatePipe],
   template: `
-    <main class="wrap">
-      <h1>{{ 'guestTracking.title' | translate }}</h1>
+    <div class="wrap gt">
+      <h1 class="display">{{ 'guestTracking.title' | translate }}</h1>
       @if (summary(); as order) {
-        <h2>{{ order.order_number }}</h2>
-        <p>{{ order.status }}</p>
-        <ul>@for (parcel of order.shipments; track $index) { <li>{{ parcel.status }}</li> }</ul>
+        <section class="card result">
+          <h2 class="ref">{{ order.order_number }}</h2>
+          <p>{{ order.status }}</p>
+          <ul>@for (parcel of order.shipments; track $index) { <li>{{ parcel.status }}</li> }</ul>
+        </section>
       } @else {
-        <form [formGroup]="form" (ngSubmit)="submit()">
-          <label>{{ 'guestTracking.order' | translate }}<input formControlName="order_number" maxlength="100" required /></label>
-          <label>{{ 'guestTracking.phone' | translate }}<input type="tel" autocomplete="tel" formControlName="phone" maxlength="32" required /></label>
+        <form class="card" [formGroup]="form" (ngSubmit)="submit()">
+          <div class="field">
+            <label for="gt-order">{{ 'guestTracking.order' | translate }}</label>
+            <input id="gt-order" class="ref" dir="ltr" formControlName="order_number" maxlength="100" required />
+          </div>
+          <div class="field">
+            <label for="gt-phone">{{ 'guestTracking.phone' | translate }}</label>
+            <input id="gt-phone" type="tel" dir="ltr" autocomplete="tel" formControlName="phone" maxlength="32" required />
+          </div>
           @if (requested()) {
             <p role="status">{{ 'guestTracking.sent' | translate }}</p>
-            <label>{{ 'guestTracking.code' | translate }}<input formControlName="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required /></label>
+            <div class="field">
+              <label for="gt-code">{{ 'guestTracking.code' | translate }}</label>
+              <input id="gt-code" dir="ltr" formControlName="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required />
+            </div>
           }
-          @if (error()) { <p role="alert">{{ 'guestTracking.error' | translate }}</p> }
-          <button class="btn accent" type="submit" [disabled]="busy() || form.invalid">{{ (requested() ? 'guestTracking.show' : 'guestTracking.send') | translate }}</button>
-          @if (requested()) { <button class="btn" type="button" (click)="reset()" [disabled]="busy()">{{ 'guestTracking.change' | translate }}</button> }
+          @if (error()) { <p class="app-field-error" role="alert">{{ 'guestTracking.error' | translate }}</p> }
+          <div class="actions">
+            <button class="btn" type="submit" [disabled]="busy() || form.invalid">{{ (requested() ? 'guestTracking.show' : 'guestTracking.send') | translate }}</button>
+            @if (requested()) { <button class="btn ghost" type="button" (click)="reset()" [disabled]="busy()">{{ 'guestTracking.change' | translate }}</button> }
+          </div>
         </form>
       }
-    </main>`,
-  styles: [`:host{display:block}main{padding-block:3rem;min-height:55vh}form{display:grid;gap:1rem;max-width:28rem}label{display:grid;gap:.35rem}input{padding:.7rem;border:1px solid currentColor;border-radius:.3rem;background:transparent;color:inherit}`],
+    </div>`,
+  styles: `
+    :host { display: block; }
+    .gt { padding-block: var(--cj-space-12) var(--cj-space-20); min-height: 55vh; }
+    h1 { font-size: clamp(var(--cj-text-4xl), 5vw, var(--cj-text-5xl)); margin-block-end: var(--cj-space-6); }
+    form, .result { display: grid; gap: var(--cj-space-4); max-width: 28rem; padding: var(--cj-space-6); }
+    .ref { font-family: var(--font-mono); }
+    .result h2 { font-size: var(--cj-text-xl); margin: 0; }
+    p { margin: 0; }
+    .actions { display: flex; flex-wrap: wrap; gap: var(--cj-space-2); }
+  `,
 })
 export class GuestTrackingComponent {
   private readonly api = inject(ApiClient);

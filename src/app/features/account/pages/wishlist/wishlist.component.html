@@ -16,7 +16,7 @@
             (click)="moveToCart(entry.item)"
             [disabled]="!entry.item.is_available || wishlist.purchasesPaused()"
           >
-            <lucide-icon name="shopping-bag" />
+            <app-icon name="shopping-bag" />
             {{ (wishlist.purchasesPaused() ? 'purchaseAvailability.short' : 'account.moveToCart') | translate }}
           </button>
           <button
@@ -25,7 +25,7 @@
             (click)="remove(entry.item)"
             [attr.aria-label]="'common.remove' | translate"
           >
-            <lucide-icon name="x" />
+            <app-icon name="x" />
           </button>
         </div>
         @if (entry.dropped) {

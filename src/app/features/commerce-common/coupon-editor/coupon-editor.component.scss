@@ -1,26 +1,13 @@
 :host {
   display: grid;
-  gap: 8px;
+  gap: var(--cj-space-2);
 }
 
-.apply {
+/* Input + its action on one line; label above and error below come from `.field`. */
+.inline {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
-
-  label {
-    grid-column: 1 / -1;
-  }
-
-  input {
-    min-width: 0;
-    min-height: 44px;
-    padding: 8px 16px;
-    color: var(--ink);
-    background: var(--paper);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
-  }
+  gap: var(--cj-space-2);
 }
 
 .applied {
@@ -28,27 +15,24 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--cj-space-2);
   overflow-wrap: anywhere;
-  font-size: 13px;
+  font-size: var(--cj-text-md);
+  color: var(--text);
+}
+
+.ref {
+  font-family: var(--font-mono);
 }
 
 .actions {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 8px;
-}
-
-.coupon-note,
-.coupon-error {
-  margin: 0;
-  font-size: 13px;
+  gap: var(--cj-space-2);
 }
 
 .coupon-note {
-  color: var(--ink-2);
-}
-
-.coupon-error {
-  color: var(--danger);
+  margin: 0;
+  font-size: var(--cj-text-sm);
+  color: var(--muted);
 }

@@ -3,7 +3,6 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { ArrowLeft, ArrowRight, LucideAngularModule, TriangleAlert } from 'lucide-angular';
 import { finalize } from 'rxjs';
 
 import { DEFAULT_CUSTOMER_AUTH_CONFIG, ReferenceApi } from '@core/api/reference.api';
@@ -13,7 +12,7 @@ import { ToastService } from '@core/notifications/toast.service';
 import { FieldErrorComponent } from '../../commerce-common/field-error.component';
 import { touchAll } from '../../commerce-common/form.utils';
 import { ResetFlowStore } from '../reset-flow.store';
-import { provideLucideIcons } from '@shared/icons';
+import { IconComponent } from '@shared/icons';
 
 /** Step 1 of the reset flow: `POST auth/forgot-password {identity}` → six-digit code. */
 @Component({
@@ -23,9 +22,8 @@ import { provideLucideIcons } from '@shared/icons';
     RouterLink,
     TranslatePipe,
     FieldErrorComponent,
-    LucideAngularModule,
+    IconComponent,
   ],
-  providers: [provideLucideIcons({ ArrowLeft, ArrowRight, TriangleAlert })],
   templateUrl: './forgot-password.component.html',
   styleUrl: './forgot-password.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

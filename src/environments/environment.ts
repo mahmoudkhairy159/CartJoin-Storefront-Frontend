@@ -16,7 +16,14 @@ export const environment = {
    */
   tenantId: '' as string,
   designPreviewOrigins: ['https://tenant-cart-join.mahmoud-khairy.com'] as readonly string[],
+  cmsEditorPreviewOrigins: [
+    'https://tenant-cart-join.mahmoud-khairy.com',
+    'https://admin-cart-join.mahmoud-khairy.com',
+  ] as readonly string[],
   devTools: false as boolean,
-  /** Placeholder imagery used until the tenant's own media is available. */
-  placeholderImages: true as boolean,
+  /**
+   * Never ship stock photos as a tenant's products in production: media-less
+   * products show the neutral placeholder (`ri-image-line` on `--sunken`).
+   */
+  placeholderImages: false as boolean,
 } as const;

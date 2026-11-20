@@ -23,51 +23,54 @@
   </div>
 } @else if (product(); as p) {
   <div class="wrap">
-    <div class="crumbs">
-      <a routerLink="/">{{ 'nav.home' | translate }}</a> /
+    <nav class="crumbs" [attr.aria-label]="'designCatalog.breadcrumb' | translate">
+      <a routerLink="/">{{ 'nav.home' | translate }}</a>
+      <span class="sep" aria-hidden="true">/</span>
       <a routerLink="/shop">{{ 'nav.shop' | translate }}</a>
       @if (p.vendor; as vendor) {
-        /
+        <span class="sep" aria-hidden="true">/</span>
         <a
           [routerLink]="vendor.slug ? ['/vendor', vendor.slug] : '/shop'"
           [queryParams]="vendor.slug ? null : { vendorId: vendor.id }"
-          >{{ 'card.makerPrefix' | translate }} <bdi>{{ vendor.name }}</bdi></a
+          ><bdi>{{ vendor.name }}</bdi></a
         >
       }
-      /
-      <span
-        ><bdi>{{ p.name }}</bdi></span
-      >
-    </div>
+      <span class="sep" aria-hidden="true">/</span>
+      <span aria-current="page"><bdi>{{ p.name }}</bdi></span>
+    </nav>
 
     <div class="pdp" [appMeasuredProductView]="p.id">
-      <!-- Gallery: thumbs, main image with wipe swap and hover lens -->
-      <div class="gallery">
-        <div class="thumbs">
-          @for (img of gallery(); track img.url; let i = $index) {
-            <button
-              type="button"
-              class="photo"
-              [class.on]="activeImage() === i"
-              [style.--img]="'url(' + img.url + ')'"
-              [style.--c]="img.gradient"
-              (click)="selectImage(i)"
-              [attr.aria-label]="img.alt"
-            ></button>
-          }
-        </div>
+      <!-- Gallery: thumbnails and the main image (opens the lightbox) -->
+      <div class="gallery" [class.single]="gallery().length < 2">
+        @if (gallery().length > 1) {
+          <div class="thumbs" role="group" [attr.aria-label]="'designCatalog.gallery' | translate">
+            @for (img of gallery(); track img.url; let i = $index) {
+              <button
+                type="button"
+                class="thumb"
+                [class.on]="activeImage() === i"
+                [attr.aria-pressed]="activeImage() === i"
+                (click)="selectImage(i)"
+                [attr.aria-label]="'designCatalog.viewImage' | translate: { n: i + 1 }"
+              >
+                <app-photo [src]="img.url" ratio="4/5" />
+              </button>
+            }
+          </div>
+        }
         @if (mainImage(); as main) {
-          <div
-            class="main-img photo"
-            [style.--img]="'url(' + main.url + ')'"
-            [style.--c]="main.gradient"
+          <button
+            type="button"
+            class="main-img"
             (click)="openImage(main.url)"
-            role="button"
-            tabindex="0"
-            (keydown.enter)="openImage(main.url)"
-            (keydown.space)="$event.preventDefault(); openImage(main.url)"
-            [attr.aria-label]="main.alt"
-          ></div>
+            [attr.aria-label]="'designCatalog.enlargeImage' | translate"
+          >
+            <app-photo [src]="main.url" [alt]="main.alt" ratio="4/5" [eager]="true" />
+          </button>
+        } @else {
+          <div class="main-img">
+            <app-photo [src]="null" ratio="4/5" />
+          </div>
         }
       </div>
 
@@ -91,15 +94,13 @@
             >
           }
           @if (reviewCount() > 0) {
-            <span class="stars"
-              >{{ stars(rating())
-              }}<small
-                >{{ rating() }} · {{ reviewCount() }} {{ 'product.reviews' | translate }}</small
-              ></span
-            >
+            <span class="rating-line">
+              <ng-container *ngTemplateOutlet="starRow; context: { $implicit: rating() }" />
+              <small class="tabular">{{ rating() | number: '1.1-1' }} · {{ reviewCount() }} {{ 'product.reviews' | translate }}</small>
+            </span>
           }
           @if (variant()?.sku; as sku) {
-            <span class="muted">SKU {{ sku }}</span>
+            <span class="muted sku">SKU <bdi class="mono">{{ sku }}</bdi></span>
           }
         </div>
 
@@ -162,15 +163,16 @@
 
         @if (colours().length) {
           <div class="opt">
-            <h4>
+            <h2 class="opt-h">
               <span>{{ 'product.colour' | translate }}</span>
               <span class="muted">{{ selectedColour() ?? ('product.pick' | translate) }}</span>
-            </h4>
+            </h2>
             <div class="sw">
               @for (c of colours(); track c.value) {
                 <button
                   type="button"
                   [class.on]="selectedColour() === c.value"
+                  [attr.aria-pressed]="selectedColour() === c.value"
                   [class.out]="!c.available"
                   [style.background]="c.hex"
                   (click)="pickColour(c)"
@@ -184,17 +186,18 @@
 
         @if (sizes().length) {
           <div class="opt">
-            <h4>
+            <h2 class="opt-h">
               <span>{{ 'product.size' | translate }}</span>
-              <button type="button" class="muted link" (click)="openSizeGuide()">
+              <button type="button" class="guide-btn" (click)="openSizeGuide()">
                 {{ 'product.sizeGuide' | translate }}
               </button>
-            </h4>
+            </h2>
             <div class="sizes">
               @for (s of sizes(); track s.value) {
                 <button
                   type="button"
                   [class.on]="selectedSize() === s.value"
+                  [attr.aria-pressed]="selectedSize() === s.value"
                   [class.out]="!s.available"
                   [disabled]="!s.available"
                   (click)="pickSize(s)"
@@ -226,20 +229,20 @@
               (click)="step(-1)"
               [attr.aria-label]="'product.decrease' | translate"
             >
-              <lucide-icon name="minus" />
+              <app-icon name="minus" />
             </button>
-            <span>{{ quantity() }}</span>
+            <span class="tabular" aria-live="polite">{{ quantity() }}</span>
             <button
               type="button"
               (click)="step(1)"
               [attr.aria-label]="'product.increase' | translate"
             >
-              <lucide-icon name="plus" />
+              <app-icon name="plus" />
             </button>
           </div>
           <button
             type="button"
-            class="btn accent"
+            class="btn"
             (click)="addToCart()"
             [disabled]="!available() || adding() || purchasesPaused() || quantity() > maxQuantity()"
             [attr.aria-busy]="adding()"
@@ -248,7 +251,7 @@
             @if (adding()) {
               {{ 'product.adding' | translate }}
             } @else if (added()) {
-              <lucide-icon name="check" aria-hidden="true" />
+              <app-icon name="check" aria-hidden="true" />
               {{ 'product.added' | translate }}
             } @else if (purchasesPaused()) {
               {{ 'purchaseAvailability.short' | translate }}
@@ -284,7 +287,7 @@
             [attr.aria-label]="'nav.wishlist' | translate"
             [attr.aria-describedby]="wishlistAddRestriction() ? 'wishlist-add-restriction' : null"
           >
-            <lucide-icon name="heart" />
+            <app-icon [name]="wished() ? 'heart-fill' : 'heart'" />
           </button>
         </div>
         @if (wishlistAddRestriction(); as message) {
@@ -302,29 +305,17 @@
           }
         }
 
+        <!-- Only what the catalogue knows: no invented delivery dates, return or loyalty promises. -->
         <div class="pdp-notes">
-          <div>
-            <i><lucide-icon name="package-check" /></i>
-            @if (available()) {
-              <span class="stock-pulse"><i></i>{{ 'product.inStock' | translate }}</span>
-              @if (lowStock() && stockLeft() !== null) {
-                · <b>{{ 'product.left' | translate: { count: stockLeft() } }}</b>
-              }
-            } @else {
-              <span class="muted">{{ 'product.outOfStock' | translate }}</span>
+          <app-icon name="package-check" />
+          @if (available()) {
+            <span>{{ 'product.inStock' | translate }}</span>
+            @if (lowStock() && stockLeft() !== null) {
+              · <b>{{ 'product.left' | translate: { count: stockLeft() } }}</b>
             }
-          </div>
-          <div>
-            <i><lucide-icon name="truck" /></i>
-            {{ 'product.estDelivery' | translate }}
-            <b
-              >{{ deliveryWindow().from | date: 'EEE d MMM' }} –
-              {{ deliveryWindow().to | date: 'EEE d MMM' }}</b
-            >
-          </div>
-          <div>
-            <i><lucide-icon name="rotate-ccw" /></i> {{ 'product.returns' | translate }}
-          </div>
+          } @else {
+            <span>{{ 'product.outOfStock' | translate }}</span>
+          }
         </div>
 
         @if (sideBanners().length) {
@@ -340,19 +331,11 @@
     <!-- Accordion -->
     <div class="acc">
       <details open>
-        <summary>{{ 'product.description' | translate }}</summary>
+        <summary>{{ 'product.description' | translate }} <app-icon name="chevron-down" /></summary>
         <p>{{ p.description || p.short_description || ('product.noDescription' | translate) }}</p>
       </details>
       <details>
-        <summary>{{ 'product.materials' | translate }}</summary>
-        <p>{{ 'product.materialsBody' | translate }}</p>
-      </details>
-      <details>
-        <summary>{{ 'product.shipping' | translate }}</summary>
-        <p>{{ 'product.shippingBody' | translate }}</p>
-      </details>
-      <details>
-        <summary>{{ 'product.questions' | translate }} ({{ questions().length }})</summary>
+        <summary>{{ 'product.questions' | translate }} ({{ questions().length }}) <app-icon name="chevron-down" /></summary>
         <div class="qa">
           @for (q of questions(); track q.id) {
             <div class="q">
@@ -416,9 +399,9 @@
     <!-- Reviews -->
     <section class="reviews">
       <div class="rsum">
-        <span class="eyebrow">{{ 'product.reviews' | translate }}</span>
-        <div class="big display">{{ summary()?.avg_rating ?? rating() | number: '1.1-1' }}</div>
-        <div class="stars lg">{{ stars(summary()?.avg_rating ?? rating()) }}</div>
+        <h2 class="rsum-h">{{ 'product.reviews' | translate }}</h2>
+        <div class="big tabular">{{ summary()?.avg_rating ?? rating() | number: '1.1-1' }}</div>
+        <ng-container *ngTemplateOutlet="starRow; context: { $implicit: summary()?.avg_rating ?? rating(), large: true }" />
         <p class="muted small">
           {{ summary()?.review_count ?? reviewCount() }} {{ 'product.reviews' | translate }}
           @if (verifiedShare() !== null) {
@@ -428,8 +411,8 @@
         <div class="dist">
           @for (row of distribution(); track row.star) {
             <div>
-              <span>{{ row.star }}</span>
-              <div class="bar"><i [style.width.%]="row.pct"></i></div>
+              <span class="tabular">{{ row.star }}</span>
+              <div class="bar" aria-hidden="true"><i [style.transform]="'scaleX(' + row.pct / 100 + ')'"></i></div>
               <span class="muted">{{ row.pct }}%</span>
             </div>
           }
@@ -475,13 +458,13 @@
               <div class="av">{{ initialOf(review.author_name) }}</div>
               <div>
                 <div class="rhead">
-                  <span class="stars">{{ stars(review.rating) }}</span>
+                  <ng-container *ngTemplateOutlet="starRow; context: { $implicit: review.rating }" />
                   @if (review.is_verified_purchase) {
                     <app-status-badge tone="ok" [label]="'product.verified' | translate" />
                   }
                 </div>
                 @if (review.title) {
-                  <h4>{{ review.title }}</h4>
+                  <h3 class="rtitle">{{ review.title }}</h3>
                 }
                 <p>{{ review.body }}</p>
                 @if (review.images?.length) {
@@ -489,24 +472,25 @@
                     @for (img of review.images; track img.url) {
                       <button
                         type="button"
-                        class="photo"
-                        [style.--img]="'url(' + img.url + ')'"
+                        class="rimg"
                         (click)="openImage(img.url)"
                         [attr.aria-label]="'product.viewPhoto' | translate"
-                      ></button>
+                      >
+                        <app-photo [src]="img.url" ratio="1/1" />
+                      </button>
                     }
                   </div>
                 }
                 @for (response of review.responses ?? []; track $index) {
                   <div class="resp">
                     <b
-                      >{{ response.author_name ?? p.vendor?.name }} ·
+                      ><bdi>{{ response.author_name ?? p.vendor?.name }}</bdi> ·
                       {{
                         (response.is_official ? 'product.officialResponse' : 'product.response')
                           | translate
                       }}</b
-                    ><br />
-                    {{ response.body }}
+                    >
+                    <p>{{ response.body }}</p>
                   </div>
                 }
                 <div class="foot">
@@ -523,7 +507,7 @@
                     [disabled]="hasVoted(review) || !!voteRestriction()"
                     [attr.aria-describedby]="voteRestriction() ? 'review-vote-restriction' : null"
                   >
-                    <lucide-icon name="thumbs-up" /> {{ 'product.helpful' | translate }} ({{
+                    <app-icon name="thumbs-up" /> {{ 'product.helpful' | translate }} ({{
                       review.helpful_count
                     }})
                   </button>
@@ -553,7 +537,7 @@
         <div class="sec-head">
           <div>
             <span class="eyebrow">{{ 'product.boughtTogetherLabel' | translate }}</span>
-            <h2 class="display">{{ 'product.boughtTogether' | translate }}</h2>
+            <h2 class="display sec-title">{{ 'product.boughtTogether' | translate }}</h2>
           </div>
         </div>
         <div class="rail">
@@ -570,7 +554,7 @@
             <span class="eyebrow"
               >{{ 'product.moreFromPrefix' | translate }} <bdi>{{ p.vendor?.name }}</bdi></span
             >
-            <h2 class="display">{{ 'product.moreFromVendor' | translate }}</h2>
+            <h2 class="display sec-title">{{ 'product.moreFromVendor' | translate }}</h2>
           </div>
           @if (p.vendor?.slug; as slug) {
             <a class="more" [routerLink]="['/vendor', slug]">{{
@@ -590,11 +574,7 @@
   <!-- Sticky buy bar -->
   <div class="buybar" [class.show]="stickyVisible()">
     <div class="wrap">
-      <div
-        class="ph photo"
-        [style.--img]="'url(' + (mainImage()?.url ?? '') + ')'"
-        [style.--c]="mainImage()?.gradient"
-      ></div>
+      <app-photo class="ph" [src]="mainImage()?.url" ratio="1/1" />
       <b
         ><bdi>{{ p.name }}</bdi></b
       >
@@ -606,7 +586,7 @@
       }
       <button
         type="button"
-        class="btn accent sm"
+        class="btn sm"
         (click)="addToCart()"
         [disabled]="!available() || adding() || purchasesPaused() || quantity() > maxQuantity()"
         [attr.aria-busy]="adding()"
@@ -615,7 +595,7 @@
         @if (adding()) {
           {{ 'product.adding' | translate }}
         } @else if (added()) {
-          <lucide-icon name="check" aria-hidden="true" />
+          <app-icon name="check" aria-hidden="true" />
           {{ 'product.added' | translate }}
         } @else if (purchasesPaused()) {
           {{ 'purchaseAvailability.short' | translate }}
@@ -625,6 +605,20 @@
       </button>
     </div>
   </div>
+
+  <!-- Rating as icons with a text equivalent -->
+  <ng-template #starRow let-value let-large="large">
+    <span
+      class="stars"
+      [class.lg]="large"
+      role="img"
+      [attr.aria-label]="'designCatalog.ratingOf' | translate: { value: (value | number: '1.1-1') }"
+    >
+      @for (on of starFill(value); track $index) {
+        <app-icon [name]="on ? 'star-fill' : 'star'" />
+      }
+    </span>
+  </ng-template>
 
   <!-- Size guide drawer content -->
   <ng-template #sizeGuide>

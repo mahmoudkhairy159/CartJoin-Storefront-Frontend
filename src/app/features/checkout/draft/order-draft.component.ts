@@ -35,12 +35,30 @@ interface DraftQuote {
   templateUrl: './order-draft.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    main { max-inline-size: 780px; margin-inline: auto; padding-block: 28px 60px; }
-    section { margin-block: 18px; border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
-    ul { list-style: none; padding: 0; }
-    li, .total { display:flex; justify-content:space-between; gap:16px; padding-block:10px; }
-    select { display: block; margin-block: 8px 14px; }
-    .muted { color: var(--ink-2); }
+    .draft { max-inline-size: 780px; margin-inline: auto; padding-block: var(--cj-space-8) var(--cj-space-16); }
+    h1 { font-size: var(--cj-text-4xl); margin-block-end: var(--cj-space-2); }
+    section {
+      display: grid;
+      gap: var(--cj-space-4);
+      margin-block: var(--cj-space-4);
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-1);
+      padding: var(--cj-space-6);
+    }
+    h2 { font-size: var(--cj-text-lg); font-weight: 600; margin: 0; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li, .total {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--cj-space-4);
+      padding-block: var(--cj-space-3);
+      border-block-end: 1px solid var(--hairline);
+    }
+    .total { border: 0; font-size: var(--cj-text-lg); color: var(--ink); }
+    .amt { font-variant-numeric: tabular-nums; }
+    section > .btn { justify-self: start; }
   `,
 })
 export class OrderDraftComponent {

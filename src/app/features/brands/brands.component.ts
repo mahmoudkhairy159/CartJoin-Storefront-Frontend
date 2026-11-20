@@ -11,17 +11,15 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { CatalogApi } from '@core/api/catalog.api';
-import { gradientFor, photoUrl } from '@core/placeholders';
 import { Brand } from '@domain/models/catalog.model';
-import { EmptyStateComponent, SkeletonComponent } from '@shared/components';
-import { pad2 } from '../catalog-common/product-view';
+import { EmptyStateComponent, PhotoComponent, SkeletonComponent } from '@shared/components';
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
-/** `/brands` — catalogue labels as an editorial tile grid with an A–Z filter. `GET brands` is a public browsing surface. */
+/** `/brands` — brand logo tiles with an A–Z filter. `GET brands` is a public browsing surface. */
 @Component({
   selector: 'app-brands',
-  imports: [RouterLink, TranslatePipe, SkeletonComponent, EmptyStateComponent],
+  imports: [RouterLink, TranslatePipe, SkeletonComponent, EmptyStateComponent, PhotoComponent],
   templateUrl: './brands.component.html',
   styleUrl: './brands.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,8 +39,6 @@ export class BrandsComponent {
     const letter = this.letter();
     return letter ? this.sorted().filter((b) => initialLetter(b.name) === letter) : this.sorted();
   });
-
-  readonly pad2 = pad2;
 
   constructor() {
     this.loading.set(true);
@@ -65,12 +61,9 @@ export class BrandsComponent {
     this.letter.set(this.letter() === letter ? null : letter);
   }
 
-  image(brand: Brand, index: number): string {
-    return photoUrl(brand.image_url, 'products', brand.id ?? index);
-  }
-
-  gradient(brand: Brand, index: number): string {
-    return gradientFor(brand.id ?? index);
+  /** The brand's own image only — never a product placeholder. */
+  image(brand: Brand): string | null {
+    return brand.image_url || null;
   }
 }
 

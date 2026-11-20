@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map, of, shareReplay, finalize, tap, catchError, throwError } from 'rxjs';
 import { SessionStore } from '@core/auth/session.store';
@@ -10,6 +10,14 @@ interface GuestCredential {
   token: string;
   expires_at: string;
 }
+
+/**
+ * Basket paths that can safely start over on a fresh guest session. On these the only 404
+ * is the guest middleware rejecting the token before any write (a missing variant is 422),
+ * so a replay never duplicates work. Item-id, estimate, invoice and claim paths can 404 for
+ * their own reasons or belong to the original session, so they are never retried.
+ */
+const RENEWABLE_GUEST_PATH = /^cart(?:\/items)?$/;
 
 /** Restricts the guest capability to the backend's explicit shopping allowlist. */
 @Injectable({ providedIn: 'root' })
@@ -46,6 +54,29 @@ export class GuestShoppingAccess {
 
   clear(): void {
     this.storage.clearGuest();
+  }
+
+  /**
+   * The backend answers 404 for a guest token it no longer accepts (revoked after a claim,
+   * expired server-side, or from another tenant) while the stored copy still looks valid.
+   * Drop that token so the next basket request starts a fresh guest session.
+   * Returns true when the caller should retry once.
+   */
+  discardRejected(path: string, headers: HttpHeaders, error: unknown): boolean {
+    const token = headers.get('X-Guest-Token');
+    if (
+      !token ||
+      !(error instanceof HttpErrorResponse) ||
+      error.status !== 404 ||
+      this.session.isAuthenticated() ||
+      !RENEWABLE_GUEST_PATH.test(path.replace(/^guest\//, ''))
+    ) {
+      return false;
+    }
+    if (this.storage.readGuest()?.token === token) {
+      this.storage.clearGuest();
+    }
+    return true;
   }
 
   merge(): Observable<void> {

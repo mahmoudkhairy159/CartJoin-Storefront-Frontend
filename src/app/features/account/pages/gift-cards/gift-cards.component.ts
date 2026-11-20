@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   FormControl,
@@ -8,14 +8,17 @@ import {
   Validators,
 } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
-import { LucideAngularModule, Plus } from 'lucide-angular';
-import { finalize } from 'rxjs';
+import { Router, RouterLink } from '@angular/router';
+import { Subscription, finalize } from 'rxjs';
 
+import { CartApi } from '@core/api/cart.api';
 import { MoneyApi } from '@core/api/money.api';
 import { ToastService } from '@core/notifications/toast.service';
-import { GiftCard, GiftCardValidation } from '@domain/models/money-loyalty.model';
+import { CartStore } from '@core/state/cart.store';
+import { isZeroMoney } from '@domain/money';
+import { GiftCard, GiftCardPurchase, GiftCardValidation } from '@domain/models/money-loyalty.model';
 import { EmptyStateComponent, SkeletonComponent } from '@shared/components';
-import { provideLucideIcons } from '@shared/icons';
+import { IconComponent } from '@shared/icons';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { AccountStore } from '../../account.store';
 
@@ -24,14 +27,14 @@ import { AccountStore } from '../../account.store';
   selector: 'app-account-gift-cards',
   imports: [
     ReactiveFormsModule,
+    RouterLink,
     DatePipe,
     TranslatePipe,
     MoneyPipe,
     SkeletonComponent,
     EmptyStateComponent,
-    LucideAngularModule,
+    IconComponent,
   ],
-  providers: [provideLucideIcons({ Plus })],
   templateUrl: './gift-cards.component.html',
   styleUrl: './gift-cards.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,20 +44,56 @@ export class GiftCardsComponent {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly toast = inject(ToastService);
   private readonly store = inject(AccountStore);
+  private readonly cartApi = inject(CartApi);
+  protected readonly cart = inject(CartStore);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private listRequest?: Subscription;
+  private detailRequest?: Subscription;
+  private purchasesRequest?: Subscription;
 
   readonly cards = signal<GiftCard[]>([]);
   readonly loading = signal(true);
+  readonly listFailed = signal(false);
+  readonly page = signal(1);
+  readonly lastPage = signal(1);
+  readonly purchases = signal<GiftCardPurchase[]>([]);
+  readonly purchasesPage = signal(1);
+  readonly purchasesLastPage = signal(1);
+  readonly purchasesLoading = signal(false);
+  readonly purchasesFailed = signal(false);
+  readonly selected = signal<GiftCard | null>(null);
+  readonly detailLoading = signal(false);
+  readonly detailFailed = signal(false);
+  readonly applying = signal(false);
   readonly validating = signal(false);
   readonly claiming = signal(false);
   readonly validation = signal<GiftCardValidation | null>(null);
   readonly codeControl: FormControl<string> = this.fb.control('', [
     Validators.required,
-    Validators.minLength(6),
+    Validators.minLength(12),
   ]);
 
   constructor() {
-    this.load();
+    effect(() => {
+      const scope = this.store.scope();
+      untracked(() => {
+        this.listRequest?.unsubscribe();
+        this.detailRequest?.unsubscribe();
+        this.purchasesRequest?.unsubscribe();
+        this.cards.set([]);
+        this.purchases.set([]);
+        this.selected.set(null);
+        this.validation.set(null);
+        this.codeControl.reset();
+        this.page.set(1);
+        this.lastPage.set(1);
+        if (scope) {
+          this.load(1);
+          this.loadPurchases(1);
+        }
+      });
+    });
     this.codeControl.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.validation.set(null));
@@ -66,18 +105,20 @@ export class GiftCardsComponent {
       return;
     }
     this.validating.set(true);
-    const currency = this.store.primaryWallet()?.currency?.code ?? this.cards()[0]?.currency ?? 'EGP';
-    this.api
-      .validateGiftCard(this.codeControl.value.trim(), currency)
+    const code = this.codeControl.value.trim();
+    const currency = this.cart.cart()?.currency ?? this.store.primaryWallet()?.currency?.code ?? this.cards()[0]?.currency ?? 'EGP';
+    this.store.request(this.api.validateGiftCard(code, currency))
       .pipe(
         finalize(() => this.validating.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: (result) => this.validation.set(result ?? { valid: false }),
+        next: (result) => {
+          if (this.codeControl.value.trim() === code) this.validation.set(result ?? { usable: false });
+        },
         error: (error: unknown) => {
           const message = (error as { error?: { message?: string } } | null)?.error?.message;
-          this.validation.set({ valid: false, message: message ?? undefined });
+          if (this.codeControl.value.trim() === code) this.validation.set({ usable: false, message });
         },
       });
   }
@@ -88,8 +129,7 @@ export class GiftCardsComponent {
       return;
     }
     this.claiming.set(true);
-    this.api
-      .claimGiftCard(this.codeControl.value.trim())
+    this.store.request(this.api.claimGiftCard(this.codeControl.value.trim()))
       .pipe(
         finalize(() => this.claiming.set(false)),
         takeUntilDestroyed(this.destroyRef),
@@ -99,8 +139,7 @@ export class GiftCardsComponent {
           this.codeControl.setValue('');
           this.validation.set(null);
           this.toast.show('account.giftCardClaimed', { tone: 'success' });
-          this.store.loadWallet(true);
-          this.load();
+          this.load(1);
         },
         error: (error: unknown) => {
           const message = (error as { error?: { message?: string } } | null)?.error?.message;
@@ -113,20 +152,82 @@ export class GiftCardsComponent {
   }
 
   isDepleted(card: GiftCard): boolean {
-    return (
-      /depleted|used|redeemed|expired|inactive/i.test(card.status) ||
-      Number(card.current_balance) === 0
-    );
+    return card.status !== 'active' || isZeroMoney(card.current_balance);
   }
 
-  private load(): void {
+  canApply(card: GiftCard): boolean {
+    const cart = this.cart.cart();
+    return !this.isDepleted(card) && !!cart?.items.length && cart.currency_id === card.currency_id;
+  }
+
+  apply(card: GiftCard): void {
+    if (!this.canApply(card) || this.applying()) return;
+    this.applying.set(true);
+    this.cart.apply(this.cartApi.applyOwnedGiftCard(card.public_id)).pipe(
+      finalize(() => this.applying.set(false)),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: () => { void this.router.navigate(['/cart']); },
+      error: (error: unknown) => {
+        const message = (error as { error?: { message?: string } } | null)?.error?.message;
+        this.toast.show(message ?? 'cart.giftCardRejected', { translate: !message, tone: 'danger' });
+      },
+    });
+  }
+
+  showHistory(card: GiftCard): void {
+    this.detailRequest?.unsubscribe();
+    if (this.selected()?.public_id === card.public_id && !this.detailFailed()) {
+      this.selected.set(null);
+      return;
+    }
+    this.selected.set(card);
+    this.detailLoading.set(true);
+    this.detailFailed.set(false);
+    this.detailRequest = this.store.request(this.api.giftCard(card.public_id)).pipe(
+      finalize(() => this.detailLoading.set(false)),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: (detail) => detail ? this.selected.set(detail) : this.detailFailed.set(true),
+      error: () => this.detailFailed.set(true),
+    });
+  }
+
+  load(page: number): void {
+    this.listRequest?.unsubscribe();
+    this.detailRequest?.unsubscribe();
+    this.selected.set(null);
     this.loading.set(true);
-    this.api
-      .giftCards({ per_page: 20 })
+    this.listFailed.set(false);
+    this.listRequest = this.store.request(this.api.giftCards({ per_page: 20, page }))
       .pipe(
         finalize(() => this.loading.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe({ next: (page) => this.cards.set(page.items), error: () => undefined });
+      .subscribe({
+        next: (result) => {
+          this.cards.set(result.items);
+          this.page.set(result.pagination.current_page);
+          this.lastPage.set(result.pagination.last_page);
+        },
+        error: () => this.listFailed.set(true),
+      });
+  }
+
+  loadPurchases(page: number): void {
+    this.purchasesRequest?.unsubscribe();
+    this.purchasesLoading.set(true);
+    this.purchasesFailed.set(false);
+    this.purchasesRequest = this.store.request(this.api.giftCardPurchases({ per_page: 10, page })).pipe(
+      finalize(() => this.purchasesLoading.set(false)),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: (result) => {
+        this.purchases.set(result.items);
+        this.purchasesPage.set(result.pagination.current_page);
+        this.purchasesLastPage.set(result.pagination.last_page);
+      },
+      error: () => this.purchasesFailed.set(true),
+    });
   }
 }

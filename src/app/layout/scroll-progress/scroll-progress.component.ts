@@ -8,7 +8,7 @@ import { ScrollService } from '@shared/effects/scroll.service';
   template: `<div
     class="progress"
     aria-hidden="true"
-    [style.width.%]="scroll.progress() * 100"
+    [style.transform]="'scaleX(' + scroll.progress() + ')'"
   ></div>`,
   styles: `
     .progress {
@@ -17,14 +17,14 @@ import { ScrollService } from '@shared/effects/scroll.service';
       inset-inline-start: 0;
       height: 2px;
       background: var(--accent);
-      width: 0;
+      inset-inline-end: 0;
+      transform: scaleX(0);
+      transform-origin: left center;
       z-index: 60;
-      transition:
-        color 160ms var(--ease),
-        background-color 160ms var(--ease),
-        border-color 160ms var(--ease),
-        opacity 160ms var(--ease);
       pointer-events: none;
+    }
+    :host-context(html[dir='rtl']) .progress {
+      transform-origin: right center;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

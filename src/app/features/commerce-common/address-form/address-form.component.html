@@ -20,25 +20,26 @@
 
   <div class="field" [class.ok]="isOk('first_name')">
     <label for="addr-first">{{ 'checkout.firstName' | translate }}</label>
-    <input id="addr-first" formControlName="first_name" autocomplete="given-name" />
-    <app-field-error [control]="form().controls.first_name" />
+    <input id="addr-first" aria-describedby="addr-first-err" formControlName="first_name" autocomplete="given-name" />
+    <app-field-error [control]="form().controls.first_name" errorId="addr-first-err" />
   </div>
   <div class="field" [class.ok]="isOk('last_name')">
     <label for="addr-last">{{ 'checkout.lastName' | translate }}</label>
-    <input id="addr-last" formControlName="last_name" autocomplete="family-name" />
-    <app-field-error [control]="form().controls.last_name" />
+    <input id="addr-last" aria-describedby="addr-last-err" formControlName="last_name" autocomplete="family-name" />
+    <app-field-error [control]="form().controls.last_name" errorId="addr-last-err" />
   </div>
 
   <div class="field span" [class.ok]="isOk('address_line_1')">
     <label for="addr-line1">{{ 'checkout.addressLine1' | translate }}</label>
     <input
       id="addr-line1"
+      aria-describedby="addr-line1-hint addr-line1-err"
       formControlName="address_line_1"
       autocomplete="address-line1"
       [placeholder]="'checkout.addressLine1Placeholder' | translate"
     />
-    <span class="hint">{{ 'checkout.addressHint' | translate }}</span>
-    <app-field-error [control]="form().controls.address_line_1" />
+    <span class="hint" id="addr-line1-hint">{{ 'checkout.addressHint' | translate }}</span>
+    <app-field-error [control]="form().controls.address_line_1" errorId="addr-line1-err" />
   </div>
   <div class="field span">
     <label for="addr-line2">{{ 'checkout.addressLine2' | translate }}</label>
@@ -49,6 +50,7 @@
     <label for="addr-country">{{ 'checkout.country' | translate }}</label>
     <select
       id="addr-country"
+      aria-describedby="addr-country-err"
       formControlName="country_id"
       autocomplete="country"
       [attr.aria-busy]="loadingCountries()"
@@ -60,7 +62,7 @@
         <option [ngValue]="country.id">{{ country.name }}</option>
       }
     </select>
-    <app-field-error [control]="form().controls.country_id" />
+    <app-field-error [control]="form().controls.country_id" errorId="addr-country-err" />
   </div>
   <div class="field" [class.ok]="isOk('state_id')">
     <label for="addr-state">{{ 'checkout.state' | translate }}</label>
@@ -81,7 +83,14 @@
   <div class="field" [class.ok]="isOk('city_id')">
     <label for="addr-city">{{ 'checkout.city' | translate }}</label>
     @if (cities().length > 6) {
-      <input type="search" [attr.aria-label]="'discovery.findCity' | translate" [placeholder]="'discovery.findCity' | translate" [value]="citySearch()" (input)="citySearch.set($any($event.target).value)" />
+      <input
+        type="search"
+        class="city-search"
+        [attr.aria-label]="'discovery.findCity' | translate"
+        [placeholder]="'discovery.findCity' | translate"
+        [value]="citySearch()"
+        (input)="citySearch.set($any($event.target).value)"
+      />
     }
     <select
       id="addr-city"
@@ -113,13 +122,14 @@
     <label for="addr-phone">{{ 'checkout.phone' | translate }}</label>
     <input
       id="addr-phone"
+      aria-describedby="addr-phone-hint addr-phone-err"
       formControlName="phone"
       dir="ltr"
       inputmode="tel"
       autocomplete="tel"
       placeholder="+20 1"
     />
-    <span class="hint">{{ 'checkout.phoneHint' | translate }}</span>
-    <app-field-error [control]="form().controls.phone" />
+    <span class="hint" id="addr-phone-hint">{{ 'checkout.phoneHint' | translate }}</span>
+    <app-field-error [control]="form().controls.phone" errorId="addr-phone-err" />
   </div>
 </div>

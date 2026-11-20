@@ -1,0 +1,19 @@
+{
+  "card": {
+    "from": "ابتداءً من"
+  },
+  "designCatalog": {
+    "breadcrumb": "مسار التنقل",
+    "showResults": "عرض {{count}} نتيجة",
+    "clear": "مسح",
+    "view": "طريقة العرض",
+    "any": "الكل",
+    "ratingUp": "{{score}} نجوم",
+    "gallery": "صور المنتج",
+    "viewImage": "عرض الصورة {{n}}",
+    "enlargeImage": "تكبير الصورة",
+    "ratingOf": "التقييم {{value}} من 5",
+    "imageViewer": "عارض الصور",
+    "filterByLetter": "التصفية حسب الحرف الأول"
+  }
+}

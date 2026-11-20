@@ -1,6 +1,6 @@
 <form class="form" (submit)="$event.preventDefault(); submit()" novalidate>
   <a class="back" routerLink="/auth/forgot"
-    ><lucide-icon class="icon-directional" name="arrow-left" /> {{ 'common.back' | translate }}</a
+    ><app-icon class="icon-directional" name="arrow-left" /> {{ 'common.back' | translate }}</a
   >
   <h1 class="display">{{ 'auth.verifyTitle' | translate }}</h1>
   <p class="lede">{{ 'auth.verifyBody' | translate }}</p>
@@ -42,13 +42,13 @@
 
   @if (error(); as message) {
     <div class="form-error" role="alert">
-      <lucide-icon name="triangle-alert" />
+      <app-icon name="triangle-alert" />
       {{ message.startsWith('auth.') ? (message | translate) : message }}
     </div>
   }
 
-  <button type="submit" class="btn accent block" [disabled]="submitting() || !complete()">
+  <button type="submit" class="btn block" [disabled]="submitting() || !complete()">
     {{ (submitting() ? 'auth.verifying' : 'auth.verify') | translate }}
-    <lucide-icon name="arrow-right" class="arrow icon-directional" />
+    <app-icon name="arrow-right" class="arrow icon-directional" />
   </button>
 </form>

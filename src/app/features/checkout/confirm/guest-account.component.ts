@@ -18,27 +18,60 @@ import { GuestShoppingAccess } from '@core/api/guest-shopping-access.service';
       <p>{{ 'guest.claimExplanation' | translate }}</p>
       @if (done()) {
         <p role="status">{{ 'guest.claimed' | translate }}</p>
-        <a class="btn accent" routerLink="/auth/sign-in">{{ 'guest.signInPhone' | translate }}</a>
+        <a class="btn" routerLink="/auth/sign-in">{{ 'guest.signInPhone' | translate }}</a>
       } @else if (!sent()) {
-        <button class="btn" type="button" (click)="requestCode()" [disabled]="busy()">{{ 'guest.sendCode' | translate }}</button>
+        <button class="btn ghost" type="button" (click)="requestCode()" [disabled]="busy()">{{ 'guest.sendCode' | translate }}</button>
       } @else {
         <form [formGroup]="form" (ngSubmit)="claim()">
-          <label>{{ 'guest.code' | translate }}<input formControlName="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" /></label>
-          <label>{{ 'guest.password' | translate }}<input formControlName="password" type="password" autocomplete="new-password" minlength="10" /></label>
-          <p class="muted">{{ 'guest.passwordHint' | translate }}</p>
-          <button class="btn accent" [disabled]="busy() || form.invalid">{{ 'guest.savePurchases' | translate }}</button>
+          <div class="field">
+            <label for="guest-claim-code">{{ 'guest.code' | translate }}</label>
+            <input
+              id="guest-claim-code"
+              formControlName="code"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="6"
+              dir="ltr"
+              [attr.aria-invalid]="form.controls.code.touched && form.controls.code.invalid"
+            />
+          </div>
+          <div class="field">
+            <label for="guest-claim-password">{{ 'guest.password' | translate }}</label>
+            <input
+              id="guest-claim-password"
+              formControlName="password"
+              type="password"
+              autocomplete="new-password"
+              minlength="10"
+              aria-describedby="guest-claim-password-hint"
+              [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
+            />
+            <p id="guest-claim-password-hint" class="hint">{{ 'guest.passwordHint' | translate }}</p>
+          </div>
+          <button class="btn" [disabled]="busy() || form.invalid">{{ 'guest.savePurchases' | translate }}</button>
         </form>
       }
-      @if (error()) { <p role="alert">{{ error() }}</p> }
+      @if (error()) { <p class="app-field-error" role="alert">{{ error() }}</p> }
     </section>
   `,
   styles: `
-    :host { display:block; margin-block:2rem; text-align:start; }
-    .guest-account { padding:clamp(1rem,3vw,2rem); background:var(--paper-2); border:1px solid var(--line); border-radius:16px; max-width:620px; margin-inline:auto; }
-    h2 { margin-block:.5rem; } p { line-height:1.7; }
-    form { display:grid; gap:1rem; } label { display:grid; gap:.5rem; }
-    input { padding:.8rem; border:1px solid var(--line); border-radius:8px; font:inherit; color:inherit; background:transparent; }
-    .eyebrow { font-size:.8rem; text-transform:uppercase; letter-spacing:.08em; }
+    :host { display: block; margin-block: var(--cj-space-8); text-align: start; }
+    .guest-account {
+      padding: var(--cj-space-6);
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-1);
+      max-width: 620px;
+      margin-inline: auto;
+      display: grid;
+      gap: var(--cj-space-3);
+      justify-items: start;
+    }
+    h2 { margin: 0; font-size: var(--cj-text-xl); }
+    p { margin: 0; line-height: var(--cj-leading-relaxed); color: var(--text); }
+    form { display: grid; gap: var(--cj-space-4); width: 100%; }
+    .eyebrow { margin: 0; }
   `,
 })
 export class GuestAccountComponent {

@@ -4,10 +4,10 @@
   <p class="lede" data-testid="central-customer-login">{{ 'auth.centralCustomerLogin' | translate }}</p>
 
   <div class="social">
-    <button type="button" (click)="social('google')" [disabled]="submitting()">
+    <button type="button" class="btn ghost" (click)="social('google')" [disabled]="submitting()">
       {{ 'auth.google' | translate }}
     </button>
-    <button type="button" (click)="social('apple')" [disabled]="submitting()">
+    <button type="button" class="btn ghost" (click)="social('apple')" [disabled]="submitting()">
       {{ 'auth.apple' | translate }}
     </button>
   </div>
@@ -40,7 +40,7 @@
   <div class="field">
     <div class="row-label">
       <label for="password">{{ 'auth.password' | translate }}</label>
-      <a class="aside" routerLink="/auth/forgot">{{ 'auth.forgot' | translate }}</a>
+      <a class="aside link" routerLink="/auth/forgot">{{ 'auth.forgot' | translate }}</a>
     </div>
     <div class="pw">
       <input
@@ -59,7 +59,7 @@
         (click)="showPassword.set(!showPassword())"
         [attr.aria-label]="(showPassword() ? 'auth.hidePassword' : 'auth.showPassword') | translate"
       >
-        <lucide-icon [name]="showPassword() ? 'eye-off' : 'eye'" />
+        <app-icon [name]="showPassword() ? 'eye-off' : 'eye'" />
       </button>
     </div>
     <app-field-error [control]="form.controls.password" />
@@ -67,14 +67,14 @@
 
   @if (formError(); as error) {
     <div class="form-error" role="alert">
-      <lucide-icon name="triangle-alert" />
+      <app-icon name="triangle-alert" />
       {{ error.startsWith('auth.') ? (error | translate) : error }}
     </div>
   }
 
-  <button type="submit" class="btn accent block" [disabled]="submitting()">
+  <button type="submit" class="btn block" [disabled]="submitting()">
     {{ (submitting() ? 'auth.signingIn' : 'auth.continue') | translate }}
-    <lucide-icon name="arrow-right" class="arrow icon-directional" />
+    <app-icon name="arrow-right" class="arrow icon-directional" />
   </button>
 
   <div class="hair"></div>

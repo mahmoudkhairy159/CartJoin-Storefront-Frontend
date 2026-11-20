@@ -32,7 +32,7 @@ import {
   ShippingMethod,
 } from '@domain/models/commerce.model';
 import { CheckoutAddress, CustomerAddress } from '@domain/models/customer.model';
-import { addMoney, percent } from '@domain/money';
+import { addMoney, compareMoney, percent } from '@domain/money';
 
 export type CheckoutStep = 1 | 2 | 3 | 4;
 
@@ -53,8 +53,16 @@ interface CheckoutAttempt {
 
 const ATTEMPT_STORAGE_KEY = 'noor.storefront.checkout-attempt';
 
-interface StoredCheckoutAttempt extends CheckoutAttempt {
+/** What survives a refresh. The guest token itself is never written to storage. */
+interface StoredCheckoutAttempt extends Omit<CheckoutAttempt, 'guestToken'> {
   step?: CheckoutStep;
+  /** The attempt was placed under a guest credential (re-bound on restore). */
+  guest?: boolean;
+}
+
+function toStoredAttempt(attempt: CheckoutAttempt, step: CheckoutStep): StoredCheckoutAttempt {
+  const { guestToken, ...rest } = attempt;
+  return { ...rest, guest: !!guestToken, step };
 }
 
 /** `sessionStorage` survives a page refresh mid-attempt but dies with the tab. */
@@ -73,6 +81,8 @@ function readStoredAttempt(): StoredCheckoutAttempt | null {
     ) {
       return null;
     }
+    // Never carry a credential forward, even from an older stored shape.
+    delete (parsed as { guestToken?: unknown }).guestToken;
     return parsed;
   } catch {
     return null;
@@ -116,11 +126,7 @@ export class CheckoutStore {
   private readonly pendingAttempt = signal<CheckoutAttempt | null>(null);
   private readonly sendingAttempt = signal<CheckoutAttempt | null>(null);
   private readonly blockedGuestAttempt = signal<CheckoutAttempt | null>(null);
-  private readonly changedQuote = signal<{
-    scope: string;
-    revision?: string;
-    amount: string;
-  } | null>(null);
+  private readonly changedQuote = signal<{ scope: string; revision?: string; amount: string; tenderChanged?: boolean } | null>(null);
   private readonly refreshingChangedQuote = signal(false);
   readonly flashQuoteReasons = signal<Partial<Record<number, CartFlashReason>>>({});
   private readonly currentAttempt = computed(() => {
@@ -199,10 +205,8 @@ export class CheckoutStore {
   });
   readonly quoteReviewBlocked = computed(() => {
     const change = this.quoteBeforeChange();
-    return (
-      this.refreshingChangedQuote() ||
-      (!!change && (!this.quote()?.revision || this.quote()?.revision === change.revision))
-    );
+    return this.refreshingChangedQuote() ||
+      (!!change && (!this.quote()?.revision || (!change.tenderChanged && this.quote()?.revision === change.revision)));
   });
   readonly selectedPaymentMethod = computed(
     () =>
@@ -219,25 +223,28 @@ export class CheckoutStore {
     () => this.deliveryDays().find((day) => day.iso === this.preferredDay()) ?? null,
   );
   readonly giftCardTotal = computed(() =>
-    addMoney(...(this.cartStore.cart()?.gift_card_applications ?? []).map((card) => card.amount)),
+    this.quote()?.gift_card_total ?? this.cartStore.cart()?.gift_card_total ??
+      addMoney(...(this.cartStore.cart()?.gift_card_applications ?? []).map((card) => card.amount)),
   );
   /**
-   * The amount the server will charge, quoted after tenders. Never computed
-   * in the browser: when `payable_total` is missing the server's own totals
+   * The amount the server will charge, quoted after tenders
+   * (`external_payment_due`, or the older `payable_total`). Never computed
+   * in the browser: when neither is sent the server's own totals
    * are shown (the quote refresh effect then re-requests the quote once so
    * the server can supply the net figure).
    */
   readonly payable = computed(() => {
     const quote = this.quote();
-    if (quote?.payable_total) {
-      return quote.payable_total;
+    const quoted = quote?.external_payment_due ?? (quote?.payable_total || undefined);
+    if (quoted !== undefined) {
+      return quoted;
     }
     return quote?.grand_total ?? this.cartStore.cart()?.grand_total ?? '0.00';
   });
   readonly payableQuoted = computed(() => {
     const quote = this.quote();
     if (!quote) return false;
-    if (quote.payable_total) return true;
+    if (quote.external_payment_due !== undefined || quote.payable_total) return true;
     const basket = this.cartStore.cart();
     const hasTenders =
       !!basket?.wallet_applied ||
@@ -245,15 +252,24 @@ export class CheckoutStore {
       !!basket?.gift_card_applications?.length;
     return !hasTenders;
   });
+  readonly requiresExternalPayment = computed(() => compareMoney(this.payable(), '0.00') > 0);
   constructor() {
     // A refresh mid-attempt resumes the exact payload, key and step so the
     // shopper sees their order instead of an empty cart.
     const stored = readStoredAttempt();
     if (stored) {
-      this.pendingAttempt.set(stored);
-      this.resumedInvoiceId.set(stored.invoiceId ?? null);
-      if (stored.step) {
-        this.step.set(stored.step);
+      const { step, guest, ...rest } = stored;
+      // The guest token is never persisted: a guest attempt is re-bound to the
+      // stored guest credential, and dropped when there is none to bind to.
+      const guestToken = guest ? this.tokens.readGuest()?.token : undefined;
+      if (guest && !guestToken) {
+        writeStoredAttempt(null);
+      } else {
+        this.pendingAttempt.set({ ...rest, guestToken });
+        this.resumedInvoiceId.set(rest.invoiceId ?? null);
+        if (step) {
+          this.step.set(step);
+        }
       }
     }
 
@@ -261,7 +277,7 @@ export class CheckoutStore {
     // send one and tenders are applied — the browser never does tender math.
     effect(() => {
       const quote = this.quote();
-      if (!quote || quote.payable_total || this.step() < 3 || this.shippingLoading()) return;
+      if (!quote || this.step() < 3 || this.shippingLoading()) return;
       if (this.payableQuoted()) return;
       if (this.payableRefreshedFor === quote.revision) return;
       this.payableRefreshedFor = quote.revision;
@@ -272,7 +288,7 @@ export class CheckoutStore {
   /** Keep the persisted attempt in sync with the in-memory one. */
   private persistAttempt(): void {
     const attempt = this.pendingAttempt();
-    writeStoredAttempt(attempt ? { ...attempt, step: this.step() } : null);
+    writeStoredAttempt(attempt ? toStoredAttempt(attempt, this.step()) : null);
   }
 
   /** Record the invoice the server committed even though the request failed. */
@@ -514,7 +530,7 @@ export class CheckoutStore {
     const shipping = this.shippingAddress();
     const shippingMethodId = this.selectedShippingId();
     const payment = this.selectedPayment();
-    if (!shipping || shippingMethodId === null || !payment) {
+    if (!shipping || shippingMethodId === null || (this.requiresExternalPayment() && !payment)) {
       throw new Error('checkout incomplete');
     }
     // Every attempt binds the server's quote revision; without one, refresh
@@ -530,7 +546,12 @@ export class CheckoutStore {
       shipping_method_id: shippingMethodId,
       quoted_shipping_cost: this.selectedShipping()?.cost,
       quote_revision: revision,
-      payment_method: this.expressApplePay() && payment === 'paymob' ? 'paymob_apple_pay' : payment,
+      ...(signedIn && this.quote()?.external_payment_due !== undefined && {
+        quoted_external_payment_due: this.quote()?.external_payment_due,
+      }),
+      ...(payment && this.requiresExternalPayment() && {
+        payment_method: this.expressApplePay() && payment === 'paymob' ? 'paymob_apple_pay' : payment,
+      }),
       shipping_address: shipping,
       billing_address: this.billingSame() ? shipping : (this.billingAddress() ?? shipping),
       email: this.contactEmail().trim() || undefined,
@@ -559,7 +580,7 @@ export class CheckoutStore {
       this.blockedGuestAttempt.set(attempt);
       return of(undefined);
     }
-    if (this.quoteBeforeChange()?.revision !== attempt.payload.quote_revision) {
+    if (this.quoteBeforeChange()?.tenderChanged || this.quoteBeforeChange()?.revision !== attempt.payload.quote_revision) {
       this.changedQuote.set(null);
       this.flashQuoteReasons.set({});
     }
@@ -592,15 +613,12 @@ export class CheckoutStore {
         error: (error: unknown) => {
           if (this.currentAttempt() !== attempt) return;
           this.purchaseAvailability.recordDenial(error, attempt.scope);
-          if (
-            error instanceof HttpErrorResponse &&
-            error.status === 422 &&
-            error.error?.errors?.quote_revision
-          ) {
+          if (error instanceof HttpErrorResponse && error.status === 422
+              && (error.error?.errors?.quote_revision || error.error?.errors?.external_payment_due)) {
+            this.agreed.set(false);
             this.changedQuote.set({
-              scope: attempt.scope,
-              revision: attempt.payload.quote_revision,
-              amount: attempt.amount,
+              scope: attempt.scope, revision: attempt.payload.quote_revision, amount: attempt.amount,
+              tenderChanged: !!error.error.errors.external_payment_due,
             });
             this.flashQuoteReasons.set(error.error.errors.flash_sale ?? {});
           }

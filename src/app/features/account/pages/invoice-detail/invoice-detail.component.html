@@ -58,10 +58,10 @@
     <div class="actions">
       <app-status-badge [tone]="tone()" [label]="inv.status_label" />
       <button type="button" class="btn sm" (click)="downloadPdf()" [disabled]="downloading()">
-        <lucide-icon name="file-down" /> PDF
+        <app-icon name="file-down" /> PDF
       </button>
       <button type="button" class="btn sm ghost" (click)="share()">
-        <lucide-icon name="link" /> {{ 'account.share' | translate }}
+        <app-icon name="link" /> {{ 'account.share' | translate }}
       </button>
     </div>
   </div>
@@ -235,15 +235,10 @@
     @for (note of creditNotes(); track note.id) {
       <div class="ticket">
         <div>
-          <h4>
-            <a
-              routerLink="/account/payments"
-              [queryParams]="{ creditNoteId: note.id }"
-              fragment="credit-note-detail-title"
-              >{{ note.credit_note_number }}</a
-            >
+          <h3>
+            <a routerLink="/account/payments" [queryParams]="{ creditNoteId: note.id }" fragment="credit-note-detail-title">{{ note.credit_note_number }}</a>
             · {{ note.grand_total | money: currency() }}
-          </h4>
+          </h3>
           <small>
             {{ 'account.issued' | translate }}
             @if (note.created_at) {

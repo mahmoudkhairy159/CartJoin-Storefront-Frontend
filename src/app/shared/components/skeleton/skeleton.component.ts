@@ -4,7 +4,7 @@ export type SkeletonKind = 'card' | 'line' | 'block';
 
 /**
  * `<app-skeleton kind count>` — loading placeholders (never a spinner).
- * `card` mirrors a product card (3/4 photo + two lines) and flows into the
+ * `card` mirrors a product card (4/5 photo + three lines) and flows into the
  * parent grid thanks to `display: contents`; `line` is a text row; `block`
  * a rounded rectangle that fills its container.
  */
@@ -18,6 +18,7 @@ export type SkeletonKind = 'card' | 'line' | 'block';
             <div class="skel ph"></div>
             <div class="skel l1"></div>
             <div class="skel l2"></div>
+            <div class="skel l3"></div>
           </div>
         }
         @case ('line') {
@@ -41,18 +42,23 @@ export type SkeletonKind = 'card' | 'line' | 'block';
     }
 
     .ph {
-      aspect-ratio: 3/4;
+      aspect-ratio: 4/5;
       border-radius: var(--radius-md);
     }
 
     .l1 {
       height: 16px;
-      width: 70%;
+      width: 75%;
     }
 
     .l2 {
       height: 12px;
-      width: 40%;
+      width: 45%;
+    }
+
+    .l3 {
+      height: 16px;
+      width: 30%;
     }
 
     .line {

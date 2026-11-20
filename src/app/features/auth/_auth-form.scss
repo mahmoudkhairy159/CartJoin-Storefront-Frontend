@@ -1,7 +1,8 @@
 /*
- * `.auth .form` column from the prototype — shared by the four auth screens.
+ * `.auth .form` column — shared by the four auth screens.
  * The split-screen shell (`AuthLayoutComponent`) owns `.auth` and `.side`;
  * each screen renders this column inside the shell's router outlet.
+ * Inputs come from the global `.field`; this file only lays them out.
  */
 :host {
   display: block;
@@ -9,74 +10,44 @@
 }
 
 .form {
-  /* the shell's `.form` column already pads and centres; this is the inner stack */
   min-inline-size: 0;
   overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   width: 100%;
-  gap: 16px;
+  gap: var(--cj-space-4);
 
   h1 {
-    font-size: 40px;
+    font-size: var(--cj-text-4xl);
+    margin: 0;
   }
 
   > p.lede {
-    color: var(--ink-2);
-    font-size: 15px;
-    margin-block-start: -8px;
+    color: var(--text);
+    font-size: var(--cj-text-base);
+    margin: 0;
   }
 }
 
 .social {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-
-  button {
-    border: 1px solid var(--line);
-    padding: 12px;
-    border-radius: var(--radius-sm);
-    font-weight: 500;
-    font-size: 14px;
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    justify-content: center;
-    transition:
-      color 160ms var(--ease),
-      background-color 160ms var(--ease),
-      border-color 160ms var(--ease),
-      opacity 160ms var(--ease);
-
-    &:hover {
-      background: var(--ink);
-      color: var(--paper);
-      border-color: var(--ink);
-    }
-
-    &:disabled {
-      opacity: 0.5;
-      pointer-events: none;
-    }
-  }
+  gap: var(--cj-space-2);
 }
 
 .or {
   display: flex;
   align-items: center;
-  gap: 16px;
-  color: var(--ink-2);
-  font-size: 12px;
-  letter-spacing: 0;
-  text-transform: none;
+  gap: var(--cj-space-4);
+  color: var(--muted);
+  font-size: var(--cj-text-sm);
 
   &::before,
   &::after {
     content: '';
     flex: 1;
     height: 1px;
-    background: var(--line);
+    background: var(--hairline);
   }
 }
 
@@ -84,15 +55,11 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 12px;
+  gap: var(--cj-space-3);
 }
 
 .field .aside {
-  font-size: 12px;
-  color: var(--ink-2);
-  text-decoration: underline;
-  letter-spacing: 0;
-  text-transform: none;
+  font-size: var(--cj-text-sm);
   font-weight: 500;
 }
 
@@ -101,59 +68,64 @@
 
   input {
     width: 100%;
-    padding-inline-end: 48px;
+    padding-inline-end: 52px;
   }
 
   .eye {
     position: absolute;
-    inset-inline-end: 6px;
+    inset-inline-end: 2px;
     inset-block-start: 50%;
     transform: translateY(-50%);
-    width: 44px;
-    height: 44px;
-    border-radius: 8px;
+    width: var(--cj-size-touch);
+    height: var(--cj-size-touch);
+    border-radius: var(--radius-sm);
     display: grid;
     place-items: center;
-    color: var(--ink-2);
+    color: var(--muted);
+    transition:
+      color var(--dur-fast) var(--ease),
+      background-color var(--dur-fast) var(--ease);
 
     &:hover {
       color: var(--ink);
-      background: var(--paper-2);
+      background: var(--sunken);
     }
   }
 }
 
+/* One-time code: six boxes on the same control edge as every input. */
 .otp {
   display: flex;
   gap: clamp(4px, 2vw, 8px);
   align-items: center;
 
   input {
-    flex: 1 1 56px;
+    flex: 1 1 52px;
     min-width: 0;
     max-width: 56px;
     height: 64px;
     text-align: center;
-    font-family: var(--font-display);
-    font-size: 28px;
-    border: 1px solid var(--line);
+    font-family: var(--font-mono);
+    font-size: var(--cj-text-2xl);
+    font-weight: 500;
+    color: var(--ink);
+    border: 1px solid var(--control);
     border-radius: var(--radius-sm);
-    background: var(--paper-3);
-    outline: 0;
-    transition:
-      color 160ms var(--ease),
-      background-color 160ms var(--ease),
-      border-color 160ms var(--ease),
-      opacity 160ms var(--ease);
+    background: var(--surface);
+    transition: border-color var(--dur-fast) var(--ease);
+
+    &:hover {
+      border-color: var(--ink-2);
+    }
 
     &:focus,
     &.on {
-      border-color: var(--ink);
-      box-shadow: none;
+      border-color: var(--accent);
     }
 
     &[aria-invalid='true'] {
       border-color: var(--danger);
+      background: var(--danger-soft);
     }
   }
 
@@ -164,62 +136,58 @@
 
 .strength {
   display: flex;
-  gap: 4px;
-  margin-block-start: 8px;
+  gap: var(--cj-space-1);
+  margin-block-start: var(--cj-space-2);
 
   i {
     flex: 1;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--paper-2);
-    transition:
-      color 160ms var(--ease),
-      background-color 160ms var(--ease),
-      border-color 160ms var(--ease),
-      opacity 160ms var(--ease);
+    height: 4px;
+    border-radius: var(--radius-full);
+    background: var(--sunken);
+    transition: background-color var(--dur-base) var(--ease);
 
     &.on {
-      background: var(--accent-2);
+      background: var(--success);
     }
   }
 }
 
 .strength-lbl {
-  font-size: 12px;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--ink-2);
-  margin-block-start: 4px;
+  font-size: var(--cj-text-sm);
+  color: var(--muted);
 }
 
 .form-error {
   color: var(--danger);
-  font-size: 13px;
+  background: var(--danger-soft);
+  font-size: var(--cj-text-md);
   display: flex;
-  gap: 8px;
+  gap: var(--cj-space-2);
   align-items: center;
-  padding: 12px 16px;
-  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+  padding: var(--cj-space-3) var(--cj-space-4);
   border-radius: var(--radius-sm);
 }
 
 .foot {
-  color: var(--ink-2);
-  font-size: 12px;
+  color: var(--muted);
+  font-size: var(--cj-text-sm);
+  margin: 0;
 
   a {
+    color: var(--accent-text);
     text-decoration: underline;
+    text-underline-offset: 3px;
   }
 }
 
 .back {
   display: inline-flex;
-  gap: 8px;
+  gap: var(--cj-space-2);
   align-items: center;
-  font-size: 12px;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--ink-2);
+  align-self: flex-start;
+  min-block-size: var(--cj-size-touch);
+  font-size: var(--cj-text-md);
+  color: var(--muted);
   font-weight: 500;
 
   &:hover {
@@ -229,13 +197,13 @@
 
 .sent-to {
   display: inline-flex;
-  gap: 8px;
+  gap: var(--cj-space-2);
   align-items: center;
-  padding: 8px 12px;
-  border: 1px dashed var(--line);
+  padding: var(--cj-space-2) var(--cj-space-3);
+  background: var(--sunken);
   border-radius: var(--radius-sm);
-  font-size: 13px;
-  color: var(--ink-2);
+  font-size: var(--cj-text-md);
+  color: var(--text);
   align-self: flex-start;
 
   b {
@@ -243,14 +211,11 @@
   }
 }
 
-@media (width < 768px) {
-  .back,
+@media (max-width: 767.98px) {
   .field .aside,
   .foot a {
     display: inline-flex;
     align-items: center;
-    min-block-size: 44px;
-    min-inline-size: 44px;
-    padding-inline: 4px;
+    min-block-size: var(--cj-size-touch);
   }
 }

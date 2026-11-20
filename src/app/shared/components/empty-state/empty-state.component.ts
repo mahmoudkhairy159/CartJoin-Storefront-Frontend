@@ -23,17 +23,18 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     }
 
     p {
-      font-size: 14px;
+      font-size: var(--cj-text-base);
+      color: var(--text);
       max-width: 44ch;
       margin-inline: auto;
     }
 
     .actions {
       display: flex;
-      gap: 8px;
+      gap: var(--cj-space-2);
       justify-content: center;
       flex-wrap: wrap;
-      margin-block-start: 24px;
+      margin-block-start: var(--cj-space-6);
 
       &:empty {
         display: none;

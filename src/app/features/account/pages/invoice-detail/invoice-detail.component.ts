@@ -14,7 +14,6 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { FileDown, Link, LucideAngularModule } from 'lucide-angular';
 import { defaultIfEmpty, finalize } from 'rxjs';
 
 import { OrdersApi } from '@core/api/orders.api';
@@ -34,13 +33,13 @@ import {
   SkeletonComponent,
   StatusBadgeComponent,
 } from '@shared/components';
-import { provideLucideIcons } from '@shared/icons';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { InvoicePaymentActionComponent } from '../../../commerce-common/invoice-payment-action.component';
 import { downloadBlob, shortRef } from '../../../commerce-common/download';
 import { AccountStore } from '../../account.store';
 import { BuyerOrderChangeRequestsComponent } from '../../shared/buyer-order-changes/buyer-order-change-requests.component';
 import { InvoiceCardComponent } from '../../shared/invoice-card/invoice-card.component';
+import { IconComponent } from '@shared/icons';
 
 /** One invoice: KPIs, PDF, its orders, the items table and credit notes. */
 @Component({
@@ -58,9 +57,8 @@ import { InvoiceCardComponent } from '../../shared/invoice-card/invoice-card.com
     InvoiceCardComponent,
     InvoicePaymentActionComponent,
     BuyerOrderChangeRequestsComponent,
-    LucideAngularModule,
+    IconComponent,
   ],
-  providers: [provideLucideIcons({ FileDown, Link })],
   templateUrl: './invoice-detail.component.html',
   styleUrl: './invoice-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

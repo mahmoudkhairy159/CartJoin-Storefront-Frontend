@@ -2,28 +2,12 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import {
-  Bell,
-  CreditCard,
-  Gift,
-  Heart,
-  LayoutDashboard,
-  LifeBuoy,
-  LogOut,
-  LucideAngularModule,
-  Package,
-  RotateCcw,
-  Sparkles,
-  Star,
-  UserRound,
-  Wallet,
-} from 'lucide-angular';
 
 import { AuthService } from '@core/auth/auth.service';
 import { SessionStore } from '@core/auth/session.store';
 import { WishlistStore } from '@core/state/wishlist.store';
-import { provideLucideIcons } from '@shared/icons';
 import { AccountStore } from '../account.store';
+import { IconComponent } from '@shared/icons';
 
 interface NavItem {
   path: string;
@@ -35,24 +19,9 @@ interface NavItem {
 /** `.acct` two-column shell: sticky nav (avatar, three groups, sign out) + outlet. */
 @Component({
   selector: 'app-account-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe, LucideAngularModule],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe, IconComponent],
   providers: [
-    provideLucideIcons({
-      LayoutDashboard,
-      Package,
-      RotateCcw,
-      Heart,
-      Star,
-      Wallet,
-      Sparkles,
-      Gift,
-      CreditCard,
-      UserRound,
-      Bell,
-      LifeBuoy,
-      LogOut,
-    }),
-  ],
+    ],
   templateUrl: './account-shell.component.html',
   styleUrl: './account-shell.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

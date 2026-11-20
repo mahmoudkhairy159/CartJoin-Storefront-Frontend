@@ -1,6 +1,6 @@
 @if (basket()?.coupon_code; as appliedCode) {
   <div class="applied">
-    <span><b>{{ 'cart.coupon' | translate }}</b> {{ appliedCode }}</span>
+    <span><b>{{ 'cart.coupon' | translate }}</b> <bdi class="ref">{{ appliedCode }}</bdi></span>
     <div class="actions">
       @if (!editing()) {
         <button type="button" class="btn sm ghost" (click)="edit()" [disabled]="disabled() || busy()">
@@ -16,32 +16,40 @@
 @if (pendingShipping() && !shippingQuoted()) {
   <p class="coupon-note" role="status">{{ 'cart.couponPendingShipping' | translate }}</p>
 } @else if (attachedError(); as failure) {
-  <p class="coupon-error" role="alert">
+  <p class="app-field-error" role="alert">
     {{ failure.translate ? (failure.text | translate) : failure.text }}
   </p>
 }
 @if (!basket()?.coupon_code || editing()) {
-  <form class="apply" (submit)="$event.preventDefault(); apply()">
+  <form class="field apply" (submit)="$event.preventDefault(); apply()">
     <label [for]="inputId()">{{ 'cart.coupon' | translate }}</label>
-    <input
-      [id]="inputId()"
-      [formControl]="code"
-      [readOnly]="disabled() || busy()"
-      autocomplete="off"
-      maxlength="64"
-      (input)="error.set(null)"
-    />
-    <button
-      type="submit"
-      class="btn sm ghost"
-      [disabled]="disabled() || busy() || !code.value.trim()"
-    >
-      {{ 'cart.apply' | translate }}
-    </button>
+    <div class="inline">
+      <input
+        [id]="inputId()"
+        [formControl]="code"
+        [readOnly]="disabled() || busy()"
+        autocomplete="off"
+        maxlength="64"
+        [attr.aria-invalid]="!!error()"
+        [attr.aria-describedby]="error() ? inputId() + '-err' : null"
+        (input)="error.set(null)"
+      />
+      <button
+        type="submit"
+        class="btn ghost"
+        [disabled]="disabled() || busy() || !code.value.trim()"
+      >
+        {{ 'cart.apply' | translate }}
+      </button>
+    </div>
+    @if (error(); as failure) {
+      <p class="app-field-error" role="alert" [id]="inputId() + '-err'">
+        {{ failure.translate ? (failure.text | translate) : failure.text }}
+      </p>
+    }
   </form>
-}
-@if (error(); as failure) {
-  <p class="coupon-error" role="alert">
+} @else if (error(); as failure) {
+  <p class="app-field-error" role="alert">
     {{ failure.translate ? (failure.text | translate) : failure.text }}
   </p>
 }

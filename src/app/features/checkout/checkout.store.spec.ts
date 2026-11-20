@@ -254,6 +254,7 @@ describe('Checkout purchase availability', () => {
     store.submit().subscribe({ error: () => undefined });
     expect(store.canRetry()).toBe(true);
     expect(sessionStorage.getItem(ATTEMPT_STORAGE_KEY)).toContain(requests[0]!.key);
+    expect(sessionStorage.getItem(ATTEMPT_STORAGE_KEY)).not.toContain(guestToken!);
 
     // A page refresh: brand-new application state, same sessionStorage.
     TestBed.resetTestingModule();
@@ -266,6 +267,7 @@ describe('Checkout purchase availability', () => {
     restored.submit().subscribe();
     expect(requests).toHaveLength(2);
     expect(requests[1]!.key).toBe(requests[0]!.key);
+    expect(requests[1]!.guestToken).toBe(requests[0]!.guestToken);
   });
 
   it('drops the stored attempt when no invoice was placed', () => {

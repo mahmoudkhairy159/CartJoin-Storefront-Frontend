@@ -9,18 +9,16 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { ChevronRight, LucideAngularModule } from 'lucide-angular';
-import { provideLucideIcons } from '@shared/icons';
 
 import { CatalogApi } from '@core/api/catalog.api';
 import { Faq, FaqCategory } from '@domain/models/storefront.model';
 import { EmptyStateComponent, SkeletonComponent } from '@shared/components';
+import { IconComponent } from '@shared/icons';
 
 /** `/faqs` — help centre: category rail + accordion. Both endpoints are public browsing surfaces. */
 @Component({
   selector: 'app-faqs',
-  imports: [RouterLink, TranslatePipe, SkeletonComponent, EmptyStateComponent, LucideAngularModule],
-  providers: [provideLucideIcons({ ChevronRight })],
+  imports: [RouterLink, TranslatePipe, SkeletonComponent, EmptyStateComponent, IconComponent],
   templateUrl: './faqs.component.html',
   styleUrl: './faqs.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

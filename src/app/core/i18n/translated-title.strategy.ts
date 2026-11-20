@@ -17,6 +17,10 @@ export class TranslatedTitleStrategy extends TitleStrategy {
   private readonly routeTitle = signal({ seo: '', key: '' });
   private started = false;
 
+  setResolvedTitle(title: string): void {
+    this.routeTitle.update((current) => ({ ...current, seo: title }));
+  }
+
   /**
    * Start after the router is constructed. Loading settings or translations
    * during router construction would re-enter it through the HTTP interceptors.
@@ -50,11 +54,13 @@ export class TranslatedTitleStrategy extends TitleStrategy {
         const siteName = settings.siteName();
         const page = seo || (key && translator.instant(key));
         this.title.setTitle(
-          seo && !settings.design()?.site_name
+          seo && !siteName
             ? seo
-            : page && page !== siteName && !page.endsWith(` · ${siteName}`)
-              ? `${page} · ${siteName}`
-              : siteName,
+            : !siteName
+              ? page || ''
+              : page && page !== siteName && !page.endsWith(` · ${siteName}`)
+                ? `${page} · ${siteName}`
+                : siteName,
         );
       },
       { injector: this.injector },

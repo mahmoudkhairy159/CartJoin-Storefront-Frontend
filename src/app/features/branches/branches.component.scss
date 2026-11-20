@@ -1,4 +1,4 @@
-/* Branches: three-up cards with photo, hours, phone and a pick-up badge. */
+/* Branches: three-up cards with tenant photo (when supplied), hours, phone and a pick-up badge. */
 :host {
   display: block;
 }
@@ -8,24 +8,31 @@
 }
 
 .crumbs {
-  font-size: 12px;
-  color: var(--ink-2);
+  font-size: var(--cj-text-sm);
+  color: var(--muted);
   display: flex;
   gap: 8px;
-  letter-spacing: 0;
-  text-transform: none;
+  flex-wrap: wrap;
+
+  a {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--ink);
+      text-decoration: underline;
+    }
+  }
+
+  [aria-current='page'] {
+    color: var(--ink);
+  }
 }
 
 h1 {
-  font-size: clamp(40px, 6vw, 88px);
-  font-weight: 400;
+  font-size: clamp(var(--cj-text-3xl), 5vw, var(--cj-text-5xl));
   margin: 12px 0 8px;
-
-  em {
-    color: inherit;
-    font-style: normal;
-    font-weight: 400;
-  }
+  text-wrap: balance;
 }
 
 .intro {
@@ -40,35 +47,33 @@ h1 {
 }
 
 .branch {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
   overflow: hidden;
-  background: var(--paper-3);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
 
   .ph {
+    display: block;
+    inline-size: 100%;
     aspect-ratio: 16 / 10;
-    background-color: var(--paper-2);
-    background-image: var(--img, none), var(--c, none);
-    transition:
-      color 160ms var(--ease),
-      background-color 160ms var(--ease),
-      border-color 160ms var(--ease),
-      opacity 160ms var(--ease);
+    object-fit: cover;
+    background-color: var(--sunken);
   }
 
   .bd {
     padding: 24px;
   }
 
-  h3 {
-    font-size: 30px;
-    font-weight: 400;
-    margin: 8px 0 4px;
+  .nm {
+    font: 600 var(--cj-text-lg) / 1.35 var(--font-body);
+    color: var(--ink);
+    margin: 0 0 4px;
   }
 
   p {
-    color: var(--ink-2);
-    font-size: 14px;
+    color: var(--text);
+    font-size: var(--cj-text-md);
     margin-block-end: 8px;
   }
 
@@ -76,8 +81,8 @@ h1 {
     display: flex;
     gap: 8px;
     align-items: center;
-    color: var(--ink-2);
-    font-size: 12px;
+    color: var(--muted);
+    font-size: var(--cj-text-sm);
     margin-block-start: 4px;
 
     a:hover {
@@ -108,13 +113,13 @@ h1 {
   width: 80%;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1279.98px) {
   .branches {
     grid-template-columns: 1fr;
   }
 }
 
-@media (width < 768px) {
+@media (max-width: 767.98px) {
   .branch a[href^='tel:'] {
     display: inline-flex;
     align-items: center;

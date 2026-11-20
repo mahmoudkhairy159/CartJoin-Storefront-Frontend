@@ -2,25 +2,22 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { ArrowUpRight, LucideAngularModule, Search } from 'lucide-angular';
-import { provideLucideIcons } from '@shared/icons';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 
 import { CatalogApi } from '@core/api/catalog.api';
-import { gradientFor, photoUrl } from '@core/placeholders';
+import { photoUrl } from '@core/placeholders';
 import { Vendor } from '@domain/models/catalog.model';
-import { EmptyStateComponent, SkeletonComponent } from '@shared/components';
-import { initialOf, pad2 } from '../catalog-common/product-view';
+import { EmptyStateComponent, PhotoComponent, SkeletonComponent } from '@shared/components';
+import { IconComponent } from '@shared/icons';
 
 /**
- * `/vendor` — the maisons directory as an editorial list. `GET vendors` is a
+ * `/vendor` — the vendor directory as a list of media cells. `GET vendors` is a
  * public browsing surface, so guests browse the same directory signed-in
  * customers do.
  */
 @Component({
   selector: 'app-vendor-list',
-  imports: [RouterLink, TranslatePipe, SkeletonComponent, EmptyStateComponent, LucideAngularModule],
-  providers: [provideLucideIcons({ ArrowUpRight, Search })],
+  imports: [RouterLink, TranslatePipe, SkeletonComponent, EmptyStateComponent, IconComponent, PhotoComponent],
   templateUrl: './vendor-list.component.html',
   styleUrl: './vendor.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,9 +32,6 @@ export class VendorListComponent {
   readonly loading = signal(false);
   readonly search = signal('');
 
-  readonly pad2 = pad2;
-  readonly initialOf = initialOf;
-
   constructor() {
     this.load('');
     this.search$
@@ -51,12 +45,8 @@ export class VendorListComponent {
     this.search$.next(value.trim());
   }
 
-  logo(vendor: Vendor, index: number): string {
-    return photoUrl(vendor.logo_url, 'vendors', vendor.id ?? index);
-  }
-
-  gradient(vendor: Vendor, index: number): string {
-    return gradientFor(vendor.id ?? index);
+  logo(vendor: Vendor): string {
+    return photoUrl(vendor.logo_url, 'vendors', vendor.id ?? 0);
   }
 
   since(vendor: Vendor): string | null {

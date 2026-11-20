@@ -4,6 +4,7 @@ import { Observable, concatMap, map } from 'rxjs';
 import {
   Cart,
   CartItem,
+  GiftCardApplication,
   ShippingEstimateRequest,
   ShippingMethod,
 } from '@domain/models/commerce.model';
@@ -67,11 +68,19 @@ export class CartApi {
   }
 
   applyGiftCard(code: string, requestedAmount?: string): Observable<Cart | undefined> {
-    return this.api.post<Cart>('cart/gift-cards', { code, requested_amount: requestedAmount });
+    return this.api
+      .post<GiftCardApplication>('cart/gift-cards', { code, requested_amount: requestedAmount })
+      .pipe(concatMap(() => this.get()));
+  }
+
+  applyOwnedGiftCard(publicId: string): Observable<Cart | undefined> {
+    return this.api
+      .post<GiftCardApplication>('cart/gift-cards', { public_id: publicId })
+      .pipe(concatMap(() => this.get()));
   }
 
   removeGiftCard(applicationId: number): Observable<Cart | undefined> {
-    return this.api.delete<Cart>(`cart/gift-cards/${applicationId}`);
+    return this.api.delete<void>(`cart/gift-cards/${applicationId}`).pipe(concatMap(() => this.get()));
   }
 
   shippingEstimate(payload: ShippingEstimateRequest): Observable<ShippingMethod[]> {
@@ -161,10 +170,10 @@ export class CartApi {
         idempotency_key: idempotencyKey,
       },
       { headers: { 'Idempotency-Key': idempotencyKey } },
-    );
+    ).pipe(concatMap(() => this.get()));
   }
 
   removeLoyalty(): Observable<Cart | undefined> {
-    return this.api.delete<Cart>('cart/loyalty-redemption');
+    return this.api.delete('cart/loyalty-redemption').pipe(concatMap(() => this.get()));
   }
 }

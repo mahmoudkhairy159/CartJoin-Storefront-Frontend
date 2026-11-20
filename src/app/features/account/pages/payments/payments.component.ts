@@ -16,8 +16,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
-import { ArrowRight, ImageUp, LucideAngularModule, Upload } from 'lucide-angular';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, defaultIfEmpty, finalize, forkJoin, map, of } from 'rxjs';
 
 import { TestPaymentComponent } from '../../../commerce-common/test-payment.component';
@@ -38,9 +37,9 @@ import {
   SkeletonComponent,
   StatusBadgeComponent,
 } from '@shared/components';
-import { provideLucideIcons } from '@shared/icons';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { AccountStore } from '../../account.store';
+import { IconComponent } from '@shared/icons';
 
 type HistoryState<T> =
   { status: 'loading' | 'error'; page: null } | { status: 'ready'; page: Paginated<T> };
@@ -61,9 +60,8 @@ type RefundRail = 'wallet' | 'giftCard' | 'original' | 'unknown';
     SkeletonComponent,
     EmptyStateComponent,
     StatusBadgeComponent,
-    LucideAngularModule,
+    IconComponent,
   ],
-  providers: [provideLucideIcons({ ArrowRight, ImageUp, Upload })],
   templateUrl: './payments.component.html',
   styleUrl: './payments.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -73,6 +71,7 @@ export class PaymentsComponent {
   private readonly account = inject(AccountStore);
   private readonly route = inject(ActivatedRoute);
   private readonly drawer = inject(DrawerService);
+  private readonly translate = inject(TranslateService);
   private readonly toast = inject(ToastService);
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
@@ -229,7 +228,7 @@ export class PaymentsComponent {
     this.proofFile.set(null);
     this.proofNote.set('');
     this.proofUploadFailed.set(false);
-    this.drawer.open(template);
+    this.drawer.open(template, undefined, this.translate.instant('account.uploadProof'));
   }
 
   onDrop(event: DragEvent): void {

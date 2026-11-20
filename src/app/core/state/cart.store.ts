@@ -1,3 +1,5 @@
+import { isCmsEditorPreview } from './cms-editor-preview-path';
+import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { Observable, defer, filter, finalize, shareReplay, tap, throwError } from 'rxjs';
 
@@ -45,6 +47,7 @@ export class CartStore {
   });
 
   constructor() {
+    if (isCmsEditorPreview(inject(DOCUMENT).location.pathname)) return;
     effect(() => {
       this.session.isAuthenticated();
       this.preferences.language();

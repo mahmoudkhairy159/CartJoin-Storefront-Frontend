@@ -11,7 +11,6 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { LucideAngularModule, Paperclip, Plus } from 'lucide-angular';
 import { finalize, map } from 'rxjs';
 
 import { EngagementApi } from '@core/api/engagement.api';
@@ -25,9 +24,9 @@ import {
   SkeletonComponent,
   StatusBadgeComponent,
 } from '@shared/components';
-import { provideLucideIcons } from '@shared/icons';
 import { FieldErrorComponent } from '../../../commerce-common/field-error.component';
 import { touchAll } from '../../../commerce-common/form.utils';
+import { IconComponent } from '@shared/icons';
 
 /** Priorities as the backend enum persists them (`tinyInteger`, first value 1). */
 const PRIORITIES = [
@@ -52,9 +51,8 @@ const PRIORITIES = [
     EmptyStateComponent,
     StatusBadgeComponent,
     FieldErrorComponent,
-    LucideAngularModule,
+    IconComponent,
   ],
-  providers: [provideLucideIcons({ Paperclip, Plus })],
   templateUrl: './support.component.html',
   styleUrl: './support.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

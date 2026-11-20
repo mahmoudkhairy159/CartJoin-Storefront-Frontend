@@ -1,0 +1,64 @@
+@use '../../acct-page';
+
+/* Gift card purchase form and purchase detail: one column of shared fields. */
+fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--cj-space-4);
+  max-inline-size: 36rem;
+}
+
+fieldset > .btn {
+  justify-self: start;
+}
+
+.notice {
+  display: grid;
+  gap: var(--cj-space-3);
+  justify-items: start;
+  padding: var(--cj-space-5);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--sunken);
+  color: var(--text);
+  font-size: var(--cj-text-md);
+
+  p {
+    margin: 0;
+  }
+}
+
+.summary {
+  display: grid;
+  gap: var(--cj-space-3);
+  margin: 0 0 var(--cj-space-5);
+
+  div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--cj-space-3);
+    padding-block-end: var(--cj-space-3);
+    border-block-end: 1px solid var(--hairline);
+  }
+
+  dt {
+    color: var(--muted);
+    font-size: var(--cj-text-sm);
+  }
+
+  dd {
+    margin: 0;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cj-space-3);
+  margin-block-start: var(--cj-space-4);
+}

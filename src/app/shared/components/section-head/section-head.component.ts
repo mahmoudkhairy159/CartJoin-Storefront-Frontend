@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 
+import { IconComponent } from '@shared/icons';
+
 export interface TitlePart {
   text: string;
   /** Legacy phrase boundary; every part shares the same display treatment. */
@@ -11,31 +13,23 @@ export interface TitlePart {
 /** Translated section heading with a quiet navigation link. */
 @Component({
   selector: 'app-section-head',
-  imports: [RouterLink, TranslatePipe],
+  imports: [RouterLink, TranslatePipe, IconComponent],
   template: `
     <div class="sec-head">
       <div>
         @if (label(); as l) {
           <span class="idx-lbl">{{ l }}</span>
         }
-        <h2 class="display vero">
-          <span class="ln">
-            <span>
-              @for (part of titleParts(); track $index) {
-                @if (part.em) {
-                  <span>{{ part.text }}</span>
-                } @else {
-                  {{ part.text }}
-                }
-              }
-            </span>
-          </span>
+        <h2 class="display">
+          @for (part of titleParts(); track $index) {
+            {{ part.text }}
+          }
         </h2>
       </div>
       @if (moreLink(); as link) {
         <a class="more" [routerLink]="link">
           {{ moreLabel() || ('common.viewAll' | translate) }}
-          <em aria-hidden="true">→</em>
+          <app-icon name="arrow-right" />
         </a>
       }
     </div>
@@ -47,28 +41,34 @@ export interface TitlePart {
 
     .idx-lbl {
       display: inline-flex;
-      margin-block-end: 16px;
+      margin-block-end: 8px;
+      font-size: var(--cj-text-sm);
+      color: var(--muted);
     }
 
-    .more em {
-      display: inline-block;
-      transition:
-        color 160ms var(--ease),
-        background-color 160ms var(--ease),
-        border-color 160ms var(--ease),
-        opacity 160ms var(--ease);
+    h2 {
+      text-wrap: balance;
     }
 
-    .more:hover em {
-      transform: none;
+    .more {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-block-size: 44px;
     }
 
-    :host-context(html[dir='rtl']) .more em {
-      transform: scaleX(-1);
+    .more app-icon {
+      transition: translate var(--dur-fast) var(--ease);
     }
 
-    :host-context(html[dir='rtl']) .more:hover em {
-      transform: scaleX(-1);
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      .more:hover app-icon {
+        translate: 2px 0;
+      }
+
+      :host-context([dir='rtl']) .more:hover app-icon {
+        translate: -2px 0;
+      }
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -11,7 +11,6 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { ArrowRight, LucideAngularModule } from 'lucide-angular';
 import { finalize } from 'rxjs';
 
 import { OrdersApi } from '@core/api/orders.api';
@@ -19,7 +18,7 @@ import { SessionStore } from '@core/auth/session.store';
 import { InvoicePaymentStatus } from '@domain/models/commerce.model';
 import { InvoiceStatus, invoiceStatusKey } from '@domain/enums/order-status.enum';
 import { SkeletonComponent } from '@shared/components';
-import { provideLucideIcons } from '@shared/icons';
+import { IconComponent } from '@shared/icons';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { InvoicePaymentActionComponent } from '../../commerce-common/invoice-payment-action.component';
 import { runPaymentPolling } from '../../commerce-common/payment-polling';
@@ -53,9 +52,8 @@ function isTerminalPayment(status: InvoicePaymentStatus): boolean {
     MoneyPipe,
     SkeletonComponent,
     InvoicePaymentActionComponent,
-    LucideAngularModule,
+    IconComponent,
   ],
-  providers: [provideLucideIcons({ ArrowRight })],
   templateUrl: './payment-return.component.html',
   styleUrl: './payment-return.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -21,7 +21,7 @@ import { CheckoutApi } from '@core/api/checkout.api';
 import { OrdersApi } from '@core/api/orders.api';
 import { SessionStore } from '@core/auth/session.store';
 import { TenantService } from '@core/tenant/tenant.service';
-import { InvoicePaymentAction, Payment, PaymentMethod } from '@domain/models/commerce.model';
+import { InvoicePaymentAction, Payment, PaymentMethod, PaymentProvider } from '@domain/models/commerce.model';
 import { runPaymentPolling } from './payment-polling';
 import { TestPaymentComponent } from './test-payment.component';
 
@@ -31,7 +31,7 @@ import { TestPaymentComponent } from './test-payment.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (failed()) {
-      <p role="alert">{{ 'account.invoicePaymentFailed' | translate }}</p>
+      <p class="app-field-error" role="alert">{{ 'account.invoicePaymentFailed' | translate }}</p>
       <button type="button" class="btn sm ghost" (click)="refresh()">
         {{ 'account.refreshPayment' | translate }}
       </button>
@@ -40,17 +40,19 @@ import { TestPaymentComponent } from './test-payment.component';
         <app-test-payment [paymentId]="paymentId" (completed)="paymentSimulated($event)" />
       } @else if (canContinue()) {
         @if (needsMethod()) {
-          <label for="invoice-payment-provider">{{ 'checkout.payment' | translate }}</label>
-          <select id="invoice-payment-provider" [value]="method()" (change)="pickMethod($event)">
-            <option value="">{{ 'account.selectPaymentMethod' | translate }}</option>
-            @for (option of methods(); track option.provider) {
-              <option [value]="option.provider">{{ option.label }}</option>
-            }
-          </select>
+          <div class="field">
+            <label for="invoice-payment-provider">{{ 'checkout.payment' | translate }}</label>
+            <select id="invoice-payment-provider" [value]="method()" (change)="pickMethod($event)">
+              <option value="">{{ 'account.selectPaymentMethod' | translate }}</option>
+              @for (option of methods(); track option.provider) {
+                <option [value]="option.provider">{{ option.label }}</option>
+              }
+            </select>
+          </div>
         }
         <button
           type="button"
-          class="btn sm accent"
+          class="btn sm"
           (click)="resume()"
           [disabled]="busy() || (needsMethod() && !method())"
         >
@@ -98,19 +100,21 @@ import { TestPaymentComponent } from './test-payment.component';
   `,
   styles: `
     :host {
-      display: block;
-      margin-block: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--cj-space-2) var(--cj-space-3);
+      margin-block: var(--cj-space-3);
     }
     :host(:empty) {
       display: none;
     }
-    label,
-    select {
-      margin-inline-end: 8px;
+    p {
+      flex-basis: 100%;
+      margin: 0;
     }
-    button,
-    a {
-      margin-block: 4px;
+    .field {
+      min-width: min(240px, 100%);
     }
   `,
 })
@@ -129,6 +133,7 @@ export class InvoicePaymentActionComponent {
   private stopPolling: (() => void) | null = null;
 
   readonly invoiceId = input.required<number>();
+  readonly allowedProviders = input<readonly PaymentProvider[] | null>(null);
   readonly completed = output<Payment>();
   private readonly scope = computed(() =>
     this.session.isAuthenticated()
@@ -211,7 +216,10 @@ export class InvoicePaymentActionComponent {
       if (!scope || !this.needsMethod()) return;
       const request = this.checkout.paymentMethods().subscribe({
         next: (methods) => {
-          if (scope === this.scope()) this.methods.set(methods);
+          if (scope === this.scope()) {
+            const allowed = this.allowedProviders();
+            this.methods.set(allowed ? methods.filter((method) => allowed.includes(method.provider)) : methods);
+          }
         },
         error: () => {
           if (scope === this.scope()) this.failed.set(true);
