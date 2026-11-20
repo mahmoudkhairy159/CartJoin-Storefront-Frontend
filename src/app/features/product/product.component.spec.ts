@@ -100,7 +100,7 @@ describe('ProductComponent quantity pricing', () => {
           },
         },
         { provide: PreferencesStore, useValue: { language: () => 'en', currencyId: () => null } },
-        { provide: SessionStore, useValue: { isAuthenticated: signal(true) } },
+        { provide: SessionStore, useValue: { isAuthenticated: signal(true), customer: signal({ id: 7, name: 'Buyer' }) } },
         { provide: CartStore, useValue: { purchasesPaused: signal(false) } },
         { provide: FeatureAccessStore, useValue: { scope: () => null } },
         { provide: StorefrontSettingsStore, useValue: { previewBanners: () => undefined } },

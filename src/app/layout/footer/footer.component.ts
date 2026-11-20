@@ -1,18 +1,18 @@
 import { AppImageComponent } from '@cartjoin/dashboard-core/image';
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { catchError, of } from 'rxjs';
 
 import { ShoppingMeasurementStore } from '@core/measurement/shopping-measurement.store';
 import { ReferenceApi } from '@core/api/reference.api';
+import { Pagination } from '@core/models/paginated.model';
 import { PreferencesStore } from '@core/preferences/preferences.store';
 import { StorefrontSettingsStore, menuItems } from '@core/state/storefront-settings.store';
 import { Currency } from '@domain/models/customer.model';
 import { cmsPagePath } from '@features/cms/cms-paths';
 import { CmsMenuComponent } from '../cms-menu/cms-menu.component';
+import { PageNavComponent } from '@shared/components/page-nav/page-nav.component';
 
 interface SocialLink {
   key: string;
@@ -28,7 +28,7 @@ interface SocialLink {
  */
 @Component({
   selector: 'app-footer',
-  imports: [AppImageComponent, RouterLink, TranslatePipe, CmsMenuComponent],
+  imports: [AppImageComponent, RouterLink, TranslatePipe, CmsMenuComponent, PageNavComponent],
   template: `
     @let storeName = siteName() || ('app.name' | translate);
     <footer class="site">
@@ -85,7 +85,7 @@ interface SocialLink {
             <a routerLink="/account/loyalty">{{ 'footer.loyalty' | translate }}</a>
             <a routerLink="/account/gift-cards">{{ 'footer.giftCards' | translate }}</a>
           </nav>
-          @if (currencies().length > 1) {
+          @if ((currencyPagination()?.total ?? currencies().length) > 1) {
             <div>
               <h2 id="footer-currency">{{ 'footer.currency' | translate }}</h2>
               <div class="chips currencies" role="group" aria-labelledby="footer-currency">
@@ -99,17 +99,20 @@ interface SocialLink {
                     {{ c.code }}
                   </button>
                 }
-                @if (currencies().length > visibleCurrencies().length || currenciesExpanded()) {
+                @if (currencies().length > visibleCurrencies().length || currenciesExpanded() || (currencyPagination()?.last_page ?? 0) > 1) {
                   <button
                     type="button"
                     class="chip"
                     [attr.aria-expanded]="currenciesExpanded()"
-                    (click)="currenciesExpanded.set(!currenciesExpanded())"
+                    (click)="toggleCurrencies()"
                   >
                     {{ (currenciesExpanded() ? 'footer.less' : 'footer.more') | translate }}
                   </button>
                 }
               </div>
+              @if (currenciesExpanded()) {
+                <app-page-nav [pagination]="currencyPagination()" [busy]="currencyLoading()" (pageChange)="currencyPage.set($event)" />
+              }
             </div>
           }
         </div>
@@ -256,6 +259,10 @@ export class FooterComponent {
   private readonly prefs = inject(PreferencesStore);
 
   readonly currencies = signal<Currency[]>([]);
+  readonly currencyPage = signal(1);
+  readonly currencyPagination = signal<Pagination | null>(null);
+  readonly currencyLoading = signal(true);
+  private readonly currentCurrency = signal<Currency | null>(null);
   readonly currenciesExpanded = signal(false);
   readonly shopLinks = computed(() => menuItems(this.settings.footerMenu()));
   private readonly router = inject(Router);
@@ -276,13 +283,34 @@ export class FooterComponent {
   readonly year = new Date().getFullYear();
 
   constructor() {
-    this.reference
-      .currencies()
-      .pipe(
-        catchError(() => of([] as Currency[])),
-        takeUntilDestroyed(),
-      )
-      .subscribe((list) => this.currencies.set(list));
+    effect((cleanup) => {
+      this.prefs.language();
+      this.currencyLoading.set(true);
+      const request = this.reference.currencyPage(this.currencyPage()).subscribe({
+        next: (page) => {
+          this.currencies.set(page.items);
+          this.currencyPagination.set(page.pagination);
+          this.currencyLoading.set(false);
+        },
+        error: () => this.currencyLoading.set(false),
+      });
+      cleanup(() => request.unsubscribe());
+    });
+
+    effect((cleanup) => {
+      this.prefs.language();
+      const id = this.prefs.currencyId();
+      const present = this.currencies().find((currency) => currency.id === id);
+      if (!id || present) {
+        this.currentCurrency.set(present ?? null);
+        return;
+      }
+      const request = this.reference.currency(id).subscribe({
+        next: (currency) => this.currentCurrency.set(currency ?? null),
+        error: () => this.currentCurrency.set(null),
+      });
+      cleanup(() => request.unsubscribe());
+    });
   }
 
   /**
@@ -300,8 +328,17 @@ export class FooterComponent {
     const active = ranked.find((c) => this.isCurrent(c));
     const extra =
       active && this.popularityRank(active) >= FooterComponent.POPULAR_CURRENCIES.length ? 1 : 0;
-    return ranked.slice(0, FooterComponent.POPULAR_CURRENCIES.length + extra);
+    const visible = ranked.slice(0, FooterComponent.POPULAR_CURRENCIES.length + extra);
+    const selected = this.currentCurrency();
+    return selected && this.isCurrent(selected) && !visible.some((currency) => currency.id === selected.id)
+      ? [...visible, selected]
+      : visible;
   });
+
+  toggleCurrencies(): void {
+    this.currenciesExpanded.update((expanded) => !expanded);
+    if (!this.currenciesExpanded()) this.currencyPage.set(1);
+  }
 
   private popularityRank(currency: Currency): number {
     const index = FooterComponent.POPULAR_CURRENCIES.indexOf(currency.code);

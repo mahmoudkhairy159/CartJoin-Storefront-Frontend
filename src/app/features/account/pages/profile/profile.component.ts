@@ -23,7 +23,6 @@ import { ToastService } from '@core/notifications/toast.service';
 import { PreferencesStore } from '@core/preferences/preferences.store';
 import { ThemeService } from '@core/preferences/theme.service';
 import { CustomerAddress } from '@domain/models/customer.model';
-import { SkeletonComponent } from '@shared/components';
 import {
   AddressFormComponent,
   AddressFormGroup,
@@ -48,7 +47,6 @@ import { IconComponent } from '@shared/icons';
     MarketingConsentComponent,
     ReactiveFormsModule,
     TranslatePipe,
-    SkeletonComponent,
     AddressFormComponent,
     FieldErrorComponent,
     IconComponent,

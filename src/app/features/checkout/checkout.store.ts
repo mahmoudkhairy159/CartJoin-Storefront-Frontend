@@ -11,7 +11,6 @@ import {
   lastValueFrom,
   map,
   of,
-  switchMap,
   tap,
   throwError,
 } from 'rxjs';
@@ -19,6 +18,7 @@ import {
 import { AccountApi } from '@core/api/account.api';
 import { CartApi } from '@core/api/cart.api';
 import { CheckoutApi } from '@core/api/checkout.api';
+import { AreaLevel } from '@core/api/reference.api';
 import { CartStore } from '@core/state/cart.store';
 import { PurchaseAvailabilityStore } from '@core/state/purchase-availability.store';
 import { SessionStore } from '@core/auth/session.store';
@@ -31,7 +31,7 @@ import {
   PaymentProvider,
   ShippingMethod,
 } from '@domain/models/commerce.model';
-import { CheckoutAddress, CustomerAddress } from '@domain/models/customer.model';
+import { AreaEntry, CheckoutAddress, CustomerAddress } from '@domain/models/customer.model';
 import { addMoney, compareMoney, percent } from '@domain/money';
 
 export type CheckoutStep = 1 | 2 | 3 | 4;
@@ -352,42 +352,18 @@ export class CheckoutStore {
 
   /** Resolve country/state/city objects for a saved address (ids only from the API). */
   private hydrateAddress(address: CustomerAddress): Observable<CustomerAddress> {
-    const { country_id: countryId, state_id: stateId, city_id: cityId } = address;
-    const withStreet = {
+    const resolve = (level: AreaLevel, id: number | undefined, embedded?: AreaEntry | null) =>
+      embedded || !id ? of(embedded ?? null) : this.accountApi.area(level, id).pipe(catchError(() => of(null)));
+
+    return forkJoin({
+      country: resolve('countries', address.country_id, address.country),
+      state: resolve('states', address.state_id, address.state),
+      city: resolve('cities', address.city_id, address.city),
+    }).pipe(map((areas) => ({
       ...address,
+      ...areas,
       address_line_1: address.address ?? address.address_line_1,
-    };
-    if (!countryId) {
-      return of(withStreet);
-    }
-    return this.accountApi.countries().pipe(
-      switchMap((countries) => {
-        const hydrated = {
-          ...withStreet,
-          country: countries.find((c) => c.id === countryId) ?? null,
-        };
-        if (!stateId) {
-          return of(hydrated);
-        }
-        return this.accountApi.states(countryId).pipe(
-          switchMap((states) => {
-            const withState = {
-              ...hydrated,
-              state: states.find((s) => s.id === stateId) ?? null,
-            };
-            if (!cityId) {
-              return of(withState);
-            }
-            return this.accountApi.cities(stateId).pipe(
-              map((cities) => ({
-                ...withState,
-                city: cities.find((c) => c.id === cityId) ?? null,
-              })),
-            );
-          }),
-        );
-      }),
-    );
+    })));
   }
 
   loadPaymentMethods(): void {

@@ -6,8 +6,10 @@ import {
   type ReferenceCacheParams,
 } from '@cartjoin/dashboard-core/reference-cache';
 import { Observable, catchError, map, of } from 'rxjs';
+import { offsetPageParams } from '@cartjoin/dashboard-core/pagination';
 
 import { AreaEntry, Currency } from '@domain/models/customer.model';
+import { Paginated } from '@core/models/paginated.model';
 import { Branch } from '@domain/models/storefront.model';
 import { PreferencesStore } from '@core/preferences/preferences.store';
 import { isCmsEditorPreview } from '@core/state/cms-editor-preview-path';
@@ -24,6 +26,7 @@ export const DEFAULT_CUSTOMER_AUTH_CONFIG = {
 };
 
 type CustomerAuthConfig = typeof DEFAULT_CUSTOMER_AUTH_CONFIG;
+export type AreaLevel = 'countries' | 'states' | 'cities';
 
 /**
  * Reference data shared by the layout and the checkout/address forms:
@@ -47,25 +50,33 @@ export class ReferenceApi {
   }
 
   currencies(): Observable<Currency[]> {
-    // The index paginates at 10 by default — ask for the full active list so
-    // the footer switcher has every currency, not just the first page.
-    return this.read('currencies', { per_page: 250 }, () =>
-      this.api.get<ListEnvelope<Currency>>('currencies', { params: { per_page: 250 } }))
-      .pipe(map(asArray));
+    return this.currencyPage().pipe(map((page) => page.items));
   }
 
-  countries(): Observable<AreaEntry[]> {
-    // Same full-catalogue + ascending fix as AccountApi: the Area index
-    // paginates at 15 name-descending, hiding Egypt on an Egyptian storefront.
-    return this.areas('countries');
+  currencyPage(page = 1): Observable<Paginated<Currency>> {
+    const params = offsetPageParams(page, 24);
+    return this.read('currencies', params, () => this.api.list<Currency>('currencies', { params }));
   }
 
-  states(countryId: number): Observable<AreaEntry[]> {
-    return this.areas('states', { country_id: countryId });
+  currency(id: number): Observable<Currency | undefined> {
+    return this.read('currencies', { id }, () => this.api.get<Currency>(`currencies/${id}`));
   }
 
-  cities(stateId: number): Observable<AreaEntry[]> {
-    return this.areas('cities', { state_id: stateId });
+  areaPage(level: AreaLevel, parent?: number, page = 1, search = ''): Observable<Paginated<AreaEntry>> {
+    const params = {
+      ...offsetPageParams(page, 30),
+      country_id: level === 'states' ? parent : undefined,
+      state_id: level === 'cities' ? parent : undefined,
+      search: search || undefined,
+    };
+    const load = () => this.api.list<AreaEntry>(`area/${level}`, { params });
+    return search ? load() : this.read('geography', { level, ...params }, load);
+  }
+
+  area(level: AreaLevel, id: number): Observable<AreaEntry | undefined> {
+    return this.read('geography', { level, id }, () =>
+      this.api.get<AreaEntry>(`area/${level}/${id}`),
+    );
   }
 
   branches(): Observable<Branch[]> {
@@ -100,10 +111,4 @@ export class ReferenceApi {
     );
   }
 
-  private areas(level: 'countries' | 'states' | 'cities', parent: Record<string, number> = {}): Observable<AreaEntry[]> {
-    const params = { ...parent, per_page: 300 };
-    return this.read('geography', { level, ...params }, () =>
-      this.api.list<AreaEntry>(`area/${level}`, { params }),
-    ).pipe(map((page) => [...page.items].sort((a, b) => a.name.localeCompare(b.name))));
-  }
 }

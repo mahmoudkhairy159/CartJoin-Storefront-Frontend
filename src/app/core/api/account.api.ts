@@ -9,7 +9,7 @@ import {
   UpdateProfilePayload,
 } from '@domain/models/customer.model';
 import { ApiClient } from './api-client.service';
-import { ReferenceApi } from './reference.api';
+import { AreaLevel, ReferenceApi } from './reference.api';
 
 /**
  * `me/*` and `area/*` — profile, preferences, address book and the
@@ -88,16 +88,7 @@ export class AccountApi {
   }
 
   /* ---------- Areas (country → state → city) ---------- */
-  countries(): Observable<AreaEntry[]> {
-    return this.reference.countries();
-  }
-
-  /** The backend filter key is `country_id` (snake_case, like every other list filter). */
-  states(countryId: number): Observable<AreaEntry[]> {
-    return this.reference.states(countryId);
-  }
-
-  cities(stateId: number): Observable<AreaEntry[]> {
-    return this.reference.cities(stateId);
+  area(level: AreaLevel, id: number): Observable<AreaEntry | undefined> {
+    return this.reference.area(level, id);
   }
 }

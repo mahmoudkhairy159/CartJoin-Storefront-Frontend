@@ -48,63 +48,22 @@
 
   <div class="field" [class.ok]="isOk('country_id')">
     <label for="addr-country">{{ 'checkout.country' | translate }}</label>
-    <select
-      id="addr-country"
-      aria-describedby="addr-country-err"
-      formControlName="country_id"
-      autocomplete="country"
-      [attr.aria-busy]="loadingCountries()"
-    >
-      <option [ngValue]="null">
-        {{ (loadingCountries() ? 'common.loading' : 'checkout.select') | translate }}
-      </option>
-      @for (country of countries(); track country.id) {
-        <option [ngValue]="country.id">{{ country.name }}</option>
-      }
-    </select>
+    <app-area-select fieldId="addr-country" level="countries" autocomplete="country"
+      describedBy="addr-country-err" [control]="form().controls.country_id"
+      (selectedChange)="selectedCountry.set($event)" />
     <app-field-error [control]="form().controls.country_id" errorId="addr-country-err" />
   </div>
   <div class="field" [class.ok]="isOk('state_id')">
     <label for="addr-state">{{ 'checkout.state' | translate }}</label>
-    <select
-      id="addr-state"
-      formControlName="state_id"
-      autocomplete="address-level1"
-      [attr.aria-busy]="loadingStates()"
-    >
-      <option [ngValue]="null">
-        {{ (loadingStates() ? 'common.loading' : 'checkout.select') | translate }}
-      </option>
-      @for (state of states(); track state.id) {
-        <option [ngValue]="state.id">{{ state.name }}</option>
-      }
-    </select>
+    <app-area-select fieldId="addr-state" level="states" autocomplete="address-level1"
+      [control]="form().controls.state_id" [parentId]="countryId()"
+      (selectedChange)="selectedState.set($event)" />
   </div>
   <div class="field" [class.ok]="isOk('city_id')">
     <label for="addr-city">{{ 'checkout.city' | translate }}</label>
-    @if (cities().length > 6) {
-      <input
-        type="search"
-        class="city-search"
-        [attr.aria-label]="'discovery.findCity' | translate"
-        [placeholder]="'discovery.findCity' | translate"
-        [value]="citySearch()"
-        (input)="citySearch.set($any($event.target).value)"
-      />
-    }
-    <select
-      id="addr-city"
-      formControlName="city_id"
-      autocomplete="address-level2"
-      [attr.aria-busy]="loadingCities()"
-    >
-      <option [ngValue]="null">
-        {{ (loadingCities() ? 'common.loading' : 'checkout.select') | translate }}
-      </option>
-      @for (city of matchingCities(); track city.id) {
-        <option [ngValue]="city.id">{{ city.name }}</option>
-      }
-    </select>
+    <app-area-select fieldId="addr-city" level="cities" autocomplete="address-level2"
+      [control]="form().controls.city_id" [parentId]="stateId()"
+      (selectedChange)="selectedCity.set($event)" />
   </div>
   <div class="field">
     <label for="addr-postal">{{ 'checkout.postalCode' | translate }}</label>

@@ -20,7 +20,7 @@ import { FeatureAccessStore, REVIEW_CREATE } from '@core/state/feature-access.st
 import { orderStep } from '@domain/enums/order-status.enum';
 import { InvoiceItem, Order } from '@domain/models/commerce.model';
 import { Review } from '@domain/models/engagement.model';
-import { EmptyStateComponent, PhotoComponent, SkeletonComponent } from '@shared/components';
+import { PhotoComponent, SkeletonComponent } from '@shared/components';
 import { FieldErrorComponent } from '../../../commerce-common/field-error.component';
 import { touchAll } from '../../../commerce-common/form.utils';
 import { AccountStore } from '../../account.store';
@@ -49,7 +49,6 @@ interface Posted extends Awaiting {
     TranslatePipe,
     PhotoComponent,
     SkeletonComponent,
-    EmptyStateComponent,
     FieldErrorComponent,
     IconComponent,
   ],
