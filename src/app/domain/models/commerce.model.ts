@@ -130,6 +130,7 @@ export interface PaymentMethod {
 }
 
 export interface CheckoutPayload {
+  wallet_hold_public_id?: string | null;
   email?: string;
   shipping_method_id: number;
   quoted_shipping_cost?: string;
@@ -203,6 +204,7 @@ export interface InvoiceItem {
 }
 
 export interface Order {
+  currency?: string;
   id: number;
   order_number: string;
   status: OrderStatus;
@@ -252,6 +254,7 @@ export interface Payment {
 }
 
 export interface InvoicePaymentAction {
+  reason_code?: string | null;
   state: 'ready' | 'requires_action' | 'awaiting_confirmation' | 'reconciling' | 'paid' | 'closed';
   provider: string | null;
   redirect_url: string | null;
@@ -330,7 +333,7 @@ export interface ReturnEligibility {
   eligible: boolean;
   window_days: number;
   expires_at?: string | null;
-  reasons: { code: string; label: string; requires_photo?: boolean; free_label?: boolean }[];
+  reasons: string[];
   lines: ReturnEligibleLine[];
 }
 
@@ -348,7 +351,7 @@ export interface ReturnEligibleLine {
 export interface ReturnRequestPayload {
   lines: { order_item_id: number; quantity: number }[];
   reason: string;
-  note?: string;
+  notes?: string;
   refund_method: RefundMethod;
   photos?: string[];
   /** Customer drops the parcel at a carrier point instead of a paid pickup. */
@@ -356,15 +359,16 @@ export interface ReturnRequestPayload {
 }
 
 export interface ReturnPreview {
-  refund_amount: string;
-  bonus?: string | null;
-  refund_method: RefundMethod;
-  return_shipping_fee?: string | null;
-  /** Per-method quotes so the wizard can show all three at once. */
-  options?: { refund_method: RefundMethod; amount: string; bonus?: string | null; label?: string }[];
+  eligibility: { eligible: boolean };
+  available_refund_methods: RefundMethod[];
+  refund: {
+    requested_amount: string;
+    legs: { funding_rail: number; destination: number; amount: string; settles_manually: boolean }[];
+  } | null;
 }
 
 export interface OrderReturn {
+  requested_refund_method?: RefundMethod | null;
   id: number;
   return_number: string;
   order_id?: number;
@@ -393,6 +397,7 @@ export interface ReturnShipmentPayload {
 }
 
 export interface Refund {
+  wallet_ledger_public_id?: string | null;
   id: number;
   reference?: string;
   amount: string;

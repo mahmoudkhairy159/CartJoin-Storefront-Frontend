@@ -115,6 +115,7 @@
     @if (ret.refund; as refund) {
       <p class="muted small">
         {{ refund.status_label }}
+        @if (refund.wallet_ledger_public_id) { · {{ 'walletOps.receipt' | translate }} {{ refund.wallet_ledger_public_id }} }
         @if (refund.reference) {
           · {{ refund.reference }}
         }

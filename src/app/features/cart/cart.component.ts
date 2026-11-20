@@ -266,7 +266,7 @@ export class CartComponent implements OnDestroy {
       this.store.refresh();
       return;
     }
-    const signature = JSON.stringify([this.cart()?.id, removing ? hold : preview?.policy_checksum, removing]);
+    const signature = JSON.stringify([this.cart()?.id, removing ? hold : [preview?.quote_revision, preview?.currency_id, preview?.policy_checksum], removing]);
     if (signature !== this.walletIntent?.signature) this.walletIntent = { signature, key: crypto.randomUUID() };
     this.walletBusy.set(true);
     const mutation = removing

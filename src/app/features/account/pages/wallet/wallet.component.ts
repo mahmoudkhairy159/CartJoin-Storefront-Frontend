@@ -7,6 +7,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -21,7 +22,7 @@ import { finalize } from 'rxjs';
 
 import { MoneyApi } from '@core/api/money.api';
 import { ToastService } from '@core/notifications/toast.service';
-import { WalletLedgerEntry } from '@domain/models/money-loyalty.model';
+import { WalletCashback, WalletLedgerEntry } from '@domain/models/money-loyalty.model';
 import { EmptyStateComponent, SkeletonComponent } from '@shared/components';
 import { provideLucideIcons } from '@shared/icons';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
@@ -60,6 +61,11 @@ export class WalletComponent {
   private ledgerRequest = 0;
   readonly ledger = signal<WalletLedgerEntry[]>([]);
   readonly ledgerLoading = signal(false);
+  readonly cashback = signal<WalletCashback[]>([]);
+  readonly cashbackPage = signal(1);
+  readonly cashbackLastPage = signal(1);
+  readonly cashbackError = signal(false);
+  private cashbackRequest = 0;
   readonly claiming = signal(false);
   readonly codeControl: FormControl<string> = this.fb.control('', [
     Validators.required,
@@ -71,7 +77,22 @@ export class WalletComponent {
   });
 
   constructor() {
-    this.store.loadWallet();
+    effect(() => {
+      const scope = this.store.scope();
+      untracked(() => {
+        ++this.ledgerRequest;
+        ++this.cashbackRequest;
+        this.ledger.set([]);
+        this.ledgerFor.set(null);
+        this.page.set(1);
+        this.lastPage.set(1);
+        this.cashback.set([]);
+        this.cashbackError.set(false);
+        this.ledgerLoading.set(false);
+        this.ledgerError.set(false);
+        if (scope) { this.store.loadWallet(); this.loadCashback(1); }
+      });
+    });
     effect(() => {
       const account = this.wallet();
       if (account && this.ledgerFor() !== account.public_id) {
@@ -79,6 +100,24 @@ export class WalletComponent {
         this.loadPage(1);
       }
     });
+  }
+
+  loadCashback(page: number): void {
+    const request = ++this.cashbackRequest;
+    this.cashbackError.set(false);
+    this.store.request(this.api.cashback(page)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: data => {
+        if (request !== this.cashbackRequest) return;
+        this.cashback.set(data?.items ?? []);
+        this.cashbackPage.set(data?.current_page ?? page);
+        this.cashbackLastPage.set(data?.last_page ?? 1);
+      },
+      error: () => { if (request === this.cashbackRequest) this.cashbackError.set(true); },
+    });
+  }
+
+  currencyCode(currencyId: number): string {
+    return this.store.wallets().find(account => account.currency?.id === currencyId)?.currency?.code ?? '#' + currencyId;
   }
 
   claim(): void {
@@ -109,7 +148,7 @@ export class WalletComponent {
   }
 
   isCredit(entry: WalletLedgerEntry): boolean {
-    return entry.direction === 'credit' || (!entry.direction && !entry.amount.startsWith('-'));
+    return entry.direction === 'credit';
   }
 
   loadPage(page: number): void {
@@ -119,7 +158,7 @@ export class WalletComponent {
     this.page.set(page);
     this.ledgerError.set(false);
     this.ledgerLoading.set(true);
-    this.api.walletLedger(publicId, { page, per_page: 20 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.store.request(this.api.walletLedger(publicId, { page, per_page: 20 })).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (response) => {
         if (request !== this.ledgerRequest || this.wallet()?.public_id !== publicId) return;
         this.ledger.set(response.items);

@@ -366,7 +366,23 @@
                 <a class="chip" routerLink="/cart">{{ 'checkout.changeInCart' | translate }}</a>
               </div>
             }
-            <button type="button" class="btn accent block next-btn" (click)="reviewOrder()">
+            @if (walletQuote(); as quote) {
+              @if (quote.eligible) {
+                <button type="button" class="btn" [disabled]="walletBusy()" (click)="changeWallet(false)">
+                  {{ 'cart.useWallet' | translate }} · {{ quote.wallet_amount | money: currency() }}
+                </button>
+                @if (quote.spend_limit_percent != null && quote.spend_limit_percent < 100) {
+                  <p>{{ 'cart.walletLimit' | translate: {percent: quote.spend_limit_percent} }}</p>
+                }
+              }
+            }
+            @if (cart.cart()?.wallet_hold_public_id) {
+              <button type="button" class="btn" [disabled]="walletBusy()" (click)="changeWallet(true)">{{ 'common.remove' | translate }} · {{ 'cart.wallet' | translate }}</button>
+            }
+            @if (walletError()) {
+              <button type="button" class="btn" (click)="refreshWallet()">{{ 'walletOps.retry' | translate }} · {{ 'cart.wallet' | translate }}</button>
+            }
+            <button type="button" class="btn accent block next-btn" [disabled]="walletBusy() || store.shippingLoading()" (click)="reviewOrder()">
               {{ 'checkout.reviewOrder' | translate }}
               <lucide-icon name="arrow-right" class="arrow icon-directional" />
             </button>

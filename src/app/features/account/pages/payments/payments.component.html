@@ -190,6 +190,7 @@
 
 <section class="history-section" aria-labelledby="refund-history-title">
   <h2 class="display" id="refund-history-title">{{ 'account.refundHistory.title' | translate }}</h2>
+  @if (receiptError()) { <p role="alert">{{ 'account.refundHistory.loadFailed' | translate }}</p> }
   @let refunds = refundHistory.state();
   @if (refunds.status === 'loading') {
     <app-skeleton kind="line" [count]="3" />
@@ -220,6 +221,12 @@
             {{ 'account.refundHistory.destination.' + refundRail(refund) | translate }} ·
             {{ refund.created_at | date: 'd MMM yyyy' }}
           </p>
+          <button class="btn sm ghost" type="button" (click)="showReceipt(refund.id)">{{ 'walletOps.receipt' | translate }}</button>
+          @if (receipt()?.id === refund.id) {
+            <p>{{ receipt()?.status_label }}
+              @if (receipt()?.wallet_ledger_public_id; as ledgerId) { · <bdi>{{ ledgerId }}</bdi> }
+            </p>
+          }
           @if (refund.credit_note_id; as creditNoteId) {
             <a
               routerLink="/account/payments"

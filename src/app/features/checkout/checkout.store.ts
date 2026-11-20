@@ -386,6 +386,7 @@ export class CheckoutStore {
       throw new Error('checkout incomplete');
     }
     const payload: CheckoutPayload = {
+      wallet_hold_public_id: this.cartStore.cart()?.wallet_hold_public_id ?? null,
       shipping_method_id: shippingMethodId,
       quoted_shipping_cost: this.selectedShipping()?.cost,
       quote_revision: this.quote()?.revision,

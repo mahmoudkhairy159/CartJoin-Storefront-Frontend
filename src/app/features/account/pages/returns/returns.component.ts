@@ -36,7 +36,6 @@ import {
   ReturnPreview,
   ReturnRequestPayload,
 } from '@domain/models/commerce.model';
-import { addMoney } from '@domain/money';
 import {
   EmptyStateComponent,
   PhotoComponent,
@@ -130,23 +129,16 @@ export class ReturnsComponent {
   readonly dropOff = signal(true);
   readonly submitting = signal(false);
 
-  readonly lines = computed(() => this.eligibility()?.lines ?? []);
+  readonly lines = computed(() => (this.eligibility()?.lines ?? []).map(line => {
+    const item = this.selectedOrder()?.items?.find(item => (item.order_item_id ?? item.id) === line.order_item_id);
+    return { ...line, product_name: item?.product_name ?? line.product_name ?? '#' + line.order_item_id,
+      image: item?.image ?? line.image, unit_price: item?.unit_price ?? line.unit_price,
+      quantity: line.returnable_quantity ?? item?.quantity ?? line.quantity };
+  }));
   readonly selectedLines = computed(() =>
     this.picks()
       .filter((pick) => pick.selected && pick.quantity > 0)
       .map((pick) => ({ order_item_id: pick.orderItemId, quantity: pick.quantity })),
-  );
-  readonly selectedTotal = computed(() =>
-    addMoney(
-      ...this.picks()
-        .filter((pick) => pick.selected)
-        .map((pick) => {
-          const line = this.lines().find((entry) => entry.order_item_id === pick.orderItemId);
-          return line
-            ? String(Number(line.unit_price.replace(/[^\d.-]/g, '')) * pick.quantity)
-            : '0';
-        }),
-    ),
   );
   readonly windowDays = computed(() => {
     const expires = this.eligibility()?.expires_at;
@@ -155,38 +147,19 @@ export class ReturnsComponent {
     }
     return Math.max(0, Math.ceil((new Date(expires).getTime() - Date.now()) / 86_400_000));
   });
-  readonly selectedReason = computed(
-    () => this.eligibility()?.reasons.find((entry) => entry.code === this.reason()) ?? null,
-  );
   readonly refundOptions = computed<RefundOption[]>(() => {
     const preview = this.preview();
-    const base = preview?.refund_amount ?? this.selectedTotal();
-    const fromApi = preview?.options ?? [];
-    const pick = (method: RefundMethod): { amount: string; bonus: string | null } => {
-      const option = fromApi.find((entry) => entry.refund_method === method);
-      if (option) {
-        return { amount: option.amount, bonus: option.bonus ?? null };
-      }
-      if (preview && preview.refund_method === method) {
-        return { amount: preview.refund_amount, bonus: preview.bonus ?? null };
-      }
-      return { amount: base, bonus: null };
-    };
-    return [
-      {
-        method: RefundMethod.OriginalPayment,
-        ...pick(RefundMethod.OriginalPayment),
-        labelKey: 'account.refund.original',
-        hintKey: 'account.refund.originalHint',
-      },
-      {
-        method: RefundMethod.StoreCredit,
-        ...pick(RefundMethod.StoreCredit),
-        labelKey: 'account.refund.storeCredit',
-        hintKey: 'account.refund.storeCreditHint',
-      },
-    ];
+    if (!preview?.refund || !preview.eligibility.eligible) return [];
+    return (preview.available_refund_methods ?? []).filter(method => method === RefundMethod.StoreCredit || method === RefundMethod.OriginalPayment).map(method => ({
+      method,
+      amount: preview.refund!.requested_amount,
+      bonus: null,
+      labelKey: method === RefundMethod.StoreCredit ? 'account.refund.storeCredit' : 'account.refund.original',
+      hintKey: method === RefundMethod.StoreCredit ? 'account.refund.storeCreditHint' : 'account.refund.originalHint',
+    }));
   });
+  readonly previewError = signal(false);
+  private previewRequest = 0;
 
   /* ---------- history ---------- */
   readonly history = signal<OrderReturn[]>([]);
@@ -202,7 +175,7 @@ export class ReturnsComponent {
         this.lookupFailed.set(false);
         const reference = /^\d+$/.test(requested) ? { order_id: requested } : { order_reference: requested };
         return this.store.request(this.orders.invoices({ ...reference, per_page: 1 })).pipe(
-          map((page) => page.items.flatMap((invoice) => invoice.orders ?? []).find((order) =>
+          map((page) => page.items.flatMap((invoice) => (invoice.orders ?? []).map(order => ({ ...order, currency: invoice.currency, items: order.items ?? invoice.items?.filter(item => item.order_id === order.id) }))).find((order) =>
             String(order.id) === requested || order.order_number === requested,
           )),
           catchError(() => {
@@ -228,7 +201,7 @@ export class ReturnsComponent {
         takeUntilDestroyed(this.destroyRef),
       ).subscribe({
         next: (result) => {
-          const orders = result.items.flatMap((invoice) => invoice.orders ?? []);
+          const orders = result.items.flatMap((invoice) => (invoice.orders ?? []).map(order => ({ ...order, currency: invoice.currency, items: order.items ?? invoice.items?.filter(item => item.order_id === order.id) })));
           this.candidateOrders.set(orders);
           this.candidatesPage.set(result.pagination);
           const first = orders[0];
@@ -247,6 +220,7 @@ export class ReturnsComponent {
     this.eligibilityRequest?.unsubscribe();
     this.selectedOrder.set(order);
     this.step.set(1);
+    this.refundMethod.set(RefundMethod.OriginalPayment);
     this.eligibility.set(null);
     this.picks.set([]);
     this.reason.set(null);
@@ -268,9 +242,6 @@ export class ReturnsComponent {
             selected: index === 0,
             quantity: 1,
           })));
-          if (eligibility?.reasons[0] && !this.reason()) {
-            this.reason.set(eligibility.reasons[0].code);
-          }
         },
         error: () => this.eligibility.set(null),
       });
@@ -311,12 +282,8 @@ export class ReturnsComponent {
   }
 
   toRefund(): void {
-    if (!this.reason()) {
+    if (!this.reason()?.trim()) {
       this.toast.show('account.pickReason', { tone: 'danger' });
-      return;
-    }
-    if (this.selectedReason()?.requires_photo && !this.photos().length) {
-      this.toast.show('account.photoRequired', { tone: 'danger' });
       return;
     }
     this.step.set(3);
@@ -389,7 +356,7 @@ export class ReturnsComponent {
 
   submit(): void {
     const order = this.selectedOrder();
-    if (!order || this.submitting()) {
+    if (!order || this.submitting() || this.previewLoading() || !this.refundOptions().some(o => o.method === this.refundMethod())) {
       return;
     }
     this.submitting.set(true);
@@ -436,27 +403,38 @@ export class ReturnsComponent {
   private payload(): ReturnRequestPayload {
     return {
       lines: this.selectedLines(),
-      reason: this.reason() ?? '',
-      note: this.note().trim() || undefined,
+      reason: this.reason()?.trim() ?? '',
+      notes: this.note().trim() || undefined,
       refund_method: this.refundMethod(),
       photos: this.photos().length ? this.photos() : undefined,
       drop_off: this.dropOff(),
     };
   }
 
-  private loadPreview(): void {
+  loadPreview(): void {
     const order = this.selectedOrder();
     if (!order) {
       return;
     }
+    const current = ++this.previewRequest;
+    this.previewError.set(false);
+    this.preview.set(null);
     this.previewLoading.set(true);
     this.orders
       .returnPreview(order.id, this.payload())
       .pipe(
-        finalize(() => this.previewLoading.set(false)),
+        finalize(() => { if (current === this.previewRequest) this.previewLoading.set(false); }),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe({ next: (preview) => this.preview.set(preview ?? null), error: () => undefined });
+      .subscribe({
+        next: preview => {
+          if (current !== this.previewRequest || this.selectedOrder()?.id !== order.id) return;
+          this.preview.set(preview ?? null);
+          const methods = preview?.available_refund_methods ?? [];
+          if (methods.length && !methods.includes(this.refundMethod())) this.chooseRefund(methods[0]!);
+        },
+        error: () => { if (current === this.previewRequest) this.previewError.set(true); },
+      });
   }
 
   private loadHistory(): void {

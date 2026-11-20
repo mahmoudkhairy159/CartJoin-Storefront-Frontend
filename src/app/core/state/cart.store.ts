@@ -127,7 +127,14 @@ export class CartStore {
   }
 
   apply(mutation: Observable<Cart | undefined>): Observable<Cart | undefined> {
-    return mutation.pipe(tap((cart) => cart && this.cartSignal.set(cart)));
+    return defer(() => {
+      const scope = this.purchaseAvailability.scope();
+      const currency = this.preferences.currencyId();
+      return mutation.pipe(
+        filter(() => scope === this.purchaseAvailability.scope() && currency === this.preferences.currencyId()),
+        tap(cart => cart && this.cartSignal.set(cart)),
+      );
+    });
   }
 
   refreshPurchaseAvailability(): void {

@@ -66,7 +66,7 @@ export class GiftCardsComponent {
       return;
     }
     this.validating.set(true);
-    const currency = this.store.primaryWallet()?.currency ?? this.cards()[0]?.currency ?? 'EGP';
+    const currency = this.store.primaryWallet()?.currency?.code ?? this.cards()[0]?.currency ?? 'EGP';
     this.api
       .validateGiftCard(this.codeControl.value.trim(), currency)
       .pipe(

@@ -211,7 +211,7 @@
             <small>{{ 'cart.walletLimit' | translate: { percent: wallet!.spend_limit_percent } }}</small>
           }
         } @else if (previewFailed()) {
-          <button class="btn" (click)="previewRefresh.update(increment)">{{ 'common.retry' | translate }}</button>
+          <button class="btn" (click)="previewRefresh.update(increment)">{{ 'walletOps.retry' | translate }}</button>
         }
         @if (loyaltyPreview(); as loyalty) {
           @if (loyalty.applicable_points > 0) {

@@ -114,7 +114,7 @@
                   </div>
                 </div>
                 <div class="end">
-                  <b class="price">{{ line.unit_price | money }}</b
+                  <b class="price">{{ line.unit_price | money: selectedOrder()?.currency ?? '' }}</b
                   ><br />
                   <input
                     type="checkbox"
@@ -145,26 +145,9 @@
     <!-- step 2 · reason -->
     @if (step() === 2) {
       <div class="body">
-        <div class="reason" role="radiogroup">
-          @for (option of eligibility()?.reasons ?? []; track option.code) {
-            <button
-              type="button"
-              role="radio"
-              [class.on]="reason() === option.code"
-              [attr.aria-checked]="reason() === option.code"
-              (click)="reason.set(option.code)"
-            >
-              {{ option.label }}
-              <small>
-                @if (option.requires_photo) {
-                  {{ 'account.photoRequiredHint' | translate }} ·
-                }
-                {{
-                  (option.free_label ? 'account.freeLabel' : 'account.youPayShipping') | translate
-                }}
-              </small>
-            </button>
-          }
+        <div class="field">
+          <label for="return-reason">{{ 'account.chooseReason' | translate }}</label>
+          <input id="return-reason" maxlength="1000" required [ngModel]="reason()" (ngModelChange)="reason.set($event)" />
         </div>
         <div class="field note">
           <label for="ret-note">{{ 'account.tellVendorMore' | translate }}</label>
@@ -217,12 +200,18 @@
     <!-- step 3 · refund -->
     @if (step() === 3) {
       <div class="body">
-        <p class="muted small">
-          {{
-            'account.refundWhere'
-              | translate: { amount: preview()?.refund_amount ?? selectedTotal() | money }
-          }}
-        </p>
+        @if (preview()?.refund; as quote) {
+          <p>{{ 'account.refundWhere' | translate: { amount: quote.requested_amount | money: selectedOrder()?.currency ?? '' } }}</p>
+          <ul>
+            @for (leg of quote.legs; track $index) {
+              <li>{{ 'walletOps.rail.' + leg.funding_rail | translate }} → {{ 'walletOps.destination.' + leg.destination | translate }}
+                · {{ leg.amount | money: selectedOrder()?.currency ?? '' }}
+                @if (leg.settles_manually) { · {{ 'walletOps.manual' | translate }} }
+              </li>
+            }
+          </ul>
+        }
+        @if (previewError()) { <button type="button" class="btn" (click)="loadPreview()">{{ 'walletOps.retry' | translate }}</button> }
         <div class="refund-opt" role="radiogroup" [attr.aria-busy]="previewLoading()">
           @for (option of refundOptions(); track option.method) {
             <div
@@ -247,18 +236,13 @@
                 @if (option.method === RefundMethod.Exchange) {
                   —
                 } @else {
-                  {{ option.amount | money: 'EGP' : false }}
+                  {{ option.amount | money: selectedOrder()?.currency ?? '' : false }}
                 }
               </b>
               {{ option.labelKey | translate }} · {{ option.hintKey | translate }}
             </div>
           }
         </div>
-        @if (preview()?.return_shipping_fee; as fee) {
-          <p class="muted small">
-            {{ 'account.returnShippingFee' | translate: { amount: fee | money } }}
-          </p>
-        }
         <div class="credit">
           <div>
             <b>{{ 'account.dropOff' | translate }}</b>
@@ -282,7 +266,7 @@
             type="button"
             class="btn accent grow"
             (click)="submit()"
-            [disabled]="submitting()"
+            [disabled]="submitting() || previewLoading() || !refundOptions().length"
           >
             {{ (submitting() ? 'account.submitting' : 'account.submitReturn') | translate }}
             <lucide-icon name="arrow-right" class="arrow icon-directional" />

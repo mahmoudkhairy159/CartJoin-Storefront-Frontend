@@ -54,6 +54,11 @@ import { TestPaymentComponent } from './test-payment.component';
         >
           {{ 'account.resumePayment' | translate }}
         </button>
+      } @else if (current.reason_code === 'wallet-authorization-unavailable' && current.state === 'closed') {
+        <p role="status">{{ 'walletOps.authorizationClosed' | translate }}</p>
+        <a routerLink="/cart" class="btn sm ghost">{{ 'nav.cart' | translate }}</a>
+      } @else if (current.reason_code === 'wallet-authorization-unavailable' && current.state === 'reconciling') {
+        <p role="status">{{ 'walletOps.authorizationReconciling' | translate }}</p>
       } @else if (current.state === 'reconciling' || current.state === 'awaiting_confirmation') {
         <p role="status">
           {{

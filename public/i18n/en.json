@@ -1,4 +1,29 @@
 {
+  "walletOps": {
+    "authorizationClosed": "The wallet reservation is no longer available. Start a new checkout to pay for these items.",
+    "authorizationReconciling": "The wallet reservation is no longer available. We are checking whether your payment was collected.",
+    "balanceAfter": "Balance after",
+    "retryCashback": "Retry cashback history",
+    "cashback": "Cashback",
+    "expected": "Expected",
+    "receipt": "Wallet ledger receipt",
+    "manual": "Manual settlement",
+    "retry": "Retry",
+    "cashbackStatus": {
+      "pending": "Pending",
+      "posted": "Posted",
+      "recovery": "Recovery required"
+    },
+    "rail": {
+      "1": "External payment",
+      "2": "Wallet",
+      "3": "Gift card"
+    },
+    "destination": {
+      "1": "Original payment",
+      "2": "Wallet"
+    }
+  },
   "app": {
     "name": "Noor Market",
     "tagline": "Every stall, one doorstep"
@@ -332,6 +357,7 @@
     "giftCards": "Gift cards",
     "giftCardApplied": "Gift card applied.",
     "giftCardRejected": "That gift card can't be used here.",
+    "walletLimit": "Wallet use is limited to {{percent}}% of the eligible amount.",
     "walletCredit": "Wallet credit",
     "loyaltyCredit": "Loyalty · {{points}} pts",
     "shipping": "Shipping",
@@ -575,9 +601,9 @@
     "refundWhere": "Pick where the {{amount}} goes.",
     "refund": {
       "original": "Original payment method",
-      "originalHint": "3–5 days",
+      "originalHint": "Settlement time depends on the payment method.",
       "storeCredit": "Store credit",
-      "storeCreditHint": "added to your wallet immediately",
+      "storeCreditHint": "Store credit is available after your refund settles.",
       "exchange": "Exchange",
       "exchangeHint": "exchange for another product option",
       "bonus": "bonus",
@@ -617,8 +643,8 @@
     "showQr": "Show QR",
     "confirmShipment": "Confirm shipment",
     "shipmentConfirmed": "Shipment confirmed — the vendor has been notified.",
-    "refundPostsWallet": "Posts to your wallet within 24h of the vendor marking the item received.",
-    "refundPostsOriginal": "Refunded to your original payment method 3–5 days after the vendor receives the item.",
+    "refundPostsWallet": "Your wallet updates when the refund settles.",
+    "refundPostsOriginal": "Track settlement in your refund history.",
     "wishlistBody": "Save the size or colour you want and move it to your cart any time.",
     "moveToCart": "Move to cart",
     "priceDropped": "Price dropped since you saved it",
@@ -642,15 +668,15 @@
     "pendingModeration": "Pending moderation",
     "storeCredit": "Store credit",
     "noWalletYet": "Your wallet will appear when you receive your first credit.",
-    "topUpGiftCard": "Top up with a gift card",
-    "claimToWallet": "Claim to wallet",
+    "topUpGiftCard": "Claim a gift card",
+    "claimToWallet": "Claim card",
     "claiming": "Claiming…",
-    "giftCardClaimed": "Gift card claimed into your wallet.",
+    "giftCardClaimed": "Gift card added to your gift cards.",
     "giftCardRejected": "That gift card code isn't valid.",
-    "walletAppliedAtCheckout": "If you choose to use your wallet at checkout, we’ll apply it before charging another payment method.",
+    "walletAppliedAtCheckout": "Claimed cards can be applied separately in your cart.",
     "ledger": "Wallet transactions",
     "noLedgerTitle": "No wallet transactions yet",
-    "noLedgerBody": "Refunds, gift card credits and converted loyalty points will appear here.",
+    "noLedgerBody": "Wallet purchases, refunds and adjustments appear here.",
     "loyaltyTitle": "Loyalty",
     "noLoyaltyTitle": "No loyalty account yet",
     "noLoyaltyBody": "Points start accruing with your first delivered order.",
@@ -668,7 +694,7 @@
     "noActivity": "No activity yet.",
     "giftCard": "Gift card",
     "noGiftCardsTitle": "No gift cards yet",
-    "noGiftCardsBody": "Enter a gift card code below to add its value to your wallet.",
+    "noGiftCardsBody": "Claim a gift card to use it in your cart.",
     "ofBalance": "of {{amount}}",
     "expires": "expires",
     "addGiftCard": "Add a gift card",

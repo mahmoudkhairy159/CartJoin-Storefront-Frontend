@@ -39,7 +39,7 @@
       </div>
     }
   } @else if (!store.walletLoading()) {
-    <button class="btn" (click)="store.loadWallet(true)">{{ 'common.retry' | translate }}</button>
+    <button class="btn" (click)="store.loadWallet(true)">{{ 'walletOps.retry' | translate }}</button>
   } @else {
     <div class="skel card-skel"></div>
   }
@@ -68,7 +68,7 @@
 
 <h2 class="display tight">{{ 'account.ledger' | translate }}</h2>
 @if (ledgerError()) {
-  <button class="btn" (click)="loadPage(page())">{{ 'common.retry' | translate }}</button>
+  <button class="btn" (click)="loadPage(page())">{{ 'walletOps.retry' | translate }}</button>
 } @else if (ledgerLoading()) {
   <app-skeleton kind="line" [count]="4" />
 } @else if (!ledger().length) {
@@ -84,7 +84,7 @@
           {{ entry.description || entry.entry_type.label }}
           <small
             >{{ (entry.effective_at || entry.created_at) | date: 'd MMM yyyy' }}
-            · {{ entry.public_id }}
+            · {{ entry.public_id }} · {{ 'walletOps.balanceAfter' | translate }} {{ entry.balance_after | money: wallet()?.currency?.code ?? '' : false }}
           </small>
         </div>
         <span [class.plus]="isCredit(entry)" [class.minus]="!isCredit(entry)">
@@ -102,4 +102,23 @@
     {{ page() }} / {{ lastPage() }}
     <button class="btn" [disabled]="page() >= lastPage() || ledgerLoading()" (click)="loadPage(page()+1)">›</button>
   </div>
+}
+
+@if (cashbackError()) {
+  <button class="btn" (click)="loadCashback(cashbackPage())">{{ 'walletOps.retryCashback' | translate }}</button>
+} @else if (cashback().length) {
+  <section><h2>{{ 'walletOps.cashback' | translate }}</h2>
+    <ul class="ledger">
+      @for (award of cashback(); track award.order_id + ':' + award.currency_id) {
+        <li><div>#{{ award.order_id }} · {{ 'walletOps.cashbackStatus.' + award.status | translate }}
+          <small>{{ 'walletOps.expected' | translate }} {{ award.expected_amount }} {{ currencyCode(award.currency_id) }}</small></div>
+          <span>{{ 'account.posted' | translate }} {{ award.posted_amount }} {{ currencyCode(award.currency_id) }}</span></li>
+      }
+    </ul>
+    @if (cashbackLastPage() > 1) {
+      <button [disabled]="cashbackPage() <= 1" (click)="loadCashback(cashbackPage()-1)">‹</button>
+      {{ cashbackPage() }} / {{ cashbackLastPage() }}
+      <button [disabled]="cashbackPage() >= cashbackLastPage()" (click)="loadCashback(cashbackPage()+1)">›</button>
+    }
+  </section>
 }

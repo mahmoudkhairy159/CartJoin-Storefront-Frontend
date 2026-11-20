@@ -25,6 +25,9 @@ import {
   Wallet,
 } from 'lucide-angular';
 
+import { CartApi, WalletShippingContext } from '@core/api/cart.api';
+import { WalletPreview } from '@domain/models/money-loyalty.model';
+import { finalize } from 'rxjs';
 import { placedInvoiceId } from '@core/api/checkout.api';
 import { AccountApi } from '@core/api/account.api';
 import { SessionStore } from '@core/auth/session.store';
@@ -85,6 +88,20 @@ export class CheckoutComponent {
 
   readonly store = inject(CheckoutStore);
   readonly cart = inject(CartStore);
+  private readonly cartApi = inject(CartApi);
+  readonly walletQuote = signal<WalletPreview | null>(null);
+  readonly walletError = signal(false);
+  readonly walletBusy = signal(false);
+  private readonly walletRefresh = signal(0);
+  private walletIntent?: { signature: string; key: string };
+  private readonly walletShipping = computed<WalletShippingContext | undefined>(() => {
+    const address = this.store.shippingAddress();
+    const method = this.store.selectedShippingId();
+    if (!address?.country || !method) return undefined;
+    return { shipping_method_id: method, shipping_address: {
+      country: address.country, state: address.state, city: address.city, postal_code: address.postal_code,
+    }};
+  });
   readonly gradientFor = gradientFor;
   readonly addressLine = addressLine;
   readonly steps: { n: CheckoutStep; key: string }[] = [
@@ -132,6 +149,18 @@ export class CheckoutComponent {
   });
 
   constructor() {
+    effect(onCleanup => {
+      this.walletRefresh();
+      const cart = this.cart.cart();
+      const shipping = this.walletShipping();
+      this.walletQuote.set(null);
+      this.walletError.set(false);
+      if (!this.session.isAuthenticated() || !cart?.currency_id || !shipping || this.store.step() !== 3) return;
+      const sub = this.cartApi.walletPreview(cart.currency_id, shipping).subscribe({
+        next: quote => this.walletQuote.set(quote ?? null), error: () => this.walletError.set(true),
+      });
+      onCleanup(() => sub.unsubscribe());
+    });
     effect(() => {
       if (!this.session.isAuthenticated() && this.storefront.settings()?.guest_checkout_enabled === false) {
         void this.router.navigate(['/auth/sign-in'], {queryParams: {returnUrl: '/checkout'}});
@@ -155,6 +184,25 @@ export class CheckoutComponent {
   stateOf(step: CheckoutStep): 'done' | 'active' | 'next' {
     const current = this.store.step();
     return current === step ? 'active' : current > step ? 'done' : 'next';
+  }
+
+  refreshWallet(): void { this.walletRefresh.update(value => value + 1); }
+
+  changeWallet(remove: boolean): void {
+    const cart = this.cart.cart();
+    const shipping = this.walletShipping();
+    const quote = this.walletQuote();
+    if (!cart || !shipping || this.walletBusy() || this.store.submitting() || this.store.canRetry()) return;
+    if (remove ? !cart.wallet_hold_public_id : !quote?.eligible) return;
+    const signature = JSON.stringify([cart.id, remove, cart.wallet_hold_public_id, remove ? null : [shipping, quote?.quote_revision, quote?.policy_checksum]]);
+    if (this.walletIntent?.signature !== signature) this.walletIntent = {signature, key: crypto.randomUUID()};
+    const request = remove ? this.cartApi.removeWallet(cart.wallet_hold_public_id!, this.walletIntent.key)
+      : this.cartApi.applyWallet(quote!, this.walletIntent.key, shipping);
+    this.walletBusy.set(true);
+    this.cart.apply(request).pipe(finalize(() => this.walletBusy.set(false)), takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => { this.walletIntent = undefined; this.store.refreshShipping(); },
+      error: error => { this.toast.show(error.error?.message || 'checkout.quoteChanged', {translate: !error.error?.message, tone: 'danger'}); this.cart.refresh(); this.refreshWallet(); },
+    });
   }
 
   pickAddress(address: CustomerAddress): void {
@@ -268,7 +316,7 @@ export class CheckoutComponent {
 
   placeOrder(): void {
     const retry = this.store.canRetry();
-    if (this.store.submitting() || (this.store.purchasesPaused() && !retry)) {
+    if (this.walletBusy() || this.store.submitting() || (this.store.purchasesPaused() && !retry)) {
       return;
     }
     if (!retry && !this.store.agreed()) {
@@ -310,6 +358,15 @@ export class CheckoutComponent {
           const message = (error as { error?: { message?: string } } | null)?.error?.message;
           const status = (error as { status?: number } | null)?.status;
           const fields = (error as { error?: { errors?: Record<string, unknown> } } | null)?.error?.errors;
+          if (status === 409 && Array.isArray(fields) && fields.some(code =>
+            ['wallet-policy-stale', 'wallet-hold-expired', 'wallet-hold-terminal', 'wallet-tender-mismatch'].includes(code))) {
+            this.store.agreed.set(false);
+            this.cart.refresh();
+            this.store.refreshShipping();
+            this.store.submitError.set(message ?? 'checkout.quoteChanged');
+            this.edit(3);
+            return;
+          }
           if (status === 422 && fields?.['quote_revision']) {
             this.store.refreshAfterQuoteChange();
             return;

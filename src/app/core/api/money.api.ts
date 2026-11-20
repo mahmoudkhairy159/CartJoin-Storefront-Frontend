@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { EMPTY, Observable, expand, map, reduce } from 'rxjs';
 
 import { Paginated } from '@core/models/paginated.model';
 import {
@@ -8,6 +8,7 @@ import {
   LoyaltyAccount,
   LoyaltyExpiringBucket,
   LoyaltyTransaction,
+  WalletCashback,
   WalletAccount,
   WalletLedgerEntry,
 } from '@domain/models/money-loyalty.model';
@@ -20,13 +21,20 @@ export class MoneyApi {
 
   /* ---------- Wallet ---------- */
   walletAccounts(): Observable<WalletAccount[]> {
-    return this.api.list<WalletAccount>('wallet/accounts', { params: { per_page: 100 } })
-      .pipe(map((page) => page.items));
+    const load = (page: number) => this.api.list<WalletAccount>('wallet/accounts', { params: {page, per_page: 100} });
+    return load(1).pipe(
+      expand(result => result.pagination.current_page < result.pagination.last_page ? load(result.pagination.current_page + 1) : EMPTY),
+      reduce((all, result) => all.concat(result.items), [] as WalletAccount[]),
+    );
   }
 
   walletAccount(publicId: string): Observable<WalletAccount | undefined> {
     return this.api.get<{account: WalletAccount}>(`wallet/accounts/${publicId}`)
       .pipe(map((response) => response?.account));
+  }
+
+  cashback(page = 1) {
+    return this.api.get<{items: WalletCashback[]; current_page: number; last_page: number}>('wallet/cashback', {params: {page}});
   }
 
   walletLedger(publicId: string, params: QueryParams = {}): Observable<Paginated<WalletLedgerEntry>> {

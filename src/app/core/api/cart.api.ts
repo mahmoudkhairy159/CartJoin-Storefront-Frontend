@@ -12,6 +12,11 @@ import { WalletPreview } from '@domain/models/money-loyalty.model';
 import { ShoppingMeasurementStore } from '@core/measurement/shopping-measurement.store';
 import { ApiClient } from './api-client.service';
 
+export interface WalletShippingContext {
+  shipping_method_id: number;
+  shipping_address: {country: string; state?: string | null; city?: string | null; postal_code?: string | null};
+}
+
 /** `cart/*` — every call needs a session and the tenant header (else 422). */
 @Injectable({ providedIn: 'root' })
 export class CartApi {
@@ -66,17 +71,17 @@ export class CartApi {
    * `POST cart/wallet/preview` — requires `currency_id` (WalletPreviewRequest).
    * `currencyId` comes from the customer's selected currency (PreferencesStore).
    */
-  walletPreview(currencyId: number): Observable<WalletPreview | undefined> {
-    return this.api.post<WalletPreview>('cart/wallet/preview', { currency_id: currencyId, use_maximum: 1 });
+  walletPreview(currencyId: number, shipping?: WalletShippingContext): Observable<WalletPreview | undefined> {
+    return this.api.post<WalletPreview>('cart/wallet/preview', { currency_id: currencyId, use_maximum: 1, ...shipping });
   }
 
   /**
    * `PUT cart/wallet` — ApplyWalletRequest needs `currency_id`,
    * `policy_checksum` (from the preview) and an Idempotency-Key header.
    */
-  applyWallet(preview: WalletPreview, key: string): Observable<Cart | undefined> {
+  applyWallet(preview: WalletPreview, key: string, shipping?: WalletShippingContext): Observable<Cart | undefined> {
     return this.api.put('cart/wallet', {
-      currency_id: preview.currency_id, use_maximum: 1,
+      currency_id: preview.currency_id, use_maximum: 1, ...shipping,
       policy_checksum: preview.policy_checksum, quote_revision: preview.quote_revision,
     }, { headers: { 'Idempotency-Key': key } }).pipe(concatMap(() => this.get()));
   }

@@ -7,6 +7,15 @@ export interface WalletAccount {
   posted_balance: string;
   status: { value: number; name: string; label: string };
 }
+export interface WalletCashback {
+  order_id: number;
+  currency_id: number;
+  basis_points: number;
+  status: 'pending' | 'posted' | 'recovery';
+  expected_amount: string;
+  posted_amount: string;
+}
+
 export interface WalletLedgerEntry {
   public_id: string;
   entry_type: { value: number; name: string; label: string };

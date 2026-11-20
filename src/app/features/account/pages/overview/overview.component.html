@@ -12,8 +12,10 @@
         {{ wallet()?.held_balance ?? '0' | money: wallet()?.currency?.code ?? '' : false }}
         {{ 'account.held' | translate }}</span
       >
-    } @else {
+    } @else if (store.walletLoading()) {
       <b class="skel kpi-skel"></b>
+    } @else {
+      <button class="btn" (click)="store.loadWallet(true)">{{ 'walletOps.retry' | translate }}</button>
     }
   </div>
   <div class="kpi saffron">
