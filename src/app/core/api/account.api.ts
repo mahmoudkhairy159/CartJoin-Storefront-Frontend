@@ -9,6 +9,7 @@ import {
   UpdateProfilePayload,
 } from '@domain/models/customer.model';
 import { ApiClient } from './api-client.service';
+import { ReferenceApi } from './reference.api';
 
 /**
  * `me/*` and `area/*` — profile, preferences, address book and the
@@ -17,6 +18,7 @@ import { ApiClient } from './api-client.service';
 @Injectable({ providedIn: 'root' })
 export class AccountApi {
   private readonly api = inject(ApiClient);
+  private readonly reference = inject(ReferenceApi);
 
   me(): Observable<Customer | undefined> {
     return this.api.get<Customer>('me/get');
@@ -87,24 +89,15 @@ export class AccountApi {
 
   /* ---------- Areas (country → state → city) ---------- */
   countries(): Observable<AreaEntry[]> {
-    // The Area index paginates at 15 and sorts name-descending — fetch the
-    // whole catalogue and sort ascending, or the picker on an Egyptian
-    // storefront never shows Egypt.
-    return this.api
-      .list<AreaEntry>('area/countries', { params: { per_page: 300 } })
-      .pipe(map((page) => [...page.items].sort((a, b) => a.name.localeCompare(b.name))));
+    return this.reference.countries();
   }
 
   /** The backend filter key is `country_id` (snake_case, like every other list filter). */
   states(countryId: number): Observable<AreaEntry[]> {
-    return this.api
-      .list<AreaEntry>('area/states', { params: { country_id: countryId, per_page: 300 } })
-      .pipe(map((page) => [...page.items].sort((a, b) => a.name.localeCompare(b.name))));
+    return this.reference.states(countryId);
   }
 
   cities(stateId: number): Observable<AreaEntry[]> {
-    return this.api
-      .list<AreaEntry>('area/cities', { params: { state_id: stateId, per_page: 300 } })
-      .pipe(map((page) => [...page.items].sort((a, b) => a.name.localeCompare(b.name))));
+    return this.reference.cities(stateId);
   }
 }

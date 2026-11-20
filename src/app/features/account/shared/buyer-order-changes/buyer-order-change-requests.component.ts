@@ -6,12 +6,13 @@ import { finalize } from 'rxjs';
 
 import { BuyerOrderChangeInput, BuyerOrderChangeOrderPage, OrdersApi } from '@core/api/orders.api';
 import { Order } from '@domain/models/commerce.model';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 import { AccountStore } from '../../account.store';
 import { BuyerOrderChangeStatusComponent } from './buyer-order-change-status.component';
 
 @Component({
   selector: 'app-buyer-order-change-requests',
-  imports: [TranslatePipe, BuyerOrderChangeStatusComponent],
+  imports: [TranslatePipe, BuyerOrderChangeStatusComponent, SkeletonComponent],
   templateUrl: './buyer-order-change-requests.component.html',
   styleUrl: './buyer-order-changes.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

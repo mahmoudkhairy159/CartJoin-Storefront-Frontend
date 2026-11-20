@@ -56,7 +56,6 @@ export class OrdersComponent {
         this.filter.set(state);
         this.query.set(query);
         this.exactReference.set(exactReference);
-        this.result.set(null);
         this.failed.set(false);
         this.loading.set(scope !== null);
         if (scope === null) return EMPTY;

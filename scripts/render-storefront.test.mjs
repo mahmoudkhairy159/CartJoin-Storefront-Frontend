@@ -117,7 +117,8 @@ test('CMS renders the authored body, placed blocks and actual localized URLs in 
     assert.equal(url.pathname, '/api/user/v1/cms/pages/about');
     return Response.json({ data: {
       id: 2, slug: 'about', title: 'عن المتجر', content_locale: 'ar',
-      content: '<h2>عن منتجاتنا</h2><p>Public page copy with <em>formatting</em></p><script>discarded</script>',
+      content: '<h2>عن منتجاتنا</h2><p>Public page copy with <em>formatting</em></p>' +
+        '<img src="/editorial.webp" alt="Shop" width="400" height="250"><script>discarded</script>',
       canonical_path: '/page/عن-المتجر?lang=ar',
       localized_paths: { en: '/page/about', ar: '/page/عن-المتجر?lang=ar' },
       seo: { title: 'SEO title', description: 'SEO description', og_image: '/page.png', noindex: true },
@@ -139,6 +140,7 @@ test('CMS renders the authored body, placed blocks and actual localized URLs in 
   assert.match(response.body, /<p>2 &lt; 3<\/p>/);
   assert.match(response.body, /<strong>Markdown<\/strong>/);
   assert.match(response.body, /loading="lazy"/);
+  assert.match(response.body, /<img src="\/editorial\.webp" alt="Shop" width="400" height="250" loading="lazy" decoding="async" class="cms-editorial-image"/);
   assert.match(response.body, /width="1000" height="600" srcset="https:\/\/b\.test\/photo-480\.jpg 480w"/);
   assert.match(response.body, /<a href="https:\/\/b\.test\/shop" rel="noopener noreferrer">Open shop<\/a>/);
   assert.match(response.body, /<a href="https:\/\/b\.test\/product\/visible\?lang=ar">Visible product<\/a>/);

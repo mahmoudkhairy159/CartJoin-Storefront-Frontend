@@ -26,7 +26,9 @@ describe('CMS storefront', () => {
     bootstrap.dataset['path'] = path;
     bootstrap.dataset['language'] = 'en';
     bootstrap.textContent = JSON.stringify({
-      title: 'About', content: '<p>Published body</p>', content_locale: 'en',
+      title: 'About',
+      content: '<p>Published body</p><img src="/photo.webp" alt="Shop" width="400" height="250">',
+      content_locale: 'en',
     });
     document.body.appendChild(bootstrap);
 
@@ -59,6 +61,12 @@ describe('CMS storefront', () => {
     await fixture.whenStable();
     const root: HTMLElement = fixture.nativeElement;
     expect(root.querySelector('.body p')?.textContent).toBe('Published body');
+    const image = root.querySelector('.body img');
+    expect(image?.getAttribute('loading')).toBe('lazy');
+    expect(image?.getAttribute('decoding')).toBe('async');
+    expect(image?.getAttribute('width')).toBe('400');
+    expect(image?.getAttribute('height')).toBe('250');
+    expect(image?.getAttribute('alt')).toBe('Shop');
     expect(page).not.toHaveBeenCalled();
     expect(document.getElementById('storefront-cms-page')).toBeNull();
 

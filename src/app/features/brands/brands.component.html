@@ -13,40 +13,37 @@
     <p class="muted intro">{{ 'brands.intro' | translate }}</p>
   </div>
 
-  @if (loading()) {
-    <div class="brand-grid">
-      @for (i of [0, 1, 2, 3, 4, 5, 6, 7]; track i) {
-        <div class="skel sk-tile"></div>
-      }
-    </div>
-  } @else if (visible().length === 0) {
-    <app-empty-state
-      [title]="'brands.emptyTitle' | translate"
-      [body]="'brands.emptyBody' | translate"
-    />
-  } @else {
-    <div class="brand-az" role="group" [attr.aria-label]="'designCatalog.filterByLetter' | translate">
-      @for (l of letters; track l) {
+  <div class="brand-az" role="group" [attr.aria-label]="'designCatalog.filterByLetter' | translate">
+      @for (l of letters(); track l) {
         <button
           type="button"
-          [class.on]="present().has(l)"
+          class="on"
           [class.active]="letter() === l"
           [attr.aria-pressed]="letter() === l"
-          [disabled]="!present().has(l)"
           (click)="pick(l)"
         >
           {{ l }}
         </button>
       }
       @if (letter()) {
-        <button type="button" class="chip" (click)="letter.set(null)">
+        <button type="button" class="chip" (click)="pick(null)">
           {{ 'designCatalog.clear' | translate }}
         </button>
       }
-    </div>
+  </div>
 
-    <ul class="brand-grid">
-      @for (brand of visible(); track brand.id) {
+  @if (loading() && !brands().length) {
+    <div class="brand-grid" aria-busy="true" style="--storefront-skeleton-ratio: 1 / 1">
+      <app-skeleton kind="card" [count]="8" [label]="'common.loading' | translate" />
+    </div>
+  } @else if (brands().length === 0) {
+    <app-empty-state
+      [title]="'brands.emptyTitle' | translate"
+      [body]="'brands.emptyBody' | translate"
+    />
+  } @else {
+    <ul class="brand-grid" [attr.aria-busy]="loading()">
+      @for (brand of brands(); track brand.id) {
         <li>
           <a class="brand-tile" routerLink="/shop" [queryParams]="{ brandId: brand.id }">
             <app-photo class="logo" [src]="image(brand)" ratio="1/1" fit="contain" />
@@ -61,4 +58,5 @@
       }
     </ul>
   }
+  <app-page-nav [pagination]="pagination()" [busy]="loading()" (pageChange)="page.set($event)" />
 </div>

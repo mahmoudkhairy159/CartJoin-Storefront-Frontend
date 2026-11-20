@@ -38,18 +38,16 @@
         {{ 'cms.updated' | translate: { date: (page.updated_at | date: 'mediumDate' : undefined : language()) } }}
       </p>
     }
-    <div class="body" [innerHTML]="page.rendered_html ?? page.content"></div>
+    <div class="body" [appCmsEditorialContent]="page.rendered_html ?? page.content"></div>
     @for (image of media(); track image.id) {
-      <img
+      <img appImage [appImagePlaceholder]="true"
         class="cms-media"
         [src]="image.src"
-        [attr.srcset]="image.srcset || null"
-        [attr.sizes]="image.srcset ? '(max-width: 820px) 100vw, 820px' : null"
+        [appImageSources]="image.sources"
+        appImageSizes="(max-width: 820px) 100vw, 820px"
         [attr.width]="image.width"
         [attr.height]="image.height"
         [alt]="image.alt_text ?? ''"
-        loading="lazy"
-        decoding="async"
       />
     }
     @for (block of page.blocks ?? []; track block.id ?? block.key) {

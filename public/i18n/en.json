@@ -601,7 +601,10 @@
     "gridView": "Grid view",
     "listView": "List view",
     "emptyTitle": "No matching products",
-    "emptyBody": "Try removing a filter or changing your search."
+    "emptyBody": "Try removing a filter or changing your search.",
+    "parentCategories": "Parent categories",
+    "browseSubcategories": "Browse subcategories of {{category}}",
+    "subcategories": "Subcategories"
   },
   "product": {
     "title": "Product",
@@ -1861,5 +1864,11 @@
       "replacement_gift_card": "Replacement gift card"
     },
     "emailInvalid": "Enter a valid email address for the recipient."
+  },
+  "pagination": {
+    "label": "Pagination",
+    "previous": "Previous page",
+    "next": "Next page",
+    "page": "Page {{page}} of {{total}}"
   }
 }

@@ -1,16 +1,5 @@
-export interface Pagination {
-  total: number;
-  per_page: number;
-  current_page: number;
-  last_page: number;
-  from: number | null;
-  to: number | null;
-}
-
-export interface Paginated<T> {
-  items: T[];
-  pagination: Pagination;
-}
+import { Paginated, Pagination, normalizePaginationEnvelope } from '@cartjoin/dashboard-core/pagination';
+export type { Paginated, Pagination, CursorPaginated, CursorPagination, CursorToken } from '@cartjoin/dashboard-core/pagination';
 
 /**
  * Raw list envelopes as the backend emits them. Most lists are
@@ -25,9 +14,10 @@ export interface RawPaginated<T> {
 }
 
 export function normalizePaginated<T>(raw: RawPaginated<T> | undefined): Paginated<T> {
+  const normalized = normalizePaginationEnvelope(raw) as Paginated<T> | undefined;
   return {
-    items: raw?.data ?? raw?.items ?? [],
-    pagination: raw?.pagination ?? {
+    items: normalized?.items ?? raw?.data ?? raw?.items ?? [],
+    pagination: normalized?.pagination ?? {
       total: 0,
       per_page: 15,
       current_page: 1,

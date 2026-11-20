@@ -1,3 +1,5 @@
+import type { ImageSource } from '@cartjoin/dashboard-core/image';
+
 /**
  * Catalog resources as returned on the `user-api` surface. Money is always a
  * DECIMAL **string** — format with `MoneyPipe`, never parse to float.
@@ -10,6 +12,7 @@ export interface Money {
 export interface ProductImage {
   id?: number;
   url: string;
+  image_variants?: ImageSource[];
   alt_text?: string | null;
   is_primary?: boolean;
 }
@@ -27,6 +30,7 @@ export interface ProductVariant {
   price: string;
   compare_at_price?: string | null;
   image_url?: string | null;
+  image_variants?: ImageSource[];
   stock_status?: 'in_stock' | 'low_stock' | 'out_of_stock' | string;
   quantity_available?: number | null;
   attribute_values?: AttributeValue[];
@@ -51,6 +55,7 @@ export interface Category {
   image_url?: string | null;
   products_count?: number;
   children?: Category[];
+  children_count?: number;
 }
 
 export interface RatingSummary {
@@ -70,6 +75,7 @@ export interface Product {
   meta_title?: string | null;
   meta_description?: string | null;
   image_url?: string | null;
+  image_variants?: ImageSource[];
   is_featured?: boolean;
   price_range?: { min: string; max: string };
   published_at?: string | null;
@@ -126,6 +132,7 @@ export interface RecommendedProduct {
   slug: string;
   price: string;
   image?: string | null;
+  image_variants?: ImageSource[];
   score?: number;
 }
 

@@ -3,7 +3,7 @@
     @if (sale(); as campaign) {
       <section class="flashhero" [class.has-media]="!!heroImage()">
         @if (heroImage(); as url) {
-          <img class="fh-media" [src]="url" alt="" fetchpriority="high" decoding="async" />
+          <img appImage [appImagePriority]="true" [appImagePlaceholder]="true" class="fh-media" [src]="url" alt="" />
         }
         <div class="fh-in">
           <a class="fh-back" routerLink="/flash">{{ 'flash.title' | translate }}</a>
@@ -93,7 +93,12 @@
     </section>
   }
   @if (loading() && !sale() && !active()) {
-    <section class="flashhero skel"></section>
+    <section class="flashhero" aria-busy="true">
+      <div class="fh-in">
+        <app-skeleton kind="text" [count]="3" [label]="'common.loading' | translate" />
+        <app-skeleton kind="table-row" [columns]="4" />
+      </div>
+    </section>
   } @else if (failed()) {
     <app-empty-state [title]="'flash.loadFailed' | translate">
       <button type="button" class="btn" (click)="reload()">{{ 'flash.retry' | translate }}</button>

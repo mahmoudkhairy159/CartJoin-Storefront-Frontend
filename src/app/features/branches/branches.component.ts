@@ -1,3 +1,4 @@
+import { AppImageComponent } from '@cartjoin/dashboard-core/image';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -12,6 +13,7 @@ import { IconComponent } from '@shared/icons';
 @Component({
   selector: 'app-branches',
   imports: [
+    AppImageComponent,
     RouterLink,
     TranslatePipe,
     SkeletonComponent,

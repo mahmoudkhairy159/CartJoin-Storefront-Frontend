@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
 import { ApiClient } from '@core/api/api-client.service';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 
 interface ConsentPreference {
   purpose: 'offers' | 'cart_recovery' | 'purchase_feedback';
@@ -17,15 +18,15 @@ interface ConsentState {
 
 @Component({
   selector: 'app-marketing-consent',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="consent" aria-labelledby="marketing-consent-heading">
       <p class="eyebrow">{{ 'marketingConsent.storeOnly' | translate }}</p>
       <h2 id="marketing-consent-heading">{{ 'marketingConsent.title' | translate }}</h2>
       <p>{{ 'marketingConsent.description' | translate }}</p>
-      @if (loading()) {
-        <p role="status">{{ 'marketingConsent.loading' | translate }}</p>
+      @if (loading() && !state()) {
+        <app-skeleton kind="form" [count]="3" [columns]="2" [label]="'marketingConsent.loading' | translate" />
       } @else if (failed()) {
         <div role="alert"><p class="err">{{ 'marketingConsent.loadFailed' | translate }}</p>
           <button type="button" class="btn ghost sm" (click)="load()">{{ 'marketingConsent.retry' | translate }}</button>
@@ -39,7 +40,7 @@ interface ConsentState {
               @for (preference of preferences(purpose); track preference.channel) {
                 <label class="choice">
                   <input type="checkbox" role="switch" class="toggle" [checked]="preference.granted"
-                    [attr.aria-checked]="preference.granted" [disabled]="saving()"
+                    [attr.aria-checked]="preference.granted" [disabled]="saving() || loading()"
                     (change)="change(preference, $event)" />
                   {{ ('marketingConsent.' + preference.channel) | translate }}
                 </label>

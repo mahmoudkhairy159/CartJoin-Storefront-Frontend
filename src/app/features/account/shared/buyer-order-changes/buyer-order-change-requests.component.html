@@ -1,13 +1,14 @@
-<section class="buyer-changes" [id]="'order-change-requests-' + order().id" [attr.aria-label]="'account.orderChanges.title' | translate">
+<section class="buyer-changes" [id]="'order-change-requests-' + order().id"
+  [attr.aria-label]="'account.orderChanges.title' | translate" [attr.aria-busy]="loading()">
   <div class="buyer-changes-header">
     <h3>{{ 'account.orderChanges.title' | translate }} · <bdi>{{ order().order_number }}</bdi></h3>
     <button class="btn sm ghost" type="button" [disabled]="busy() || loading()" (click)="refresh()">
       {{ 'account.orderChanges.refresh' | translate }}
     </button>
   </div>
-  @if (loading()) {
-    <p role="status">{{ 'account.orderChanges.loading' | translate }}</p>
-  } @else if (loadFailed()) {
+  @if (loading() && !result()) {
+    <app-skeleton kind="form" [columns]="2" [label]="'account.orderChanges.loading' | translate" />
+  } @else if (loadFailed() && !result()) {
     <p role="alert">{{ 'account.orderChanges.loadFailed' | translate }}</p>
   } @else if (result(); as requests) {
     @if (requests.eligible_items.length) {
@@ -15,7 +16,7 @@
       <form (submit)="submit($event)" class="buyer-change-form">
         <label>
           {{ 'account.orderChanges.item' | translate }}
-          <select [disabled]="busy()" [value]="itemId() || ''" (change)="selectItem(+$any($event.target).value)" required>
+          <select [disabled]="busy() || loading()" [value]="itemId() || ''" (change)="selectItem(+$any($event.target).value)" required>
             <option value="" disabled>{{ 'account.orderChanges.chooseItem' | translate }}</option>
             @for (item of requests.eligible_items; track item.order_item_id) {
               <option [value]="item.order_item_id">{{ itemName(item.order_item_id) }}</option>
@@ -44,9 +45,9 @@
     }
     @if (requests.pagination.last_page > 1) {
       <nav class="pages" [attr.aria-label]="'account.orderChanges.title' | translate">
-        <button type="button" class="btn sm ghost" [disabled]="busy() || page() <= 1" (click)="page.set(page() - 1)">{{ 'account.previousOrderPage' | translate }}</button>
+        <button type="button" class="btn sm ghost" [disabled]="busy() || loading() || page() <= 1" (click)="page.set(page() - 1)">{{ 'account.previousOrderPage' | translate }}</button>
         <span>{{ 'account.orderPage' | translate: { page: page(), total: requests.pagination.last_page } }}</span>
-        <button type="button" class="btn sm ghost" [disabled]="busy() || page() >= requests.pagination.last_page" (click)="page.set(page() + 1)">{{ 'account.nextOrderPage' | translate }}</button>
+        <button type="button" class="btn sm ghost" [disabled]="busy() || loading() || page() >= requests.pagination.last_page" (click)="page.set(page() + 1)">{{ 'account.nextOrderPage' | translate }}</button>
       </nav>
     }
   }

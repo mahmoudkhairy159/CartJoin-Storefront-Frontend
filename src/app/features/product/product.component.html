@@ -1,7 +1,10 @@
 @if (notFound()) {
   <app-not-found />
-} @else if (loading()) {
-  <div class="wrap">
+} @else if (loading() && !product()) {
+  <div class="wrap" aria-busy="true">
+    <div class="crumbs product-skeleton-crumbs">
+      <app-skeleton kind="text" [label]="'common.loading' | translate" />
+    </div>
     <div class="pdp">
       <div class="gallery">
         <div class="thumbs">
@@ -11,13 +14,9 @@
         </div>
         <div class="main-img skel"></div>
       </div>
-      <div class="buy">
-        <span class="skel line w40"></span>
-        <span class="skel line h56 w80"></span>
-        <span class="skel line w60"></span>
-        <span class="skel line h40 w30"></span>
-        <span class="skel line w100"></span>
-        <span class="skel line w90"></span>
+      <div class="buy product-skeleton-buy">
+        <app-skeleton kind="text" [count]="3" />
+        <app-skeleton kind="form" [columns]="2" [count]="2" />
       </div>
     </div>
   </div>
@@ -39,7 +38,7 @@
       <span aria-current="page"><bdi>{{ p.name }}</bdi></span>
     </nav>
 
-    <div class="pdp" [appMeasuredProductView]="p.id">
+    <div class="pdp" [appMeasuredProductView]="p.id" [attr.aria-busy]="loading()">
       <!-- Gallery: thumbnails and the main image (opens the lightbox) -->
       <div class="gallery" [class.single]="gallery().length < 2">
         @if (gallery().length > 1) {
@@ -53,7 +52,7 @@
                 (click)="selectImage(i)"
                 [attr.aria-label]="'designCatalog.viewImage' | translate: { n: i + 1 }"
               >
-                <app-photo [src]="img.url" ratio="4/5" />
+                <app-photo [src]="img.url" [sources]="img.sources" sizes="72px" ratio="4/5" />
               </button>
             }
           </div>
@@ -65,7 +64,8 @@
             (click)="openImage(main.url)"
             [attr.aria-label]="'designCatalog.enlargeImage' | translate"
           >
-            <app-photo [src]="main.url" [alt]="main.alt" ratio="4/5" [eager]="true" />
+            <app-photo [src]="main.url" [alt]="main.alt" [sources]="main.sources"
+              sizes="(max-width: 820px) 100vw, 50vw" ratio="4/5" [eager]="true" />
           </button>
         } @else {
           <div class="main-img">
@@ -227,7 +227,7 @@
             type="button"
             class="btn"
             (click)="addToCart()"
-            [disabled]="!available() || adding() || purchasesPaused() || quantity() > maxQuantity()"
+            [disabled]="loading() || !available() || adding() || purchasesPaused() || quantity() > maxQuantity()"
             [attr.aria-busy]="adding()"
             [class.cart-added]="added()"
           >
@@ -542,7 +542,7 @@
   <!-- Sticky buy bar -->
   <div class="buybar" [class.show]="stickyVisible()">
     <div class="wrap">
-      <app-photo class="ph" [src]="mainImage()?.url" ratio="1/1" />
+      <app-photo class="ph" [src]="mainImage()?.url" [sources]="mainImage()?.sources" sizes="80px" ratio="1/1" />
       <b
         ><bdi>{{ p.name }}</bdi></b
       >
@@ -556,7 +556,7 @@
         type="button"
         class="btn sm"
         (click)="addToCart()"
-        [disabled]="!available() || adding() || purchasesPaused() || quantity() > maxQuantity()"
+        [disabled]="loading() || !available() || adding() || purchasesPaused() || quantity() > maxQuantity()"
         [attr.aria-busy]="adding()"
         [class.cart-added]="added()"
       >

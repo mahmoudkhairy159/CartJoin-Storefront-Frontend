@@ -1,4 +1,5 @@
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Subscription, finalize } from 'rxjs';
 
 import { WishlistApi } from '@core/api/wishlist.api';
 import { ToastService } from '@core/notifications/toast.service';
@@ -14,12 +15,18 @@ export class WishlistStore {
   private readonly cart = inject(CartStore);
   private readonly toast = inject(ToastService);
   private readonly wishlistSignal = signal<{ scope: string; wishlist: Wishlist | null } | null>(null);
+  private readonly readingScope = signal<string | null>(null);
+  private request?: Subscription;
 
   readonly items = computed<WishlistItem[]>(() => {
     const current = this.wishlistSignal();
     return current?.scope === this.access.scope() ? current.wishlist?.items ?? [] : [];
   });
   readonly count = computed(() => this.items().length);
+  readonly loading = computed(() => {
+    const scope = this.access.scope();
+    return scope !== null && this.readingScope() === scope;
+  });
   readonly variantIds = computed(() => new Set(this.items().map((item) => item.variant.id)));
   readonly purchasesPaused = this.cart.purchasesPaused;
   readonly canAdd = computed(() => this.access.isAvailable(WISHLIST_ADD));
@@ -27,11 +34,15 @@ export class WishlistStore {
 
   constructor() {
     effect(() => {
-      if (!this.access.scope()) {
-        this.wishlistSignal.set(null);
-      } else {
-        this.refresh();
-      }
+      const scope = this.access.scope();
+      untracked(() => {
+        if (!scope) {
+          this.request?.unsubscribe();
+          this.wishlistSignal.set(null);
+        } else {
+          this.refresh();
+        }
+      });
     });
   }
 
@@ -39,12 +50,14 @@ export class WishlistStore {
     return variantId !== undefined && this.variantIds().has(variantId);
   }
 
-  refresh(): void {
+  refresh(force = false): void {
     const scope = this.access.scope();
-    if (!scope) {
+    if (!scope || (!force && scope === this.readingScope())) {
       return;
     }
-    this.api.get().subscribe({
+    this.request?.unsubscribe();
+    this.readingScope.set(scope);
+    this.request = this.api.get().pipe(finalize(() => this.readingScope.set(null))).subscribe({
       next: (wishlist) => {
         if (scope === this.access.scope()) {
           this.wishlistSignal.set({ scope, wishlist: wishlist ?? null });
@@ -80,7 +93,7 @@ export class WishlistStore {
         // The mutation answers with the whole refreshed wishlist — re-sync
         // from the server instead of setting it wholesale (an item-shaped
         // payload here used to wipe items() until a full page reload).
-        this.refresh();
+        this.refresh(true);
         this.toast.show(added ? 'wishlist.saved' : 'wishlist.removed');
       },
       error: (error: unknown) => {
@@ -101,7 +114,7 @@ export class WishlistStore {
         if (scope !== this.access.scope()) {
           return;
         }
-        this.refresh();
+        this.refresh(true);
         this.cart.refresh();
         this.toast.show('wishlist.movedToCart');
       },

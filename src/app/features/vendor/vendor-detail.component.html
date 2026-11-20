@@ -1,13 +1,11 @@
 @if (notFound()) {
   <app-not-found />
 } @else if (loading()) {
-  <div class="wrap">
+  <div class="wrap" aria-busy="true">
     <div class="vhero">
       <div class="lg skel"></div>
       <div>
-        <span class="skel line w30"></span>
-        <span class="skel line h56 w60"></span>
-        <span class="skel line w80"></span>
+        <app-skeleton kind="line" [count]="3" [label]="'common.loading' | translate" />
       </div>
     </div>
   </div>

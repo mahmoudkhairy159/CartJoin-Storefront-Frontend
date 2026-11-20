@@ -1,5 +1,6 @@
 import { HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import { offsetPageParams } from '@cartjoin/dashboard-core/pagination';
 import { Observable, map } from 'rxjs';
 
 import { SILENT_BACKGROUND_REQUEST, SKIP_LEGACY_SESSION_ID } from '@core/interceptors/api-request';
@@ -27,6 +28,7 @@ import {
   StorefrontProduct,
 } from '@domain/models/storefront.model';
 import { ApiClient, QueryParams } from './api-client.service';
+import { ReferenceApi } from './reference.api';
 
 export interface ReviewListFilters {
   rating?: number;
@@ -46,6 +48,7 @@ export interface ReviewListFilters {
 @Injectable({ providedIn: 'root' })
 export class CatalogApi {
   private readonly api = inject(ApiClient);
+  private readonly reference = inject(ReferenceApi);
 
   /* ---------- public ---------- */
 
@@ -199,29 +202,37 @@ export class CatalogApi {
 
   /** `GET tenant-branches` */
   branches(): Observable<Branch[]> {
-    return this.api.get<Branch[] | RawPaginated<Branch>>('tenant-branches').pipe(map(toArray));
+    return this.reference.branches();
   }
 
   /** `GET currencies` */
   currencies(): Observable<Currency[]> {
-    return this.api.get<Currency[] | RawPaginated<Currency>>('currencies').pipe(map(toArray));
+    return this.reference.currencies();
   }
 
   /* ---------- auth required ---------- */
 
-  /** `GET category/categories/tree` (auth) */
-  categoriesTree(): Observable<Category[]> {
-    return this.api.get<Category[] | RawPaginated<Category>>('category/categories/tree').pipe(map(toArray));
+  categoriesTree(parentId?: number, page = 1, perPage = 20): Observable<Paginated<Category>> {
+    const params = { parent_id: parentId, ...offsetPageParams(page, perPage) };
+    return this.reference.read('catalog-categories', { representation: 'tree', ...params }, () =>
+      this.api.list<Category>('category/categories/tree', { params }),
+    );
+  }
+
+  category(id: number): Observable<Category | undefined> {
+    return this.reference.read('catalog-categories', { id }, () =>
+      this.api.get<Category>(`category/categories/${id}`),
+    );
   }
 
   /** `GET brands` (auth) */
   brands(params: QueryParams = {}): Observable<Paginated<Brand>> {
-    return this.api.list<Brand>('brands', { params: { per_page: 100, ...params } });
+    return this.api.list<Brand>('brands', { params: { per_page: 24, ...params } });
   }
 
   /** `GET vendors?search=` (auth): vendors approved on this tenant. */
   vendors(search?: string, params: QueryParams = {}): Observable<Paginated<Vendor>> {
-    return this.api.list<Vendor>('vendors', { params: { search, per_page: 50, ...params } });
+    return this.api.list<Vendor>('vendors', { params: { search, per_page: 20, ...params } });
   }
 
   /** `GET vendors/slug/{slug}` (auth) */
@@ -236,16 +247,14 @@ export class CatalogApi {
       .pipe(map(toArray));
   }
 
-  /** `GET faq-categories` (auth) */
-  faqCategories(): Observable<FaqCategory[]> {
-    return this.api.get<FaqCategory[] | RawPaginated<FaqCategory>>('faq-categories').pipe(map(toArray));
+  faqCategories(page: number): Observable<Paginated<FaqCategory>> {
+    return this.api.list<FaqCategory>('faq-categories', { params: offsetPageParams(page, 12) });
   }
 
-  /** `GET faqs?category_id=` (auth) */
-  faqs(categoryId?: number): Observable<Faq[]> {
-    return this.api
-      .get<Faq[] | RawPaginated<Faq>>('faqs', { params: { category_id: categoryId } })
-      .pipe(map(toArray));
+  faqs(page: number, categoryId?: number): Observable<Paginated<Faq>> {
+    return this.api.list<Faq>('faqs', {
+      params: { ...offsetPageParams(page, 12), category_id: categoryId },
+    });
   }
 
   /** `POST products/{product}/questions` (auth) */

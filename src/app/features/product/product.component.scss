@@ -3,6 +3,17 @@
   display: block;
 }
 
+.product-skeleton-crumbs {
+  display: block;
+  max-inline-size: 14rem;
+}
+
+.product-skeleton-buy {
+  display: grid;
+  gap: var(--cj-space-4);
+  align-content: start;
+}
+
 .crumbs {
   font-size: var(--cj-text-sm);
   color: var(--muted);

@@ -1,3 +1,4 @@
+import { AppImageComponent, type ImageSource } from '@cartjoin/dashboard-core/image';
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
 
 import { IconComponent } from '@shared/icons';
@@ -9,27 +10,26 @@ import { IconComponent } from '@shared/icons';
  */
 @Component({
   selector: 'app-photo',
-  imports: [IconComponent],
+  imports: [AppImageComponent, IconComponent],
   template: `
     <div class="photo" [class.contain]="fit() === 'contain'" [style.aspect-ratio]="ratio()">
       @if (showImage()) {
-        <img
+        <img appImage [appImagePriority]="eager()"
           [src]="src()"
+          [appImageSources]="sources()"
+          [appImageSizes]="sizes()"
           [alt]="alt()"
-          [attr.loading]="eager() ? 'eager' : 'lazy'"
-          [attr.fetchpriority]="eager() ? 'high' : null"
-          decoding="async"
-          (error)="failed.set(true)"
+          (appImageFailed)="failed.set(true)"
         />
         @if (hoverSrc() && !hoverFailed()) {
-          <img
+          <img appImage
             class="alt"
             [src]="hoverSrc()"
+            [appImageSources]="hoverSources()"
+            [appImageSizes]="sizes()"
             alt=""
             aria-hidden="true"
-            loading="lazy"
-            decoding="async"
-            (error)="hoverFailed.set(true)"
+            (appImageFailed)="hoverFailed.set(true)"
           />
         }
       } @else {
@@ -87,11 +87,14 @@ import { IconComponent } from '@shared/icons';
 })
 export class PhotoComponent {
   readonly src = input<string | null | undefined>(null);
+  readonly sources = input<readonly ImageSource[] | undefined>();
+  readonly sizes = input('100vw');
   /** Accessible name; leave empty when an adjacent caption already names the item. */
   readonly alt = input('');
   /** CSS `aspect-ratio` value. */
   readonly ratio = input('3/4');
   readonly hoverSrc = input<string | null | undefined>(null);
+  readonly hoverSources = input<readonly ImageSource[] | undefined>();
   /** `contain` for logos (brands, vendors) so transparent marks are not cropped. */
   readonly fit = input<'cover' | 'contain'>('cover');
   /** Above-the-fold media (PDP main image): load eagerly with high priority. */
@@ -99,8 +102,7 @@ export class PhotoComponent {
   /** @deprecated No longer used (gradient fallback removed); kept so existing bindings compile. */
   readonly seed = input(0);
 
-  /** Reset whenever the URL changes, so a new URL gets a fresh chance to load. */
-  readonly failed = linkedSignal({ source: this.src, computation: () => false });
-  readonly hoverFailed = linkedSignal({ source: this.hoverSrc, computation: () => false });
+  readonly failed = linkedSignal({ source: () => [this.src(), this.sources()], computation: () => false });
+  readonly hoverFailed = linkedSignal({ source: () => [this.hoverSrc(), this.hoverSources()], computation: () => false });
   readonly showImage = computed(() => !!this.src() && !this.failed());
 }

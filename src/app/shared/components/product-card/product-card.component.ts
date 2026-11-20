@@ -38,7 +38,9 @@ import { IconComponent } from '@shared/icons';
           tabindex="-1"
           aria-hidden="true"
         >
-          <app-photo [src]="image()" [hoverSrc]="compact() ? null : hoverImage()" ratio="4/5" [alt]="imageAlt()" />
+          <app-photo [src]="image()" [sources]="imageSources()" [sizes]="imageSizes()"
+            [hoverSrc]="compact() ? null : hoverImage()" [hoverSources]="hoverSources()"
+            ratio="4/5" [alt]="imageAlt()" />
         </a>
         @if (isSale()) {
           <span class="stamp sale">{{ 'card.sale' | translate }}</span>
@@ -121,6 +123,13 @@ export class ProductCardComponent {
     const p = this.product();
     return photoUrl(this.primaryImage()?.url ?? p.image_url, 'products', p.id);
   });
+  readonly imageSources = computed(() => {
+    const primary = this.primaryImage();
+    return primary?.url ? primary.image_variants : this.product().image_variants;
+  });
+  readonly imageSizes = computed(() => this.compact()
+    ? '(max-width: 600px) 45vw, 180px'
+    : '(max-width: 700px) 50vw, (max-width: 1150px) 30vw, 320px');
   /** The visible name already labels the tile; only a distinct alt text adds information. */
   readonly imageAlt = computed(() => {
     const alt = this.primaryImage()?.alt_text?.trim();
@@ -135,13 +144,11 @@ export class ProductCardComponent {
     const range = this.product().price_range;
     return range && range.min !== range.max ? 'card.from' : null;
   });
-  readonly hoverImage = computed(() => {
-    const p = this.product();
-    const images = p.images ?? [];
-    const primary = images.find((img) => img.is_primary) ?? images[0];
-    const second = images.find((img) => img !== primary);
-    return second?.url ?? this.firstVariant()?.image_url ?? null;
-  });
+  private readonly secondaryImage = computed(() => this.product().images?.find((img) => img !== this.primaryImage()));
+  readonly hoverImage = computed(() => this.secondaryImage()?.url ?? this.firstVariant()?.image_url ?? null);
+  readonly hoverSources = computed(() => this.secondaryImage()?.url
+    ? this.secondaryImage()?.image_variants
+    : this.firstVariant()?.image_variants);
   readonly price = computed(() => {
     const quote = this.buyerQuote();
     return quote?.display_unit_amount ?? quote?.payable_unit_amount ?? this.product().price_range?.min ?? this.firstVariant()?.price ?? null;

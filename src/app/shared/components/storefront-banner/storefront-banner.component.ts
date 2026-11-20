@@ -1,25 +1,27 @@
+import { AppImageComponent, imageSrcset } from '@cartjoin/dashboard-core/image';
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Banner } from '@domain/models/storefront.model';
 
 @Component({
   selector: 'app-storefront-banner',
-  imports: [NgTemplateOutlet, TranslatePipe],
+  imports: [AppImageComponent, NgTemplateOutlet, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-template #content>
       @if (image(); as url) {
         <picture>
           @if (mobileImage(); as mobileUrl) {
-            <source media="(max-width: 767.98px)" [srcset]="mobileUrl" />
+            <source media="(max-width: 767.98px)" [attr.srcset]="mobileSrcset() ?? mobileUrl"
+              [attr.sizes]="mobileSrcset() ? '100vw' : null" />
           }
-          <img
+          <img appImage [appImagePriority]="primary()" [appImagePlaceholder]="true"
             [src]="url"
+            [appImageSources]="imageSources()"
+            appImageSizes="(max-width: 1000px) 100vw, 1280px"
             [alt]="imageAlt()"
-            [attr.loading]="primary() ? 'eager' : 'lazy'"
-            [attr.fetchpriority]="primary() ? 'high' : null"
-            decoding="async"
+            (appImageFailed)="retryOriginal($event)"
           />
         </picture>
       }
@@ -173,10 +175,26 @@ export class StorefrontBannerComponent {
   readonly desktopImage = computed(() => storefrontBannerUrl(this.banner().image_url));
   readonly mobileImage = computed(() => storefrontBannerUrl(this.banner().mobile_image_url));
   readonly image = computed(() => this.desktopImage() ?? this.mobileImage());
+  private readonly originalOnly = linkedSignal({ source: this.banner, computation: () => false });
+  readonly imageSources = computed(() => this.originalOnly() ? undefined : (this.desktopImage()
+    ? this.banner().image_variants
+    : this.banner().mobile_image_variants));
+  readonly mobileSrcset = computed(() => this.originalOnly()
+    ? null
+    : imageSrcset(this.banner().mobile_image_variants));
   readonly destination = computed(() =>
     storefrontBannerUrl(this.banner().link_url ?? this.banner().url),
   );
   readonly opensNewTab = computed(() => this.banner().link_target === '_blank');
+
+  retryOriginal(event: Event): void {
+    const image = event.target as HTMLImageElement | null;
+    const source = image?.currentSrc;
+    if (source && (this.banner().image_variants?.some(({ url }) => url === source)
+      || this.banner().mobile_image_variants?.some(({ url }) => url === source))) {
+      this.originalOnly.set(true);
+    }
+  }
 }
 
 /** A banner may link within its store or to an ordinary HTTP(S) destination. */

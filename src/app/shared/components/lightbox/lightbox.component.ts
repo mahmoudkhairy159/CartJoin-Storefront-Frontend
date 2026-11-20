@@ -1,3 +1,4 @@
+import { AppImageComponent } from '@cartjoin/dashboard-core/image';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 
@@ -11,7 +12,7 @@ import { LightboxService } from './lightbox.service';
  */
 @Component({
   selector: 'app-lightbox',
-  imports: [TranslatePipe, IconComponent, FocusTrapDirective],
+  imports: [AppImageComponent, TranslatePipe, IconComponent, FocusTrapDirective],
   host: { '(document:keydown.escape)': 'lightbox.isOpen() && lightbox.close()' },
   template: `
     @if (lightbox.url(); as url) {
@@ -31,7 +32,9 @@ import { LightboxService } from './lightbox.service';
         >
           <app-icon name="x" />
         </button>
-        <img class="img" [src]="url" [alt]="lightbox.alt()" decoding="async" (click)="$event.stopPropagation()" />
+        <img appImage [appImagePriority]="true" [appImagePlaceholder]="true" class="img"
+          [src]="url" [appImageSources]="lightbox.sources()" appImageSizes="min(90vw, 1200px)"
+          [alt]="lightbox.alt()" (click)="$event.stopPropagation()" />
       </div>
     }
   `,
@@ -48,10 +51,9 @@ import { LightboxService } from './lightbox.service';
     }
 
     .img {
-      max-width: min(90vw, 1200px);
-      max-height: 86dvh;
-      width: auto;
-      height: auto;
+      inline-size: min(90vw, 1200px);
+      block-size: min(86dvh, 800px);
+      object-fit: contain;
       border-radius: var(--radius-lg);
       box-shadow: var(--shadow-3);
       background: var(--sunken);

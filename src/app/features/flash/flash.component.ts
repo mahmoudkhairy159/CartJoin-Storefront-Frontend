@@ -1,3 +1,4 @@
+import { AppImageComponent } from '@cartjoin/dashboard-core/image';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DOCUMENT, DatePipe, isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
@@ -11,12 +12,12 @@ import { SessionStore } from '@core/auth/session.store';
 import { PreferencesStore } from '@core/preferences/preferences.store';
 import { FlashSale } from '@domain/models/catalog.model';
 import { Paginated } from '@core/models/paginated.model';
-import { EmptyStateComponent } from '@shared/components';
+import { EmptyStateComponent, SkeletonComponent } from '@shared/components';
 import { FlashOfferComponent } from './flash-offer.component';
 
 @Component({
   selector: 'app-flash',
-  imports: [DatePipe, RouterLink, TranslatePipe, EmptyStateComponent, FlashOfferComponent],
+  imports: [AppImageComponent, DatePipe, RouterLink, TranslatePipe, EmptyStateComponent, FlashOfferComponent, SkeletonComponent],
   templateUrl: './flash.component.html',
   styleUrl: './flash.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

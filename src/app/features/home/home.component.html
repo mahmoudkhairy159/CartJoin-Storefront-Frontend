@@ -1,4 +1,10 @@
 <div class="wrap">
+  @if (sectionVisible('hero') && !homeResolved() && !heroBanners().length) {
+    <section class="hero hero-loading" data-home-section="hero" aria-busy="true">
+      <app-skeleton kind="text" [count]="2" [label]="'common.loading' | translate" />
+      <div class="cta"><app-skeleton kind="form" [columns]="2" /></div>
+    </section>
+  }
   @if (sectionVisible('hero') && heroBanners().length) {
     <section
       class="campaigns campaign-hero"
@@ -11,7 +17,7 @@
     </section>
   }
 
-  @if (sectionVisible('hero') && !heroBanners().length) {
+  @if (sectionVisible('hero') && homeResolved() && !heroBanners().length) {
     <section class="hero" data-home-section="hero">
       <h1 class="display">{{ hero()?.heading || ('home.hero1' | translate) }}</h1>
       <p class="lede">{{ hero()?.description || ('home.lede' | translate) }}</p>
@@ -35,7 +41,7 @@
     </div>
   }
 
-  @if (sectionVisible('departments') && departments().length) {
+  @if (sectionVisible('departments') && (departmentsLoading() || departments().length)) {
     <section class="block" data-home-section="departments" aria-labelledby="home-departments">
       <div class="sec-head">
         <h2 id="home-departments" class="display">{{ 'home.deptTitle1' | translate }}</h2>
@@ -44,7 +50,12 @@
           <app-icon name="arrow-right" />
         </a>
       </div>
-      <ul class="catlist">
+      <ul class="catlist" [attr.aria-busy]="departmentsLoading()">
+        @if (departmentsLoading() && !departments().length) {
+          @for (entry of [0, 1, 2, 3]; track entry) {
+            <li><app-skeleton kind="table-row" [columns]="2" /></li>
+          }
+        }
         @for (dept of departments(); track dept.id) {
           <li>
             <a routerLink="/shop" [queryParams]="{ categoryId: dept.id }">
@@ -83,9 +94,9 @@
           </button>
         </div>
       </div>
-      <div #hrail class="hrail">
-        @if (newestLoading()) {
-          <app-skeleton kind="card" [count]="4" />
+      <div #hrail class="hrail" [attr.aria-busy]="newestLoading()">
+        @if (newestLoading() && !newest().length) {
+          <app-skeleton kind="card" [count]="4" [label]="'common.loading' | translate" />
         } @else {
           @for (product of newest(); track product.id) {
             <app-product-card [product]="product" />
@@ -167,13 +178,11 @@
             >
               <span class="av">
                 @if (m.logo && !brokenLogos().has(m.id)) {
-                  <img
+                  <img appImage
                     [src]="m.logo"
                     alt=""
                     width="48"
                     height="48"
-                    loading="lazy"
-                    decoding="async"
                     (error)="markBrokenLogo(m.id)"
                   />
                 } @else {
@@ -225,13 +234,11 @@
             <a class="brand card" routerLink="/shop" [queryParams]="{ brandId: brand.id }">
               <span class="av">
                 @if (brand.image_url && !brokenBrandLogos().has(brand.id)) {
-                  <img
+                  <img appImage
                     [src]="brand.image_url"
                     alt=""
                     width="48"
                     height="48"
-                    loading="lazy"
-                    decoding="async"
                     (error)="markBrokenBrandLogo(brand.id)"
                   />
                 } @else {

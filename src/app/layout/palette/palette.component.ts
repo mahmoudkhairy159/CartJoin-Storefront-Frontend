@@ -36,6 +36,7 @@ import { ThemeService } from '@core/preferences/theme.service';
 import { CartStore } from '@core/state/cart.store';
 import { Product, RecommendedProduct, VendorSummary } from '@domain/models/catalog.model';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 import { PhotoComponent } from '@shared/components/photo/photo.component';
 import { FocusTrapDirective } from '@shared/effects';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
@@ -79,7 +80,7 @@ interface SearchResults {
  */
 @Component({
   selector: 'app-palette',
-  imports: [TranslatePipe, MoneyPipe, EmptyStateComponent, IconComponent, PhotoComponent, FocusTrapDirective],
+  imports: [TranslatePipe, MoneyPipe, EmptyStateComponent, IconComponent, PhotoComponent, FocusTrapDirective, SkeletonComponent],
   providers: [
     ],
   host: { '(document:keydown)': 'onGlobalKey($event)' },
@@ -160,7 +161,7 @@ interface SearchResults {
               />
             }
             @if (loading() && flat().length === 0) {
-              <p class="loading">{{ 'palette.loading' | translate }}</p>
+              <app-skeleton kind="table-row" [columns]="2" [count]="3" [label]="'palette.loading' | translate" />
             }
           </div>
           <div class="foot">

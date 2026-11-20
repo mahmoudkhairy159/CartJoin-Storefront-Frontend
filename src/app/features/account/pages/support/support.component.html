@@ -72,7 +72,7 @@
               {{ ticket.description }}
               @if (ticket.image_url) {
                 <button type="button" class="attachment" (click)="openImage(ticket.image_url)">
-                  <img [src]="ticket.image_url" [alt]="'account.attachment' | translate" />
+                  <img appImage [appImagePlaceholder]="true" [src]="ticket.image_url" [alt]="'account.attachment' | translate" />
                 </button>
               }
               <small

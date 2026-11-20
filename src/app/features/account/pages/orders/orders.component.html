@@ -38,12 +38,13 @@
   </p>
 }
 
-@if (loading()) {
-  <app-skeleton kind="block" [count]="3" />
-} @else if (failed()) {
+@if (loading() && !result()) {
+  <app-skeleton kind="block" [count]="3" [label]="'common.loading' | translate" />
+} @else if (failed() && !result()) {
   <p role="alert">{{ 'account.ordersLoadFailed' | translate }}</p>
   <button type="button" class="btn sm" (click)="retry()">{{ 'account.retryOrders' | translate }}</button>
 } @else if (result(); as orders) {
+  <div [attr.aria-busy]="loading()">
   @if (!orders.items.length) {
     <app-empty-state
       [title]="'account.noInvoicesTitle' | translate"
@@ -56,15 +57,16 @@
       <app-invoice-card [invoice]="invoice" (changed)="onChanged($event)" />
     }
   }
+  </div>
 
   @if (orders.pagination.last_page > 1) {
     <nav class="pages" [attr.aria-label]="'account.orders' | translate">
-      <button type="button" class="btn sm ghost" [disabled]="orders.pagination.current_page <= 1"
+      <button type="button" class="btn sm ghost" [disabled]="loading() || orders.pagination.current_page <= 1"
         (click)="changePage(orders.pagination.current_page - 1)">
         {{ 'account.previousOrderPage' | translate }}
       </button>
       <span>{{ 'account.orderPage' | translate: { page: orders.pagination.current_page, total: orders.pagination.last_page } }}</span>
-      <button type="button" class="btn sm ghost" [disabled]="orders.pagination.current_page >= orders.pagination.last_page"
+      <button type="button" class="btn sm ghost" [disabled]="loading() || orders.pagination.current_page >= orders.pagination.last_page"
         (click)="changePage(orders.pagination.current_page + 1)">
         {{ 'account.nextOrderPage' | translate }}
       </button>

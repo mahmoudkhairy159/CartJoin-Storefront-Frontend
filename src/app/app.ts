@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, inject } from '@angular/core';
-import { Router, RouterOutlet } from '@angular/router';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { I18nService } from '@core/i18n/i18n.service';
@@ -8,12 +8,8 @@ import { StorefrontDesignPreviewService } from '@core/state/storefront-design-pr
 
 @Component({
   selector: 'app-root',
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [RouterOutlet, TranslatePipe],
   template: `
-    @if (navigation()) {
-      <cj-page-loader></cj-page-loader>
-    }
     @if (preview.state(); as state) {
       <aside class="preview-bar">
         <strong role="status">{{ 'designPreview.' + state | translate }}</strong>
@@ -59,7 +55,6 @@ import { StorefrontDesignPreviewService } from '@core/state/storefront-design-pr
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
-  protected readonly navigation = inject(Router).currentNavigation;
   readonly preview = inject(StorefrontDesignPreviewService);
   readonly i18n = inject(I18nService);
   readonly theme = inject(ThemeService);

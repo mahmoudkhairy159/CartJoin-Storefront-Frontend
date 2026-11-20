@@ -3,23 +3,24 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { BuyerOrderChangePage, OrdersApi } from '@core/api/orders.api';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 import { AccountStore } from '../../account.store';
 import { BuyerOrderChangeStatusComponent } from './buyer-order-change-status.component';
 
 @Component({
   selector: 'app-buyer-order-change-history',
-  imports: [RouterLink, TranslatePipe, BuyerOrderChangeStatusComponent],
+  imports: [RouterLink, TranslatePipe, BuyerOrderChangeStatusComponent, SkeletonComponent],
   styleUrl: './buyer-order-changes.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="buyer-changes" aria-labelledby="buyer-order-change-history-title">
+    <section class="buyer-changes" aria-labelledby="buyer-order-change-history-title" [attr.aria-busy]="loading()">
       <div class="buyer-changes-header">
         <h2 id="buyer-order-change-history-title">{{ 'account.orderChanges.history' | translate }}</h2>
         <button type="button" class="btn sm ghost" [disabled]="loading()" (click)="refresh()">{{ 'account.orderChanges.refresh' | translate }}</button>
       </div>
-      @if (loading()) {
-        <p role="status">{{ 'account.orderChanges.loading' | translate }}</p>
-      } @else if (failed()) {
+      @if (loading() && !result()) {
+        <app-skeleton kind="table-row" [columns]="3" [count]="2" [label]="'account.orderChanges.loading' | translate" />
+      } @else if (failed() && !result()) {
         <p role="alert">{{ 'account.orderChanges.loadFailed' | translate }}</p>
       } @else if (result(); as history) {
         @for (request of history.items; track request.id) {
@@ -34,9 +35,9 @@ import { BuyerOrderChangeStatusComponent } from './buyer-order-change-status.com
         }
         @if (history.pagination.last_page > 1) {
           <nav class="pages" aria-labelledby="buyer-order-change-history-title">
-            <button type="button" class="btn sm ghost" [disabled]="page() <= 1" (click)="page.set(page() - 1)">{{ 'account.previousOrderPage' | translate }}</button>
+            <button type="button" class="btn sm ghost" [disabled]="loading() || page() <= 1" (click)="page.set(page() - 1)">{{ 'account.previousOrderPage' | translate }}</button>
             <span>{{ 'account.orderPage' | translate: { page: page(), total: history.pagination.last_page } }}</span>
-            <button type="button" class="btn sm ghost" [disabled]="page() >= history.pagination.last_page" (click)="page.set(page() + 1)">{{ 'account.nextOrderPage' | translate }}</button>
+            <button type="button" class="btn sm ghost" [disabled]="loading() || page() >= history.pagination.last_page" (click)="page.set(page() + 1)">{{ 'account.nextOrderPage' | translate }}</button>
           </nav>
         }
       }
