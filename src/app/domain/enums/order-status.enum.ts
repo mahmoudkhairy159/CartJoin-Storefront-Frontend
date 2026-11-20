@@ -22,6 +22,7 @@ export enum PaymentStatus {
   Failed = 5,
   Refunded = 6,
   PartialRefund = 7,
+  Expired = 8,
 }
 
 export enum ShippingStatus {
@@ -52,9 +53,27 @@ const invoiceDocumentTitles: Record<InvoiceStatus, string> = {
   [InvoiceStatus.PartiallyCredited]: 'account.invoiceDocument.partiallyCredited',
 };
 
-export function invoiceDocumentTitle(status: InvoiceStatus, documentStatus?: InvoiceStatus | null): string {
+export function invoiceDocumentTitle(
+  status: InvoiceStatus,
+  documentStatus?: InvoiceStatus | null,
+): string {
   if (status === InvoiceStatus.Issued && documentStatus == null) return 'account.invoice';
   return invoiceDocumentTitles[documentStatus ?? status] ?? 'account.invoice';
+}
+
+const invoiceStatusNames: Record<number, string> = {
+  [InvoiceStatus.Draft]: 'draft',
+  [InvoiceStatus.Issued]: 'issued',
+  [InvoiceStatus.Paid]: 'paid',
+  [InvoiceStatus.PartiallyPaid]: 'partially_paid',
+  [InvoiceStatus.Cancelled]: 'cancelled',
+  [InvoiceStatus.Credited]: 'credited',
+  [InvoiceStatus.PartiallyCredited]: 'partially_credited',
+};
+
+/** Invoice payloads may carry the int code or the enum name; normalise to the name. */
+export function invoiceStatusKey(status: InvoiceStatus | string): string {
+  return typeof status === 'string' ? status.toLowerCase() : (invoiceStatusNames[status] ?? '');
 }
 
 export enum ReturnStatus {
@@ -103,7 +122,8 @@ export type BadgeTone = 'pending' | 'ok' | 'info' | 'bad' | 'accent';
 
 /** Order status → badge tone (design: pending/confirmed/processing → pending, shipped → info …). */
 export function orderStatusTone(status: OrderStatus | string): BadgeTone {
-  const key = typeof status === 'string' ? status.toLowerCase() : OrderStatus[status]?.toLowerCase();
+  const key =
+    typeof status === 'string' ? status.toLowerCase() : OrderStatus[status]?.toLowerCase();
   switch (key) {
     case 'shipped':
       return 'info';
@@ -122,6 +142,7 @@ export function orderStatusTone(status: OrderStatus | string): BadgeTone {
 
 /** Timeline index for the 5-step order tracker (Pending → Delivered); -1 when off-path. */
 export function orderStep(status: OrderStatus | string): number {
-  const key = typeof status === 'string' ? status.toLowerCase() : OrderStatus[status]?.toLowerCase();
+  const key =
+    typeof status === 'string' ? status.toLowerCase() : OrderStatus[status]?.toLowerCase();
   return ['pending', 'confirmed', 'processing', 'shipped', 'delivered'].indexOf(key ?? '');
 }

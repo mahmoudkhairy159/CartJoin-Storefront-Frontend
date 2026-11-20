@@ -36,7 +36,9 @@
           <p>{{ 'purchaseAvailability.retryDetails' | translate }}</p>
           @if (store.submitError(); as error) {
             @if (error !== 'checkout.purchasesPaused') {
-              <p class="inline-err" role="alert">{{ error.startsWith('checkout.') ? (error | translate) : error }}</p>
+              <p class="inline-err" role="alert">
+                {{ error.startsWith('checkout.') ? (error | translate) : error }}
+              </p>
             }
           }
           <button type="button" class="btn" (click)="placeOrder()">
@@ -45,455 +47,545 @@
         </div>
       }
       @if (!store.purchasesPaused() && !session.isAuthenticated()) {
-        <p class="guest-notice">{{ 'guest.checkoutNotice' | translate }} <a routerLink="/auth/sign-in">{{ 'guest.signInPhone' | translate }}</a></p>
+        <p class="guest-notice">
+          {{ 'guest.checkoutNotice' | translate }}
+          <a routerLink="/auth/sign-in">{{ 'guest.signInPhone' | translate }}</a>
+        </p>
       }
 
       <div [hidden]="store.purchasesPaused()">
-      <!-- 1 · Shipping address -->
-      <section [class]="'co-sec ' + stateOf(1)" id="co1">
-        <h3>
-          <span>
+        <!-- 1 · Shipping address -->
+        <section [class]="'co-sec ' + stateOf(1)" id="co1">
+          <h3>
+            <span>
+              @if (stateOf(1) === 'done') {
+                <lucide-icon name="check" />
+              } @else {
+                1
+              }
+            </span>
+            {{ 'checkout.shippingAddress' | translate }}
             @if (stateOf(1) === 'done') {
-              <lucide-icon name="check" />
-            } @else {
-              1
+              <button type="button" class="edit" (click)="edit(1)">
+                {{ 'common.edit' | translate }}
+              </button>
             }
-          </span>
-          {{ 'checkout.shippingAddress' | translate }}
-          @if (stateOf(1) === 'done') {
-            <button type="button" class="edit" (click)="edit(1)">
-              {{ 'common.edit' | translate }}
-            </button>
-          }
-        </h3>
-        @if (stateOf(1) === 'done' && store.shippingAddress(); as address) {
-          <div class="sum">
-            <b
-              ><bdi>{{ address.first_name }}</bdi> <bdi>{{ address.last_name }}</bdi></b
-            >
-            — {{ addressLine(address) }} · {{ address.phone }}
-          </div>
-        } @else if (stateOf(1) === 'active') {
-          <div class="body">
-            @if (store.addressesLoading() && !store.addresses().length) {
-              <div class="addr-cards">
-                <div class="skel addr-skel"></div>
-                <div class="skel addr-skel"></div>
-              </div>
-            } @else if (store.addresses().length) {
-              <div class="addr-cards" role="radiogroup">
-                @for (address of store.addresses(); track address.id) {
-                  <div
-                    class="addr"
-                    role="radio"
-                    tabindex="0"
-                    [class.on]="!showNewAddress() && store.selectedAddressId() === address.id"
-                    [attr.aria-checked]="
-                      !showNewAddress() && store.selectedAddressId() === address.id
-                    "
-                    (click)="pickAddress(address)"
-                    (keydown.enter)="pickAddress(address)"
-                    (keydown.space)="pickAddress(address); $event.preventDefault()"
-                  >
-                    @if (address.is_default_shipping) {
-                      <span class="stamp basil">{{ 'checkout.default' | translate }}</span>
-                    }
-                    <b
-                      >{{
-                        address.label ||
-                          address.type_label ||
-                          ('account.addressTypes.home' | translate)
-                      }}
-                      @if (address.first_name) {
-                        · <bdi>{{ address.first_name }}</bdi> <bdi>{{ address.last_name }}</bdi>
+          </h3>
+          @if (stateOf(1) === 'done' && store.shippingAddress(); as address) {
+            <div class="sum">
+              <b
+                ><bdi>{{ address.first_name }}</bdi> <bdi>{{ address.last_name }}</bdi></b
+              >
+              — {{ addressLine(address) }} · {{ address.phone }}
+            </div>
+          } @else if (stateOf(1) === 'active') {
+            <div class="body">
+              @if (store.addressesLoading() && !store.addresses().length) {
+                <div class="addr-cards">
+                  <div class="skel addr-skel"></div>
+                  <div class="skel addr-skel"></div>
+                </div>
+              } @else if (store.addresses().length) {
+                <div class="addr-cards" role="radiogroup">
+                  @for (address of store.addresses(); track address.id) {
+                    <div
+                      class="addr"
+                      role="radio"
+                      tabindex="0"
+                      [class.on]="!showNewAddress() && store.selectedAddressId() === address.id"
+                      [attr.aria-checked]="
+                        !showNewAddress() && store.selectedAddressId() === address.id
+                      "
+                      (click)="pickAddress(address)"
+                      (keydown.enter)="pickAddress(address)"
+                      (keydown.space)="pickAddress(address); $event.preventDefault()"
+                    >
+                      @if (address.is_default_shipping) {
+                        <span class="stamp basil">{{ 'checkout.default' | translate }}</span>
                       }
-                    </b>
-                    {{ addressLine(address) }}<br />{{ address.phone }}
-                    <div class="mini-map" aria-hidden="true"></div>
-                  </div>
-                }
-              </div>
-            }
-
-            @if (session.isAuthenticated()) {
-            <button
-              type="button"
-              class="details-toggle"
-              (click)="toggleNewAddress()"
-              [attr.aria-expanded]="showNewAddress()"
-            >
-              {{
-                (showNewAddress() ? 'checkout.useSavedAddress' : 'checkout.addAddress') | translate
-              }}
-            </button>
-            }
-            @if (showNewAddress()) {
-              <div class="new-address">
-                <app-address-form [form]="newAddressForm" />
-                <label for="checkout-email">{{ 'guest.emailOptional' | translate }}</label>
-                <input id="checkout-email" type="email" autocomplete="email" [formControl]="contactEmail" />
-                @if (contactEmail.touched && contactEmail.invalid) { <p role="alert">{{ 'auth.invalidEmail' | translate }}</p> }
-                @if (session.isAuthenticated()) {
-                <label class="check">
-                  <input
-                    type="checkbox"
-                    [checked]="saveNewAddress()"
-                    (change)="saveNewAddress.set(!saveNewAddress())"
-                  />
-                  {{ 'checkout.saveAddress' | translate }}
-                </label>
-                }
-              </div>
-            }
-
-            <label class="check">
-              <input
-                type="checkbox"
-                [checked]="store.billingSame()"
-                (change)="store.billingSame.set(!store.billingSame())"
-              />
-              {{ 'checkout.billingSame' | translate }}
-            </label>
-            <button
-              type="button"
-              class="btn accent block next-btn"
-              (click)="deliverHere()"
-              [disabled]="savingAddress()"
-            >
-              {{ 'checkout.deliverHere' | translate }}
-              <lucide-icon name="arrow-right" class="arrow icon-directional" />
-            </button>
-          </div>
-        }
-      </section>
-
-      <!-- 2 · Delivery -->
-      <section [class]="'co-sec ' + stateOf(2)" id="co2">
-        <h3>
-          <span>
-            @if (stateOf(2) === 'done') {
-              <lucide-icon name="check" />
-            } @else {
-              2
-            }
-          </span>
-          {{ 'checkout.delivery' | translate }}
-          @if (stateOf(2) === 'active') {
-            <small class="muted aside">{{ 'checkout.estimatedPerVendor' | translate }}</small>
-          }
-          @if (stateOf(2) === 'done') {
-            <button type="button" class="edit" (click)="edit(2)">
-              {{ 'common.edit' | translate }}
-            </button>
-          }
-        </h3>
-        @if (stateOf(2) === 'done') {
-          <div class="sum">
-            <b>{{ store.selectedShipping()?.name }}</b>
-            @if (store.selectedDay(); as day) {
-              · {{ day.date | date: 'EEE d MMM' }}
-            }
-            · {{ (store.selectedShipping()?.shipping_charges?.checkout_shipping_total ?? store.quote()?.shipping_total ?? store.selectedShipping()?.cost ?? '0') | money: currency() }}
-          </div>
-        } @else if (stateOf(2) === 'active') {
-          <div class="body">
-            @if (store.submitError(); as error) {
-              <p class="inline-err" role="alert">{{ error.startsWith('checkout.') ? (error | translate) : error }}</p>
-            }
-            @if (store.shippingLoading()) {
-              <div class="radio-list">
-                <div class="skel radio-skel"></div>
-                <div class="skel radio-skel"></div>
-              </div>
-            } @else if (!store.shippingMethods().length) {
-              <div class="inline-err">
-                <lucide-icon name="triangle-alert" /> {{ 'checkout.noShipping' | translate }}
-              </div>
-            } @else {
-              <div class="radio-list" role="radiogroup">
-                @for (method of store.shippingMethods(); track method.id) {
-                  <div
-                    class="radio"
-                    role="radio"
-                    tabindex="0"
-                    [class.on]="store.selectedShippingId() === method.id"
-                    [attr.aria-checked]="store.selectedShippingId() === method.id"
-                    (click)="pickShipping(method.id)"
-                    (keydown.enter)="pickShipping(method.id)"
-                  >
-                    <i></i>
-                    <div>
                       <b
-                        >{{ method.name }}
-                        @if (method.eta_min_days || method.eta_max_days) {
-                          ·
+                        >{{
+                          address.label ||
+                            address.type_label ||
+                            ('account.addressTypes.home' | translate)
+                        }}
+                        @if (address.first_name) {
+                          · <bdi>{{ address.first_name }}</bdi> <bdi>{{ address.last_name }}</bdi>
+                        }
+                      </b>
+                      {{ addressLine(address) }}<br />{{ address.phone }}
+                      <div class="mini-map" aria-hidden="true"></div>
+                    </div>
+                  }
+                </div>
+              }
+
+              @if (session.isAuthenticated()) {
+                <button
+                  type="button"
+                  class="details-toggle"
+                  (click)="toggleNewAddress()"
+                  [attr.aria-expanded]="showNewAddress()"
+                >
+                  {{
+                    (showNewAddress() ? 'checkout.useSavedAddress' : 'checkout.addAddress')
+                      | translate
+                  }}
+                </button>
+              }
+              @if (showNewAddress()) {
+                <div class="new-address">
+                  <app-address-form [form]="newAddressForm" />
+                  <label for="checkout-email">{{ 'guest.emailOptional' | translate }}</label>
+                  <input
+                    id="checkout-email"
+                    type="email"
+                    autocomplete="email"
+                    [formControl]="contactEmail"
+                  />
+                  @if (contactEmail.touched && contactEmail.invalid) {
+                    <p role="alert">{{ 'auth.invalidEmail' | translate }}</p>
+                  }
+                  @if (session.isAuthenticated()) {
+                    <label class="check">
+                      <input
+                        type="checkbox"
+                        [checked]="saveNewAddress()"
+                        (change)="saveNewAddress.set(!saveNewAddress())"
+                      />
+                      {{ 'checkout.saveAddress' | translate }}
+                    </label>
+                  }
+                </div>
+              }
+
+              <label class="check">
+                <input
+                  type="checkbox"
+                  [checked]="store.billingSame()"
+                  (change)="store.billingSame.set(!store.billingSame())"
+                />
+                {{ 'checkout.billingSame' | translate }}
+              </label>
+              <button
+                type="button"
+                class="btn accent block place"
+                (click)="placeOrder()"
+                [disabled]="
+                  store.submitting() ||
+                  store.canRetry() ||
+                  couponBusy() ||
+                  store.shippingLoading() ||
+                  !store.selectedShipping() ||
+                  !store.quote()?.revision ||
+                  store.quoteReviewBlocked() ||
+                  !!store.quote()?.coupon_reason_code
+                "
+              >
+                {{ 'checkout.deliverHere' | translate }}
+                <lucide-icon name="arrow-right" class="arrow icon-directional" />
+              </button>
+            </div>
+          }
+        </section>
+
+        <!-- 2 · Delivery -->
+        <section [class]="'co-sec ' + stateOf(2)" id="co2">
+          <h3>
+            <span>
+              @if (stateOf(2) === 'done') {
+                <lucide-icon name="check" />
+              } @else {
+                2
+              }
+            </span>
+            {{ 'checkout.delivery' | translate }}
+            @if (stateOf(2) === 'active') {
+              <small class="muted aside">{{ 'checkout.estimatedPerVendor' | translate }}</small>
+            }
+            @if (stateOf(2) === 'done') {
+              <button type="button" class="edit" (click)="edit(2)">
+                {{ 'common.edit' | translate }}
+              </button>
+            }
+          </h3>
+          @if (stateOf(2) === 'done') {
+            <div class="sum">
+              <b>{{ store.selectedShipping()?.name }}</b>
+              @if (store.selectedDay(); as day) {
+                · {{ day.date | date: 'EEE d MMM' }}
+              }
+              ·
+              {{
+                store.selectedShipping()?.shipping_charges?.checkout_shipping_total ??
+                  store.quote()?.shipping_total ??
+                  store.selectedShipping()?.cost ??
+                  '0' | money: currency()
+              }}
+            </div>
+          } @else if (stateOf(2) === 'active') {
+            <div class="body">
+              @if (store.submitError(); as error) {
+                <p class="inline-err" role="alert">
+                  {{ error.startsWith('checkout.') ? (error | translate) : error }}
+                </p>
+              }
+              @if (store.shippingLoading()) {
+                <div class="radio-list">
+                  <div class="skel radio-skel"></div>
+                  <div class="skel radio-skel"></div>
+                </div>
+              } @else if (!store.shippingMethods().length) {
+                <div class="inline-err">
+                  <lucide-icon name="triangle-alert" /> {{ 'checkout.noShipping' | translate }}
+                </div>
+              } @else {
+                <div class="radio-list" role="radiogroup">
+                  @for (method of store.shippingMethods(); track method.id) {
+                    <div
+                      class="radio"
+                      role="radio"
+                      tabindex="0"
+                      [class.on]="store.selectedShippingId() === method.id"
+                      [attr.aria-checked]="store.selectedShippingId() === method.id"
+                      (click)="pickShipping(method.id)"
+                      (keydown.enter)="pickShipping(method.id)"
+                    >
+                      <i></i>
+                      <div>
+                        <b
+                          >{{ method.name }}
+                          @if (method.eta_min_days || method.eta_max_days) {
+                            ·
+                            {{
+                              'checkout.etaDays'
+                                | translate
+                                  : {
+                                      min: method.eta_min_days ?? method.eta_max_days,
+                                      max: method.eta_max_days ?? method.eta_min_days,
+                                    }
+                            }}
+                          }
+                        </b>
+                        <small>{{
+                          method.description ||
+                            (method.vendor
+                              ? method.vendor.name
+                              : ('checkout.shipsSeparatelyPerVendor' | translate))
+                        }}</small>
+                      </div>
+                      <b>
+                        @if (
+                          isFree(
+                            method.shipping_charges?.checkout_shipping_total ??
+                              method.quote?.shipping_total ??
+                              method.cost
+                          )
+                        ) {
+                          {{ 'checkout.free' | translate }}
+                        } @else {
                           {{
-                            'checkout.etaDays'
-                              | translate
-                                : {
-                                    min: method.eta_min_days ?? method.eta_max_days,
-                                    max: method.eta_max_days ?? method.eta_min_days,
-                                  }
+                            method.shipping_charges?.checkout_shipping_total ??
+                              method.quote?.shipping_total ??
+                              method.cost | money: currency()
                           }}
                         }
                       </b>
-                      <small>{{
-                        method.description ||
-                          (method.vendor
-                            ? method.vendor.name
-                            : ('checkout.shipsSeparatelyPerVendor' | translate))
-                      }}</small>
                     </div>
-                    <b>
-                      @if (isFree(method.shipping_charges?.checkout_shipping_total ?? method.quote?.shipping_total ?? method.cost)) {
-                        {{ 'checkout.free' | translate }}
-                      } @else {
-                        {{ (method.shipping_charges?.checkout_shipping_total ?? method.quote?.shipping_total ?? method.cost) | money: currency() }}
-                      }
-                    </b>
-                  </div>
+                  }
+                </div>
+              }
+
+              <div class="eyebrow day-lbl">{{ 'checkout.preferredDay' | translate }}</div>
+              <div class="dates" role="radiogroup">
+                @for (day of store.deliveryDays(); track day.iso) {
+                  <button
+                    type="button"
+                    role="radio"
+                    [class.on]="store.preferredDay() === day.iso"
+                    [attr.aria-checked]="store.preferredDay() === day.iso"
+                    (click)="pickDay(day.iso)"
+                  >
+                    {{ day.date | date: 'EEE' }}<b>{{ day.date | date: 'd' }}</b>
+                  </button>
                 }
               </div>
-            }
+              <p class="muted hint">{{ 'checkout.shippingQuoteNote' | translate }}</p>
+              @if (applePayAvailable() && store.selectedShippingId() !== null) {
+                <button type="button" class="btn block" (click)="reviewWithApplePay()">
+                  {{ 'checkout.reviewWithApplePay' | translate }}
+                </button>
+              }
+              <button type="button" class="btn accent block next-btn" (click)="continueToPayment()">
+                {{ 'checkout.continueToPayment' | translate }}
+                <lucide-icon name="arrow-right" class="arrow icon-directional" />
+              </button>
+            </div>
+          }
+        </section>
 
-            <div class="eyebrow day-lbl">{{ 'checkout.preferredDay' | translate }}</div>
-            <div class="dates" role="radiogroup">
-              @for (day of store.deliveryDays(); track day.iso) {
+        <!-- 3 · Payment -->
+        <section [class]="'co-sec ' + stateOf(3)" id="co3">
+          <h3>
+            <span>
+              @if (stateOf(3) === 'done') {
+                <lucide-icon name="check" />
+              } @else {
+                3
+              }
+            </span>
+            {{ 'checkout.payment' | translate }}
+            @if (stateOf(3) === 'done') {
+              <button type="button" class="edit" (click)="edit(3)">
+                {{ 'common.edit' | translate }}
+              </button>
+            }
+          </h3>
+          @if (stateOf(3) === 'done') {
+            <div class="sum">
+              <b>{{
+                store.expressApplePay() ? 'Apple Pay' : store.selectedPaymentMethod()?.label
+              }}</b>
+              @if (hasWallet()) {
+                · {{ 'checkout.walletShort' | translate }} −{{
+                  walletApplied() | money: currency()
+                }}
+              }
+              @for (code of appliedSummary(); track code) {
+                · {{ code }}
+              }
+            </div>
+          } @else if (stateOf(3) === 'active') {
+            <div class="body">
+              @if (store.paymentLoading() && !store.paymentMethods().length) {
+                <div class="radio-list">
+                  <div class="skel radio-skel"></div>
+                  <div class="skel radio-skel"></div>
+                </div>
+              } @else {
+                <div class="radio-list" role="radiogroup">
+                  @for (method of store.paymentMethods(); track method.provider) {
+                    <div
+                      class="radio"
+                      role="radio"
+                      tabindex="0"
+                      [class.on]="store.selectedPayment() === method.provider"
+                      [attr.aria-checked]="store.selectedPayment() === method.provider"
+                      (click)="pickPayment(method.provider)"
+                      (keydown.enter)="pickPayment(method.provider)"
+                    >
+                      <i></i>
+                      <div>
+                        <b
+                          >{{ method.label }}
+                          @if (method.is_test_adapter) {
+                            · {{ 'testPayment.label' | translate }}
+                          }
+                        </b>
+                        @if (method.hosted_methods?.length) {
+                          <small>{{ method.hosted_methods?.join(' · ') }}</small>
+                        }
+                        <small>{{ paymentHintKey(method.provider) | translate }}</small>
+                      </div>
+                      <span class="pmark">{{
+                        method.provider === 'paymob'
+                          ? 'paymob'
+                          : method.provider === 'bank_transfer'
+                            ? '⇄'
+                            : '₤'
+                      }}</span>
+                    </div>
+                  }
+                </div>
+              }
+              <!-- TODO(paymob): card details are collected on Paymob's hosted page after redirect; no card form here. -->
+              @if (hasWallet() || appliedSummary().length) {
+                <div class="credit">
+                  <div>
+                    <b>{{ 'checkout.alreadyApplied' | translate }}</b>
+                    @if (hasWallet()) {
+                      {{ 'checkout.walletShort' | translate }} −{{
+                        walletApplied() | money: currency()
+                      }}
+                    }
+                    @for (code of appliedSummary(); track code) {
+                      · {{ 'cart.coupon' | translate }} {{ code }}
+                    }
+                  </div>
+                  <a class="chip" routerLink="/cart">{{ 'checkout.changeInCart' | translate }}</a>
+                </div>
+              }
+              @if (walletQuote(); as quote) {
+                @if (quote.eligible) {
+                  <button
+                    type="button"
+                    class="btn"
+                    [disabled]="walletBusy()"
+                    (click)="changeWallet(false)"
+                  >
+                    {{ 'cart.useWallet' | translate }} ·
+                    {{ quote.wallet_amount | money: currency() }}
+                  </button>
+                  @if (quote.spend_limit_percent != null && quote.spend_limit_percent < 100) {
+                    <p>
+                      {{ 'cart.walletLimit' | translate: { percent: quote.spend_limit_percent } }}
+                    </p>
+                  }
+                }
+              }
+              @if (cart.cart()?.wallet_hold_public_id) {
                 <button
                   type="button"
-                  role="radio"
-                  [class.on]="store.preferredDay() === day.iso"
-                  [attr.aria-checked]="store.preferredDay() === day.iso"
-                  (click)="pickDay(day.iso)"
+                  class="btn"
+                  [disabled]="walletBusy()"
+                  (click)="changeWallet(true)"
                 >
-                  {{ day.date | date: 'EEE' }}<b>{{ day.date | date: 'd' }}</b>
+                  {{ 'common.remove' | translate }} · {{ 'cart.wallet' | translate }}
                 </button>
               }
-            </div>
-            <p class="muted hint">{{ 'checkout.shippingQuoteNote' | translate }}</p>
-            @if (applePayAvailable() && store.selectedShippingId() !== null) {
-              <button type="button" class="btn block" (click)="reviewWithApplePay()">
-                {{ 'checkout.reviewWithApplePay' | translate }}
+              @if (walletError()) {
+                <button type="button" class="btn" (click)="refreshWallet()">
+                  {{ 'walletOps.retry' | translate }} · {{ 'cart.wallet' | translate }}
+                </button>
+              }
+              <button
+                type="button"
+                class="btn accent block next-btn"
+                [disabled]="walletBusy() || store.shippingLoading()"
+                (click)="reviewOrder()"
+              >
+                {{ 'checkout.reviewOrder' | translate }}
+                <lucide-icon name="arrow-right" class="arrow icon-directional" />
               </button>
-            }
-            <button type="button" class="btn accent block next-btn" (click)="continueToPayment()">
-              {{ 'checkout.continueToPayment' | translate }}
-              <lucide-icon name="arrow-right" class="arrow icon-directional" />
-            </button>
-          </div>
-        }
-      </section>
-
-      <!-- 3 · Payment -->
-      <section [class]="'co-sec ' + stateOf(3)" id="co3">
-        <h3>
-          <span>
-            @if (stateOf(3) === 'done') {
-              <lucide-icon name="check" />
-            } @else {
-              3
-            }
-          </span>
-          {{ 'checkout.payment' | translate }}
-          @if (stateOf(3) === 'done') {
-            <button type="button" class="edit" (click)="edit(3)">
-              {{ 'common.edit' | translate }}
-            </button>
+            </div>
           }
-        </h3>
-        @if (stateOf(3) === 'done') {
-          <div class="sum">
-            <b>{{ store.expressApplePay() ? 'Apple Pay' : store.selectedPaymentMethod()?.label }}</b>
-            @if (hasWallet()) {
-              · {{ 'checkout.walletShort' | translate }} −{{ walletApplied() | money: currency() }}
-            }
-            @for (code of appliedSummary(); track code) {
-              · {{ code }}
-            }
-          </div>
-        } @else if (stateOf(3) === 'active') {
-          <div class="body">
-            @if (store.paymentLoading() && !store.paymentMethods().length) {
-              <div class="radio-list">
-                <div class="skel radio-skel"></div>
-                <div class="skel radio-skel"></div>
-              </div>
-            } @else {
-              <div class="radio-list" role="radiogroup">
-                @for (method of store.paymentMethods(); track method.provider) {
-                  <div
-                    class="radio"
-                    role="radio"
-                    tabindex="0"
-                    [class.on]="store.selectedPayment() === method.provider"
-                    [attr.aria-checked]="store.selectedPayment() === method.provider"
-                    (click)="pickPayment(method.provider)"
-                    (keydown.enter)="pickPayment(method.provider)"
-                  >
-                    <i></i>
-                    <div>
-                      <b>{{ method.label }} @if (method.is_test_adapter) { · {{ 'testPayment.label' | translate }} }</b>
-                      @if (method.hosted_methods?.length) {
-                        <small>{{ method.hosted_methods?.join(' · ') }}</small>
-                      }
-                      <small>{{ paymentHintKey(method.provider) | translate }}</small>
-                    </div>
-                    <span class="pmark">{{
-                      method.provider === 'paymob'
-                        ? 'paymob'
-                        : method.provider === 'bank_transfer'
-                          ? '⇄'
-                          : '₤'
-                    }}</span>
-                  </div>
-                }
-              </div>
-            }
-            <!-- TODO(paymob): card details are collected on Paymob's hosted page after redirect; no card form here. -->
-            @if (hasWallet() || appliedSummary().length) {
-              <div class="credit">
-                <div>
-                  <b>{{ 'checkout.alreadyApplied' | translate }}</b>
-                  @if (hasWallet()) {
-                    {{ 'checkout.walletShort' | translate }} −{{
-                      walletApplied() | money: currency()
-                    }}
-                  }
-                  @for (code of appliedSummary(); track code) {
-                    · {{ 'cart.coupon' | translate }} {{ code }}
-                  }
-                </div>
-                <a class="chip" routerLink="/cart">{{ 'checkout.changeInCart' | translate }}</a>
-              </div>
-            }
-            @if (walletQuote(); as quote) {
-              @if (quote.eligible) {
-                <button type="button" class="btn" [disabled]="walletBusy()" (click)="changeWallet(false)">
-                  {{ 'cart.useWallet' | translate }} · {{ quote.wallet_amount | money: currency() }}
-                </button>
-                @if (quote.spend_limit_percent != null && quote.spend_limit_percent < 100) {
-                  <p>{{ 'cart.walletLimit' | translate: {percent: quote.spend_limit_percent} }}</p>
-                }
-              }
-            }
-            @if (cart.cart()?.wallet_hold_public_id) {
-              <button type="button" class="btn" [disabled]="walletBusy()" (click)="changeWallet(true)">{{ 'common.remove' | translate }} · {{ 'cart.wallet' | translate }}</button>
-            }
-            @if (walletError()) {
-              <button type="button" class="btn" (click)="refreshWallet()">{{ 'walletOps.retry' | translate }} · {{ 'cart.wallet' | translate }}</button>
-            }
-            <button type="button" class="btn accent block next-btn" [disabled]="walletBusy() || store.shippingLoading()" (click)="reviewOrder()">
-              {{ 'checkout.reviewOrder' | translate }}
-              <lucide-icon name="arrow-right" class="arrow icon-directional" />
-            </button>
-          </div>
-        }
-      </section>
+        </section>
 
-      <!-- 4 · Review -->
-      <section [class]="'co-sec ' + stateOf(4)" id="co4">
-        <h3><span>4</span> {{ 'checkout.reviewAndPlace' | translate }}</h3>
-        @if (stateOf(4) === 'active') {
-          <div class="body">
-            <p class="review-lede">
-              {{
-                'checkout.onePaymentManyOrders' | translate: { count: store.vendorSplit().length }
-              }}
-            </p>
-            @for (group of store.vendorSplit(); track group.vendorId) {
-              <div class="ord">
-                <div>
-                  <h5>
-                    <i [style.background]="gradientFor(group.vendorId)"></i
-                    >{{ group.vendorName || ('cart.marketplace' | translate) }}
-                    @if (store.selectedDay(); as day) {
-                      <span class="muted"
-                        >· {{ 'checkout.shipsOn' | translate }}
-                        {{ day.date | date: 'EEE d MMM' }}</span
-                      >
+        <!-- 4 · Review -->
+        <section [class]="'co-sec ' + stateOf(4)" id="co4">
+          <h3><span>4</span> {{ 'checkout.reviewAndPlace' | translate }}</h3>
+          @if (stateOf(4) === 'active') {
+            <div class="body">
+              <p class="review-lede">
+                {{
+                  'checkout.onePaymentManyOrders' | translate: { count: store.vendorSplit().length }
+                }}
+              </p>
+              @for (group of store.vendorSplit(); track group.vendorId) {
+                <div class="ord">
+                  <div>
+                    <h5>
+                      <i [style.background]="gradientFor(group.vendorId)"></i
+                      >{{ group.vendorName || ('cart.marketplace' | translate) }}
+                      @if (store.selectedDay(); as day) {
+                        <span class="muted"
+                          >· {{ 'checkout.shipsOn' | translate }}
+                          {{ day.date | date: 'EEE d MMM' }}</span
+                        >
+                      }
+                    </h5>
+                    @for (item of group.items; track item.id) {
+                      <div class="ord-line">
+                        {{ item.quantity }} × {{ item.product.name }}
+                        @if (attrs(item)) {
+                          <span class="muted">· {{ attrs(item) }}</span>
+                        }
+                        @if (
+                          (store.quoteBeforeChange()
+                            ? store.flashQuoteReasons()[item.variant.id]
+                            : null) ?? item.flash_sale?.reason;
+                          as reason
+                        ) {
+                          <span class="muted">· {{ 'flash.reasons.' + reason | translate }}</span>
+                        }
+                      </div>
                     }
-                  </h5>
-                  @for (item of group.items; track item.id) {
-                    <div class="ord-line">
-                      {{ item.quantity }} × {{ item.product.name }}
-                      @if (attrs(item)) {
-                        <span class="muted">· {{ attrs(item) }}</span>
-                      }
-                      @if ((store.quoteBeforeChange() ? store.flashQuoteReasons()[item.variant.id] : null) ?? item.flash_sale?.reason; as reason) {
-                        <span class="muted">· {{ ('flash.reasons.' + reason) | translate }}</span>
-                      }
-                    </div>
+                  </div>
+                  <b class="price">{{ group.total | money: currency() }}</b>
+                </div>
+              }
+              @if (session.isAuthenticated() && cart.cart()) {
+                <app-coupon-editor
+                  inputId="checkout-coupon"
+                  [disabled]="store.submitting() || store.canRetry()"
+                  [shippingQuoted]="!!store.quote()"
+                  [quoteReason]="store.quote()?.coupon_reason_code ?? null"
+                  [quoteMessage]="store.quote()?.coupon_message ?? null"
+                  (changed)="couponChanged()"
+                />
+              }
+              <label class="check agree">
+                <input
+                  type="checkbox"
+                  [checked]="store.agreed()"
+                  (change)="store.agreed.set(!store.agreed())"
+                />
+                <span>{{ 'checkout.agree' | translate }}</span>
+              </label>
+              @if (
+                !store.canRetry() && !store.quote()?.coupon_reason_code && store.submitError();
+                as error
+              ) {
+                <div class="inline-err" role="alert">
+                  <lucide-icon name="triangle-alert" />
+                  {{ error.startsWith('checkout.') ? (error | translate) : error }}
+                  @if (error === 'checkout.guestBasketExpired') {
+                    <a routerLink="/cart">{{ 'purchaseAvailability.reviewBasket' | translate }}</a>
                   }
                 </div>
-                <b class="price">{{ group.total | money: currency() }}</b>
-              </div>
-            }
-            @if (session.isAuthenticated() && cart.cart()) {
-              <app-coupon-editor
-                inputId="checkout-coupon"
-                [disabled]="store.submitting() || store.canRetry()"
-                [shippingQuoted]="!!store.quote()"
-                [quoteReason]="store.quote()?.coupon_reason_code ?? null"
-                [quoteMessage]="store.quote()?.coupon_message ?? null"
-                (changed)="couponChanged()"
-              />
-            }
-            <label class="check agree">
-              <input
-                type="checkbox"
-                [checked]="store.agreed()"
-                (change)="store.agreed.set(!store.agreed())"
-              />
-              <span>{{ 'checkout.agree' | translate }}</span>
-            </label>
-            @if (!store.canRetry() && !store.quote()?.coupon_reason_code && store.submitError(); as error) {
-              <div class="inline-err" role="alert">
-                <lucide-icon name="triangle-alert" />
-                {{ error.startsWith('checkout.') ? (error | translate) : error }}
-                @if (error === 'checkout.guestBasketExpired') {
+              }
+              @if (store.shippingLoading()) {
+                <p class="muted" role="status">{{ 'checkout.updatingQuote' | translate }}</p>
+              } @else if (store.quoteBeforeChange(); as previous) {
+                @if (store.quoteReviewBlocked()) {
+                  <button type="button" class="btn" (click)="store.refreshAfterQuoteChange()">
+                    {{ 'checkout.retryDeliveryQuote' | translate }}
+                  </button>
                   <a routerLink="/cart">{{ 'purchaseAvailability.reviewBasket' | translate }}</a>
+                } @else {
+                  <p class="muted" role="status">
+                    {{
+                      'checkout.revisedPayable'
+                        | translate
+                          : {
+                              previous: previous.amount | money: currency(),
+                              current: store.payable() | money: currency(),
+                            }
+                    }}
+                  </p>
                 }
-              </div>
-            }
-            @if (store.shippingLoading()) {
-              <p class="muted" role="status">{{ 'checkout.updatingQuote' | translate }}</p>
-            } @else if (store.quoteBeforeChange(); as previous) {
-              @if (store.quoteReviewBlocked()) {
-                <button type="button" class="btn" (click)="store.refreshAfterQuoteChange()">
+              } @else if (!store.selectedShipping() && !store.canRetry()) {
+                <p class="inline-err" role="alert">{{ 'checkout.noShipping' | translate }}</p>
+                <button type="button" class="btn" (click)="store.refreshShipping()">
                   {{ 'checkout.retryDeliveryQuote' | translate }}
                 </button>
-                <a routerLink="/cart">{{ 'purchaseAvailability.reviewBasket' | translate }}</a>
-              } @else {
-                <p class="muted" role="status">{{ 'checkout.revisedPayable' | translate: {
-                  previous: previous.amount | money: currency(),
-                  current: store.payable() | money: currency()
-                } }}</p>
               }
-            } @else if (!store.selectedShipping() && !store.canRetry()) {
-              <p class="inline-err" role="alert">{{ 'checkout.noShipping' | translate }}</p>
-              <button type="button" class="btn" (click)="store.refreshShipping()">
-                {{ 'checkout.retryDeliveryQuote' | translate }}
+              <button
+                type="button"
+                class="btn accent block place"
+                (click)="placeOrder()"
+                [disabled]="
+                  store.submitting() ||
+                  store.canRetry() ||
+                  couponBusy() ||
+                  store.shippingLoading() ||
+                  !store.selectedShipping() ||
+                  store.quoteReviewBlocked() ||
+                  !!store.quote()?.coupon_reason_code
+                "
+              >
+                {{
+                  (store.submitting() ? 'checkout.placing' : 'checkout.placeOrder')
+                    | translate: { amount: store.payable() | money: currency() }
+                }}
+                <lucide-icon name="arrow-right" class="arrow icon-directional" />
               </button>
-            }
-            <button
-              type="button"
-              class="btn accent block place"
-              (click)="placeOrder()"
-              [disabled]="store.submitting() || store.canRetry() || couponBusy() || store.shippingLoading() ||
-                !store.selectedShipping() || store.quoteReviewBlocked() || !!store.quote()?.coupon_reason_code"
-            >
-              {{
-                (store.submitting() ? 'checkout.placing' : 'checkout.placeOrder')
-                  | translate: { amount: store.payable() | money: currency() }
-              }}
-              <lucide-icon name="arrow-right" class="arrow icon-directional" />
-            </button>
-            <div class="secure center">
-              <lucide-icon name="lock" /> {{ 'checkout.idempotent' | translate }}
+              <div class="secure center">
+                <lucide-icon name="lock" /> {{ 'checkout.idempotent' | translate }}
+              </div>
             </div>
-          </div>
-        }
-      </section>
+          }
+        </section>
       </div>
     </div>
 
@@ -538,7 +630,9 @@
       @if (cart.cart(); as basket) {
         <div class="row">
           <span>{{ 'cart.subtotal' | translate }}</span
-          ><span class="mono">{{ (store.quote()?.subtotal ?? basket.subtotal) | money: currency() }}</span>
+          ><span class="mono">{{
+            store.quote()?.subtotal ?? basket.subtotal | money: currency()
+          }}</span>
         </div>
         @if (!isZeroMoney(otherDiscount())) {
           <div class="row good">
@@ -574,7 +668,8 @@
           <span>{{ 'cart.shipping' | translate }}</span
           ><span class="mono">{{
             store.selectedShipping()
-              ? ((store.selectedShipping()!.shipping_charges?.buyer_shipping_quote_total ?? store.selectedShipping()!.cost) | money: currency())
+              ? (store.selectedShipping()!.shipping_charges?.buyer_shipping_quote_total ??
+                  store.selectedShipping()!.cost | money: currency())
               : ('checkout.selectDelivery' | translate)
           }}</span>
         </div>
@@ -586,21 +681,20 @@
         }
         <div class="row">
           <span>{{ 'cart.tax' | translate }}</span
-          ><span class="mono">{{ (store.quote()?.tax_total ?? basket.tax_total) | money: currency() }}</span>
+          ><span class="mono">{{
+            store.quote()?.tax_total ?? basket.tax_total | money: currency()
+          }}</span>
         </div>
         <div class="row total">
           <span>{{ 'checkout.payNow' | translate }}</span
           ><span class="price">{{ store.payable() | money: currency() }}</span>
         </div>
       }
-      @if (session.isAuthenticated()) {
-      <div class="secure">
-        <lucide-icon name="sparkles" />
-        {{ 'checkout.earnPoints' | translate: { points: pointsToEarn() } }}
-        @if (store.selectedDay(); as day) {
-          · {{ 'checkout.deliveredOn' | translate }} {{ day.date | date: 'EEE d MMM' }}
-        }
-      </div>
+      @if (session.isAuthenticated() && store.selectedDay(); as day) {
+        <div class="secure">
+          <lucide-icon name="sparkles" />
+          {{ 'checkout.deliveredOn' | translate }} {{ day.date | date: 'EEE d MMM' }}
+        </div>
       }
     </aside>
   </div>

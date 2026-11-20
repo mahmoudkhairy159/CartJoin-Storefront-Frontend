@@ -271,6 +271,16 @@
       &:focus {
         border-color: var(--ink);
       }
+
+      &.amount {
+        grid-column: 1 / -1;
+      }
+    }
+
+    .amount-error {
+      grid-column: 1 / -1;
+      color: var(--warn);
+      font-size: 12px;
     }
 
     button {

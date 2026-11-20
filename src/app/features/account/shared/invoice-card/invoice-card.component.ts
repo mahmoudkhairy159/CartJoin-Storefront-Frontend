@@ -1,5 +1,14 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -12,7 +21,14 @@ import { ToastService } from '@core/notifications/toast.service';
 import { gradientFor } from '@core/placeholders';
 import { CartStore } from '@core/state/cart.store';
 import { isPurchaseAvailabilityDenial } from '@core/state/purchase-availability.store';
-import { InvoiceStatus, OrderStatus, ShippingStatus, invoiceDocumentTitle, orderStatusTone, orderStep } from '@domain/enums/order-status.enum';
+import {
+  InvoiceStatus,
+  OrderStatus,
+  ShippingStatus,
+  invoiceDocumentTitle,
+  orderStatusTone,
+  orderStep,
+} from '@domain/enums/order-status.enum';
 import { Invoice, InvoiceItem, Order } from '@domain/models/commerce.model';
 import { PhotoComponent, StatusBadgeComponent } from '@shared/components';
 import { provideLucideIcons } from '@shared/icons';
@@ -29,7 +45,15 @@ const TRACK_STEPS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered
  */
 @Component({
   selector: 'app-invoice-card',
-  imports: [RouterLink, DatePipe, TranslatePipe, MoneyPipe, PhotoComponent, StatusBadgeComponent, LucideAngularModule],
+  imports: [
+    RouterLink,
+    DatePipe,
+    TranslatePipe,
+    MoneyPipe,
+    PhotoComponent,
+    StatusBadgeComponent,
+    LucideAngularModule,
+  ],
   providers: [provideLucideIcons({ Download })],
   templateUrl: './invoice-card.component.html',
   styleUrl: './invoice-card.component.scss',
@@ -58,9 +82,11 @@ export class InvoiceCardComponent {
   readonly purchasesPaused = this.cart.purchasesPaused;
   readonly cancelling = signal<number | null>(null);
 
-  readonly currency = computed(() => this.invoice().currency ?? 'EGP');
+  readonly currency = computed(() => this.invoice().currency);
   readonly orders = computed(() => this.invoice().orders ?? []);
-  readonly vendorCount = computed(() => new Set(this.orders().map((order) => order.vendor?.id ?? order.id)).size);
+  readonly vendorCount = computed(
+    () => new Set(this.orders().map((order) => order.vendor?.id ?? order.id)).size,
+  );
   readonly invoiceTone = computed(() => {
     switch (this.invoice().status) {
       case InvoiceStatus.Paid:
@@ -84,9 +110,12 @@ export class InvoiceCardComponent {
   }
 
   canTrack(order: Order): boolean {
-    return !!order.shipment || orderStep(order.status) >= 1
-      || [OrderStatus.RefundRequested, OrderStatus.Refunded].includes(order.status)
-      || ['refund_requested', 'refunded'].includes(String(order.status));
+    return (
+      !!order.shipment ||
+      orderStep(order.status) >= 1 ||
+      [OrderStatus.RefundRequested, OrderStatus.Refunded].includes(order.status as OrderStatus) ||
+      ['refund_requested', 'refunded'].includes(String(order.status))
+    );
   }
 
   canCancel(order: Order): boolean {
@@ -99,9 +128,13 @@ export class InvoiceCardComponent {
 
   canReturn(order: Order): boolean {
     const shipping = order.shipping_status;
-    return order.can_return ?? (this.isDelivered(order)
-      || shipping === ShippingStatus.Shipped || shipping === ShippingStatus.Delivered
-      || ['shipped', 'delivered'].includes(String(shipping)));
+    return (
+      order.can_return ??
+      (this.isDelivered(order) ||
+        shipping === ShippingStatus.Shipped ||
+        shipping === ShippingStatus.Delivered ||
+        ['shipped', 'delivered'].includes(String(shipping)))
+    );
   }
 
   downloadPdf(): void {
@@ -134,7 +167,8 @@ export class InvoiceCardComponent {
       return;
     }
     this.cancelling.set(order.id);
-    this.account.request(this.api.cancelOrder(this.invoice().id, order.id))
+    this.account
+      .request(this.api.cancelOrder(this.invoice().id, order.id))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (updated) => {
@@ -142,7 +176,9 @@ export class InvoiceCardComponent {
           const patched: Invoice = {
             ...this.invoice(),
             orders: this.orders().map((entry) =>
-              entry.id === order.id ? { ...entry, ...(updated ?? {}), status: OrderStatus.Cancelled, can_cancel: false } : entry,
+              entry.id === order.id
+                ? { ...entry, ...(updated ?? {}), status: OrderStatus.Cancelled, can_cancel: false }
+                : entry,
             ),
           };
           this.changed.emit(patched);
@@ -155,19 +191,22 @@ export class InvoiceCardComponent {
   buyAgain(order: Order): void {
     if (this.repeating() || this.purchasesPaused()) return;
     this.repeating.set(true);
-    this.cart.append(() => this.client.put(`cart/from-orders/${order.id}`)).pipe(
-      takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.repeating.set(false)),
-    ).subscribe({
-      next: () => {
-        this.cart.refresh();
-        this.toast.show('account.addedAgain', { tone: 'success' });
-      },
-      error: (error: unknown) => {
-        if (!isPurchaseAvailabilityDenial(error)) {
-          this.toast.show('account.buyAgainUnavailable', { tone: 'danger' });
-        }
-      },
-    });
+    this.cart
+      .append(() => this.client.put(`cart/from-orders/${order.id}`))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.repeating.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          this.cart.refresh();
+          this.toast.show('account.addedAgain', { tone: 'success' });
+        },
+        error: (error: unknown) => {
+          if (!isPurchaseAvailabilityDenial(error)) {
+            this.toast.show('account.buyAgainUnavailable', { tone: 'danger' });
+          }
+        },
+      });
   }
 }

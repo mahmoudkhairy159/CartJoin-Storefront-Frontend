@@ -12,7 +12,10 @@ import { InvoicePaymentAction } from '@domain/models/commerce.model';
 import { InvoicePaymentActionComponent } from './invoice-payment-action.component';
 
 describe('Invoice payment reconciliation', () => {
-  it('offers a status refresh while verification is pending and blocks another payment', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('auto-polls while verification is pending and blocks another payment', () => {
+    vi.useFakeTimers();
     const reads: number[] = [];
     const attempts: number[] = [];
     const pending: InvoicePaymentAction = {
@@ -38,7 +41,7 @@ describe('Invoice payment reconciliation', () => {
           useValue: {
             invoicePaymentAction: (id: number) => {
               reads.push(id);
-              return of(pending);
+              return of(reads.length >= 3 ? { ...pending, state: 'paid' } : pending);
             },
             resumeInvoicePayment: (id: number) => {
               attempts.push(id);
@@ -57,11 +60,25 @@ describe('Invoice payment reconciliation', () => {
     );
     expect(fixture.nativeElement.querySelector('app-test-payment')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('account.resumePayment');
-    fixture.componentInstance.resume();
-    fixture.nativeElement.querySelector('button').click();
+
+    // The shared backoff refreshes on its own: 2s.
+    vi.advanceTimersByTime(2000);
     fixture.detectChanges();
     expect(reads).toEqual([45, 45]);
+
+    // A manual refresh still works alongside the automatic one.
+    fixture.nativeElement.querySelector('button')?.click();
+    fixture.detectChanges();
+    expect(reads).toEqual([45, 45, 45]);
     expect(attempts).toEqual([]);
+
+    // The third read returned `paid`: the schedule stops and the box clears.
+    vi.advanceTimersByTime(10000);
+    fixture.detectChanges();
+    expect(reads).toEqual([45, 45, 45]);
+    expect(fixture.nativeElement.querySelector('button')).toBeNull();
+
+    fixture.destroy();
   });
 
   it('links the invoice to its exact bank transfer and clears the link across storefronts', () => {
@@ -104,5 +121,7 @@ describe('Invoice payment reconciliation', () => {
     expect(fixture.componentInstance.action()).toBeNull();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('a')).toBeNull();
+
+    fixture.destroy();
   });
 });

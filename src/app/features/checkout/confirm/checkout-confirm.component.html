@@ -4,14 +4,26 @@
   } @else {
     @if (invoice(); as inv) {
       <span class="stamp" [class.basil]="invoicePaid()" [class.accent]="!invoicePaid()">
-        {{ invoiceDocumentTitle(inv.status, inv.document_status) | translate }} <bdi>{{ inv.invoice_number }}</bdi>
+        {{ invoiceDocumentTitle(inv.status, inv.document_status) | translate }}
+        @if (inv.invoice_number; as invoiceNumber) {
+          <bdi>{{ invoiceNumber }}</bdi>
+        }
       </span>
     }
     <h1 class="display">
-      @if (invoiceClosed()) { {{ 'testPayment.orderCancelled' | translate }} } @else { {{ 'checkout.shukran' | translate }}<br />
-      <bdi>{{ firstName() || ('checkout.friend' | translate) }}</bdi> }
+      @if (invoiceClosed()) {
+        {{ 'testPayment.orderCancelled' | translate }}
+      } @else {
+        {{ 'checkout.shukran' | translate }}<br />
+        <bdi>{{ firstName() || ('checkout.friend' | translate) }}</bdi>
+      }
     </h1>
-    <p class="body">{{ (invoiceClosed() ? 'testPayment.closedBody' : 'checkout.confirmBody') | translate: { orders: orderCount() } }}</p>
+    <p class="body">
+      {{
+        (invoiceClosed() ? 'testPayment.closedBody' : 'checkout.confirmBody')
+          | translate: { orders: orderCount() }
+      }}
+    </p>
 
     @if (invoice(); as inv) {
       <div class="kpis">
@@ -21,42 +33,53 @@
           <span>{{ vendorNames() || ('checkout.onePerVendor' | translate) }}</span>
         </div>
         <div class="kpi ink">
-          <small>{{ (invoiceClosed() ? 'testPayment.originalTotal' : 'account.grandTotal') | translate }}</small>
-          <b>{{ inv.grand_total | money: inv.currency || 'EGP' : false }}</b>
-          <span
-            >{{ inv.currency || 'EGP' }}
+          <small>{{
+            (invoiceClosed() ? 'testPayment.originalTotal' : 'account.grandTotal') | translate
+          }}</small>
+          <b>{{ inv.grand_total | money: inv.currency : !!inv.currency }}</b>
+          <span>
+            @if (inv.currency) {
+              {{ inv.currency }}
+            }
             @if (paymentLabel()) {
-              · {{ paymentLabel() }}
+              @if (inv.currency) {
+                ·
+              }
+              {{ paymentLabel() }}
             }
           </span>
         </div>
         @if (session.isAuthenticated() && !invoiceClosed()) {
-        <div class="kpi saffron">
-          <small>{{ 'checkout.pointsEarned' | translate }}</small>
-          @if (pointsEarned() !== null) {
-            <b
-              >+<span>{{ pointsEarned() ?? 0 }}</span></b
-            >
-          } @else {
-            <b>—</b>
-          }
-          <span>{{ 'checkout.pointsAfterDelivery' | translate }}</span>
-        </div>
+          <div class="kpi saffron">
+            <small>{{ 'checkout.pointsEarned' | translate }}</small>
+            @if (pointsEarned() !== null) {
+              <b
+                >+<span>{{ pointsEarned() ?? 0 }}</span></b
+              >
+            } @else {
+              <b>—</b>
+            }
+            <span>{{ 'checkout.pointsAfterDelivery' | translate }}</span>
+          </div>
         }
       </div>
     }
 
-    @if (paymentOutcome(); as outcome) { <p role="status" class="body">{{ outcome | translate }}</p> }
+    @if (paymentOutcome(); as outcome) {
+      <p role="status" class="body">{{ outcome | translate }}</p>
+    }
     <div class="ctas">
-
       @if (session.isAuthenticated() && invoice(); as payableInvoice) {
-        <app-invoice-payment-action [invoiceId]="payableInvoice.id" (completed)="paymentSimulated($event)" />
+        <app-invoice-payment-action
+          [invoiceId]="payableInvoice.id"
+          (completed)="paymentSimulated($event)"
+        />
       }
       @if (session.isAuthenticated()) {
-      <a class="btn" routerLink="/account/orders"
-        >{{ 'checkout.trackOrders' | translate }}
-        <lucide-icon name="arrow-right" class="arrow icon-directional"
-      /></a>
+        <a class="btn" routerLink="/account/orders"
+          >{{ 'checkout.trackOrders' | translate }}
+          <lucide-icon name="arrow-right" class="arrow icon-directional"
+        /></a>
       }
       @if (invoice()) {
         <button type="button" class="btn ghost" (click)="downloadPdf()" [disabled]="downloading()">
@@ -65,6 +88,8 @@
       }
       <a class="btn ghost" routerLink="/shop">{{ 'cart.continueShopping' | translate }}</a>
     </div>
-    @if (!session.isAuthenticated() && invoice()) { <app-guest-account /> }
+    @if (!session.isAuthenticated() && invoice()) {
+      <app-guest-account />
+    }
   }
 </div>

@@ -18,8 +18,13 @@ export interface CartItemIssue {
   message: string;
 }
 
-export type CartFlashReason = 'sold_out' | 'quantity_exceeds_remaining' | 'sign_in_required' |
-  'buyer_limit_exceeded' | 'better_price_available' | 'campaign_unavailable';
+export type CartFlashReason =
+  | 'sold_out'
+  | 'quantity_exceeds_remaining'
+  | 'sign_in_required'
+  | 'buyer_limit_exceeded'
+  | 'better_price_available'
+  | 'campaign_unavailable';
 
 export interface CartFlashOffer {
   campaign_id: number;
@@ -111,6 +116,8 @@ export interface CheckoutQuote {
   tax_total: string;
   shipping_total: string;
   grand_total: string;
+  /** Server-computed amount due after wallet/loyalty/gift-card tenders. */
+  payable_total?: string;
   revision: string;
   coupon_reason_code?: string | null;
   coupon_message?: string | null;
@@ -161,7 +168,8 @@ export interface CheckoutResult {
 /* ---------- Invoices / orders (`GET invoices`) ---------- */
 export interface Invoice {
   id: number;
-  invoice_number: string;
+  /** Null while the invoice is DRAFT — the number is minted at issue time. */
+  invoice_number: string | null;
   status: InvoiceStatus;
   document_status?: InvoiceStatus | null;
   status_label: string;
@@ -170,6 +178,14 @@ export interface Invoice {
   tax_total: string;
   shipping_total: string;
   grand_total: string;
+  /** Set when the invoice is issued; null while DRAFT. */
+  issued_at?: string | null;
+  /** Server-quoted settled / remaining amounts (decimal strings, when present). */
+  amount_paid?: string | null;
+  amount_credited?: string | null;
+  amount_due?: string | null;
+  cancel_reason?: string | null;
+  cancelled_at?: string | null;
   currency?: string;
   due_at?: string | null;
   paid_at?: string | null;
@@ -178,6 +194,8 @@ export interface Invoice {
   orders?: Order[];
   items?: InvoiceItem[];
   payment?: Payment | null;
+  /** Full payment history on the invoice, when the resource includes it. */
+  payments?: Payment[];
   payment_method?: PaymentProvider | string | null;
   payment_method_label?: string | null;
   orders_count?: number;
@@ -186,6 +204,22 @@ export interface Invoice {
   /** Loyalty points this invoice earned / will earn on delivery. */
   points_earned?: number | null;
   idempotency_key?: string | null;
+}
+
+/**
+ * `GET invoices/{id}/payment-status` — the polling contract for the gateway
+ * return page. Query params from the redirect are never proof of payment;
+ * this server payload is the only status source.
+ */
+export interface InvoicePaymentStatus {
+  invoice_id: number;
+  invoice_status: InvoiceStatus | string;
+  invoice_number: string | null;
+  payment_status: PaymentStatus | string;
+  amount_due: string;
+  currency_code: string;
+  can_retry: boolean;
+  retry_deadline: string | null;
 }
 
 export interface InvoiceItem {
@@ -212,7 +246,8 @@ export interface Order {
   currency?: string;
   id: number;
   order_number: string;
-  status: OrderStatus;
+  /** The resource emits enum names as strings ('delivered'); older ints may still appear. */
+  status: OrderStatus | string;
   status_label?: string;
   shipping_status?: ShippingStatus;
   shipping_status_label?: string;
@@ -254,7 +289,12 @@ export interface Payment {
   proof_url?: string | null;
   proof_expires_at?: string | null;
   /** Bank-transfer instructions (`bank_transfer` provider only). */
-  bank_details?: { bank_name?: string; iban?: string; account_name?: string; reference?: string } | null;
+  bank_details?: {
+    bank_name?: string;
+    iban?: string;
+    account_name?: string;
+    reference?: string;
+  } | null;
   created_at: string;
 }
 
@@ -370,7 +410,12 @@ export interface ReturnPreview {
   available_refund_methods: RefundMethod[];
   refund: {
     requested_amount: string;
-    legs: { funding_rail: number; destination: number; amount: string; settles_manually: boolean }[];
+    legs: {
+      funding_rail: number;
+      destination: number;
+      amount: string;
+      settles_manually: boolean;
+    }[];
   } | null;
 }
 
@@ -389,7 +434,13 @@ export interface OrderReturn {
   refund_method_label?: string;
   refund_amount?: string;
   bonus_amount?: string | null;
-  items?: { order_item_id?: number; product_name?: string; quantity?: number; quantity_requested?: number; image?: string | null }[];
+  items?: {
+    order_item_id?: number;
+    product_name?: string;
+    quantity?: number;
+    quantity_requested?: number;
+    image?: string | null;
+  }[];
   shipments?: ReturnShipment[];
   shipment?: { carrier?: string; tracking_number?: string; label_url?: string } | null;
   rejection_reason?: string | null;

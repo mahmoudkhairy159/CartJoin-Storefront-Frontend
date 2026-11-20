@@ -30,7 +30,6 @@ import {
   PackageCheck,
   Plus,
   RotateCcw,
-  Sparkles,
   ThumbsUp,
   Truck,
 } from 'lucide-angular';
@@ -140,7 +139,6 @@ const REVIEW_FILTERS: readonly { key: ReviewFilter; labelKey: string }[] = [
       PackageCheck,
       Truck,
       RotateCcw,
-      Sparkles,
       ThumbsUp,
     }),
   ],
@@ -340,7 +338,9 @@ export class ProductComponent {
   });
   readonly maxQuantity = computed(() => Math.min(this.stockLeft() ?? 1000, 1000));
   readonly quantityBreaks = computed(() =>
-    (this.buyerQuote()?.quantity_breaks ?? []).filter((tier) => tier.min_quantity <= this.maxQuantity()),
+    (this.buyerQuote()?.quantity_breaks ?? []).filter(
+      (tier) => tier.min_quantity <= this.maxQuantity(),
+    ),
   );
 
   selectQuantityBreak(minimum: number): void {
@@ -400,9 +400,6 @@ export class ProductComponent {
       this.variant()?.stock_status === 'low_stock' || (left !== null && left > 0 && left <= 10)
     );
   });
-  readonly points = computed(() =>
-    Math.max(0, Math.round(Number(this.buyerQuote()?.payable_unit_amount ?? this.price()) / 10)),
-  );
   readonly wished = computed(() => this.wishlist.has(this.variant()?.id));
   readonly wishlistAddRestriction = computed(() =>
     this.wished() ? null : this.wishlist.addMessageKey(),
@@ -771,7 +768,8 @@ export class ProductComponent {
   private refreshBanners(): void {
     const product = this.product();
     if (!product) return;
-    this.catalog.product(product.slug, new HttpContext().set(SILENT_BACKGROUND_REQUEST, true))
+    this.catalog
+      .product(product.slug, new HttpContext().set(SILENT_BACKGROUND_REQUEST, true))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (fresh) => {

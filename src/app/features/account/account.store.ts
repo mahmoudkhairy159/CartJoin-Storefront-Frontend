@@ -1,6 +1,15 @@
 import { Injectable, computed, inject, linkedSignal } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
-import { EMPTY, Observable, catchError, defer, filter, finalize, takeUntil, throwError } from 'rxjs';
+import {
+  EMPTY,
+  Observable,
+  catchError,
+  defer,
+  filter,
+  finalize,
+  takeUntil,
+  throwError,
+} from 'rxjs';
 
 import { EngagementApi } from '@core/api/engagement.api';
 import { MoneyApi } from '@core/api/money.api';
@@ -40,9 +49,11 @@ export class AccountStore {
   private readonly session = inject(SessionStore);
   private readonly tenant = inject(TenantService);
 
-  readonly scope = computed(() => this.session.isAuthenticated()
-    ? JSON.stringify([this.tenant.tenantId(), this.session.generation()])
-    : null);
+  readonly scope = computed(() =>
+    this.session.isAuthenticated()
+      ? JSON.stringify([this.tenant.tenantId(), this.session.generation()])
+      : null,
+  );
   private readonly scopeChanges = toObservable(this.scope);
   private readonly cache = linkedSignal({
     source: this.scope,
@@ -66,7 +77,12 @@ export class AccountStore {
   readonly unreadNotifications = computed(() => this.cache().unread.value);
   readonly notificationsLoaded = computed(() => this.cache().unread.loaded);
 
-  readonly primaryWallet = computed(() => this.wallets().find((w) => w.status.name.toLowerCase() === 'active') ?? this.wallets()[0] ?? null);
+  readonly primaryWallet = computed(
+    () =>
+      this.wallets().find((w) => w.status.name.toLowerCase() === 'active') ??
+      this.wallets()[0] ??
+      null,
+  );
   readonly openOrders = computed(() =>
     this.invoices()
       .flatMap((invoice) => invoice.orders ?? [])
@@ -90,8 +106,10 @@ export class AccountStore {
       if (scope === null) return EMPTY;
       return source.pipe(
         filter(() => this.scope() === scope),
-        catchError((error: unknown) => this.scope() === scope ? throwError(() => error) : EMPTY),
-        takeUntil(this.scopeChanges.pipe(filter((value) => value !== scope && this.scope() !== scope))),
+        catchError((error: unknown) => (this.scope() === scope ? throwError(() => error) : EMPTY)),
+        takeUntil(
+          this.scopeChanges.pipe(filter((value) => value !== scope && this.scope() !== scope)),
+        ),
       );
     });
   }
@@ -120,8 +138,12 @@ export class AccountStore {
   }
 
   loadUnread(force = false): void {
-    this.load('unread', this.engagement.notifications({ per_page: 1, unread: 1 }),
-      (page) => page.pagination.total, force);
+    this.load(
+      'unread',
+      this.engagement.notifications({ per_page: 1, unread: 1 }),
+      (page) => page.pagination.total,
+      force,
+    );
   }
 
   setUnread(count: number): void {
@@ -140,9 +162,11 @@ export class AccountStore {
 
     this.patch(key, { loading: true });
     this.request(source)
-      .pipe(finalize(() => {
-        if (scope === this.scope()) this.patch(key, { loading: false });
-      }))
+      .pipe(
+        finalize(() => {
+          if (scope === this.scope()) this.patch(key, { loading: false });
+        }),
+      )
       .subscribe({
         next: (result) => this.patch(key, { value: select(result), loaded: true }),
         error: () => {
@@ -151,13 +175,19 @@ export class AccountStore {
       });
   }
 
-  private patch<Key extends keyof AccountData>(key: Key, change: { value?: AccountData[Key]; loading?: boolean; loaded?: boolean }): void {
+  private patch<Key extends keyof AccountData>(
+    key: Key,
+    change: { value?: AccountData[Key]; loading?: boolean; loaded?: boolean },
+  ): void {
     this.cache.update((state) => ({ ...state, [key]: { ...state[key], ...change } }));
   }
 }
 
-function isOpen(status: OrderStatus): boolean {
+function isOpen(status: OrderStatus | string): boolean {
   const step = orderStep(status);
-  return (step >= 0 && step < 4)
-    || status === OrderStatus.RefundRequested || String(status) === 'refund_requested';
+  return (
+    (step >= 0 && step < 4) ||
+    status === OrderStatus.RefundRequested ||
+    String(status) === 'refund_requested'
+  );
 }

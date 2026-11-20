@@ -34,6 +34,20 @@
   }
 }
 
+.payments {
+  margin-block: 24px;
+
+  h2 {
+    font-size: 22px;
+    font-weight: 400;
+    margin-block-end: 12px;
+  }
+}
+
+.paid-line {
+  display: block;
+}
+
 .small {
   font-size: 13px;
 }

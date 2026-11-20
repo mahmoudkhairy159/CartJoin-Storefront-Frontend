@@ -100,6 +100,9 @@
     "giftCards": "Gift cards",
     "giftCardApplied": "Gift card applied.",
     "giftCardRejected": "That gift card can't be used here.",
+    "giftCardAmount": "Amount to apply (up to {{amount}})",
+    "giftCardAmountInvalid": "Enter an amount between 0.01 and {{amount}}.",
+    "giftCardAmountTooMuch": "The most you can apply is {{amount}}.",
     "walletCredit": "Wallet credit",
     "loyaltyCredit": "Loyalty · {{points}} pts",
     "shipping": "Shipping",
@@ -161,8 +164,44 @@
     "retryDeliveryQuote": "Update shipping estimate",
     "discounts": "Discounts",
     "selectDelivery": "select delivery",
-    "earnPoints": "You'll earn about {{points}} loyalty points",
     "deliveredOn": "delivered",
+    "quoteMissing": "We're fetching your order total. One moment…",
+    "openPlacedInvoice": "View your placed invoice",
+    "paymentStatus": {
+      "draft": "Draft",
+      "pending": "Pending",
+      "awaiting_confirmation": "Awaiting confirmation",
+      "pending_approval": "Pending approval",
+      "paid": "Paid",
+      "failed": "Failed",
+      "expired": "Expired",
+      "refunded": "Refunded",
+      "partial_refund": "Partially refunded"
+    },
+    "paymentReturn": {
+      "title": "Confirming your payment",
+      "unknownInvoice": "We couldn't tell which invoice you came back from. Open your orders to check the payment.",
+      "loadFailed": "We couldn't check the payment status. Try again.",
+      "confirmingTitle": "Confirming your payment",
+      "confirmingBody": "We're waiting for the payment provider to confirm your payment. This page updates itself — you can also check manually.",
+      "refresh": "Check again",
+      "checking": "Checking…",
+      "stillPending": "It's taking longer than usual. Your order is safe — check your orders page in a few minutes or contact support.",
+      "paidTitle": "Payment received",
+      "paidBody": "Payment for invoice {{number}} is confirmed.",
+      "paidBodyNoNumber": "Your payment is confirmed.",
+      "failedTitle": "Payment failed",
+      "failedBody": "The payment didn't go through and you haven't been charged. You can try again.",
+      "expiredTitle": "Payment expired",
+      "expiredBody": "The payment session expired before it was completed. You can start again.",
+      "retryUntil": "retry available until {{deadline}}",
+      "closedTitle": "Payment closed",
+      "closedBody": "This invoice can no longer accept payments.",
+      "viewInvoice": "View invoice",
+      "viewOrders": "View orders",
+      "signIn": "Sign in",
+      "signInToRetry": "Sign in to try again"
+    },
     "invoice": "Invoice",
     "shukran": "Thank you,",
     "friend": "friend",
@@ -206,8 +245,19 @@
       "refundLabel": "Refund progress",
       "reviewMessage": "Message from the store",
       "decision": { "pending": "Awaiting review", "approved": "Approved", "declined": "Declined" },
-      "execution": { "pending": "In progress", "settled": "Completed", "attention": "Needs store attention", "abandoned": "Closed without applying the change" },
-      "refund": { "not_started": "Not started", "pending": "In progress", "partial": "Partially settled", "attention": "Needs store attention", "settled": "Settled" }
+      "execution": {
+        "pending": "In progress",
+        "settled": "Completed",
+        "attention": "Needs store attention",
+        "abandoned": "Closed without applying the change"
+      },
+      "refund": {
+        "not_started": "Not started",
+        "pending": "In progress",
+        "partial": "Partially settled",
+        "attention": "Needs store attention",
+        "settled": "Settled"
+      }
     }
   },
   "errors": {
@@ -218,7 +268,7 @@
     "returnDetail": "Return",
     "invoicesShort": "Invoices",
     "invoiceDocument": {
-      "draft": "Draft invoice",
+      "draft": "Pending payment",
       "unpaid": "Unpaid invoice",
       "paid": "Paid invoice",
       "partiallyPaid": "Partially paid invoice",
@@ -255,6 +305,11 @@
     "noInvoicesBody": "Orders you place will show up here, one invoice per checkout.",
     "noInvoicesMatch": "Nothing matches that search.",
     "issued": "Issued",
+    "issuedOn": "Issued on",
+    "cancelledOn": "cancelled",
+    "cancelReason": "Cancellation reason: {{reason}}",
+    "amountPaid": "Paid so far: {{amount}}",
+    "amountDue": "Remaining: {{amount}}",
     "ordersCount": "{{count}} orders",
     "vendorsCount": "{{count}} vendors",
     "steps": {

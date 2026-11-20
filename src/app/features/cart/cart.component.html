@@ -11,6 +11,11 @@
       @if (canRetryCheckout()) {
         <a class="btn" routerLink="/checkout">{{ 'purchaseAvailability.retry' | translate }}</a>
       }
+      @if (resumedInvoiceId(); as invoiceId) {
+        <a class="btn ghost" [routerLink]="['/checkout/confirm', invoiceId]">
+          {{ 'checkout.openPlacedInvoice' | translate }}
+        </a>
+      }
       <a class="btn" routerLink="/shop">{{ 'cart.continueShopping' | translate }}</a>
     </app-empty-state>
   </div>
@@ -93,7 +98,7 @@
                       <p class="muted">{{ 'flash.live' | translate }}</p>
                     }
                     @if (offer.reason; as reason) {
-                      <p class="muted">{{ ('flash.reasons.' + reason) | translate }}</p>
+                      <p class="muted">{{ 'flash.reasons.' + reason | translate }}</p>
                     }
                   }
                   @for (issue of item.issues ?? []; track issue.code) {
@@ -153,65 +158,96 @@
       <aside class="summary">
         <h3 class="display">{{ 'cart.summary' | translate }}</h3>
 
-        @if (!session.isAuthenticated()) { <p>{{ 'guest.benefits' | translate }}</p> }
-        @if (session.isAuthenticated()) {
-        <app-coupon-editor inputId="cart-coupon" />
-
-        <form class="apply" (submit)="$event.preventDefault(); applyGiftCard()">
-          <label for="cart-gift">{{ 'cart.giftCard' | translate }}</label>
-          <input id="cart-gift" [formControl]="giftCardControl" autocomplete="off" />
-          <button
-            type="submit"
-            class="btn sm ghost"
-            [disabled]="giftCardBusy() || !giftCardControl.value.trim()"
-          >
-            {{ 'cart.redeem' | translate }}
-          </button>
-        </form>
-        @for (application of basket.gift_card_applications ?? []; track application.id) {
-          <div class="applied">
-            <span
-              ><b>{{ 'cart.giftCardShort' | translate }}</b> {{ application.masked_code }} · −{{
-                application.amount | money: currency()
-              }}</span
-            >
-            <button
-              type="button"
-              class="x"
-              (click)="removeGiftCard(application.id)"
-              [attr.aria-label]="'common.remove' | translate"
-            >
-              <lucide-icon name="x" />
-            </button>
-          </div>
+        @if (!session.isAuthenticated()) {
+          <p>{{ 'guest.benefits' | translate }}</p>
         }
+        @if (session.isAuthenticated()) {
+          <app-coupon-editor inputId="cart-coupon" />
 
+          <form class="apply" (submit)="$event.preventDefault(); applyGiftCard()">
+            <label for="cart-gift">{{ 'cart.giftCard' | translate }}</label>
+            <input id="cart-gift" [formControl]="giftCardControl" autocomplete="off" />
+            <button
+              type="submit"
+              class="btn sm ghost"
+              [disabled]="
+                giftCardBusy() || !giftCardControl.value.trim() || giftCardAmountControl.invalid
+              "
+            >
+              {{ 'cart.redeem' | translate }}
+            </button>
+            <label class="amount" for="cart-gift-amount">{{
+              'cart.giftCardAmount' | translate: { amount: giftCardRemaining() | money: currency() }
+            }}</label>
+            <input
+              id="cart-gift-amount"
+              class="amount"
+              [formControl]="giftCardAmountControl"
+              inputmode="decimal"
+              autocomplete="off"
+            />
+            @if (giftCardAmountControl.invalid && giftCardAmountControl.touched) {
+              <small class="amount-error" role="alert">
+                {{
+                  (giftCardAmountControl.hasError('exceedsRemaining')
+                    ? 'cart.giftCardAmountTooMuch'
+                    : 'cart.giftCardAmountInvalid'
+                  ) | translate: { amount: giftCardRemaining() | money: currency() }
+                }}
+              </small>
+            }
+          </form>
+          @for (application of basket.gift_card_applications ?? []; track application.id) {
+            <div class="applied">
+              <span
+                ><b>{{ 'cart.giftCardShort' | translate }}</b> {{ application.masked_code }} · −{{
+                  application.amount | money: currency()
+                }}</span
+              >
+              <button
+                type="button"
+                class="x"
+                (click)="removeGiftCard(application.id)"
+                [attr.aria-label]="'common.remove' | translate"
+              >
+                <lucide-icon name="x" />
+              </button>
+            </div>
+          }
         }
         @if (walletOn() || walletPreview()?.eligible) {
           @let wallet = walletPreview();
 
-            <div class="credit">
-              <div>
-                <b>{{ 'cart.wallet' | translate }}</b>
-                {{
-                  'cart.useWallet' | translate: { amount: (wallet?.wallet_amount ?? cart()?.wallet_applied) | money: currency() }
-                }}
-              </div>
-              <button
-                type="button"
-                class="toggle"
-                [class.on]="walletOn()"
-                role="switch"
-                [attr.aria-checked]="walletOn()"
-                (click)="toggleWallet()"
-                [disabled]="walletBusy()"
-              ></button>
+          <div class="credit">
+            <div>
+              <b>{{ 'cart.wallet' | translate }}</b>
+              {{
+                'cart.useWallet'
+                  | translate
+                    : {
+                        amount: wallet?.wallet_amount ?? cart()?.wallet_applied | money: currency(),
+                      }
+              }}
             </div>
+            <button
+              type="button"
+              class="toggle"
+              [class.on]="walletOn()"
+              role="switch"
+              [attr.aria-checked]="walletOn()"
+              (click)="toggleWallet()"
+              [disabled]="walletBusy()"
+            ></button>
+          </div>
           @if (wallet?.spend_limit_percent != null && wallet!.spend_limit_percent! < 100) {
-            <small>{{ 'cart.walletLimit' | translate: { percent: wallet!.spend_limit_percent } }}</small>
+            <small>{{
+              'cart.walletLimit' | translate: { percent: wallet!.spend_limit_percent }
+            }}</small>
           }
         } @else if (previewFailed()) {
-          <button class="btn" (click)="previewRefresh.update(increment)">{{ 'walletOps.retry' | translate }}</button>
+          <button class="btn" (click)="previewRefresh.update(increment)">
+            {{ 'walletOps.retry' | translate }}
+          </button>
         }
         @if (loyaltyPreview(); as loyalty) {
           @if (loyalty.applicable_points > 0) {

@@ -105,10 +105,10 @@
 
         <div class="pr">
           @if (price(); as amount) {
-            <span class="price">{{ amount | money:priceCurrency() }}</span>
+            <span class="price">{{ amount | money: priceCurrency() }}</span>
           }
           @if (compare(); as compare) {
-            <span class="strike">{{ compare | money:priceCurrency() }}</span>
+            <span class="strike">{{ compare | money: priceCurrency() }}</span>
           }
           @if (savePct(); as pct) {
             <span class="save">{{ 'product.save' | translate: { percent: pct } }}</span>
@@ -117,7 +117,11 @@
         @if (buyerQuote(); as quote) {
           @if (quote.display_currency) {
             <p class="muted" role="status">
-              {{ 'buyerPrices.estimateWithPayable' | translate: { amount: (quote.payable_unit_amount | money:quote.payable_currency) } }}
+              {{
+                'buyerPrices.estimateWithPayable'
+                  | translate
+                    : { amount: (quote.payable_unit_amount | money: quote.payable_currency) }
+              }}
             </p>
           }
         } @else if (price()) {
@@ -128,14 +132,23 @@
         }
         @if (buyerQuote(); as quote) {
           @if (quantityBreaks().length) {
-            <section class="quantity-breaks" [attr.aria-label]="'buyerPrices.quantityBreaks' | translate">
+            <section
+              class="quantity-breaks"
+              [attr.aria-label]="'buyerPrices.quantityBreaks' | translate"
+            >
               <h3>{{ 'buyerPrices.quantityBreaks' | translate }}</h3>
               <ul>
                 @for (tier of quantityBreaks(); track tier.min_quantity) {
                   <li>
-                    <button type="button" class="btn sm ghost" (click)="selectQuantityBreak(tier.min_quantity)">
-                      <span>{{ 'buyerPrices.breakQuantity' | translate: { quantity: tier.min_quantity } }}</span>
-                      <bdi>{{ tier.payable_unit_amount | money:quote.payable_currency }}</bdi>
+                    <button
+                      type="button"
+                      class="btn sm ghost"
+                      (click)="selectQuantityBreak(tier.min_quantity)"
+                    >
+                      <span>{{
+                        'buyerPrices.breakQuantity' | translate: { quantity: tier.min_quantity }
+                      }}</span>
+                      <bdi>{{ tier.payable_unit_amount | money: quote.payable_currency }}</bdi>
                     </button>
                   </li>
                 }
@@ -200,7 +213,11 @@
           <p class="muted">{{ 'flash.buyerLimit' | translate: { limit } }}</p>
         }
         @if (showFlashSignInLink()) {
-          <p><a routerLink="/auth/sign-in" [queryParams]="{ returnUrl: flashReturnUrl() }">{{ 'flash.signInForOffer' | translate }}</a></p>
+          <p>
+            <a routerLink="/auth/sign-in" [queryParams]="{ returnUrl: flashReturnUrl() }">{{
+              'flash.signInForOffer' | translate
+            }}</a>
+          </p>
         }
         <div class="buyrow" appStickyCta (stickyChange)="stickyVisible.set($event)">
           <div class="qty">
@@ -238,7 +255,7 @@
             } @else if (available()) {
               {{ 'product.addToCart' | translate }}
               @if (quantity() === 1 && buyerQuote(); as quote) {
-                — {{ quote.payable_unit_amount | money:quote.payable_currency }}
+                — {{ quote.payable_unit_amount | money: quote.payable_currency }}
               }
             } @else {
               {{ 'product.outOfStock' | translate }}
@@ -271,13 +288,17 @@
           </button>
         </div>
         @if (wishlistAddRestriction(); as message) {
-          <p class="feature-restriction" role="status" id="wishlist-add-restriction">{{ message | translate }}</p>
+          <p class="feature-restriction" role="status" id="wishlist-add-restriction">
+            {{ message | translate }}
+          </p>
         }
         @if (watchSubscribeMessage(); as message) {
           @if (message === wishlistAddRestriction()) {
             <span id="stock-watch-restriction" class="sr-only">{{ message | translate }}</span>
           } @else {
-            <p class="feature-restriction" role="status" id="stock-watch-restriction">{{ message | translate }}</p>
+            <p class="feature-restriction" role="status" id="stock-watch-restriction">
+              {{ message | translate }}
+            </p>
           }
         }
 
@@ -303,10 +324,6 @@
           </div>
           <div>
             <i><lucide-icon name="rotate-ccw" /></i> {{ 'product.returns' | translate }}
-          </div>
-          <div>
-            <i><lucide-icon name="sparkles" /></i>
-            {{ 'product.earnPoints' | translate: { points: points() } }}
           </div>
         </div>
 
@@ -386,7 +403,9 @@
           </button>
         </form>
         @if (questionRestriction(); as message) {
-          <p id="question-restriction" class="muted small" role="status">{{ message | translate }}</p>
+          <p id="question-restriction" class="muted small" role="status">
+            {{ message | translate }}
+          </p>
         }
         @if (!isAuthenticated()) {
           <p class="muted small">{{ 'product.askNeedsSignIn' | translate }}</p>
@@ -439,7 +458,9 @@
           </div>
         </div>
         @if (voteRestriction(); as message) {
-          <p id="review-vote-restriction" class="muted small" role="status">{{ message | translate }}</p>
+          <p id="review-vote-restriction" class="muted small" role="status">
+            {{ message | translate }}
+          </p>
         }
         @if (reviewsLoading()) {
           @for (i of [0, 1, 2]; track i) {
@@ -514,7 +535,14 @@
           }
         }
         @if (moreReviews()) {
-          <button class="btn ghost" type="button" [disabled]="reviewsLoading()" (click)="showMoreReviews()">{{ 'product.moreReviews' | translate }}</button>
+          <button
+            class="btn ghost"
+            type="button"
+            [disabled]="reviewsLoading()"
+            (click)="showMoreReviews()"
+          >
+            {{ 'product.moreReviews' | translate }}
+          </button>
         }
       </div>
     </section>
@@ -574,7 +602,7 @@
         <span class="muted">{{ vname }}</span>
       }
       @if (quantity() === 1 && buyerQuote(); as quote) {
-        <span class="price">{{ quote.payable_unit_amount | money:quote.payable_currency }}</span>
+        <span class="price">{{ quote.payable_unit_amount | money: quote.payable_currency }}</span>
       }
       <button
         type="button"
