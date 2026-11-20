@@ -107,11 +107,14 @@ export class ReturnDetailComponent {
   );
   readonly needsShipment = computed(() => {
     const value = this.entry();
-    return !!value && value.can_attach_shipment !== false && value.status === ReturnStatus.Approved
-      && !this.reverseShipments().some((shipment) => shipment.tracking_number)
-      && !value.shipment?.tracking_number;
+    if (!value || value.status !== ReturnStatus.Approved) return false;
+    return value.can_attach_shipment ?? (!value.shipment?.tracking_number
+      && !this.reverseShipments().some((shipment) => shipment.tracking_number));
   });
-  readonly isStoreCredit = computed(() => this.entry()?.refund_method === RefundMethod.StoreCredit);
+  readonly isStoreCredit = computed(() => {
+    const entry = this.entry();
+    return (entry?.refund_method ?? entry?.requested_refund_method) === RefundMethod.StoreCredit;
+  });
   readonly itemsLine = computed(() =>
     (this.entry()?.items ?? []).filter((item) => item.product_name)
       .map((item) => `${item.product_name} ×${item.quantity_requested ?? item.quantity}`).join(', '),
@@ -167,6 +170,7 @@ export class ReturnDetailComponent {
             ? { ...entry, shipments: [...(entry.shipments ?? []).filter((item) => item.id !== shipment.id), shipment] }
             : entry);
           this.shipmentRequest = undefined;
+          this.form.controls.tracking_number.reset();
           this.toast.show('account.shipmentConfirmed', { tone: 'success' });
         },
         error: (error: unknown) => {
