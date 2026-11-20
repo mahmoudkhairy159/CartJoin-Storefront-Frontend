@@ -2,23 +2,23 @@
   "common": {
     "viewPromotion": "View promotion",
     "signInToSee": "Sign in to see this",
-    "signInNudgeBody": "This directory is part of your Noor Market account. Sign in and we'll bring you straight back here."
+    "signInNudgeBody": "This page is part of your account. Sign in and we'll bring you straight back here."
   },
   "home": {
-    "edition": "Autumn edit · 01 / 06",
-    "cities": "Cairo · Fayoum · Siwa · Akhmim",
+    "edition": "",
+    "cities": "",
     "shopEdit1": "Shop",
     "shopEdit2": "the",
     "shopEdit3": "edit",
     "meetMaisons1": "Meet",
     "meetMaisons2": "all the",
     "meetMaisons3": "vendors",
-    "rotText": "Noor Market · Cairo · Autumn collection · Five vendors · ",
+    "rotText": "",
     "statMaisons": "vendors",
-    "statInvoice": "invoice per checkout",
-    "deptTitle1": "Browse ",
-    "deptTitle2": "by",
-    "deptTitle3": " craft",
+    "statInvoice": "",
+    "deptTitle1": "Shop by category",
+    "deptTitle2": "",
+    "deptTitle3": "",
     "browse": "Browse",
     "dept": {
       "leather": "Leather & Bags",
@@ -29,112 +29,112 @@
       "jewellery": "Jewellery",
       "pantry": "Pantry"
     },
-    "freshTitle1": "NEW ",
-    "freshTitle2": "on the",
-    "freshTitle3": " shelves",
-    "flashLive": "Flash sale is live",
+    "freshTitle1": "New arrivals",
+    "freshTitle2": "",
+    "freshTitle3": "",
+    "flashLive": "Flash sale",
     "flashTitle1": "A few pieces,",
     "flashTitle2": "a little less",
-    "flashLede": "Offers from the makers, while the listed stock lasts.",
+    "flashLede": "Offers while the listed stock lasts.",
     "shopTheDrop": "Shop the offer",
-    "maisonsTitle1": "Meet",
-    "maisonsTitle2": " the vendors ",
-    "maisonsTitle3": "behind your ",
-    "maisonsTitle4": "orders",
-    "meetThem": "Meet them",
-    "maisonTag": "Independent vendor",
+    "maisonsTitle1": "Vendors",
+    "maisonsTitle2": "",
+    "maisonsTitle3": "",
+    "maisonsTitle4": "",
+    "meetThem": "View all vendors",
+    "maisonTag": "",
     "since": "since {{year}}",
     "trendingLabel": "Trending this week",
-    "trendingTitle1": "Most ",
-    "trendingTitle2": "wanted",
-    "trendingTitle3": " this week",
+    "trendingTitle1": "Popular this week",
+    "trendingTitle2": "",
+    "trendingTitle3": "",
     "seeAll": "See all",
-    "chapter": "Chapter {{n}}",
+    "chapter": "",
     "chapters": {
       "0": {
-        "t1": "Made",
-        "t2": "in",
-        "t3": "small rooms",
-        "body": "Every product on Noor Market is made or supplied by a named vendor, from workshops in Cairo to pottery studios in Fayoum and farms in Siwa."
+        "t1": "",
+        "t2": "",
+        "t3": "",
+        "body": ""
       },
       "1": {
-        "t1": "Shipped",
-        "t2": "from their",
-        "t3": "shelves",
-        "body": "There’s no central warehouse. Vendors pack their own orders. You can see who ships each parcel and when."
+        "t1": "",
+        "t2": "",
+        "t3": "",
+        "body": ""
       },
       "2": {
-        "t1": "One invoice,",
-        "t2": "many",
-        "t3": "hands",
-        "body": "Pay once. Each vendor confirms and ships their part of the order. You can return items from each vendor separately."
+        "t1": "",
+        "t2": "",
+        "t3": "",
+        "body": ""
       }
     },
-    "ribbonLabel1": "A process built for",
-    "ribbonLabel2": "parcels",
-    "ribbon1a": "From",
-    "ribbon1b": "the",
-    "ribbon1c": "stall,",
-    "ribbon2a": "to",
-    "ribbon2b": "the",
-    "ribbon2c": "parcel,",
-    "ribbon3a": "to",
-    "ribbon3b": "your",
-    "ribbon3c": "doorstep",
+    "ribbonLabel1": "",
+    "ribbonLabel2": "",
+    "ribbon1a": "",
+    "ribbon1b": "",
+    "ribbon1c": "",
+    "ribbon2a": "",
+    "ribbon2b": "",
+    "ribbon2c": "",
+    "ribbon3a": "",
+    "ribbon3b": "",
+    "ribbon3c": "",
     "steps": {
       "0": {
-        "title": "You order",
-        "body": "Shop from as many vendors as you like in one cart, with one payment and one invoice."
+        "title": "",
+        "body": ""
       },
       "1": {
-        "title": "Vendors pack",
-        "body": "Each vendor confirms and packs their part of the order. You can follow its progress from your account."
+        "title": "",
+        "body": ""
       },
       "2": {
-        "title": "You receive",
-        "body": "Track each shipment in your account. You have 14 days to change your mind."
+        "title": "",
+        "body": ""
       }
     },
-    "wallWord": "Noor",
-    "quote1": "“A marketplace should feel like a street,",
-    "quote2a": "not a warehouse — you should",
-    "quote2b": "know",
-    "quote3": "whose hands packed your parcel.”",
-    "quoteCite": "Noor Market · founding note, Cairo 2024",
-    "story1": "A market,",
-    "story2a": "not a",
-    "story2b": "warehouse",
-    "storyBody": "Each product on Noor Market has a named vendor. They set their prices, ship their orders and answer your questions.",
-    "storyQuote": "“I glaze on Tuesdays and ship on Thursdays. Noor just tells me where.”",
-    "storyQuoteBy": "— Noor Ceramics, Fayoum",
+    "wallWord": "",
+    "quote1": "",
+    "quote2a": "",
+    "quote2b": "",
+    "quote3": "",
+    "quoteCite": "",
+    "story1": "",
+    "story2a": "",
+    "story2b": "",
+    "storyBody": "",
+    "storyQuote": "",
+    "storyQuoteBy": "",
     "readJournal": "Read the journal",
     "trust": {
       "invoice": {
-        "title": "1 invoice",
-        "body": "Get one invoice no matter how many vendors are in your cart. Each ships separately and you pay once."
+        "title": "",
+        "body": ""
       },
       "returns": {
-        "title": "14 days",
-        "body": "Request a return for a refund to your original payment method, store credit or an exchange."
+        "title": "",
+        "body": ""
       },
       "pay": {
-        "title": "3 ways to pay",
-        "body": "Pay by card through Paymob, upload a bank transfer receipt, or pay cash on delivery."
+        "title": "",
+        "body": ""
       },
       "points": {
-        "title": "Points on everything",
-        "body": "Earn loyalty points per order, redeem at checkout, watch expiries in your account."
+        "title": "",
+        "body": ""
       }
     },
-    "hero1": "From local vendors to your door",
+    "hero1": "Shop the catalogue",
     "hero3": "",
     "hero2": "",
-    "shopEdit": "Shop the collection",
-    "meetMakers": "Meet the makers"
+    "shopEdit": "Shop all products",
+    "meetMakers": "View vendors"
   },
   "shop": {
-    "intro": "{{total}} pieces from independent makers and importers.",
-    "showResults": "Show {{count}} results ↓",
+    "intro": "{{total}} products",
+    "showResults": "Show {{count}} results",
     "clear": "clear",
     "clearAll": "Clear all filters",
     "brand": "Brand",
@@ -168,7 +168,7 @@
     "reviewsTied": "Customers can review items they’ve received.",
     "reviewsAll": "All",
     "reviewsWithPhotos": "With photos",
-    "reviewsFive": "5 ★",
+    "reviewsFive": "5 stars",
     "reviewsCritical": "Low ratings",
     "noReviews": "No reviews yet.",
     "officialResponse": "Official response",
@@ -184,8 +184,8 @@
   },
   "vendor": {
     "title": "Vendors",
-    "listTitle1": "The",
-    "listTitle2": "makers",
+    "listTitle1": "Our",
+    "listTitle2": "vendors",
     "approvedCount": "Approved vendors: {{count}}",
     "search": "Search",
     "signInTitle": "Meet the vendors",
@@ -219,7 +219,7 @@
     "title2": "labels",
     "intro": "Brands are catalogue labels; vendors are who ships. One vendor may carry several labels.",
     "signInTitle": "The labels",
-    "signInBody": "The brand directory is part of your account. Sign in to browse every label in this souk.",
+    "signInBody": "The brand directory is part of your account. Sign in to browse every brand in this store.",
     "emptyTitle": "No brands here",
     "emptyBody": "No labels match that letter yet."
   },
@@ -243,7 +243,7 @@
     "signInToRemind": "Sign in for a reminder",
     "remindMe": "Remind me",
     "removeReminder": "Remove reminder",
-    "reminderFailed": "The reminder could not be updated. Check your offer notification preferences.",
+    "reminderFailed": "We couldn’t update your reminder. Try again.",
     "signInForOffer": "Sign in to use this offer",
     "live": "Live",
     "ended": "Ended",
@@ -262,28 +262,7 @@
     "emptyTitle": "No offers match your filters",
     "emptyBody": "Try changing your filters to see more offers.",
     "noneTitle": "No flash sales right now",
-    "noneBody": "Flash sales will appear here when they start. You can still browse the shop.",
-    "reasons": {
-      "sold_out": "The stock reserved for this offer has sold out.",
-      "quantity_exceeds_remaining": "There aren’t enough items left at this offer price.",
-      "sign_in_required": "Sign in to use this offer.",
-      "buyer_limit_exceeded": "This quantity exceeds your account’s offer limit.",
-      "better_price_available": "A better price already applies.",
-      "campaign_unavailable": "This limited-time offer has ended or is unavailable."
-    },
-    "soldOut": "Sold out",
-    "unavailable": "Offer unavailable",
-    "buyerLimit": "Limit {{limit}} per account",
-    "upcoming": "Upcoming flash sales",
-    "previousPage": "Previous page",
-    "nextPage": "Next page",
-    "loadFailed": "Couldn’t load flash sales",
-    "retry": "Try again",
-    "signInToRemind": "Sign in for a reminder",
-    "remindMe": "Remind me",
-    "removeReminder": "Remove reminder",
-    "reminderFailed": "We couldn’t update your reminder. Try again.",
-    "signInForOffer": "Sign in to use this offer"
+    "noneBody": "Flash sales will appear here when they start. You can still browse the shop."
   },
   "branches": {
     "title1": "Pick up",
@@ -295,7 +274,7 @@
     "pickupEnabled": "Pick-up enabled",
     "showroom": "Showroom",
     "emptyTitle": "No branches listed",
-    "emptyBody": "This souk ships everything — there are no physical pick-up points yet."
+    "emptyBody": "There are no pick-up points yet."
   },
   "faqs": {
     "heading1": "Answers,",
@@ -308,20 +287,20 @@
     "emptyBody": "No questions have been published in this category."
   },
   "journal": {
-    "heading1": "Stories from",
-    "heading2": "the stalls",
+    "heading1": "News and stories from the store",
+    "heading2": "",
     "fallback": {
       "glazing": {
-        "title": "Glazing on Tuesdays",
-        "by": "Noor Ceramics"
+        "title": "",
+        "by": ""
       },
       "tanning": {
-        "title": "Six weeks in the tanning pit",
-        "by": "Atelier Fahd"
+        "title": "",
+        "by": ""
       },
       "siwa": {
-        "title": "What Siwa smells like in October",
-        "by": "Siwa Oils"
+        "title": "",
+        "by": ""
       }
     }
   },
@@ -330,8 +309,8 @@
     "updated": "Updated {{date}}"
   },
   "notFound": {
-    "body": "That stall isn't in this souk. The product may have moved to another tenant, or the vendor has closed shop for the season.",
-    "browse": "Browse the market",
+    "body": "We couldn't find this page. The product may have been removed, or the link may be wrong.",
+    "browse": "Browse products",
     "search": "Search"
   },
   "maintenance": {

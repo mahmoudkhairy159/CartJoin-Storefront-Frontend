@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { LucideAngularModule, Search } from 'lucide-angular';
-import { provideLucideIcons } from '@shared/icons';
+import { IconComponent } from '@shared/icons';
 
 /**
  * The giant outlined "4<em>0</em>4". Used both as the wildcard route and
@@ -11,8 +10,7 @@ import { provideLucideIcons } from '@shared/icons';
  */
 @Component({
   selector: 'app-not-found',
-  imports: [RouterLink, TranslatePipe, LucideAngularModule],
-  providers: [provideLucideIcons({ Search })],
+  imports: [RouterLink, TranslatePipe, IconComponent],
   templateUrl: './not-found.component.html',
   styleUrl: './not-found.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

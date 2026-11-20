@@ -10,10 +10,6 @@ const U = (id: string, w = 900): string =>
   `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=80`;
 
 export const PLACEHOLDER = {
-  hero: U('1441986300917-64674bd600d8', 1800),
-  story: U('1452860606245-08befc0ff44b', 1200),
-  story2: U('1578749556568-bc2c40e68b61', 1200),
-  story3: U('1523293182086-7651a899d37f', 1200),
   products: [
     U('1590874103328-eac38a683ce7'),
     U('1578749556568-bc2c40e68b61'),

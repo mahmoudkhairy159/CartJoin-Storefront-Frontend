@@ -1,77 +1,143 @@
 /*
- * DESIGN TOKENS — Noir (default, dark) and Ivory (`html[data-theme="ivory"]`).
- * Lifted 1:1 from the prototype's `:root` / `[data-theme="ivory"]` blocks.
- * Tenants override `--accent` (and fonts) at runtime from
- * `storefront/settings.branding` via `ThemeService.applyBranding()`.
+ * DESIGN TOKENS — CartJoin "Noir & Ivory" (design-unification/DESIGN.md).
+ *
+ * `_cartjoin-tokens.scss` is generated (do not edit). This file maps it onto
+ * the storefront:
+ *   - Ivory = the light roles, Noir = the dark roles. `html[data-theme]` is set
+ *     by ThemeService (shopper choice → tenant default → OS scheme); before it
+ *     runs, the OS scheme decides.
+ *   - Tenants may override four inputs inline on <html>: `--paper`, `--ink`,
+ *     `--accent`, `--accent-ink` (ThemeService.applyColors, contrast-guarded).
+ *     Every surface step, border, text step and soft fill below is DERIVED
+ *     from those four with color-mix(in oklab), so a tenant background never
+ *     leaves cards, fields or skeletons on the default palette.
+ *   - Tenants cannot change fonts, radii or spacing.
  */
-:root {
-  /* surfaces + ink */
-  --paper: #0b0b0c;
-  --paper-2: #151517;
-  --paper-3: #1b1b1e;
-  --ink: #f2efe9;
-  --ink-2: #b9b4aa;
-  --ink-3: #7c7870;
-  --line: rgba(242, 239, 233, 0.12);
+@use 'cartjoin-tokens' as cj;
 
-  /* one accent + semantic */
-  --accent: #d8b978;
-  --accent-ink: #0b0b0c;
-  --accent-2: #8fb89a;
-  --danger: #e5484d;
-  --warn: #e0a458;
-  --info: #8db4e2;
+:root {
+  @include cj.cj-foundation;
+}
+
+/* ---------- semantic roles per theme ---------- */
+:root,
+html[data-theme='ivory'] {
+  @include cj.cj-light-roles;
+}
+
+html[data-theme='noir'] {
+  @include cj.cj-dark-roles;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    @include cj.cj-dark-roles;
+  }
+}
+
+/* ---------- tenant inputs (defaults = the system roles) ---------- */
+:root {
+  --paper: var(--cj-canvas);
+  --ink: var(--cj-ink);
+  --accent: var(--cj-accent);
+  --accent-ink: var(--cj-on-accent);
+  /* set by ThemeService when a tenant accent fails contrast as text / focus */
+  --accent-text: var(--accent);
+  --focus: var(--accent);
+}
+
+/* ---------- derived steps: light (Ivory) ---------- */
+:root,
+html[data-theme='ivory'] {
+  --surface: color-mix(in oklab, var(--paper), white 70%);
+  --elevated: var(--surface);
+  --sunken: color-mix(in oklab, var(--paper), var(--ink) 4%);
+  --hairline: color-mix(in oklab, var(--paper), var(--ink) 6%);
+  --border: color-mix(in oklab, var(--paper), var(--ink) 11%);
+  --control: color-mix(in oklab, var(--paper), var(--ink) 55%);
+  --text: color-mix(in oklab, var(--ink), var(--paper) 20%);
+  --muted: color-mix(in oklab, var(--ink), var(--paper) 30%);
+  --accent-hover: color-mix(in oklab, var(--accent), var(--ink) 18%);
+  --accent-soft: color-mix(in oklab, var(--paper), var(--accent) 10%);
+}
+
+/* ---------- derived steps: dark (Noir) ---------- */
+@mixin noir-steps {
+  --surface: color-mix(in oklab, var(--paper), var(--ink) 5%);
+  --elevated: color-mix(in oklab, var(--paper), var(--ink) 8%);
+  --sunken: color-mix(in oklab, var(--paper), var(--ink) 2%);
+  --hairline: color-mix(in oklab, var(--paper), var(--ink) 9%);
+  --border: color-mix(in oklab, var(--paper), var(--ink) 14%);
+  --control: color-mix(in oklab, var(--paper), var(--ink) 47%);
+  --text: color-mix(in oklab, var(--ink), var(--paper) 11%);
+  --muted: color-mix(in oklab, var(--ink), var(--paper) 25%);
+  --accent-hover: color-mix(in oklab, var(--accent), var(--ink) 25%);
+  --accent-soft: color-mix(in oklab, var(--paper), var(--accent) 14%);
+}
+
+html[data-theme='noir'] {
+  @include noir-steps;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    @include noir-steps;
+  }
+}
+
+/* ---------- storefront aliases (component SCSS uses these names) ---------- */
+:root {
+  --paper-2: var(--sunken);
+  --paper-3: var(--surface);
+  --ink-2: var(--muted);
+  --ink-3: var(--control);
+  --line: var(--border);
+
+  --accent-2: var(--cj-success);
+  --success: var(--cj-success);
+  --success-soft: var(--cj-success-soft);
+  --warn: var(--cj-warning);
+  --warn-soft: var(--cj-warning-soft);
+  --danger: var(--cj-danger);
+  --danger-soft: var(--cj-danger-soft);
+  --info: var(--cj-info);
+  --info-soft: var(--cj-info-soft);
 
   /* type */
-  --font-display: 'Instrument Serif', Georgia, serif;
-  --font-accent: 'Instrument Serif', Georgia, serif;
-  --font-body: 'Instrument Sans Variable', 'Readex Pro Variable', system-ui, sans-serif;
-  --font-ar: 'Readex Pro Variable', sans-serif;
-  --disp-weight: 400;
-  --disp-track: 0;
-  --disp-lh: 1.08;
+  --font-body: var(--cj-font-sans);
+  --font-display: var(--cj-font-display);
+  --font-accent: var(--cj-font-sans);
+  --font-mono: var(--cj-font-mono);
+  --disp-weight: var(--cj-weight-medium);
+  --disp-track: var(--cj-tracking-display);
+  --disp-lh: var(--cj-leading-tight);
 
   /* shape + depth */
-  --radius-xs: 4px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 12px;
-  --shadow-1: none;
-  --shadow-2: none;
+  --radius-xs: var(--cj-radius-xs);
+  --radius-sm: var(--cj-radius-sm);
+  --radius-md: var(--cj-radius-md);
+  --radius-lg: var(--cj-radius-lg);
+  --radius-full: var(--cj-radius-full);
+  --shadow-1: var(--cj-elevation-1), var(--cj-inset-highlight);
+  --shadow-2: var(--cj-elevation-2), var(--cj-inset-highlight);
+  --shadow-3: var(--cj-elevation-3), var(--cj-inset-highlight);
 
   /* layout + motion */
-  --gutter: clamp(20px, 4vw, 64px);
-  --maxw: 1560px;
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-
-  color-scheme: dark;
+  --gutter: clamp(16px, 4vw, 64px);
+  --maxw: 1440px;
+  --ease: var(--cj-ease-out);
+  --ease-in: var(--cj-ease-in);
+  --dur-fast: var(--cj-duration-fast);
+  --dur-base: var(--cj-duration-base);
+  --dur-slow: var(--cj-duration-slow);
 }
 
-html[data-theme='ivory'] {
-  --paper: #f3f0ed;
-  --paper-2: #e9e5e0;
-  --paper-3: #faf8f6;
-  --ink: #181615;
-  --ink-2: #5a5652;
-  --ink-3: #8f8a84;
-  --line: rgba(24, 22, 21, 0.12);
-  --accent: #735724;
-  --accent-ink: #faf8f6;
-  --accent-2: #3e6b4a;
-  --danger: #b42318;
-  --warn: #9a5b12;
-  --info: #2b4c7e;
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.06);
-  color-scheme: light;
-}
-
-/* Arabic: the display face has no Arabic glyphs, so RTL swaps to Readex Pro. */
+/* Arabic: Plex Sans Arabic body, Noto Naskh Arabic display, no tracking. */
 html[dir='rtl'] {
-  --font-display: 'Readex Pro Variable', sans-serif;
-  --font-body: 'Readex Pro Variable', sans-serif;
-  --font-accent: 'Readex Pro Variable', sans-serif;
-  --disp-lh: 1.4;
-  --disp-weight: 400;
+  @include cj.cj-arabic;
+  --font-body: var(--cj-font-sans);
+  --font-display: var(--cj-font-display);
   --disp-track: 0;
+  --disp-lh: 1.4;
+  --disp-weight: var(--cj-weight-semibold);
 }

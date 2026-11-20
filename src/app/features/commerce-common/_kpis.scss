@@ -1,61 +1,56 @@
-/* `.kpis` / `.kpi` stat tiles (overview, invoice detail, confirm page). */
+/*
+ * `.kpis` / `.kpi` stat tiles (overview, invoice detail, confirm page).
+ * One card style; label, value (Plex Sans 600 tabular), note.
+ * `.ink` / `.saffron` are kept as aliases of the plain tile.
+ */
 .kpis {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-  margin-block-end: 32px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--cj-space-4);
+  margin-block-end: var(--cj-space-8);
 }
 
 .kpi {
-  border: 1px solid var(--line);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-md);
-  padding: 24px;
-  background: var(--paper-3);
-  position: relative;
-  overflow: hidden;
-
-  &.ink {
-    background: var(--ink);
-    color: var(--paper);
-    border-color: var(--ink);
-  }
-
-  &.saffron {
-    background: var(--paper-2);
-    color: var(--ink);
-    border-color: var(--line);
-  }
+  padding: var(--cj-space-5);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  color: var(--text);
+  min-width: 0;
 
   small {
-    font-size: 12px;
-    letter-spacing: 0;
-    text-transform: none;
-    opacity: 0.7;
+    display: block;
+    font-size: var(--cj-text-sm);
+    font-weight: 500;
+    color: var(--muted);
   }
 
   b {
     display: block;
-    font-family: var(--font-display);
-    font-size: 42px;
-    font-weight: 400;
-    margin-block-start: 8px;
-    line-height: 1;
+    font-family: var(--font-body);
+    font-size: var(--cj-text-3xl);
+    font-weight: 600;
+    color: var(--ink);
+    margin-block-start: var(--cj-space-2);
+    line-height: var(--cj-leading-tight);
     font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
 
     &.text {
-      font-size: 28px;
+      font-size: var(--cj-text-2xl);
     }
   }
 
   span {
-    font-size: 13px;
-    opacity: 0.75;
+    font-size: var(--cj-text-sm);
+    color: var(--muted);
     display: block;
-    margin-block-start: 8px;
+    margin-block-start: var(--cj-space-2);
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1023.98px) {
   .kpis {
     grid-template-columns: 1fr;
   }

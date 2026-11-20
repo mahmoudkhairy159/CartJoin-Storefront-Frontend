@@ -1,9 +1,11 @@
 <div class="wrap page">
-  <div class="crumbs">
-    <a routerLink="/">{{ 'nav.home' | translate }}</a> / <span>{{ 'faqs.title' | translate }}</span>
-  </div>
+  <nav class="crumbs" [attr.aria-label]="'designCatalog.breadcrumb' | translate">
+    <a routerLink="/">{{ 'nav.home' | translate }}</a>
+    <span class="sep" aria-hidden="true">/</span>
+    <span aria-current="page">{{ 'faqs.title' | translate }}</span>
+  </nav>
   <h1 class="display">
-    {{ 'faqs.heading1' | translate }} <em>{{ 'faqs.heading2' | translate }}</em>
+    {{ 'faqs.heading1' | translate }} {{ 'faqs.heading2' | translate }}
   </h1>
 
   <div class="faq">
@@ -17,18 +19,19 @@
           <button
             type="button"
             [class.on]="activeCategory() === category.id"
+            [attr.aria-pressed]="activeCategory() === category.id"
             (click)="select(category.id)"
           >
             {{ category.name }}
             @if (category.faqs_count !== undefined) {
               <small class="muted">{{ category.faqs_count }}</small>
             }
-            <lucide-icon class="icon-directional" name="chevron-right" />
+            <app-icon class="icon-directional" name="chevron-right" />
           </button>
         }
       }
       <div class="empty still">
-        <h3>{{ 'faqs.stillStuck' | translate }}</h3>
+        <h2>{{ 'faqs.stillStuck' | translate }}</h2>
         <a class="btn sm" routerLink="/account/support">{{ 'faqs.openTicket' | translate }}</a>
       </div>
     </aside>
@@ -46,7 +49,7 @@
       } @else {
         @for (faq of visible(); track faq.id; let first = $first) {
           <details [open]="first">
-            <summary>{{ faq.question }}</summary>
+            <summary>{{ faq.question }} <app-icon name="chevron-down" /></summary>
             <p>{{ faq.answer }}</p>
           </details>
         }

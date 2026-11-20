@@ -1,86 +1,89 @@
-/* Flash sale: cinematic hero with Ken Burns drift + countdown, grid with claimed bars. */
+/* Flash sale: campaign hero (tenant media only) with countdown, then the offer grid. */
 :host {
   display: block;
 }
 
 .flashhero {
-  position: relative;
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  min-height: 62vh;
-  display: flex;
-  align-items: flex-end;
-  padding: clamp(24px, 5vw, 64px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 48px);
   margin-block-start: 8px;
+  padding: clamp(24px, 4vw, 48px);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
   color: var(--ink);
-  isolation: isolate;
-  background-color: var(--paper-2);
-  background-image: var(--img, none), var(--c, none);
 
-  &::before {
-    content: '';
-    position: absolute;
-    inset: -6%;
-    background: inherit;
-    z-index: -2;
+  &.has-media {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: var(--paper-2);
+  &.skel {
+    min-height: 320px;
+    border: 0;
   }
 
-  &.skel::before,
-  &.skel::after {
-    display: none;
+  .fh-media {
+    order: 2;
+    inline-size: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--radius-md);
+    background: var(--sunken);
+  }
+
+  .fh-in {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .fh-back {
+    font-size: var(--cj-text-sm);
+    color: var(--muted);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   h1 {
-    font-size: clamp(40px, 5vw, 72px);
-    font-weight: 400;
-    margin: 16px 0;
+    font-size: clamp(var(--cj-text-3xl), 4vw, var(--cj-text-5xl));
+    text-wrap: balance;
   }
 
   p {
     max-width: 52ch;
-    color: var(--ink-2);
-    font-size: 16px;
+    color: var(--text);
+    font-size: var(--cj-text-base);
+    text-wrap: pretty;
   }
 }
 
 .countdown {
   display: flex;
-  gap: 16px;
-  margin-block-start: 24px;
+  gap: 12px;
+  margin-block-start: 12px;
 
   div {
-    background: color-mix(in srgb, var(--ink) 8%, transparent);
-    border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+    background: var(--sunken);
+    border: 1px solid var(--hairline);
     border-radius: var(--radius-sm);
     padding: 12px 16px;
-    min-width: 74px;
+    min-width: 72px;
     text-align: center;
   }
 
   b {
     display: block;
-    font-family: var(--font-display);
-    font-size: 34px;
-    font-weight: 500;
-    line-height: 1;
+    font: 600 var(--cj-text-2xl) / 1 var(--font-body);
+    color: var(--ink);
     font-variant-numeric: tabular-nums;
-    position: relative;
-    overflow: hidden;
   }
 
   small {
-    font-size: 12px;
-    letter-spacing: 0;
-    text-transform: none;
-    opacity: 0.7;
+    font-size: var(--cj-text-xs);
+    color: var(--muted);
   }
 }
 
@@ -88,14 +91,25 @@ section.block {
   padding-block: clamp(40px, 6vw, 88px);
 }
 
-.sec-head h2 {
-  margin-block-start: 12px;
+.campaign-title {
+  font-size: var(--cj-text-3xl);
+  margin-block: 32px 16px;
+
+  a {
+    color: inherit;
+  }
+}
+
+.upcoming {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
 }
 
 .chips {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+  margin-block-start: 24px;
 }
 
 .rail {
@@ -104,97 +118,30 @@ section.block {
   gap: 24px;
 }
 
-.fs-price {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin-block-start: 8px;
-  font-size: 12px;
-
-  .price {
-    font-size: 16px;
-    color: var(--accent);
-  }
-}
-
-.fs-meta {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  color: var(--ink-2);
-  margin-block-start: 8px;
-  letter-spacing: 0;
-}
-
-.bar {
-  height: 4px;
-  background: var(--paper-2);
-  border-radius: 2px;
-  overflow: hidden;
-  margin-block-start: 8px;
-
-  i {
-    display: block;
-    height: 100%;
-    background: var(--accent);
-    transition:
-      color 160ms var(--ease),
-      background-color 160ms var(--ease),
-      border-color 160ms var(--ease),
-      opacity 160ms var(--ease);
-  }
-}
-
-.none {
-  padding-block: 60px 100px;
-}
-
-@media (max-width: 1100px) {
+@media (max-width: 1279.98px) {
   .rail {
     grid-template-columns: repeat(3, 1fr);
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1023.98px) {
   .rail {
     grid-template-columns: repeat(2, 1fr);
   }
-
-  .flashhero {
-    min-height: 50vh;
-  }
 }
 
-.flashhero {
-  min-height: 480px;
-  align-items: center;
-  background-size: 48% 100%;
-  background-position: right center;
-  background-repeat: no-repeat;
-  > div {
-    max-width: 48%;
-    background: var(--paper-2);
-    padding: 24px;
-    border-radius: 12px;
-  }
-}
-:host-context([dir='rtl']) .flashhero {
-  background-position: left center;
-}
-@media (max-width: 760px) {
-  .flashhero {
-    min-height: auto;
-    padding: 240px 16px 16px;
-    background-size: 100% 224px;
-    background-position: center top;
-    > div {
-      max-width: none;
-      width: 100%;
-      padding: 16px;
+@media (max-width: 767.98px) {
+  .flashhero.has-media {
+    grid-template-columns: minmax(0, 1fr);
+
+    .fh-media {
+      order: 0;
     }
   }
+
   .countdown {
     gap: 8px;
+
     div {
       min-width: 64px;
       padding: 12px;

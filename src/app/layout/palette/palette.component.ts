@@ -15,18 +15,6 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
-  Heart,
-  Languages,
-  LucideAngularModule,
-  Moon,
-  Receipt,
-  RotateCcw,
-  Search,
-  ShoppingBag,
-  Sparkles,
-  Sun,
-} from 'lucide-angular';
-import {
   catchError,
   combineLatest,
   debounceTime,
@@ -43,15 +31,17 @@ import { SearchApi } from '@core/api/search.api';
 import { SessionStore } from '@core/auth/session.store';
 import { I18nService } from '@core/i18n/i18n.service';
 import { ToastService } from '@core/notifications/toast.service';
-import { gradientFor, photoUrl } from '@core/placeholders';
+import { photoUrl } from '@core/placeholders';
 import { ThemeService } from '@core/preferences/theme.service';
 import { CartStore } from '@core/state/cart.store';
 import { Product, RecommendedProduct, VendorSummary } from '@domain/models/catalog.model';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { GuestSheetService } from '@shared/components/guest-sheet/guest-sheet.service';
-import { provideLucideIcons } from '@shared/icons';
+import { PhotoComponent } from '@shared/components/photo/photo.component';
+import { FocusTrapDirective } from '@shared/effects';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { PaletteService } from './palette.service';
+import { IconComponent } from '@shared/icons';
 
 export interface PaletteItem {
   id: string;
@@ -60,7 +50,6 @@ export interface PaletteItem {
   subtitle?: string;
   price?: string;
   image?: string | null;
-  gradient?: string;
   icon?: string;
   /** Translation key for the right-hand hint. */
   hint: string;
@@ -91,20 +80,9 @@ interface SearchResults {
  */
 @Component({
   selector: 'app-palette',
-  imports: [TranslatePipe, MoneyPipe, EmptyStateComponent, LucideAngularModule],
+  imports: [TranslatePipe, MoneyPipe, EmptyStateComponent, IconComponent, PhotoComponent, FocusTrapDirective],
   providers: [
-    provideLucideIcons({
-      Search,
-      ShoppingBag,
-      Receipt,
-      RotateCcw,
-      Sparkles,
-      Heart,
-      Sun,
-      Moon,
-      Languages,
-    }),
-  ],
+    ],
   host: { '(document:keydown)': 'onGlobalKey($event)' },
   template: `
     @if (palette.isOpen()) {
@@ -114,12 +92,19 @@ interface SearchResults {
           role="dialog"
           aria-modal="true"
           [attr.aria-label]="'palette.title' | translate"
+          appFocusTrap
         >
           <div class="in">
-            <lucide-icon name="search" />
+            <app-icon name="search" />
             <input
               #q
               type="search"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded="true"
+              aria-controls="palette-results"
+              [attr.aria-activedescendant]="flat()[index()] ? 'pal-' + flat()[index()]!.id : null"
+              [attr.aria-label]="'palette.title' | translate"
               autocomplete="off"
               spellcheck="false"
               [value]="query()"
@@ -129,36 +114,38 @@ interface SearchResults {
             />
             <kbd>esc</kbd>
           </div>
-          <div class="res" role="listbox">
+          <div class="res" id="palette-results" role="listbox" [attr.aria-label]="'palette.title' | translate">
             @for (section of sections(); track section.key) {
-              <h6>{{ section.label | translate }}</h6>
+              <div class="sec" role="presentation" aria-hidden="true">{{ section.label | translate }}</div>
               @for (item of section.items; track item.id) {
                 <div
                   class="it"
                   role="option"
+                  [id]="'pal-' + item.id"
                   [class.act]="item.kind === 'action'"
                   [class.on]="flat()[index()] === item"
                   [attr.aria-selected]="flat()[index()] === item"
                   (mouseenter)="index.set(flat().indexOf(item))"
                   (click)="go(item, $event.metaKey || $event.ctrlKey)"
                 >
-                  <div
-                    class="ph"
-                    [style.--c]="item.gradient || null"
-                    [style.--img]="item.image ? 'url(' + item.image + ')' : null"
-                  >
-                    @if (item.icon) {
-                      <lucide-icon [name]="item.icon" />
-                    }
-                  </div>
-                  <div>
-                    {{ item.title }}
+                  @if (item.kind === 'action') {
+                    <span class="ph icon"><app-icon [name]="item.icon || 'arrow-right'" /></span>
+                  } @else {
+                    <app-photo
+                      class="ph"
+                      [src]="item.image"
+                      ratio="1/1"
+                      [fit]="item.kind === 'vendor' ? 'contain' : 'cover'"
+                    />
+                  }
+                  <div class="txt">
+                    <span class="nm" [attr.title]="item.title"><bdi>{{ item.title }}</bdi></span>
                     @if (item.subtitle || item.price) {
                       <small>
-                        {{ item.subtitle }}
+                        @if (item.subtitle) { <bdi>{{ item.subtitle }}</bdi> }
                         @if (item.price) {
                           @if (item.subtitle) { <span aria-hidden="true"> · </span> }
-                          {{ 'buyerPrices.catalogFrom' | translate }} {{ item.price | money }}
+                          <span class="pr">{{ item.price | money }}</span>
                         }
                       </small>
                     }
@@ -195,35 +182,40 @@ interface SearchResults {
       align-items: flex-start;
       justify-content: center;
       padding-block-start: 10vh;
-      background: color-mix(in srgb, var(--paper) 45%, transparent);
+      background: color-mix(in oklab, var(--ink) 30%, transparent);
     }
 
     .box {
       width: min(720px, 92vw);
-      background: var(--paper-3);
+      background: var(--elevated);
       border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-2);
+      box-shadow: var(--shadow-3);
       overflow: hidden;
-      border: 1px solid var(--line);
+      border: 1px solid var(--border);
     }
 
     .in {
       display: flex;
       gap: 12px;
       align-items: center;
-      padding: 16px 24px;
-      border-block-end: 1px solid var(--line);
-      font-size: 18px;
+      padding: 12px 20px;
+      border-block-end: 1px solid var(--hairline);
+      font-size: var(--cj-text-xl);
+      color: var(--muted);
 
       input {
         flex: 1;
+        min-block-size: 44px;
         border: 0;
         background: none;
         outline: 0;
-        font-size: 18px;
-        font-family: var(--font-display);
-        font-weight: 400;
+        color: var(--ink);
+        font: 400 var(--cj-text-lg) var(--font-body);
         min-width: 0;
+
+        &::placeholder {
+          color: var(--muted);
+        }
 
         &::-webkit-search-cancel-button {
           display: none;
@@ -231,11 +223,11 @@ interface SearchResults {
       }
 
       kbd {
-        font-size: 12px;
-        border: 1px solid var(--line);
-        padding: 3px 8px;
+        font: 500 var(--cj-text-xs) var(--font-mono);
+        border: 1px solid var(--border);
+        padding: 2px 8px;
         border-radius: var(--radius-xs);
-        color: var(--ink-2);
+        color: var(--muted);
       }
     }
 
@@ -245,63 +237,75 @@ interface SearchResults {
       padding: 8px;
     }
 
-    h6 {
-      font-size: 12px;
-      letter-spacing: 0;
-      text-transform: none;
-      color: var(--ink-2);
-      padding: 8px 12px 8px;
+    .sec {
+      font-size: var(--cj-text-xs);
+      color: var(--muted);
+      padding: 12px 12px 4px;
       font-weight: 500;
     }
 
+    /* Media cell (DESIGN §5): fixed slot first (inline-start), then name + muted subtitle. */
     .it {
       display: grid;
-      grid-template-columns: 44px 1fr auto;
-      gap: 16px;
+      grid-template-columns: 40px minmax(0, 1fr) auto;
+      gap: 12px;
       align-items: center;
+      min-block-size: 56px;
       padding: 8px 12px;
-      border-radius: var(--radius-md);
+      border-radius: var(--radius-sm);
       cursor: pointer;
-      transition:
-        color 160ms var(--ease),
-        background-color 160ms var(--ease),
-        border-color 160ms var(--ease),
-        opacity 160ms var(--ease);
+      color: var(--text);
+      transition: background-color var(--dur-fast) var(--ease);
 
       &.on {
-        background: var(--ink);
-        color: var(--paper);
+        background: var(--accent-soft);
       }
 
       .ph {
-        width: 44px;
-        height: 52px;
-        border-radius: 6px;
-        background-color: var(--paper-2);
-        background-image: var(--img, none), var(--c, none);
-        background-size: cover;
-        background-position: center;
+        inline-size: 40px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--hairline);
+        overflow: hidden;
       }
 
-      &.act .ph {
+      .ph.icon {
+        block-size: 40px;
         display: grid;
         place-items: center;
-        background: var(--paper-2);
+        background: var(--sunken);
+        color: var(--muted);
+        font-size: var(--cj-text-xl);
+      }
+
+      .txt {
+        min-width: 0;
+      }
+
+      .nm {
+        display: block;
         color: var(--ink);
-        height: 44px;
+        font-weight: 500;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
 
       small {
         display: block;
-        font-size: 12px;
-        opacity: 0.6;
+        font-size: var(--cj-text-sm);
+        color: var(--muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .pr {
+        font-variant-numeric: tabular-nums;
       }
 
       .k {
-        font-size: 12px;
-        opacity: 0.6;
-        letter-spacing: 0;
-        text-transform: none;
+        font-size: var(--cj-text-xs);
+        color: var(--muted);
         white-space: nowrap;
       }
     }
@@ -309,8 +313,8 @@ interface SearchResults {
     .loading {
       padding: 28px;
       text-align: center;
-      color: var(--ink-2);
-      font-size: 13px;
+      color: var(--muted);
+      font-size: var(--cj-text-sm);
     }
 
     app-empty-state {
@@ -321,16 +325,17 @@ interface SearchResults {
     .foot {
       display: flex;
       gap: 16px;
-      padding: 8px 24px;
-      border-block-start: 1px solid var(--line);
-      font-size: 12px;
-      color: var(--ink-2);
+      padding: 8px 20px;
+      border-block-start: 1px solid var(--hairline);
+      font-size: var(--cj-text-xs);
+      color: var(--muted);
       flex-wrap: wrap;
 
       kbd {
-        border: 1px solid var(--line);
+        font-family: var(--font-mono);
+        border: 1px solid var(--border);
         padding: 1px 4px;
-        border-radius: 3px;
+        border-radius: var(--radius-xs);
         margin-inline-end: 4px;
       }
     }
@@ -564,7 +569,6 @@ export class PaletteComponent {
       subtitle: product.vendor?.name,
       price: product.price_range?.min ?? variant?.price,
       image: photoUrl(primary?.url ?? product.image_url, 'products', product.id),
-      gradient: gradientFor(product.id),
       hint: variant ? 'palette.hintAdd' : 'palette.hintOpen',
       link: `/product/${product.slug}`,
       variantId: variant?.id,
@@ -578,7 +582,6 @@ export class PaletteComponent {
       title: product.name,
       price: product.price,
       image: photoUrl(product.image, 'products', product.id),
-      gradient: gradientFor(product.id),
       hint: 'palette.hintOpen',
       link: `/product/${product.slug}`,
     };
@@ -590,7 +593,6 @@ export class PaletteComponent {
       kind: 'vendor',
       title: vendor.name,
       image: photoUrl(vendor.logo_url, 'vendors', vendor.id),
-      gradient: gradientFor(vendor.id),
       hint: 'palette.hintVendor',
       link: vendor.slug ? `/vendor/${vendor.slug}` : `/vendor/${vendor.id}`,
     };

@@ -1,4 +1,4 @@
-/* CMS page: narrow measure, editorial heading, sanitized HTML body. */
+/* CMS page: narrow measure, display heading, sanitized HTML body. */
 :host {
   display: block;
 }
@@ -9,49 +9,54 @@
 }
 
 h1 {
-  font-size: clamp(40px, 6vw, 88px);
-  font-weight: 400;
+  font-size: clamp(var(--cj-text-3xl), 5vw, var(--cj-text-5xl));
   margin: 12px 0 12px;
+  text-wrap: balance;
 }
 
 .updated {
-  font-size: 13px;
+  font-size: var(--cj-text-sm);
   margin-block-end: 28px;
 }
 
 .body {
-  font-size: 18px;
-  color: var(--ink-2);
+  font-size: var(--cj-text-base);
+  color: var(--text);
   display: grid;
   gap: 16px;
   max-width: 68ch;
   line-height: 1.7;
 
   ::ng-deep {
-    h2,
-    h3,
-    h4 {
+    h2 {
       font-family: var(--font-display);
-      font-weight: 400;
+      font-weight: 500;
+      font-size: var(--cj-text-3xl);
       color: var(--ink);
-      line-height: 1.1;
+      line-height: 1.15;
       margin-block-start: 16px;
+      text-wrap: balance;
     }
 
-    h2 {
-      font-size: clamp(28px, 3vw, 40px);
+    h3,
+    h4 {
+      font-family: var(--font-body);
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.3;
+      margin-block-start: 12px;
     }
 
     h3 {
-      font-size: 26px;
+      font-size: var(--cj-text-xl);
     }
 
     h4 {
-      font-size: 20px;
+      font-size: var(--cj-text-lg);
     }
 
     a {
-      color: var(--ink);
+      color: var(--accent-text);
       text-decoration: underline;
       text-underline-offset: 3px;
     }
@@ -66,29 +71,30 @@ h1 {
     }
 
     blockquote {
-      font-family: var(--font-display);
-      font-style: normal;
-      font-size: 1.3em;
-      padding-inline-start: 24px;
-      border-inline-start: 3px solid var(--accent);
+      margin: 0;
+      padding: 16px 20px;
+      background: var(--sunken);
+      border-radius: var(--radius-sm);
+      color: var(--ink);
+      font-size: var(--cj-text-lg);
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 15px;
+      font-size: var(--cj-text-md);
 
       th,
       td {
         padding: 8px;
-        border-block-end: 1px solid var(--line);
+        border-block-end: 1px solid var(--hairline);
         text-align: start;
       }
     }
 
     hr {
       border: 0;
-      border-block-start: 1px solid var(--line);
+      border-block-start: 1px solid var(--hairline);
     }
   }
 }

@@ -3,47 +3,59 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { FlashSaleItem } from '@domain/models/catalog.model';
+import { PhotoComponent } from '@shared/components/photo/photo.component';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 
+/**
+ * A flash-sale offer rendered as the shared product tile (`.pcard`, same
+ * stylesheet as `<app-product-card>`): links the exact offered variant and
+ * shows sale price first, regular price struck after it.
+ */
 @Component({
   selector: 'app-flash-offer',
-  imports: [MoneyPipe, RouterLink, TranslatePipe],
+  imports: [MoneyPipe, RouterLink, TranslatePipe, PhotoComponent],
   template: `
     @if (slug(); as productSlug) {
-      <a class="offer" [routerLink]="['/product', productSlug]" [queryParams]="{ variant: item().variant_id }">
-        @if (image(); as url) {
-          <img [src]="url" alt="" loading="lazy" width="280" height="220" />
+      <article class="pcard">
+        <div class="media">
+          <a
+            class="product-link"
+            [routerLink]="['/product', productSlug]"
+            [queryParams]="{ variant: item().variant_id }"
+            tabindex="-1"
+            aria-hidden="true"
+          >
+            <app-photo [src]="image()" ratio="4/5" />
+          </a>
+          @if (item().regular_price && item().sale_price) {
+            <span class="stamp sale">{{ 'card.sale' | translate }}</span>
+          }
+        </div>
+        <a class="meta" [routerLink]="['/product', productSlug]" [queryParams]="{ variant: item().variant_id }">
+          <h3 [attr.title]="name()"><bdi>{{ name() }}</bdi></h3>
+          @if (item().sale_price; as salePrice) {
+            <span class="price-row">
+              <b class="price">{{ salePrice | money: currency() }}</b>
+              @if (item().regular_price; as originalPrice) {
+                <s class="compare">{{ originalPrice | money: currency() }}</s>
+              }
+            </span>
+          }
+        </a>
+        @if (item().availability === 'sold_out') {
+          <small class="note">{{ 'flash.soldOut' | translate }}</small>
+        } @else if (item().availability === 'unavailable') {
+          <small class="note">{{ 'flash.unavailable' | translate }}</small>
+        } @else if (item().remaining_stock !== null) {
+          <small class="note">{{ 'product.left' | translate: { count: item().remaining_stock } }}</small>
         }
-        <h3>{{ name() }}</h3>
-        @if (item().sale_price; as salePrice) {
-          <div class="price">
-            @if (item().regular_price; as originalPrice) {
-              <s>{{ originalPrice | money: currency() }}</s>
-            }
-            <span>{{ salePrice | money: currency() }}</span>
-          </div>
+        @if (item().per_buyer_limit; as limit) {
+          <small class="note">{{ 'flash.buyerLimit' | translate: { limit } }}</small>
         }
-      </a>
-      @if (item().availability === 'sold_out') {
-        <small>{{ 'flash.soldOut' | translate }}</small>
-      } @else if (item().availability === 'unavailable') {
-        <small>{{ 'flash.unavailable' | translate }}</small>
-      } @else if (item().remaining_stock !== null) {
-        <small>{{ 'product.left' | translate: { count: item().remaining_stock } }}</small>
-      }
-      @if (item().per_buyer_limit; as limit) {
-        <small>{{ 'flash.buyerLimit' | translate: { limit } }}</small>
-      }
+      </article>
     }
   `,
-  styles: [`
-    .offer { display: block; color: inherit; }
-    img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius, 0); }
-    h3 { margin-block: .5rem .25rem; font: inherit; font-weight: 600; }
-    .price { display: flex; gap: .75rem; flex-wrap: wrap; }
-    s, small { color: var(--muted); }
-    small { display: block; margin-block-start: .25rem; }
-  `],
+  styleUrl: '../../shared/components/product-card/product-card.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FlashOfferComponent {

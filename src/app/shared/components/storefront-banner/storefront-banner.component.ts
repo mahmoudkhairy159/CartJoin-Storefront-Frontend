@@ -12,13 +12,14 @@ import { Banner } from '@domain/models/storefront.model';
       @if (image(); as url) {
         <picture>
           @if (mobileImage(); as mobileUrl) {
-            <source media="(max-width: 760px)" [srcset]="mobileUrl" />
+            <source media="(max-width: 767.98px)" [srcset]="mobileUrl" />
           }
           <img
             [src]="url"
             [alt]="imageAlt()"
             [attr.loading]="primary() ? 'eager' : 'lazy'"
             [attr.fetchpriority]="primary() ? 'high' : null"
+            decoding="async"
           />
         </picture>
       }
@@ -71,9 +72,9 @@ import { Banner } from '@domain/models/storefront.model';
       display: block;
       height: 100%;
       overflow: hidden;
-      border: 1px solid var(--line);
+      border: 1px solid var(--hairline);
       border-radius: var(--radius-md);
-      background: var(--paper-2);
+      background: var(--surface);
       color: var(--ink);
       text-decoration: none;
     }
@@ -84,8 +85,19 @@ import { Banner } from '@domain/models/storefront.model';
     }
 
     a.banner:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 3px;
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    a.banner {
+      transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+    }
+
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      a.banner:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-1);
+      }
     }
 
     picture,
@@ -105,13 +117,13 @@ import { Banner } from '@domain/models/storefront.model';
 
     .banner-copy {
       display: grid;
-      gap: 0.5rem;
-      padding: clamp(1rem, 2vw, 2rem);
+      gap: 8px;
+      padding: clamp(16px, 2vw, 32px);
       overflow-wrap: anywhere;
     }
 
     .banner-primary.banner-text-only .banner-copy {
-      padding-block: clamp(2rem, 6vw, 6rem);
+      padding-block: clamp(32px, 6vw, 96px);
     }
 
     h1,
@@ -121,15 +133,18 @@ import { Banner } from '@domain/models/storefront.model';
     }
 
     h1 {
-      font-size: clamp(2rem, 5vw, 4.5rem);
+      font-size: clamp(var(--cj-text-4xl), 5vw, var(--cj-text-6xl));
+      text-wrap: balance;
     }
 
     h2 {
-      font-size: clamp(1.4rem, 2.5vw, 2rem);
+      font-size: clamp(var(--cj-text-2xl), 2.5vw, var(--cj-text-3xl));
+      text-wrap: balance;
     }
 
     p {
-      color: var(--ink-2);
+      color: var(--text);
+      text-wrap: pretty;
     }
 
     .banner-subtitle {
@@ -137,12 +152,12 @@ import { Banner } from '@domain/models/storefront.model';
     }
 
     .banner-action {
-      margin-block-start: 0.25rem;
-      color: var(--accent);
+      margin-block-start: 4px;
+      color: var(--accent-text);
       font-weight: 600;
     }
 
-    @media (max-width: 760px) {
+    @media (max-width: 767.98px) {
       .banner-primary img {
         aspect-ratio: 4 / 3;
       }

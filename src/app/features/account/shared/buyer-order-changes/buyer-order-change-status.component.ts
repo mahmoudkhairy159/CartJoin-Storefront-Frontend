@@ -33,7 +33,7 @@ import { BuyerOrderChangeRequest } from '@core/api/orders.api';
     :host { display: block; }
     p, dl { margin-block: 0.45rem; }
     .buyer-change-statuses { display: flex; flex-wrap: wrap; gap: 0.5rem 1.4rem; }
-    dt { color: var(--ink-2); font-size: 0.8rem; }
+    dt { color: var(--muted); font-size: var(--cj-text-sm); }
     dd { margin: 0; font-weight: 600; }
   `,
 })

@@ -1,0 +1,19 @@
+{
+  "card": {
+    "from": "From"
+  },
+  "designCatalog": {
+    "breadcrumb": "Breadcrumb",
+    "showResults": "Show {{count}} results",
+    "clear": "Clear",
+    "view": "View",
+    "any": "Any",
+    "ratingUp": "{{score}} stars",
+    "gallery": "Product images",
+    "viewImage": "View image {{n}}",
+    "enlargeImage": "Enlarge image",
+    "ratingOf": "Rated {{value}} out of 5",
+    "imageViewer": "Image viewer",
+    "filterByLetter": "Filter by first letter"
+  }
+}

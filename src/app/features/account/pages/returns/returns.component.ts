@@ -10,15 +10,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import {
-  ArrowLeft,
-  ArrowRight,
-  LucideAngularModule,
-  Minus,
-  Plus,
-  RotateCcw,
-  TriangleAlert,
-} from 'lucide-angular';
 import { EMPTY, Subscription, catchError, finalize, map, switchMap } from 'rxjs';
 
 import { Pagination } from '@core/models/paginated.model';
@@ -39,9 +30,9 @@ import {
   SkeletonComponent,
   StatusBadgeComponent,
 } from '@shared/components';
-import { provideLucideIcons } from '@shared/icons';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { AccountStore } from '../../account.store';
+import { IconComponent } from '@shared/icons';
 
 interface LinePick {
   orderItemId: number;
@@ -73,11 +64,10 @@ interface RefundOption {
     SkeletonComponent,
     EmptyStateComponent,
     StatusBadgeComponent,
-    LucideAngularModule,
+    IconComponent,
   ],
   providers: [
-    provideLucideIcons({ ArrowLeft, ArrowRight, Minus, Plus, RotateCcw, TriangleAlert }),
-  ],
+    ],
   templateUrl: './returns.component.html',
   styleUrl: './returns.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

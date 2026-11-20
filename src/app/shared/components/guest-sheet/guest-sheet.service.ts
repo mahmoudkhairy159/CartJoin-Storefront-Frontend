@@ -11,8 +11,12 @@ export class GuestSheetService {
 
   readonly visible = this.visibleSignal.asReadonly();
 
-  /** Show the sheet; `autoHideMs` (default 11s) dismisses it on its own. */
-  show(autoHideMs = 11_000): void {
+  /**
+   * Show the sheet. It is a modal that holds focus, so by default it stays
+   * until the shopper dismisses it (WCAG 2.2.1); pass `autoHideMs` > 0 to
+   * dismiss it on a timer.
+   */
+  show(autoHideMs = 0): void {
     this.visibleSignal.set(true);
     if (this.timer) {
       clearTimeout(this.timer);

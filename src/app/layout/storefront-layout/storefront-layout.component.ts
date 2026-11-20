@@ -2,7 +2,6 @@ import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { ArrowUp, LucideAngularModule } from 'lucide-angular';
 
 import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
 import { StorefrontDesignPreviewService } from '@core/state/storefront-design-preview.service';
@@ -10,7 +9,6 @@ import { DrawerComponent } from '@shared/components/drawer/drawer.component';
 import { GuestSheetComponent } from '@shared/components/guest-sheet/guest-sheet.component';
 import { LightboxComponent } from '@shared/components/lightbox/lightbox.component';
 import { ScrollService } from '@shared/effects/scroll.service';
-import { provideLucideIcons } from '@shared/icons';
 import { ShoppingMeasurementChoiceComponent } from '../shopping-measurement-choice/shopping-measurement-choice.component';
 import { CookieConsentComponent } from '../cookie-consent/cookie-consent.component';
 import { FooterComponent } from '../footer/footer.component';
@@ -21,6 +19,7 @@ import { TabbarComponent } from '../tabbar/tabbar.component';
 import { TickerComponent } from '../ticker/ticker.component';
 import { ToastHostComponent } from '../toast-host/toast-host.component';
 import { TemplateCopyComponent } from '../template-copy/template-copy.component';
+import { IconComponent } from '@shared/icons';
 
 /** Storefront shell and shared shopping overlays. */
 @Component({
@@ -29,7 +28,7 @@ import { TemplateCopyComponent } from '../template-copy/template-copy.component'
     RouterOutlet,
     TemplateCopyComponent,
     TranslatePipe,
-    LucideAngularModule,
+    IconComponent,
     ScrollProgressComponent,
     TickerComponent,
     HeaderComponent,
@@ -43,7 +42,6 @@ import { TemplateCopyComponent } from '../template-copy/template-copy.component'
     DrawerComponent,
     LightboxComponent,
   ],
-  providers: [provideLucideIcons({ ArrowUp })],
   templateUrl: './storefront-layout.component.html',
   styleUrl: './storefront-layout.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

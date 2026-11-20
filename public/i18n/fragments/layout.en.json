@@ -1,6 +1,7 @@
 {
   "common": {
-    "backToTop": "Back to top"
+    "backToTop": "Back to top",
+    "skipToContent": "Skip to main content"
   },
   "wishlist": {
     "saved": "Saved to wishlist",
@@ -14,32 +15,34 @@
   },
   "header": {
     "openSearch": "Search",
-    "toggleTheme": "Switch Noir / Ivory theme",
+    "toggleTheme": "Switch between light and dark theme",
     "mega": {
       "departments": "Departments",
       "collections": "Collections",
       "newArrivals": "New arrivals",
       "bestsellers": "Bestsellers",
       "brandsAz": "Brands A–Z",
-      "flash": "Flash sale ↗",
+      "flash": "Flash sales",
       "branches": "Pick-up branches",
-      "pick": "Editor's pick",
-      "pickTitle": "The slow-craft edit",
+      "pick": "",
+      "pickTitle": "",
       "explore": "Explore"
-    }
+    },
+    "themeLight": "Light theme",
+    "themeDark": "Dark theme"
   },
   "footer": {
-    "blurb": "Shop from independent Egyptian vendors. Each vendor ships their own orders.",
+    "blurb": "",
     "shop": "Shop",
     "help": "Help",
     "account": "Account",
     "journal": "The Journal",
-    "journalBlurb": "Vendor stories, care guides and the occasional recipe. Monthly.",
+    "journalBlurb": "",
     "emailPlaceholder": "you@email.com",
     "join": "Join",
     "more": "More",
     "less": "Less",
-    "newsletterNoted": "Noted — the Journal launches soon.",
+    "newsletterNoted": "",
     "allProducts": "All products",
     "support": "Support tickets",
     "helpCentre": "Help centre",
@@ -64,7 +67,7 @@
     "navigate": "navigate",
     "open": "open",
     "addToCart": "add to cart",
-    "hintAdd": "⌘↵ add",
+    "hintAdd": "⌘ Enter to add",
     "hintOpen": "open",
     "hintVendor": "vendor",
     "hintAction": "action",
@@ -86,12 +89,12 @@
     "body": "Sign in to access your cart on other devices and use your wallet, loyalty points and gift cards."
   },
   "preloader": {
-    "l1": "Where",
-    "l2a": "every",
-    "l2b": "stall",
-    "l3a": "meets",
-    "l3b": "your",
-    "l3c": "doorstep"
+    "l1": "",
+    "l2a": "",
+    "l2b": "",
+    "l3a": "",
+    "l3b": "",
+    "l3c": ""
   },
   "cursor": {
     "view": "View"
@@ -100,8 +103,12 @@
     "members": "Members",
     "line1": "Your cart,",
     "line2": "your wallet,",
-    "line3": "your souk",
-    "blurb": "Sign in to sync your cart, redeem points and follow the vendors you love.",
-    "tenantNote": "Your store is resolved from this address."
+    "line3": "your orders",
+    "blurb": "Sign in to see your orders, saved items and cart on any device.",
+    "tenantNote": ""
+  },
+  "journal": {
+    "emptyTitle": "No stories yet",
+    "emptyBody": "News and stories from the store will appear here."
   }
 }

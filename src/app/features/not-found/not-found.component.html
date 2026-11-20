@@ -1,11 +1,12 @@
 <div class="wrap nf">
   <div>
-    <h1 aria-label="404">4<em>0</em>4</h1>
-    <p>{{ 'notFound.body' | translate }}</p>
+    <p class="code" aria-hidden="true">404</p>
+    <h1 class="display">{{ 'notFound.title' | translate }}</h1>
+    <p class="body">{{ 'notFound.body' | translate }}</p>
     <div class="row">
       <a class="btn" routerLink="/shop">{{ 'notFound.browse' | translate }}</a>
       <a class="btn ghost" routerLink="/shop" [queryParams]="{ search: '' }" fragment="search">
-        <lucide-icon name="search" /> {{ 'notFound.search' | translate }}
+        <app-icon name="search" /> {{ 'notFound.search' | translate }}
       </a>
     </div>
   </div>

@@ -28,6 +28,8 @@ export interface StorefrontDesign {
   logo_url?: string | null;
   hero?: Partial<Record<'en' | 'ar', StorefrontHero | null>> | null;
   colors?: Partial<Record<'noir' | 'ivory', StorefrontColors | null>> | null;
+  /** Tenant's default theme for shoppers who never chose one (else the OS scheme). */
+  default_theme?: 'noir' | 'ivory' | null;
   templates?: Partial<Record<StorefrontTemplateKey, StorefrontTemplateCopy | null>> | null;
   sections?: Partial<Record<StorefrontSectionKey, boolean | null>> | null;
   chrome?: { favicon_url?: string | null; share_image_url?: string | null } | null;

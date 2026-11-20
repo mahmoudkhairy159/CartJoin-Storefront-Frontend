@@ -11,16 +11,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import {
-  Home,
-  KeyRound,
-  LucideAngularModule,
-  Pencil,
-  Plus,
-  Trash2,
-  TriangleAlert,
-  UserRound,
-} from 'lucide-angular';
 import { finalize } from 'rxjs';
 
 import { AccountApi } from '@core/api/account.api';
@@ -33,7 +23,6 @@ import { PreferencesStore } from '@core/preferences/preferences.store';
 import { ThemeService } from '@core/preferences/theme.service';
 import { CustomerAddress } from '@domain/models/customer.model';
 import { SkeletonComponent } from '@shared/components';
-import { provideLucideIcons } from '@shared/icons';
 import {
   AddressFormComponent,
   AddressFormGroup,
@@ -43,6 +32,7 @@ import { FieldErrorComponent } from '../../../commerce-common/field-error.compon
 import { maskPhone, passwordsMatch, touchAll } from '../../../commerce-common/form.utils';
 import { addressLine } from '../../../checkout/checkout.store';
 import { MarketingConsentComponent } from './marketing-consent.component';
+import { IconComponent } from '@shared/icons';
 
 /**
  * Profile & addresses: details form (`me/update` + language + currency),
@@ -59,11 +49,10 @@ import { MarketingConsentComponent } from './marketing-consent.component';
     SkeletonComponent,
     AddressFormComponent,
     FieldErrorComponent,
-    LucideAngularModule,
+    IconComponent,
   ],
   providers: [
-    provideLucideIcons({ Home, KeyRound, Pencil, Plus, Trash2, TriangleAlert, UserRound }),
-  ],
+    ],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

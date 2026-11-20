@@ -39,23 +39,24 @@ function templateKey(route: ActivatedRouteSnapshot): StorefrontTemplateKey | und
     .template-copy {
       margin: 0 auto;
       max-width: var(--maxw);
-      padding: clamp(20px, 4vw, 48px) var(--gutter) 0;
+      padding: var(--cj-space-10) var(--gutter) 0;
     }
 
     .title {
-      font-size: clamp(28px, 5vw, 52px);
+      font-size: clamp(var(--cj-text-3xl), 5vw, var(--cj-text-5xl));
       overflow-wrap: anywhere;
     }
 
     .description {
-      font-size: clamp(15px, 2vw, 18px);
+      font-size: clamp(var(--cj-text-md), 2vw, var(--cj-text-lg));
       max-width: 70ch;
       overflow-wrap: anywhere;
       white-space: pre-line;
+      color: var(--text);
     }
 
     .title + .description {
-      margin-block-start: 10px;
+      margin-block-start: var(--cj-space-3);
     }
 
     :host-context(.auth) .template-copy {

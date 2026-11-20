@@ -19,14 +19,24 @@ import { Payment } from '@domain/models/commerce.model';
           <button class="btn sm" type="button" [disabled]="busy()" (click)="simulate('succeeded')">{{ 'testPayment.success' | translate }}</button>
           <button class="btn sm ghost" type="button" [disabled]="busy()" (click)="simulate('failed')">{{ 'testPayment.decline' | translate }}</button>
         </div>
-        @if (error()) { <p role="alert">{{ 'testPayment.retry' | translate }}</p> }
+        @if (error()) { <p class="app-field-error" role="alert">{{ 'testPayment.retry' | translate }}</p> }
       } @else { <p>{{ ('testPayment.' + finished()) | translate }}</p> }
     </section>`,
   styles: `
     :host { display: block; }
-    .simulation { border: 1px dashed var(--ink-2); padding: 18px; margin-block: 20px; border-radius: 12px; text-align: start; max-width: 680px; }
-    p { margin-block: 8px 12px; font-size: 14px; }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .simulation {
+      border: 1px solid var(--hairline);
+      background: var(--info-soft);
+      color: var(--text);
+      padding: var(--cj-space-5);
+      margin-block: var(--cj-space-5);
+      border-radius: var(--radius-md);
+      text-align: start;
+      max-width: 680px;
+    }
+    strong { color: var(--info); }
+    p { margin-block: var(--cj-space-2) var(--cj-space-3); font-size: var(--cj-text-md); }
+    .actions { display: flex; flex-wrap: wrap; gap: var(--cj-space-2); }
   `,
 })
 export class TestPaymentComponent {

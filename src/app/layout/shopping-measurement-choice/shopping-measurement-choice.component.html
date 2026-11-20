@@ -2,23 +2,25 @@
   <section
     class="measurement-panel"
     role="dialog"
+    aria-modal="true"
     aria-labelledby="shopping-measurement-title"
+    appFocusTrap
     [attr.aria-busy]="measurement.busy()"
   >
     <div class="heading">
       <h2 id="shopping-measurement-title">{{ 'shoppingMeasurement.title' | translate }}</h2>
       <button
-        class="btn sm ghost"
+        class="icon-btn"
         type="button"
         (click)="close()"
         [attr.aria-label]="'shoppingMeasurement.close' | translate"
       >
-        ×
+        <app-icon name="x" />
       </button>
     </div>
     @if (measurement.policy(); as policy) {
       <p>{{ policy.notice[language()] }}</p>
-      <p class="hint">{{ 'shoppingMeasurement.boundary' | translate }}</p>
+      <p class="note">{{ 'shoppingMeasurement.boundary' | translate }}</p>
       <p role="status">
         {{
           (policy.enabled

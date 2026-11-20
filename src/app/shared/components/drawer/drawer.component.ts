@@ -1,17 +1,20 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { LucideAngularModule, X } from 'lucide-angular';
 
-import { provideLucideIcons } from '@shared/icons';
 import { DrawerService } from './drawer.service';
+import { FocusTrapDirective } from '@shared/effects';
+import { IconComponent } from '@shared/icons';
 
-/** `<app-drawer>` — rendered by the layout; slides in from the inline end, Escape closes. */
+/**
+ * `<app-drawer>` — rendered by the layout; slides in from the inline end.
+ * Modal: focus moves inside and is trapped while open, Escape or the scrim
+ * closes it, and focus returns to the trigger. Closed, the panel is `inert`.
+ */
 @Component({
   selector: 'app-drawer',
-  imports: [NgTemplateOutlet, TranslatePipe, LucideAngularModule],
-  providers: [provideLucideIcons({ X })],
-  host: { '(document:keydown.escape)': 'drawer.close()' },
+  imports: [NgTemplateOutlet, TranslatePipe, IconComponent, FocusTrapDirective],
+  host: { '(document:keydown.escape)': 'onEscape()' },
   template: `
     <div class="scrim" [class.open]="drawer.isOpen()" (click)="drawer.close()"></div>
     <aside
@@ -19,7 +22,9 @@ import { DrawerService } from './drawer.service';
       [class.open]="drawer.isOpen()"
       role="dialog"
       aria-modal="true"
-      [attr.aria-hidden]="!drawer.isOpen()"
+      [attr.aria-label]="drawer.label() || null"
+      [attr.inert]="drawer.isOpen() ? null : ''"
+      [appFocusTrap]="drawer.isOpen()"
     >
       <button
         type="button"
@@ -27,7 +32,7 @@ import { DrawerService } from './drawer.service';
         (click)="drawer.close()"
         [attr.aria-label]="'common.close' | translate"
       >
-        <lucide-icon name="x" />
+        <app-icon name="x" />
       </button>
       @if (drawer.template(); as tpl) {
         <div class="body">
@@ -40,15 +45,11 @@ import { DrawerService } from './drawer.service';
     .scrim {
       position: fixed;
       inset: 0;
-      background: color-mix(in srgb, var(--paper) 35%, transparent);
+      background: color-mix(in oklab, var(--cj-stone-1000) 45%, transparent);
       z-index: 140;
       opacity: 0;
       pointer-events: none;
-      transition:
-        color 160ms var(--ease),
-        background-color 160ms var(--ease),
-        border-color 160ms var(--ease),
-        opacity 160ms var(--ease);
+      transition: opacity var(--dur-slow) var(--ease);
 
       &.open {
         opacity: 1;
@@ -58,44 +59,60 @@ import { DrawerService } from './drawer.service';
 
     .drawer {
       position: fixed;
-      inset-block-start: 0;
-      inset-block-end: 0;
+      inset-block: 0;
       inset-inline-end: 0;
       width: min(440px, 94vw);
-      background: var(--paper-3);
+      background: var(--elevated);
+      color: var(--text);
       z-index: 150;
-      box-shadow: var(--shadow-2);
-      transform: translateX(105%);
-      transition:
-        color 160ms var(--ease),
-        background-color 160ms var(--ease),
-        border-color 160ms var(--ease),
-        opacity 160ms var(--ease);
-      padding: 28px;
+      box-shadow: var(--shadow-3);
+      border-inline-start: 1px solid var(--hairline);
+      padding: var(--cj-space-8) var(--cj-space-6) var(--cj-space-6);
       overflow: auto;
-      border-inline-start: 1px solid var(--line);
+      overscroll-behavior: contain;
+      visibility: hidden;
+      transform: translateX(100%);
+      /* Exit: ease-in, then hide once off-screen. */
+      transition:
+        transform var(--dur-base) var(--ease-in),
+        visibility 0s linear var(--dur-base);
 
       &.open {
+        visibility: visible;
         transform: none;
+        /* Enter: ease-out over the sheet duration. */
+        transition:
+          transform var(--dur-slow) var(--ease),
+          visibility 0s;
+      }
+
+      &:focus {
+        outline: none;
       }
     }
 
     :host-context(html[dir='rtl']) .drawer:not(.open) {
-      transform: translateX(-105%);
+      transform: translateX(-100%);
     }
 
     .x {
       position: absolute;
-      inset-block-start: 18px;
-      inset-inline-end: 18px;
+      inset-block-start: var(--cj-space-3);
+      inset-inline-end: var(--cj-space-3);
     }
 
     .body {
-      padding-block-start: 8px;
+      padding-block-start: var(--cj-space-2);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DrawerComponent {
   readonly drawer = inject(DrawerService);
+
+  protected onEscape(): void {
+    if (this.drawer.isOpen()) {
+      this.drawer.close();
+    }
+  }
 }

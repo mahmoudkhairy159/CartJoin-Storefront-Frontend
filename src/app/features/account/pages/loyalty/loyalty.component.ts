@@ -10,7 +10,6 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Check, Lock, LucideAngularModule } from 'lucide-angular';
 import { finalize } from 'rxjs';
 
 import { MoneyApi } from '@core/api/money.api';
@@ -20,8 +19,8 @@ import {
   LoyaltyTransaction,
 } from '@domain/models/money-loyalty.model';
 import { EmptyStateComponent, SkeletonComponent } from '@shared/components';
-import { provideLucideIcons } from '@shared/icons';
 import { AccountStore } from '../../account.store';
+import { IconComponent } from '@shared/icons';
 
 /** Ring that draws to the next tier, ladder, perks, expiring points, activity. */
 @Component({
@@ -32,9 +31,8 @@ import { AccountStore } from '../../account.store';
     TranslatePipe,
     SkeletonComponent,
     EmptyStateComponent,
-    LucideAngularModule,
+    IconComponent,
   ],
-  providers: [provideLucideIcons({ Check, Lock })],
   templateUrl: './loyalty.component.html',
   styleUrl: './loyalty.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,10 +1,31 @@
+/* One quiet, tenant-neutral page loader (no platform art, no random variants). */
 cj-page-loader {
   display: grid;
   place-items: center;
   pointer-events: none;
 }
-app-root > cj-page-loader, body > cj-page-loader {
+app-root > cj-page-loader,
+body > cj-page-loader {
   position: fixed;
   inset: 0;
   z-index: 1100;
+}
+cj-page-loader > span {
+  display: block;
+  width: 120px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.25;
+  animation: cj-loader-pulse 1.2s ease-in-out infinite;
+}
+@keyframes cj-loader-pulse {
+  50% {
+    opacity: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  cj-page-loader > span {
+    animation: none;
+  }
 }

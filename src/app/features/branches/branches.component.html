@@ -1,10 +1,11 @@
 <div class="wrap page">
-  <div class="crumbs">
-    <a routerLink="/">{{ 'nav.home' | translate }}</a> /
-    <span>{{ 'nav.branches' | translate }}</span>
-  </div>
+  <nav class="crumbs" [attr.aria-label]="'designCatalog.breadcrumb' | translate">
+    <a routerLink="/">{{ 'nav.home' | translate }}</a>
+    <span class="sep" aria-hidden="true">/</span>
+    <span aria-current="page">{{ 'nav.branches' | translate }}</span>
+  </nav>
   <h1 class="display">
-    {{ 'branches.title1' | translate }} <em>{{ 'branches.title2' | translate }}</em>
+    {{ 'branches.title1' | translate }} {{ 'branches.title2' | translate }}
   </h1>
   <p class="muted intro">{{ 'branches.intro' | translate }}</p>
 
@@ -26,39 +27,31 @@
     />
   } @else {
     <div class="branches">
-      @for (branch of branches(); track branch.id; let i = $index) {
+      @for (branch of branches(); track branch.id) {
         <article class="branch">
-          <div
-            class="ph photo"
-            [style.--img]="'url(' + image(branch) + ')'"
-            [style.--c]="gradient(branch, i)"
-          ></div>
+          @if (branch.image_url) {
+            <img class="ph" [src]="branch.image_url" alt="" loading="lazy" decoding="async" />
+          }
           <div class="bd">
-            <span class="idx-lbl">
-              {{ 'branches.branchN' | translate: { n: pad2(i) } }}
-              @if (branch.is_pickup_point) {
-                · {{ 'branches.pickupPoint' | translate }}
-              }
-            </span>
-            <h3 class="display">
+            <h2 class="nm">
               <bdi>{{ branch.name }}</bdi>
-            </h3>
+            </h2>
             @if (branch.address) {
               <p>{{ branch.address }}</p>
             }
             @if (branch.opening_hours) {
-              <small><lucide-icon name="clock" /> {{ branch.opening_hours }}</small>
+              <small><app-icon name="clock" /> <span>{{ branch.opening_hours }}</span></small>
             }
             @if (branch.phone) {
               <small
-                ><lucide-icon name="phone" />
-                <a [href]="'tel:' + branch.phone">{{ branch.phone }}</a></small
+                ><app-icon name="phone" />
+                <a [href]="'tel:' + branch.phone" dir="ltr">{{ branch.phone }}</a></small
               >
             }
             <div class="row">
               <a class="btn sm ghost" [href]="directions(branch)" target="_blank" rel="noopener">
                 {{ 'branches.directions' | translate }}
-                <lucide-icon class="icon-directional" name="arrow-up-right" />
+                <app-icon class="icon-directional" name="arrow-up-right" />
               </a>
               @if (branch.is_pickup_point) {
                 <app-status-badge tone="ok" [label]="'branches.pickupEnabled' | translate" />

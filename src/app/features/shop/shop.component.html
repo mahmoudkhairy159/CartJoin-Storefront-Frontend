@@ -1,16 +1,18 @@
 <div class="wrap">
   <div class="plp-head">
     <div>
-      <div class="crumbs">
-        <a routerLink="/">{{ 'nav.home' | translate }}</a> /
-        <a routerLink="/shop">{{ 'nav.shop' | translate }}</a>
+      <nav class="crumbs" [attr.aria-label]="'designCatalog.breadcrumb' | translate">
+        <a routerLink="/">{{ 'nav.home' | translate }}</a>
+        <span class="sep" aria-hidden="true">/</span>
+        <a routerLink="/shop" [attr.aria-current]="activeCategory() ? null : 'page'">{{ 'nav.shop' | translate }}</a>
         @if (activeCategory(); as category) {
-          / <span>{{ category.name }}</span>
+          <span class="sep" aria-hidden="true">/</span>
+          <span aria-current="page">{{ category.name }}</span>
         }
-      </div>
+      </nav>
       <h1 class="display">
         @if (filters().search; as term) {
-          {{ 'shop.resultsFor' | translate }} <em>“{{ term }}”</em>
+          {{ 'shop.resultsFor' | translate }} <em>“<bdi>{{ term }}</bdi>”</em>
         } @else if (activeCategory(); as category) {
           {{ category.name }}
         } @else if (activeVendor(); as vendor) {
@@ -31,18 +33,18 @@
     <!-- Sticky filter rail (full-screen sheet on mobile) -->
     <aside class="filters" [class.open]="filtersOpen()">
       <button type="button" class="btn sm mobile-only" (click)="filtersOpen.set(false)">
-        {{ 'shop.showResults' | translate: { count: total() } }}
+        {{ 'designCatalog.showResults' | translate: { count: total() } }}
       </button>
 
       <div class="fgroup">
-        <h4>
+        <h2 class="fhead">
           <span>{{ 'shop.category' | translate }}</span>
           @if (filters().categoryId) {
-            <button type="button" class="muted link" (click)="clear('categoryId')">
-              {{ 'shop.clear' | translate }}
+            <button type="button" class="clear-btn" (click)="clear('categoryId')">
+              {{ 'designCatalog.clear' | translate }}
             </button>
           }
-        </h4>
+        </h2>
         @if (categories().length) {
           @for (category of categories(); track category.id) {
             <label>
@@ -78,14 +80,14 @@
 
       @if (vendors().length) {
         <div class="fgroup">
-          <h4>
+          <h2 class="fhead">
             <span>{{ 'shop.vendor' | translate }}</span>
             @if (filters().vendorId) {
-              <button type="button" class="muted link" (click)="clear('vendorId')">
-                {{ 'shop.clear' | translate }}
+              <button type="button" class="clear-btn" (click)="clear('vendorId')">
+                {{ 'designCatalog.clear' | translate }}
               </button>
             }
-          </h4>
+          </h2>
           @for (vendor of vendors(); track vendor.id) {
             <label>
               <input
@@ -100,13 +102,13 @@
       }
 
       <div class="fgroup">
-        <h4>
+        <h2 class="fhead">
           <span>{{ 'buyerPrices.catalog' | translate }}</span>
-        </h4>
+        </h2>
         @if (limits(); as range) {
           <input type="range" [attr.aria-label]="'shop.max' | translate" [min]="range.min" [max]="range.max" step="0.01" [value]="priceMax() || range.max" (input)="onPriceInput('max', $event)" (change)="applyPrice()" />
         }
-        <div class="price-inputs">
+        <div class="price-inputs field">
           <input
             type="text"
             inputmode="decimal"
@@ -116,7 +118,7 @@
             (keydown.enter)="applyPrice()"
             [attr.aria-label]="'shop.min' | translate"
           />
-          <span class="dash">–</span>
+          <span class="dash" aria-hidden="true">–</span>
           <input
             type="text"
             inputmode="decimal"
@@ -133,23 +135,23 @@
       </div>
 
       <div class="fgroup">
-        <h4>
+        <h2 class="fhead">
           <span>{{ 'shop.availability' | translate }}</span>
-        </h4>
-        <label>
-          @if (attributes().length) {
+        </h2>
+        @if (attributes().length) {
+          <label class="field select-field">
             {{ 'discovery.attribute' | translate }}
             <select [value]="filters().attributeValueId || ''" (change)="patch({attributeValueId: +$any($event.target).value || null})">
-              <option value="">{{ 'shop.clear' | translate }}</option>
+              <option value="">{{ 'designCatalog.any' | translate }}</option>
               @for (attribute of attributes(); track attribute.id) { <option [value]="attribute.id">{{ attribute.label }} ({{ attribute.count }})</option> }
             </select>
-          }
-        </label>
-        <label>
+          </label>
+        }
+        <label class="field select-field">
           {{ 'discovery.rating' | translate }}
           <select [value]="filters().minRating || ''" (change)="patch({minRating: +$any($event.target).value || null})">
-            <option value="">{{ 'shop.clear' | translate }}</option>
-            @for (rating of ratings(); track rating.score) { <option [value]="rating.score">{{ rating.score }} ★ ({{ rating.count }})</option> }
+            <option value="">{{ 'designCatalog.any' | translate }}</option>
+            @for (rating of ratings(); track rating.score) { <option [value]="rating.score">{{ 'designCatalog.ratingUp' | translate: { score: rating.score } }} ({{ rating.count }})</option> }
           </select>
         </label>
         <label>
@@ -164,8 +166,8 @@
         <div class="chips">
           @for (chip of chips(); track chip.key) {
             <button type="button" class="chip on" (click)="clear(chip.key)">
-              {{ chip.translate ? (chip.label | translate) : chip.label }}
-              <lucide-icon name="x" />
+              {{ chip.translate ? (chip.label | translate: chip.params) : chip.label }}
+              <app-icon name="x" />
             </button>
           }
           @if (chips().length > 1) {
@@ -176,25 +178,27 @@
         </div>
         <div class="tools">
           <button type="button" class="chip mobile-only" (click)="filtersOpen.set(true)">
-            <lucide-icon name="sliders-horizontal" /> {{ 'shop.filters' | translate }}
+            <app-icon name="sliders-horizontal" /> {{ 'shop.filters' | translate }}
           </button>
           <span class="muted">{{ total() }} {{ 'common.results' | translate }}</span>
-          <div class="viewtog" role="group">
+          <div class="viewtog" role="group" [attr.aria-label]="'designCatalog.view' | translate">
             <button
               type="button"
               [class.on]="view() === 'grid'"
+              [attr.aria-pressed]="view() === 'grid'"
               (click)="view.set('grid')"
               [attr.aria-label]="'shop.gridView' | translate"
             >
-              <lucide-icon name="layout-grid" />
+              <app-icon name="layout-grid" />
             </button>
             <button
               type="button"
               [class.on]="view() === 'list'"
+              [attr.aria-pressed]="view() === 'list'"
               (click)="view.set('list')"
               [attr.aria-label]="'shop.listView' | translate"
             >
-              <lucide-icon name="list" />
+              <app-icon name="list" />
             </button>
           </div>
           <label class="sort">
@@ -238,7 +242,7 @@
         </div>
         <div class="loadmore">
           <span>{{ 'common.showing' | translate: { shown: shownCount(), total: total() } }}</span>
-          <div class="track"><i [style.width.%]="progress()"></i></div>
+          <div class="track" aria-hidden="true"><i [style.transform]="'scaleX(' + progress() / 100 + ')'"></i></div>
           @if (hasMore()) {
             <button
               type="button"
@@ -253,21 +257,14 @@
       }
 
       @if (recentlyViewed().length) {
-        <div class="recent-wrap">
-          <span class="eyebrow">{{ 'shop.recentlyViewed' | translate }}</span>
+        <section class="recent-wrap" aria-labelledby="recent-title">
+          <h2 id="recent-title" class="recent-title">{{ 'shop.recentlyViewed' | translate }}</h2>
           <div class="recent">
-            @for (item of recentlyViewed(); track item.id; let i = $index) {
-              <a [routerLink]="['/product', item.slug]">
-                <i
-                  class="photo"
-                  [style.--img]="'url(' + recommendedImage(item, i) + ')'"
-                  [style.--c]="productGradient(item, i)"
-                ></i>
-                <bdi>{{ item.name }}</bdi>
-              </a>
+            @for (item of recentProducts(); track item.id) {
+              <app-product-card [product]="item" [compact]="true" />
             }
           </div>
-        </div>
+        </section>
       }
     </div>
   </div>

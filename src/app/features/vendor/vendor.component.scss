@@ -1,4 +1,4 @@
-/* Vendor list (`.maisons`) and vendor detail (`.vhero`, `.vaddr`, product grid). */
+/* Vendor list (`.maisons` media-cell rows) and vendor detail (`.vhero`, `.vaddr`, product grid). */
 :host {
   display: block;
 }
@@ -8,14 +8,26 @@
 }
 
 .crumbs {
-  font-size: 12px;
-  color: var(--ink-2);
+  font-size: var(--cj-text-sm);
+  color: var(--muted);
   display: flex;
   gap: 8px;
-  letter-spacing: 0;
-  text-transform: none;
   padding-block-start: 24px;
   flex-wrap: wrap;
+
+  a {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--ink);
+      text-decoration: underline;
+    }
+  }
+
+  [aria-current='page'] {
+    color: var(--ink);
+  }
 }
 
 .plp-head {
@@ -26,174 +38,163 @@
   gap: 20px;
   flex-wrap: wrap;
 
-  .eyebrow {
-    display: block;
-    margin-block-start: 16px;
+  h1 {
+    font-size: clamp(var(--cj-text-3xl), 5vw, var(--cj-text-5xl));
+    margin-block-start: 12px;
+    text-wrap: balance;
   }
 
-  h1 {
-    font-size: clamp(40px, 6vw, 96px);
-    font-weight: 400;
-    margin-block-start: 12px;
-
-    em {
-      color: inherit;
-      font-style: normal;
-      font-weight: 400;
-    }
+  .count {
+    margin-block-start: 8px;
+    font-variant-numeric: tabular-nums;
   }
 }
 
 .search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  padding: 8px 16px;
-  background: var(--paper-3);
-  width: 280px;
-  transition:
-    color 160ms var(--ease),
-    background-color 160ms var(--ease),
-    border-color 160ms var(--ease),
-    opacity 160ms var(--ease);
-
-  &:focus-within {
-    width: 280px;
-    border-color: var(--ink);
-  }
+  position: relative;
+  inline-size: 320px;
 
   input {
-    background: none;
-    border: 0;
-    outline: 0;
-    width: 100%;
-    font-size: 14px;
+    inline-size: 100%;
+    padding-inline-start: 44px;
+  }
+
+  app-icon {
+    position: absolute;
+    inset-inline-start: 14px;
+    inset-block-start: 50%;
+    translate: 0 -50%;
+    color: var(--muted);
+    font-size: var(--cj-text-xl);
+    pointer-events: none;
   }
 }
 
-/* ---------- list ---------- */
+/* ---------- list (media cells, DESIGN §5) ---------- */
 .maisons {
   list-style: none;
-  border-block-start: 1px solid var(--line);
+  padding: 0;
+  border-block-start: 1px solid var(--hairline);
   margin-block-start: 24px;
 
   a {
     display: grid;
-    grid-template-columns: 40px 56px 1.4fr 1fr auto 40px;
+    grid-template-columns: 56px minmax(0, 1fr) auto 24px;
     align-items: center;
-    gap: 24px;
-    padding: 24px 0;
-    border-block-end: 1px solid var(--line);
-    transition:
-      color 160ms var(--ease),
-      background-color 160ms var(--ease),
-      border-color 160ms var(--ease),
-      opacity 160ms var(--ease);
+    gap: 16px;
+    padding: 16px 8px;
+    border-block-end: 1px solid var(--hairline);
+    color: inherit;
+    text-decoration: none;
+    transition: background-color var(--dur-fast) var(--ease);
 
     &:hover {
-      background: var(--paper-2);
+      background: var(--sunken);
     }
   }
 
-  .n {
-    font-size: 12px;
-    letter-spacing: 0;
-    color: var(--ink-2);
-    font-variant-numeric: tabular-nums;
+  .av {
+    inline-size: 56px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--hairline);
+    overflow: hidden;
   }
 
-  .av {
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
-    background-color: var(--paper-2);
-    background-image: var(--img, none), var(--c, none);
-    display: grid;
-    place-items: center;
-    font-family: var(--font-accent);
-    font-style: normal;
-    font-size: 24px;
-    color: transparent;
-    transition:
-      color 160ms var(--ease),
-      background-color 160ms var(--ease),
-      border-color 160ms var(--ease),
-      opacity 160ms var(--ease);
+  .txt {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
   }
 
   .nm {
-    font-size: clamp(22px, 2.6vw, 36px);
-    font-weight: 400;
-    letter-spacing: 0;
+    font-size: var(--cj-text-base);
+    font-weight: 500;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .tag {
-    font-size: 12px;
-    letter-spacing: 0;
-    text-transform: none;
-    color: var(--ink-2);
+    font-size: var(--cj-text-sm);
+    color: var(--muted);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .rt {
-    font-size: 12px;
-    color: var(--ink-2);
+    display: flex;
+    gap: 16px;
+    font-size: var(--cj-text-sm);
+    color: var(--muted);
     white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--ink);
+
+    app-icon {
+      color: var(--accent);
+    }
+  }
+
+  .go {
+    color: var(--muted);
+    font-size: var(--cj-text-xl);
   }
 }
 
 /* ---------- detail ---------- */
 .vhero {
-  padding-block: 48px;
+  padding-block: 40px;
   display: grid;
   grid-template-columns: auto 1fr auto;
   gap: 32px;
   align-items: center;
-  border-block-end: 1px solid var(--line);
+  border-block-end: 1px solid var(--hairline);
 
   .lg {
-    width: 120px;
-    height: 120px;
-    border-radius: 50%;
-    background-color: var(--paper-2);
-    background-image: var(--img, none), var(--c, none);
-    display: grid;
-    place-items: center;
-    font-family: var(--font-accent);
-    font-style: normal;
-    font-size: 56px;
-    color: transparent;
+    inline-size: 112px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--hairline);
+    overflow: hidden;
   }
 
   h1 {
-    font-size: clamp(40px, 5vw, 72px);
-    font-weight: 400;
+    font-size: clamp(var(--cj-text-3xl), 4vw, var(--cj-text-5xl));
+    margin-block-start: 8px;
+    text-wrap: balance;
   }
 
   p {
-    color: var(--ink-2);
+    color: var(--text);
     max-width: 60ch;
     margin-block-start: 8px;
+    text-wrap: pretty;
   }
 
   .facts {
     display: flex;
-    gap: 28px;
-    margin-block-start: 16px;
-    font-size: 13px;
-    color: var(--ink-2);
+    gap: 32px;
+    margin: 16px 0 0;
     flex-wrap: wrap;
 
-    b {
+    dt {
+      font-size: var(--cj-text-sm);
+      color: var(--muted);
+    }
+
+    dd {
+      margin: 0;
       color: var(--ink);
-      font-family: var(--font-display);
-      font-size: 20px;
-      display: block;
-      font-weight: 400;
+      font: 600 var(--cj-text-xl) var(--font-body);
+      font-variant-numeric: tabular-nums;
     }
   }
 
@@ -209,27 +210,30 @@
   grid-template-columns: repeat(4, 1fr);
   gap: 16px;
   padding: 24px 0;
-  border-block-end: 1px solid var(--line);
+  border-block-end: 1px solid var(--hairline);
 
   > div {
     display: flex;
     gap: 12px;
-    font-size: 13px;
-    color: var(--ink-2);
+    font-size: var(--cj-text-sm);
+    color: var(--text);
   }
 
-  ::ng-deep svg.lucide {
-    width: 20px;
-    height: 20px;
-    color: var(--accent);
-    stroke-width: 1.5;
+  app-icon {
+    font-size: var(--cj-text-xl);
+    color: var(--muted);
     flex: none;
-    margin-block-start: 2px;
   }
 
   b {
+    display: block;
     color: var(--ink);
     font-weight: 500;
+  }
+
+  .addr {
+    display: block;
+    color: var(--muted);
   }
 }
 
@@ -243,13 +247,12 @@ section.block {
   align-items: end;
   gap: 12px;
   padding-block-end: 20px;
-  border-block-end: 1px solid var(--line);
+  border-block-end: 1px solid var(--hairline);
   margin-block-end: 24px;
   flex-wrap: wrap;
 
-  h2 {
-    font-size: clamp(28px, 3vw, 40px);
-    font-weight: 400;
+  .sec-title {
+    font-size: var(--cj-text-3xl);
   }
 }
 
@@ -289,7 +292,7 @@ section.block {
 }
 
 /* ---------- responsive ---------- */
-@media (max-width: 1100px) {
+@media (max-width: 1279.98px) {
   .vaddr {
     grid-template-columns: 1fr 1fr;
   }
@@ -299,7 +302,7 @@ section.block {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1023.98px) {
   .vhero {
     grid-template-columns: 1fr;
 
@@ -313,21 +316,27 @@ section.block {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .maisons a {
-    grid-template-columns: 56px 1fr auto;
+  .maisons {
+    a {
+      grid-template-columns: 48px minmax(0, 1fr) 24px;
+    }
 
-    .n,
-    .tag,
-    ::ng-deep svg.lucide {
+    .av {
+      inline-size: 48px;
+    }
+
+    .rt {
       display: none;
     }
   }
 
   .search {
-    width: 100%;
+    inline-size: 100%;
+  }
+}
 
-    &:focus-within {
-      width: 100%;
-    }
+@media (max-width: 767.98px) {
+  .vaddr {
+    grid-template-columns: 1fr;
   }
 }

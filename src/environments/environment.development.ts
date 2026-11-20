@@ -8,5 +8,5 @@ export const environment = {
   tenantId: '1' as string,
   designPreviewOrigins: [] as readonly string[],
   devTools: true as boolean,
-  placeholderImages: true as boolean,
+  placeholderImages: false as boolean,
 } as const;

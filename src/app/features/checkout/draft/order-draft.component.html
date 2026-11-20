@@ -1,4 +1,4 @@
-<main class="wrap">
+<div class="wrap draft">
   <h1 class="display">{{ 'orderDraft.title' | translate }}</h1>
   @if (loading()) {
     <app-skeleton kind="line" [count]="4" />
@@ -28,6 +28,7 @@
       </section>
       @if (shippingOptions().length) {
         <section>
+          <div class="field">
           <label for="draft-shipping">{{ 'checkout.delivery' | translate }}</label>
           <select id="draft-shipping" [value]="shippingId() ?? ''" (change)="selectShipping($event)" [disabled]="placing()">
             <option value="">{{ 'orderDraft.selectShipping' | translate }}</option>
@@ -35,6 +36,8 @@
               <option [value]="method.id">{{ method.name }} · {{ method.cost | money: order.currency }}</option>
             }
           </select>
+          </div>
+          <div class="field">
           <label for="draft-payment">{{ 'checkout.payment' | translate }}</label>
           <select id="draft-payment" [value]="payment() ?? ''" (change)="selectPayment($event)" [disabled]="placing()">
             <option value="">{{ 'account.selectPaymentMethod' | translate }}</option>
@@ -42,10 +45,11 @@
               <option [value]="option.provider">{{ option.label }}</option>
             }
           </select>
+          </div>
           @if (busy()) { <app-skeleton kind="line" [count]="2" /> }
           @if (quote(); as total) {
-            <div class="total"><span>{{ 'account.grandTotal' | translate }}</span><b>{{ total.grand_total | money: order.currency }}</b></div>
-            <button type="button" class="btn accent" (click)="confirm()" [disabled]="!payment() || busy() || placing()">
+            <div class="total"><span>{{ 'account.grandTotal' | translate }}</span><b class="amt">{{ total.grand_total | money: order.currency }}</b></div>
+            <button type="button" class="btn" (click)="confirm()" [disabled]="!payment() || busy() || placing()">
               {{ 'checkout.reviewAndPlace' | translate }}
             </button>
           }
@@ -53,5 +57,5 @@
       }
     }
   }
-  @if (problem(); as key) { <p role="alert">{{ key | translate }}</p> }
-</main>
+  @if (problem(); as key) { <p class="app-field-error" role="alert">{{ key | translate }}</p> }
+</div>

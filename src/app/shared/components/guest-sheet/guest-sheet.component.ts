@@ -3,78 +3,121 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { GuestSheetService } from './guest-sheet.service';
+import { FocusTrapDirective } from '@shared/effects';
+import { IconComponent } from '@shared/icons';
 
-/** `<app-guest-sheet>` — rendered by the layout; driven by `GuestSheetService`. */
+/**
+ * `<app-guest-sheet>` — rendered by the layout; driven by `GuestSheetService`.
+ * A modal bottom sheet: focus moves to it and stays inside while it is open,
+ * Escape / the close button / the scrim dismiss it, and focus returns to the
+ * control that opened it. Not rendered at all while hidden.
+ */
 @Component({
   selector: 'app-guest-sheet',
-  imports: [RouterLink, TranslatePipe],
+  imports: [RouterLink, TranslatePipe, IconComponent, FocusTrapDirective],
+  host: { '(document:keydown.escape)': 'onEscape()' },
   template: `
-    <div
-      class="guest-sheet"
-      [class.show]="sheet.visible()"
-      role="dialog"
-      [attr.aria-hidden]="!sheet.visible()"
-    >
-      <div>
-        <b class="display">{{ 'guest.title' | translate }}</b>
-        <small>{{ 'guest.body' | translate }}</small>
-      </div>
-      <a
-        class="btn accent sm"
-        routerLink="/auth/sign-in"
-        [queryParams]="{ returnUrl: router.url }"
-        [tabindex]="sheet.visible() ? 0 : -1"
-        (click)="sheet.hide()"
+    @if (sheet.visible()) {
+      <div class="scrim" (click)="sheet.hide()"></div>
+      <div
+        class="guest-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="guest-sheet-title"
+        aria-describedby="guest-sheet-body"
+        appFocusTrap
       >
-        {{ 'common.signIn' | translate }}
-      </a>
-    </div>
+        <div class="copy">
+          <h2 id="guest-sheet-title" class="display">{{ 'guest.title' | translate }}</h2>
+          <p id="guest-sheet-body">{{ 'guest.body' | translate }}</p>
+        </div>
+        <a
+          class="btn"
+          routerLink="/auth/sign-in"
+          [queryParams]="{ returnUrl: router.url }"
+          (click)="sheet.hide()"
+        >
+          {{ 'common.signIn' | translate }}
+        </a>
+        <button
+          type="button"
+          class="icon-btn x"
+          (click)="sheet.hide()"
+          [attr.aria-label]="'common.close' | translate"
+        >
+          <app-icon name="x" />
+        </button>
+      </div>
+    }
   `,
   styles: `
+    .scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 79;
+      background: color-mix(in oklab, var(--cj-stone-1000) 30%, transparent);
+      animation: fade var(--dur-base) var(--ease);
+    }
+
     .guest-sheet {
       position: fixed;
-      inset-inline: 16px;
+      inset-inline: 0;
+      inset-block-end: var(--cj-space-6);
       margin-inline: auto;
-      inset-block-end: 24px;
-      visibility: hidden;
-      transform: translateY(140%);
-      width: min(520px, 92vw);
-      background: var(--ink);
-      color: var(--paper);
-      padding: 24px 24px;
+      width: min(520px, calc(100vw - 32px));
+      background: var(--elevated);
+      color: var(--text);
+      border: 1px solid var(--hairline);
+      padding: var(--cj-space-6);
+      padding-inline-end: var(--cj-space-12);
       border-radius: var(--radius-lg);
       z-index: 80;
-      box-shadow: var(--shadow-2);
-      transition:
-        color 160ms var(--ease),
-        background-color 160ms var(--ease),
-        border-color 160ms var(--ease),
-        opacity 160ms var(--ease);
+      box-shadow: var(--shadow-3);
       display: grid;
       grid-template-columns: 1fr auto;
-      gap: 16px;
+      gap: var(--cj-space-4);
       align-items: center;
+      animation: rise var(--dur-slow) var(--ease);
 
-      &.show {
-        visibility: visible;
-        transform: none;
+      &:focus {
+        outline: none;
       }
 
-      b {
-        font-size: 22px;
-        font-weight: 400;
-        display: block;
+      h2 {
+        font-size: var(--cj-text-xl);
+        color: var(--ink);
+        margin: 0 0 var(--cj-space-1);
       }
 
-      small {
-        opacity: 0.7;
-        font-size: 13px;
+      p {
+        margin: 0;
+        color: var(--muted);
+        font-size: var(--cj-text-md);
       }
     }
 
-    @media (max-width: 860px) {
+    .x {
+      position: absolute;
+      inset-block-start: var(--cj-space-2);
+      inset-inline-end: var(--cj-space-2);
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+    }
+
+    @keyframes fade {
+      from {
+        opacity: 0;
+      }
+    }
+
+    @media (max-width: 1023.98px) {
       .guest-sheet {
-        inset-block-end: calc(16px + var(--mobile-nav-height, 0px));
+        inset-block-end: calc(var(--cj-space-4) + var(--mobile-nav-height, 0px));
         grid-template-columns: 1fr;
       }
     }
@@ -84,4 +127,10 @@ import { GuestSheetService } from './guest-sheet.service';
 export class GuestSheetComponent {
   readonly sheet = inject(GuestSheetService);
   readonly router = inject(Router);
+
+  protected onEscape(): void {
+    if (this.sheet.visible()) {
+      this.sheet.hide();
+    }
+  }
 }

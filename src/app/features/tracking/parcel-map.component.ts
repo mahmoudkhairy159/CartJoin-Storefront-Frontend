@@ -86,29 +86,29 @@ const ROUTE = 'M40 200 C 120 200, 140 80, 230 90 S 340 60, 360 40';
         box-shadow: none;
         transform: translate(-50%, -50%);
         transition:
-          color 160ms var(--ease),
-          background-color 160ms var(--ease),
-          border-color 160ms var(--ease),
-          opacity 160ms var(--ease);
+          color var(--dur-fast) var(--ease),
+          background-color var(--dur-fast) var(--ease),
+          border-color var(--dur-fast) var(--ease),
+          opacity var(--dur-fast) var(--ease);
       }
 
       .dest {
         position: absolute;
         width: 12px;
         height: 12px;
-        border-radius: 2px;
+        border-radius: var(--radius-xs);
         background: var(--ink);
         transform: translate(-50%, -50%) rotate(45deg);
       }
 
       .lbl {
         position: absolute;
-        font-size: 12px;
+        font-size: var(--cj-text-xs);
         letter-spacing: 0;
         text-transform: none;
         background: var(--paper);
         padding: 4px 8px;
-        border-radius: 4px;
+        border-radius: var(--radius-xs);
         border: 1px solid var(--line);
         white-space: nowrap;
 

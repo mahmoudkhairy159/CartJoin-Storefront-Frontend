@@ -1,30 +1,29 @@
 <div class="wrap page">
   <div class="plp-head">
     <div>
-      <div class="crumbs">
-        <a routerLink="/">{{ 'nav.home' | translate }}</a> /
-        <span>{{ 'nav.vendors' | translate }}</span>
-      </div>
-      <span class="eyebrow">
-        @if (!loading()) {
-          {{ 'vendor.approvedCount' | translate: { count: total() } }}
-        } @else {
-          {{ 'nav.vendors' | translate }}
-        }
-      </span>
+      <nav class="crumbs" [attr.aria-label]="'designCatalog.breadcrumb' | translate">
+        <a routerLink="/">{{ 'nav.home' | translate }}</a>
+        <span class="sep" aria-hidden="true">/</span>
+        <span aria-current="page">{{ 'nav.vendors' | translate }}</span>
+      </nav>
       <h1 class="display">
-        {{ 'vendor.listTitle1' | translate }} <em>{{ 'vendor.listTitle2' | translate }}</em>
+        {{ 'vendor.listTitle1' | translate }} {{ 'vendor.listTitle2' | translate }}
       </h1>
+      @if (!loading()) {
+        <p class="muted count">{{ 'vendor.approvedCount' | translate: { count: total() } }}</p>
+      }
     </div>
-    <label class="search">
-      <lucide-icon name="search" />
+    <div class="search field">
+      <label class="sr-only" for="vendor-search">{{ 'vendor.search' | translate }}</label>
       <input
+        id="vendor-search"
         type="search"
         [value]="search()"
         (input)="onSearch($event)"
         [placeholder]="'vendor.search' | translate"
       />
-    </label>
+      <app-icon name="search" />
+    </div>
   </div>
 
   @if (loading()) {
@@ -36,35 +35,31 @@
     />
   } @else {
     <ul class="maisons">
-      @for (vendor of vendors(); track vendor.id; let i = $index) {
+      @for (vendor of vendors(); track vendor.id) {
         <li>
           <a
             [routerLink]="vendor.slug ? ['/vendor', vendor.slug] : '/shop'"
             [queryParams]="vendor.slug ? null : { vendorId: vendor.id }"
           >
-            <span class="n">{{ pad2(i) }}</span>
-            <span
-              class="av photo"
-              [style.--img]="'url(' + logo(vendor, i) + ')'"
-              [style.--c]="gradient(vendor, i)"
-              >{{ initialOf(vendor.name) }}</span
-            >
-            <span class="nm display"
-              ><bdi>{{ vendor.name }}</bdi></span
-            >
-            <span class="tag">{{ vendor.description ?? ('home.maisonTag' | translate) }}</span>
-            <span class="rt">
-              @if (vendor.rating !== undefined) {
-                ★ {{ vendor.rating }}
-              }
-              @if (vendor.products_count !== undefined) {
-                · {{ vendor.products_count }} {{ 'common.pieces' | translate }}
-              }
-              @if (since(vendor); as year) {
-                · {{ 'home.since' | translate: { year: year } }}
+            <app-photo class="av" [src]="logo(vendor)" ratio="1/1" fit="contain" />
+            <span class="txt">
+              <span class="nm" [attr.title]="vendor.name"><bdi>{{ vendor.name }}</bdi></span>
+              @if (vendor.description) {
+                <span class="tag" [attr.title]="vendor.description">{{ vendor.description }}</span>
               }
             </span>
-            <lucide-icon class="icon-directional" name="arrow-up-right" />
+            <span class="rt">
+              @if (vendor.rating !== undefined && vendor.rating !== null) {
+                <span class="rating"><app-icon name="star-fill" /> {{ vendor.rating }}</span>
+              }
+              @if (vendor.products_count !== undefined) {
+                <span>{{ vendor.products_count }} {{ 'common.pieces' | translate }}</span>
+              }
+              @if (since(vendor); as year) {
+                <span>{{ 'home.since' | translate: { year: year } }}</span>
+              }
+            </span>
+            <app-icon class="go" name="chevron-right" />
           </a>
         </li>
       }

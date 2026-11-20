@@ -1,28 +1,37 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { LucideAngularModule, X } from 'lucide-angular';
 
-import { provideLucideIcons } from '@shared/icons';
+import { FocusTrapDirective } from '@shared/effects';
+import { IconComponent } from '@shared/icons';
 import { LightboxService } from './lightbox.service';
 
-/** `<app-lightbox>` — rendered by the layout; click outside or Escape closes. */
+/**
+ * `<app-lightbox>` — rendered by the layout. Focus moves into the dialog, Tab stays
+ * inside, Escape or a click outside the image closes, and focus returns to the trigger.
+ */
 @Component({
   selector: 'app-lightbox',
-  imports: [TranslatePipe, LucideAngularModule],
-  providers: [provideLucideIcons({ X })],
-  host: { '(document:keydown.escape)': 'lightbox.close()' },
+  imports: [TranslatePipe, IconComponent, FocusTrapDirective],
+  host: { '(document:keydown.escape)': 'lightbox.isOpen() && lightbox.close()' },
   template: `
     @if (lightbox.url(); as url) {
-      <div class="lightbox" role="dialog" aria-modal="true" (click)="lightbox.close()">
+      <div
+        class="lightbox"
+        role="dialog"
+        aria-modal="true"
+        [attr.aria-label]="lightbox.alt() || ('designCatalog.imageViewer' | translate)"
+        appFocusTrap
+        (click)="lightbox.close()"
+      >
         <button
           type="button"
           class="x"
           (click)="lightbox.close()"
           [attr.aria-label]="'common.close' | translate"
         >
-          <lucide-icon name="x" />
+          <app-icon name="x" />
         </button>
-        <img class="img" [src]="url" [alt]="lightbox.alt()" (click)="$event.stopPropagation()" />
+        <img class="img" [src]="url" [alt]="lightbox.alt()" decoding="async" (click)="$event.stopPropagation()" />
       </div>
     }
   `,
@@ -31,20 +40,21 @@ import { LightboxService } from './lightbox.service';
       position: fixed;
       inset: 0;
       z-index: 210;
-      background: color-mix(in srgb, var(--paper) 92%, transparent);
+      background: color-mix(in oklab, var(--paper) 94%, transparent);
       display: grid;
       place-items: center;
       padding: 24px;
+      animation: lb-in var(--dur-slow) var(--ease);
     }
 
     .img {
       max-width: min(90vw, 1200px);
-      max-height: 86vh;
+      max-height: 86dvh;
       width: auto;
       height: auto;
       border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-2);
-      background: var(--paper-2);
+      box-shadow: var(--shadow-3);
+      background: var(--sunken);
     }
 
     .x {
@@ -53,11 +63,30 @@ import { LightboxService } from './lightbox.service';
       inset-inline-end: 24px;
       width: 44px;
       height: 44px;
-      border-radius: 8px;
+      border-radius: var(--radius-full);
       display: grid;
       place-items: center;
-      background: var(--ink);
-      color: var(--paper);
+      background: var(--elevated);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      font-size: var(--cj-text-xl);
+      transition: transform var(--dur-fast) var(--ease);
+
+      &:active {
+        transform: scale(0.98);
+      }
+    }
+
+    @keyframes lb-in {
+      from {
+        opacity: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .lightbox {
+        animation: none;
+      }
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

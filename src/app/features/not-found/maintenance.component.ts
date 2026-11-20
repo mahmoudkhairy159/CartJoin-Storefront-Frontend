@@ -2,14 +2,12 @@ import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { LucideAngularModule, RotateCcw } from 'lucide-angular';
-import { provideLucideIcons } from '@shared/icons';
+import { IconComponent } from '@shared/icons';
 
 /** Shown when `storefront/*` answers 503: the tenant is in maintenance mode. */
 @Component({
   selector: 'app-maintenance',
-  imports: [TranslatePipe, LucideAngularModule],
-  providers: [provideLucideIcons({ RotateCcw })],
+  imports: [TranslatePipe, IconComponent],
   templateUrl: './maintenance.component.html',
   styleUrl: './maintenance.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

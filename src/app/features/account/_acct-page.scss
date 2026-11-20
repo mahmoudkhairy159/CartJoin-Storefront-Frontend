@@ -1,6 +1,6 @@
 /*
- * Shared account-page chrome: the display h1 with an italic tail, sub
- * headings, toolbar + chips, ledger lists, ticket rows and the crumbs line.
+ * Shared account-page chrome: the page h1, section h2s, toolbar + chips,
+ * ledger lists, ticket rows, crumbs, money (`.amt`) and refs (`.ref`).
  * Pages `@use` this and add their own layout on top.
  */
 @use '../commerce-common/co-section';
@@ -12,145 +12,142 @@
 }
 
 h1.display {
-  font-size: clamp(34px, 4.5vw, 64px);
-  font-weight: 400;
-  margin-block-end: 24px;
+  font-size: clamp(var(--cj-text-3xl), 4vw, var(--cj-text-4xl));
+  margin-block-end: var(--cj-space-6);
 
   .tail {
-    color: var(--ink-2);
-    font-size: 0.5em;
-    font-style: normal;
+    color: var(--muted);
+    font-size: 0.55em;
+    font-family: var(--font-body);
     font-weight: 400;
-    font-family: var(--font-accent);
   }
 
   em {
     color: inherit;
     font-style: normal;
-    font-weight: 400;
   }
 }
 
 h2.display {
-  font-size: 30px;
-  font-weight: 400;
-  margin: 32px 0 16px;
+  font-size: var(--cj-text-2xl);
+  margin: var(--cj-space-8) 0 var(--cj-space-4);
 
   &.tight {
-    margin-block-end: 8px;
+    margin-block-end: var(--cj-space-2);
   }
 
   .muted {
-    font-size: 0.5em;
+    font-size: 0.6em;
+    font-family: var(--font-body);
   }
 }
 
 .sub {
-  color: var(--ink-2);
-  font-size: 13px;
-  margin: -12px 0 20px;
+  color: var(--muted);
+  font-size: var(--cj-text-md);
+  margin: calc(-1 * var(--cj-space-3)) 0 var(--cj-space-5);
 }
 
 .crumbs {
-  font-size: 12px;
-  color: var(--ink-2);
+  font-size: var(--cj-text-sm);
+  color: var(--muted);
   display: flex;
-  gap: 8px;
-  letter-spacing: 0;
-  text-transform: none;
-  margin-block-end: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cj-space-2);
+  margin-block-end: var(--cj-space-2);
 
-  a:hover {
-    color: var(--ink);
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--cj-size-touch);
+
+    &:hover {
+      color: var(--ink);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
   }
 }
 
 .toolbar {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding-block-end: 20px;
-  border-block-end: 1px solid var(--line);
-  margin-block-end: 24px;
+  align-items: end;
+  gap: var(--cj-space-3);
+  padding-block-end: var(--cj-space-5);
+  border-block-end: 1px solid var(--hairline);
+  margin-block-end: var(--cj-space-6);
   flex-wrap: wrap;
 
   .chips {
     display: flex;
-    gap: 8px;
+    gap: var(--cj-space-2);
     flex-wrap: wrap;
   }
 
-  input.chip {
-    width: 260px;
-    max-width: 100%;
-    cursor: text;
-    outline: 0;
-
-    &:hover {
-      background: var(--paper-3);
-      color: inherit;
-      border-color: var(--line);
-    }
-
-    &:focus {
-      border-color: var(--ink);
-    }
+  .field {
+    width: min(280px, 100%);
   }
 }
 
 .ledger {
   list-style: none;
+  padding: 0;
+  margin: 0;
 
   li {
     display: grid;
-    grid-template-columns: 1fr auto;
-    padding: 16px 0;
-    border-block-end: 1px solid var(--line);
-    font-size: 14px;
-    gap: 12px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: var(--cj-space-4);
+    border-block-end: 1px solid var(--hairline);
+    font-size: var(--cj-text-md);
+    color: var(--text);
+    gap: var(--cj-space-3);
 
     small {
       display: block;
-      color: var(--ink-2);
-      font-size: 12px;
+      color: var(--muted);
+      font-size: var(--cj-text-sm);
     }
   }
 
   .plus {
-    color: var(--accent-2);
-    font-weight: 500;
+    color: var(--success);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
 
   .minus {
     color: var(--ink);
-    font-weight: 500;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
 }
 
+/* Ticket / row card: the one card style. */
 .ticket {
-  border: 1px solid var(--line);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-md);
-  padding: 20px;
+  padding: var(--cj-space-5);
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 16px;
-  margin-block-end: 12px;
-  background: var(--paper-3);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--cj-space-4);
+  margin-block-end: var(--cj-space-3);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
   align-items: center;
-  transition:
-    color 160ms var(--ease),
-    background-color 160ms var(--ease),
-    border-color 160ms var(--ease),
-    opacity 160ms var(--ease);
+  color: var(--text);
 
-  h4 {
-    font-size: 16px;
+  :is(h2, h3, h4) {
+    font-size: var(--cj-text-base);
+    font-weight: 600;
+    margin: 0;
   }
 
   small {
-    color: var(--ink-2);
-    font-size: 12px;
+    color: var(--muted);
+    font-size: var(--cj-text-sm);
   }
 
   &.block {
@@ -159,35 +156,35 @@ h2.display {
 }
 
 .credit {
-  border: 1px dashed var(--line);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-md);
-  padding: 16px;
+  background: var(--sunken);
+  padding: var(--cj-space-4);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 14px;
-  gap: 12px;
+  font-size: var(--cj-text-md);
+  gap: var(--cj-space-3);
 
   b {
     display: block;
-    font-size: 12px;
-    letter-spacing: 0;
-    text-transform: none;
-    color: var(--ink-2);
+    font-size: var(--cj-text-sm);
+    font-weight: 500;
+    color: var(--muted);
     margin-block-end: 2px;
   }
 }
 
 .actions {
   display: flex;
-  gap: 8px;
+  gap: var(--cj-space-2);
   flex-wrap: wrap;
 }
 
 .grid2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 20px;
+  gap: var(--cj-space-5);
 }
 
 .tbl-wrap {
@@ -196,14 +193,14 @@ h2.display {
 
 .inline-err {
   display: flex;
-  gap: 8px;
+  gap: var(--cj-space-2);
   align-items: center;
   color: var(--danger);
-  font-size: 12px;
-  margin-block-start: 8px;
+  font-size: var(--cj-text-md);
+  margin-block-start: var(--cj-space-2);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1023.98px) {
   .grid2 {
     grid-template-columns: 1fr;
   }

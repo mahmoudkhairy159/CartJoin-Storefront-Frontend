@@ -2,9 +2,9 @@
 
 <div class="layout">
   <section class="co-sec tight">
-    <h3>
-      <span><lucide-icon name="plus" /></span> {{ 'account.newTicket' | translate }}
-    </h3>
+    <h2>
+      <span><app-icon name="plus" /></span> {{ 'account.newTicket' | translate }}
+    </h2>
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <div class="field">
         <label for="tk-subject">{{ 'account.subject' | translate }}</label>
@@ -28,10 +28,10 @@
         <textarea id="tk-desc" rows="4" formControlName="description"></textarea>
         <app-field-error [control]="form.controls.description" />
       </div>
-      <label class="chip attach">
-        <lucide-icon name="paperclip" />
-        {{ attachment()?.name ?? ('account.attachImage' | translate) }}
-        <input type="file" accept="image/*" hidden (change)="onAttach($event)" />
+      <label class="btn ghost sm attach">
+        <app-icon name="paperclip" />
+        <span class="name">{{ attachment()?.name ?? ('account.attachImage' | translate) }}</span>
+        <input type="file" accept="image/*" class="sr-only" (change)="onAttach($event)" />
       </label>
       <button type="submit" class="btn block submit" [disabled]="submitting()">
         {{ (submitting() ? 'account.submitting' : 'account.submitTicket') | translate }}
@@ -52,7 +52,7 @@
         <article class="ticket block">
           <div class="head">
             <div>
-              <h4>{{ ticket.subject }}</h4>
+              <h3>{{ ticket.subject }}</h3>
               <small>
                 #{{ ticket.id }} · {{ ticket.priority_label }}
                 {{ 'account.priorityWord' | translate }}
@@ -101,9 +101,9 @@
       @for (ticket of others(); track ticket.id) {
         <button type="button" class="ticket pick" (click)="select(ticket)">
           <div>
-            <h4>{{ ticket.subject }}</h4>
+            <span class="t">{{ ticket.subject }}</span>
             <small
-              >#{{ ticket.id }} · {{ ticket.priority_label }}
+              ><span class="ref">#{{ ticket.id }}</span> · {{ ticket.priority_label }}
               {{ 'account.priorityWord' | translate }} ·
               {{ ticket.created_at | date: 'd MMM' }}</small
             >
@@ -114,7 +114,7 @@
     }
 
     <div class="empty quick">
-      <h3>{{ 'account.quickAnswer' | translate }}</h3>
+      <h2>{{ 'account.quickAnswer' | translate }}</h2>
       <a class="btn ghost sm" routerLink="/faqs">{{ 'account.browseFaqs' | translate }}</a>
     </div>
   </div>

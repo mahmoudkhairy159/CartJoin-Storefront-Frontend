@@ -50,11 +50,13 @@ export class TranslatedTitleStrategy extends TitleStrategy {
         const siteName = settings.siteName();
         const page = seo || (key && translator.instant(key));
         this.title.setTitle(
-          seo && !settings.design()?.site_name
+          seo && !siteName
             ? seo
-            : page && page !== siteName && !page.endsWith(` · ${siteName}`)
-              ? `${page} · ${siteName}`
-              : siteName,
+            : !siteName
+              ? page || ''
+              : page && page !== siteName && !page.endsWith(` · ${siteName}`)
+                ? `${page} · ${siteName}`
+                : siteName,
         );
       },
       { injector: this.injector },

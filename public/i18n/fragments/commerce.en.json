@@ -208,9 +208,24 @@
       "executionLabel": "Order change",
       "refundLabel": "Refund progress",
       "reviewMessage": "Message from the store",
-      "decision": { "pending": "Awaiting review", "approved": "Approved", "declined": "Declined" },
-      "execution": { "pending": "In progress", "settled": "Completed", "attention": "Needs store attention", "abandoned": "Closed without applying the change" },
-      "refund": { "not_started": "Not started", "pending": "In progress", "partial": "Partially settled", "attention": "Needs store attention", "settled": "Settled" }
+      "decision": {
+        "pending": "Awaiting review",
+        "approved": "Approved",
+        "declined": "Declined"
+      },
+      "execution": {
+        "pending": "In progress",
+        "settled": "Completed",
+        "attention": "Needs store attention",
+        "abandoned": "Closed without applying the change"
+      },
+      "refund": {
+        "not_started": "Not started",
+        "pending": "In progress",
+        "partial": "Partially settled",
+        "attention": "Needs store attention",
+        "settled": "Settled"
+      }
     }
   },
   "errors": {

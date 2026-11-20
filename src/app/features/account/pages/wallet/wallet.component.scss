@@ -3,12 +3,12 @@
 
 .top {
   grid-template-columns: 1.2fr 1fr;
-  gap: 24px;
+  gap: var(--cj-space-6);
 }
 
 .card-skel {
   min-height: 210px;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
 }
 
 .tight {
@@ -16,15 +16,15 @@
 }
 
 .small {
-  font-size: 12px;
-  margin-block-start: 8px;
+  font-size: var(--cj-text-xs);
+  margin-block-start: var(--cj-space-2);
 }
 
 .btn.block {
-  margin-block-start: 12px;
+  margin-block-start: var(--cj-space-3);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1023.98px) {
   .top {
     grid-template-columns: 1fr;
   }

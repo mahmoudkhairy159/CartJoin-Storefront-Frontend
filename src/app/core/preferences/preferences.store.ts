@@ -19,7 +19,8 @@ export class PreferencesStore {
   private readonly state = signal<StoredPreferences>(read());
 
   readonly language = () => this.state().language ?? 'en';
-  readonly theme = () => this.state().theme ?? 'noir';
+  /** The shopper's own theme choice, or null when they never picked one. */
+  readonly theme = () => this.state().theme ?? null;
   readonly currencyId = () => this.state().currencyId ?? null;
   readonly cookieConsent = () => this.state().cookieConsent ?? null;
   readonly sessionId = (): string => {

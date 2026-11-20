@@ -4,12 +4,11 @@
 }
 
 <div class="toolbar">
-  <div class="chips" role="tablist">
+  <div class="chips" role="group" [attr.aria-label]="'account.notifications' | translate">
     <button
       type="button"
       class="chip"
-      role="tab"
-      [class.on]="filter() === 'all'"
+      [attr.aria-pressed]="filter() === 'all'"
       (click)="filter.set('all')"
     >
       {{ 'account.filters.all' | translate }}
@@ -17,8 +16,7 @@
     <button
       type="button"
       class="chip"
-      role="tab"
-      [class.on]="filter() === 'unread'"
+      [attr.aria-pressed]="filter() === 'unread'"
       (click)="filter.set('unread')"
     >
       {{ 'account.unread' | translate }}
@@ -30,15 +28,14 @@
       <button
         type="button"
         class="chip"
-        role="tab"
-        [class.on]="filter() === category"
+        [attr.aria-pressed]="filter() === category"
         (click)="filter.set(category)"
       >
         {{ category }}
       </button>
     }
   </div>
-  <button type="button" class="chip" (click)="markAll()" [disabled]="!unreadCount()">
+  <button type="button" class="btn ghost sm" (click)="markAll()" [disabled]="!unreadCount()">
     {{ 'account.markAllRead' | translate }}
   </button>
 </div>
@@ -54,11 +51,14 @@
   @for (item of visible(); track item.id) {
     <article class="notif" [class.read]="item.read_at">
       <i aria-hidden="true"></i>
+      @if (!item.read_at) {
+        <span class="sr-only">{{ 'account.unread' | translate }}</span>
+      }
       <div>
         @if (item.category) {
           <div class="cat">{{ item.category }}</div>
         }
-        <h4>{{ item.title }}</h4>
+        <h2>{{ item.title }}</h2>
         @if (item.body) {
           <p>{{ item.body }}</p>
         }
@@ -69,11 +69,11 @@
             </button>
           }
           @if (!item.read_at) {
-            <button type="button" (click)="markRead(item)">
+            <button type="button" class="btn quiet sm" (click)="markRead(item)">
               {{ 'account.markRead' | translate }}
             </button>
           }
-          <button type="button" (click)="dismiss(item)">{{ 'account.dismiss' | translate }}</button>
+          <button type="button" class="btn quiet sm" (click)="dismiss(item)">{{ 'account.dismiss' | translate }}</button>
         </div>
       </div>
       <small>{{ item.created_at | date: 'd MMM · HH:mm' }}</small>
@@ -87,10 +87,9 @@
 } @else if (!topics().length) {
   <p class="muted">{{ 'account.noTopics' | translate }}</p>
 } @else {
-  <div class="radio-list">
+  <div class="topic-list">
     @for (topic of topics(); track topic.key) {
-      <div class="radio" [class.on]="topic.subscribed">
-        <i></i>
+      <div class="topic">
         <div>
           <b>{{ topic.label }}</b>
           @if (topic.description) {
@@ -100,7 +99,6 @@
         <button
           type="button"
           class="toggle"
-          [class.on]="topic.subscribed"
           role="switch"
           [attr.aria-checked]="topic.subscribed"
           [attr.aria-label]="topic.label"

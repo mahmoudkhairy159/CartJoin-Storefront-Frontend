@@ -1,12 +1,13 @@
 <div class="wrap">
   <div class="plp-head">
     <div>
-      <div class="crumbs">
-        <a routerLink="/">{{ 'nav.home' | translate }}</a> /
-        <span>{{ 'nav.brands' | translate }}</span>
-      </div>
+      <nav class="crumbs" [attr.aria-label]="'designCatalog.breadcrumb' | translate">
+        <a routerLink="/">{{ 'nav.home' | translate }}</a>
+        <span class="sep" aria-hidden="true">/</span>
+        <span aria-current="page">{{ 'nav.brands' | translate }}</span>
+      </nav>
       <h1 class="display">
-        {{ 'brands.title1' | translate }} <em>{{ 'brands.title2' | translate }}</em>
+        {{ 'brands.title1' | translate }} {{ 'brands.title2' | translate }}
       </h1>
     </div>
     <p class="muted intro">{{ 'brands.intro' | translate }}</p>
@@ -14,8 +15,8 @@
 
   @if (loading()) {
     <div class="brand-grid">
-      @for (i of [0, 1, 2, 3, 4, 5]; track i) {
-        <div class="brand-tile skel"></div>
+      @for (i of [0, 1, 2, 3, 4, 5, 6, 7]; track i) {
+        <div class="skel sk-tile"></div>
       }
     </div>
   } @else if (visible().length === 0) {
@@ -24,35 +25,13 @@
       [body]="'brands.emptyBody' | translate"
     />
   } @else {
-    <div class="brand-grid">
-      @for (brand of visible(); track brand.id; let i = $index) {
-        <a
-          class="brand-tile photo"
-          routerLink="/shop"
-          [queryParams]="{ brandId: brand.id }"
-          [style.--img]="'url(' + image(brand, i) + ')'"
-          [style.--c]="gradient(brand, i)"
-        >
-          <div class="bt-body">
-            <span class="idx-lbl">{{ pad2(i) }}</span>
-            <h3 class="display">
-              <bdi>{{ brand.name }}</bdi>
-            </h3>
-            @if (brand.products_count !== undefined) {
-              <small>{{ brand.products_count }} {{ 'common.pieces' | translate }}</small>
-            }
-          </div>
-        </a>
-      }
-    </div>
-
-    <div class="brand-az">
-      <span class="eyebrow">A – Z</span>
+    <div class="brand-az" role="group" [attr.aria-label]="'designCatalog.filterByLetter' | translate">
       @for (l of letters; track l) {
         <button
           type="button"
           [class.on]="present().has(l)"
           [class.active]="letter() === l"
+          [attr.aria-pressed]="letter() === l"
           [disabled]="!present().has(l)"
           (click)="pick(l)"
         >
@@ -61,9 +40,25 @@
       }
       @if (letter()) {
         <button type="button" class="chip" (click)="letter.set(null)">
-          {{ 'shop.clear' | translate }}
+          {{ 'designCatalog.clear' | translate }}
         </button>
       }
     </div>
+
+    <ul class="brand-grid">
+      @for (brand of visible(); track brand.id) {
+        <li>
+          <a class="brand-tile" routerLink="/shop" [queryParams]="{ brandId: brand.id }">
+            <app-photo class="logo" [src]="image(brand)" ratio="1/1" fit="contain" />
+            <span class="bt-body">
+              <h2 class="nm" [attr.title]="brand.name"><bdi>{{ brand.name }}</bdi></h2>
+              @if (brand.products_count !== undefined) {
+                <small>{{ brand.products_count }} {{ 'common.pieces' | translate }}</small>
+              }
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
   }
 </div>

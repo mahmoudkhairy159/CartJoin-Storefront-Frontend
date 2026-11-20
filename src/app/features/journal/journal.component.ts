@@ -7,33 +7,27 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { CatalogApi } from '@core/api/catalog.api';
-import { PLACEHOLDER, gradientFor } from '@core/placeholders';
 import { ContentBlock } from '@domain/models/storefront.model';
+import { EmptyStateComponent, SkeletonComponent } from '@shared/components';
 
 interface JournalCard {
   key: string;
-  eyebrow: string | null;
-  eyebrowKey: string | null;
   title: string | null;
-  titleKey: string | null;
   body: string | null;
-  image: string;
-  gradient: string;
+  image: string | null;
 }
 
-const FALLBACK: readonly { key: string; image: string; gradient: string }[] = [
-  { key: 'glazing', image: PLACEHOLDER.story2, gradient: gradientFor(1) },
-  { key: 'tanning', image: PLACEHOLDER.story, gradient: gradientFor(0) },
-  { key: 'siwa', image: PLACEHOLDER.story3, gradient: gradientFor(2) },
-];
-
-/** `/journal` — three editorial cards from `cms/content-blocks`, with a static fallback while a tenant has none. */
+/**
+ * `/journal` — the tenant's own `cms/content-blocks`. A tenant with no blocks
+ * sees an empty state; there is no seeded copy or stock photography.
+ */
 @Component({
   selector: 'app-journal',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, RouterLink, EmptyStateComponent, SkeletonComponent],
   templateUrl: './journal.component.html',
   styleUrl: './journal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,24 +39,17 @@ export class JournalComponent {
   readonly blocks = signal<ContentBlock[]>([]);
   readonly loading = signal(true);
 
-  readonly cards = computed<JournalCard[]>(() => {
-    // Live CMS content only — a tenant with no blocks shows the empty state,
-    // never seeded fake stories. Placeholder photography remains for blocks
-    // without their own image (content has no image channel yet).
-    return this.blocks()
-      .filter((b) => b.title || b.body)
-      .slice(0, 6)
-      .map((block, i) => ({
+  readonly cards = computed<JournalCard[]>(() =>
+    this.blocks()
+      .filter((b) => b.title?.trim() || b.body?.trim())
+      .slice(0, 12)
+      .map((block) => ({
         key: block.key,
-        eyebrow: block.key.replace(/[-_]/g, ' '),
-        eyebrowKey: null,
-        title: block.title ?? null,
-        titleKey: null,
-        body: block.body ?? null,
-        image: block.image_url || FALLBACK[i % FALLBACK.length]!.image,
-        gradient: gradientFor(i),
-      }));
-  });
+        title: block.title?.trim() || null,
+        body: block.body?.trim() || null,
+        image: block.image_url || null,
+      })),
+  );
 
   constructor() {
     this.catalog

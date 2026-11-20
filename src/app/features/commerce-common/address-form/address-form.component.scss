@@ -5,18 +5,26 @@
 .f2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  gap: var(--cj-space-4);
 
   .span {
     grid-column: 1 / -1;
   }
 
+  /* Disabled selects: dashed edge + muted text, not opacity alone. */
   select:disabled {
-    opacity: 0.5;
+    color: var(--muted);
+    border-style: dashed;
+    background: var(--sunken);
+    cursor: not-allowed;
   }
 }
 
-@media (max-width: 860px) {
+.city-search {
+  margin-block-end: var(--cj-space-2);
+}
+
+@media (max-width: 1023.98px) {
   .f2 {
     grid-template-columns: 1fr;
   }

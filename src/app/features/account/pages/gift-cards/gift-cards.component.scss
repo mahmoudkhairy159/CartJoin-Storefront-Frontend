@@ -3,54 +3,49 @@
 
 .card-skel {
   min-height: 180px;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
 }
 
 .wallet-card.short {
   min-height: 180px;
 
   .bal {
-    font-size: 40px;
+    font-size: var(--cj-text-3xl);
   }
 
+  /* Used up: sunken ground and muted balance, text stays readable. */
   &.depleted {
-    opacity: 0.5;
+    background: var(--sunken);
+    box-shadow: none;
+
+    .bal {
+      color: var(--muted);
+    }
   }
 }
 
 .add {
-  margin-block-start: 20px;
+  margin-block-start: var(--cj-space-5);
 }
 
 .apply {
   display: flex;
-  gap: 8px;
+  gap: var(--cj-space-2);
   flex-wrap: wrap;
+  align-items: end;
 
   .code {
     flex: 1;
-    padding: 12px 16px;
     min-width: 200px;
-    cursor: text;
-    outline: 0;
-
-    &:hover {
-      background: var(--paper-3);
-      color: inherit;
-      border-color: var(--line);
-    }
-
-    &:focus {
-      border-color: var(--ink);
-    }
   }
 }
 
 .result {
-  font-size: 13px;
-  margin-block-start: 12px;
+  font-size: var(--cj-text-md);
+  margin-block-start: var(--cj-space-3);
+
   &.ok {
-    color: var(--accent-2);
+    color: var(--success);
   }
 
   &.bad {

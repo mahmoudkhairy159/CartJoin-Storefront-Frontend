@@ -208,9 +208,24 @@
       "executionLabel": "تنفيذ التعديل",
       "refundLabel": "حالة الاسترداد",
       "reviewMessage": "رسالة من المتجر",
-      "decision": { "pending": "بانتظار المراجعة", "approved": "تمت الموافقة", "declined": "مرفوض" },
-      "execution": { "pending": "قيد التنفيذ", "settled": "مكتمل", "attention": "يتطلب متابعة المتجر", "abandoned": "أُغلق دون تنفيذ التعديل" },
-      "refund": { "not_started": "لم يبدأ الاسترداد", "pending": "قيد التنفيذ", "partial": "تمت تسوية جزء منه", "attention": "يتطلب متابعة المتجر", "settled": "تمت التسوية" }
+      "decision": {
+        "pending": "بانتظار المراجعة",
+        "approved": "تمت الموافقة",
+        "declined": "مرفوض"
+      },
+      "execution": {
+        "pending": "قيد التنفيذ",
+        "settled": "مكتمل",
+        "attention": "يتطلب متابعة المتجر",
+        "abandoned": "أُغلق دون تنفيذ التعديل"
+      },
+      "refund": {
+        "not_started": "لم يبدأ الاسترداد",
+        "pending": "قيد التنفيذ",
+        "partial": "تمت تسوية جزء منه",
+        "attention": "يتطلب متابعة المتجر",
+        "settled": "تمت التسوية"
+      }
     }
   },
   "errors": {
