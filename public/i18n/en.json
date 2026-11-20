@@ -987,6 +987,7 @@
       "label": "Label issued",
       "shipped": "Shipped",
       "received": "Received",
+      "missing": "Parcel closed as missing",
       "restocked": "Restocked",
       "refunded": "Refunded"
     },

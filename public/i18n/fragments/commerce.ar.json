@@ -175,6 +175,9 @@
     "continueToGateway": "المتابعة إلى الدفع"
   },
   "account": {
+    "returnSteps": {
+      "missing": "أُغلق الطرد بسبب الفقد"
+    },
     "returnPickupStatus": {
       "queued": "تم طلب استلام المرتجع",
       "submitting": "جارٍ ترتيب استلام المرتجع",

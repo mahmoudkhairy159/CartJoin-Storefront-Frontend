@@ -112,6 +112,8 @@
           }
           @if (parcel.received_at) {
             <span>{{ 'account.returnSteps.received' | translate }} · {{ parcel.received_at | date: 'd MMM' }}</span>
+          } @else if (parcel.missing_at) {
+            <span>{{ 'account.returnSteps.missing' | translate }}</span>
           }
         </div>
       } @empty {

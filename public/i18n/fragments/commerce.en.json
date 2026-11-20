@@ -175,6 +175,9 @@
     "continueToGateway": "Continue to payment"
   },
   "account": {
+    "returnSteps": {
+      "missing": "Parcel closed as missing"
+    },
     "returnPickupStatus": {
       "queued": "Return pickup requested",
       "submitting": "Arranging return pickup",
