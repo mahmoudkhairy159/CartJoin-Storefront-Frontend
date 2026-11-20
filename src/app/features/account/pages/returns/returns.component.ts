@@ -14,7 +14,6 @@ import { TranslatePipe } from '@ngx-translate/core';
 import {
   ArrowLeft,
   ArrowRight,
-  Camera,
   LucideAngularModule,
   Minus,
   Plus,
@@ -23,7 +22,6 @@ import {
 } from 'lucide-angular';
 import { EMPTY, Subscription, catchError, finalize, map, switchMap } from 'rxjs';
 
-import { EngagementApi } from '@core/api/engagement.api';
 import { Pagination } from '@core/models/paginated.model';
 import { OrdersApi } from '@core/api/orders.api';
 import { ToastService } from '@core/notifications/toast.service';
@@ -61,8 +59,8 @@ interface RefundOption {
 }
 
 /**
- * Three-step return wizard: eligible lines → reason + note + photos →
- * refund method (store credit carries the bonus) + drop-off toggle; then the
+ * Three-step return wizard: eligible lines → reason and note →
+ * refund method; then the
  * history table linking to `returns/:id`.
  */
 @Component({
@@ -80,7 +78,7 @@ interface RefundOption {
     LucideAngularModule,
   ],
   providers: [
-    provideLucideIcons({ ArrowLeft, ArrowRight, Camera, Minus, Plus, RotateCcw, TriangleAlert }),
+    provideLucideIcons({ ArrowLeft, ArrowRight, Minus, Plus, RotateCcw, TriangleAlert }),
   ],
   templateUrl: './returns.component.html',
   styleUrl: './returns.component.scss',
@@ -90,7 +88,6 @@ export class ReturnsComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly orders = inject(OrdersApi);
-  private readonly engagement = inject(EngagementApi);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -121,12 +118,9 @@ export class ReturnsComponent {
   readonly picks = signal<LinePick[]>([]);
   readonly reason = signal<string | null>(null);
   readonly note = signal('');
-  readonly photos = signal<string[]>([]);
-  readonly uploading = signal(false);
   readonly preview = signal<ReturnPreview | null>(null);
   readonly previewLoading = signal(false);
   readonly refundMethod = signal<RefundMethod>(RefundMethod.OriginalPayment);
-  readonly dropOff = signal(true);
   readonly submitting = signal(false);
 
   readonly lines = computed(() => (this.eligibility()?.lines ?? []).map(line => {
@@ -225,7 +219,6 @@ export class ReturnsComponent {
     this.picks.set([]);
     this.reason.set(null);
     this.note.set('');
-    this.photos.set([]);
     this.preview.set(null);
     this.eligibilityLoading.set(true);
     this.eligibilityRequest = this.store.request(this.orders.returnEligibility(orderId))
@@ -299,61 +292,6 @@ export class ReturnsComponent {
     this.loadPreview();
   }
 
-  addPhotos(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const files = Array.from(input.files ?? []);
-    input.value = '';
-    if (!files.length) {
-      return;
-    }
-    this.uploading.set(true);
-    let pending = files.length;
-    for (const file of files) {
-      this.engagement
-        .presignedUpload({
-          filename: file.name,
-          mime_type: file.type,
-          size: file.size,
-          purpose: 'return',
-        })
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({
-          next: (presigned) => {
-            if (!presigned) {
-              pending -= 1;
-              this.uploading.set(pending > 0);
-              return;
-            }
-            void fetch(presigned.upload_url, {
-              method: 'PUT',
-              body: file,
-              headers: presigned.headers ?? { 'Content-Type': file.type },
-            })
-              .then((response) => {
-                if (response.ok) {
-                  this.photos.update((list) => [...list, presigned.file_url]);
-                } else {
-                  this.toast.show('account.uploadFailed', { tone: 'danger' });
-                }
-              })
-              .catch(() => this.toast.show('account.uploadFailed', { tone: 'danger' }))
-              .finally(() => {
-                pending -= 1;
-                this.uploading.set(pending > 0);
-              });
-          },
-          error: () => {
-            pending -= 1;
-            this.uploading.set(pending > 0);
-          },
-        });
-    }
-  }
-
-  removePhoto(url: string): void {
-    this.photos.update((list) => list.filter((entry) => entry !== url));
-  }
-
   submit(): void {
     const order = this.selectedOrder();
     if (!order || this.submitting() || this.previewLoading() || !this.refundOptions().some(o => o.method === this.refundMethod())) {
@@ -406,8 +344,6 @@ export class ReturnsComponent {
       reason: this.reason()?.trim() ?? '',
       notes: this.note().trim() || undefined,
       refund_method: this.refundMethod(),
-      photos: this.photos().length ? this.photos() : undefined,
-      drop_off: this.dropOff(),
     };
   }
 

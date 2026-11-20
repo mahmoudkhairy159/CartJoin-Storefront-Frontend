@@ -56,10 +56,13 @@ export function classifyEvent(status: number | string | null | undefined): Timel
 export function buildTimeline(shipment: Shipment | null | undefined, events: ShipmentEvent[] = []): TimelineStep[] {
   const byKey = new Map<TimelineKey, ShipmentEvent>();
   const sorted = [...events].sort((a, b) => new Date(a.occurred_at).getTime() - new Date(b.occurred_at).getTime());
+  const hasProofField = shipment?.verified_status !== undefined;
   for (const event of sorted) {
-    byKey.set(classifyEvent(event.status), event);
+    const key = classifyEvent(event.status);
+    if (event.is_test || (key === 'delivered' && hasProofField && !event.is_verified)) continue;
+    byKey.set(key, event);
   }
-  const delivered = isDelivered(shipment) || byKey.has('delivered');
+  const delivered = isDelivered(shipment) || (!hasProofField && byKey.has('delivered'));
   let highest = -1;
   TIMELINE_KEYS.forEach((key, index) => {
     if (byKey.has(key)) {
@@ -67,7 +70,9 @@ export function buildTimeline(shipment: Shipment | null | undefined, events: Shi
     }
   });
   if (highest < 0 && shipment) {
-    highest = TIMELINE_KEYS.indexOf(classifyEvent(shipment.status));
+    const status = shipment.verified_status ?? shipment.status;
+    const milestone = classifyEvent(status);
+    highest = TIMELINE_KEYS.indexOf(!delivered && milestone === 'delivered' ? 'in_transit' : milestone);
   }
   if (delivered) {
     highest = TIMELINE_KEYS.length - 1;
@@ -85,7 +90,7 @@ export function buildTimeline(shipment: Shipment | null | undefined, events: Shi
       key,
       labelKey: `tracking.steps.${key}`,
       description: event?.description ?? null,
-      when: event?.occurred_at ?? (key === 'delivered' && shipment?.delivered_at ? shipment.delivered_at : null),
+      when: event?.occurred_at ?? (key === 'delivered' && delivered ? shipment?.delivered_at ?? shipment?.verified_status_at ?? null : null),
       location: event?.location ?? null,
       state,
     };
@@ -104,6 +109,9 @@ export function timelineProgress(steps: TimelineStep[]): number {
 export function isDelivered(shipment: Shipment | null | undefined): boolean {
   if (!shipment) {
     return false;
+  }
+  if (shipment.verified_status !== undefined) {
+    return shipment.verified_status === 6;
   }
   if (typeof shipment.status === 'number') {
     return shipment.status === 6;

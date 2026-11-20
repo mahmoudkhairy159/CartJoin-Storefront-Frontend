@@ -65,6 +65,8 @@ export enum ReturnStatus {
   Restocked = 5,
   Refunded = 6,
   Exchanged = 7,
+  Cancelled = 8,
+  Expired = 9,
 }
 
 export enum RefundMethod {

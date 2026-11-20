@@ -287,6 +287,8 @@ export interface CreditNote {
 
 /* ---------- Shipments ---------- */
 export interface ShipmentEvent {
+  is_verified?: boolean;
+  is_test?: boolean;
   status: number | string;
   description?: string | null;
   location?: string | null;
@@ -302,6 +304,9 @@ export interface Shipment {
   tracking_url?: string | null;
   status: number | string;
   status_label?: string;
+  verified_status?: number | null;
+  verified_status_at?: string | null;
+  delivery_exception?: { state: string; occurred_at: string; attempt_count: number } | null;
   is_voided?: number | boolean;
   shipped_at?: string | null;
   delivered_at?: string | null;
@@ -353,9 +358,6 @@ export interface ReturnRequestPayload {
   reason: string;
   notes?: string;
   refund_method: RefundMethod;
-  photos?: string[];
-  /** Customer drops the parcel at a carrier point instead of a paid pickup. */
-  drop_off?: boolean;
 }
 
 export interface ReturnPreview {
@@ -382,13 +384,29 @@ export interface OrderReturn {
   refund_method_label?: string;
   refund_amount?: string;
   bonus_amount?: string | null;
-  items?: { order_item_id?: number; product_name: string; quantity: number; image?: string | null }[];
+  items?: { order_item_id?: number; product_name?: string; quantity?: number; quantity_requested?: number; image?: string | null }[];
+  shipments?: ReturnShipment[];
   shipment?: { carrier?: string; tracking_number?: string; label_url?: string } | null;
+  rejection_reason?: string | null;
+  can_attach_shipment?: boolean;
+  cancelled_at?: string | null;
+  expires_at?: string | null;
+  pickup?: { status: string; tracking_number?: string | null; observed_at?: string | null } | null;
   refund?: Refund | null;
   refund_progress?: 'pending' | 'partial' | 'attention' | 'settled' | null;
   replacement_order?: Order | null;
   created_at: string;
   updated_at?: string;
+}
+
+export interface ReturnShipment {
+  id: number;
+  carrier?: string | null;
+  tracking_number?: string | null;
+  tracking_url?: string | null;
+  shipped_at?: string | null;
+  received_at?: string | null;
+  label_url?: string | null;
 }
 
 export interface ReturnShipmentPayload {

@@ -18,7 +18,7 @@ import { OrdersApi } from '@core/api/orders.api';
 import { mapLaravelErrorsToForm } from '@core/forms/laravel-errors';
 import { ToastService } from '@core/notifications/toast.service';
 import { RefundMethod, ReturnStatus } from '@domain/enums/order-status.enum';
-import { OrderReturn } from '@domain/models/commerce.model';
+import { OrderReturn, ReturnShipmentPayload } from '@domain/models/commerce.model';
 import { EmptyStateComponent, LightboxService, SkeletonComponent } from '@shared/components';
 import { provideLucideIcons } from '@shared/icons';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
@@ -65,6 +65,7 @@ export class ReturnDetailComponent {
 
   readonly track = TRACK;
   readonly carriers = CARRIERS;
+  private shipmentRequest?: { returnId: number; payload: ReturnShipmentPayload; key: string };
   readonly entry = signal<OrderReturn | null>(null);
   readonly loading = signal(true);
   readonly notFound = signal(false);
@@ -84,8 +85,10 @@ export class ReturnDetailComponent {
       case ReturnStatus.Pending:
         return 0;
       case ReturnStatus.Approved:
-        return value.shipment?.tracking_number ? 3 : value.shipment?.label_url ? 2 : 1;
+        return this.reverseShipments().some((shipment) => shipment.tracking_number) || value.shipment?.tracking_number ? 3 : this.returnLabel() ? 2 : 1;
       case ReturnStatus.Rejected:
+      case ReturnStatus.Cancelled:
+      case ReturnStatus.Expired:
         return -1;
       case ReturnStatus.Received:
         return 4;
@@ -98,13 +101,20 @@ export class ReturnDetailComponent {
         return 0;
     }
   });
+  readonly reverseShipments = computed(() => this.entry()?.shipments ?? []);
+  readonly returnLabel = computed(() =>
+    this.reverseShipments().find((shipment) => shipment.label_url)?.label_url ?? this.entry()?.shipment?.label_url,
+  );
   readonly needsShipment = computed(() => {
     const value = this.entry();
-    return !!value && value.status === ReturnStatus.Approved && !value.shipment?.tracking_number;
+    return !!value && value.can_attach_shipment !== false && value.status === ReturnStatus.Approved
+      && !this.reverseShipments().some((shipment) => shipment.tracking_number)
+      && !value.shipment?.tracking_number;
   });
   readonly isStoreCredit = computed(() => this.entry()?.refund_method === RefundMethod.StoreCredit);
   readonly itemsLine = computed(() =>
-    (this.entry()?.items ?? []).map((item) => `${item.product_name} ×${item.quantity}`).join(', '),
+    (this.entry()?.items ?? []).filter((item) => item.product_name)
+      .map((item) => `${item.product_name} ×${item.quantity_requested ?? item.quantity}`).join(', '),
   );
 
   constructor() {
@@ -117,12 +127,6 @@ export class ReturnDetailComponent {
           this.entry.set(value ?? null);
           this.notFound.set(!value);
           this.loading.set(false);
-          if (value?.shipment?.carrier) {
-            this.form.patchValue({
-              carrier: value.shipment.carrier,
-              tracking_number: value.shipment.tracking_number ?? '',
-            });
-          }
         },
         error: () => {
           this.loading.set(false);
@@ -140,21 +144,29 @@ export class ReturnDetailComponent {
       touchAll(this.form);
       return;
     }
+    const raw = this.form.getRawValue();
+    const payload = { carrier: raw.carrier, tracking_number: raw.tracking_number.trim() };
+    const previous = this.shipmentRequest;
+    if (previous?.returnId !== value.id || previous.payload.carrier !== payload.carrier
+      || previous.payload.tracking_number !== payload.tracking_number) {
+      this.shipmentRequest = { returnId: value.id, payload, key: crypto.randomUUID() };
+    }
+    const request = this.shipmentRequest;
+    if (!request) return;
     this.submitting.set(true);
     this.api
-      .returnShipment(value.id, this.form.getRawValue())
+      .returnShipment(value.id, payload, request.key)
       .pipe(
         finalize(() => this.submitting.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: (updated) => {
-          this.entry.set(
-            updated ?? {
-              ...value,
-              shipment: { ...(value.shipment ?? {}), ...this.form.getRawValue() },
-            },
-          );
+        next: (shipment) => {
+          if (!shipment) return;
+          this.entry.update((entry) => entry?.id === value.id
+            ? { ...entry, shipments: [...(entry.shipments ?? []).filter((item) => item.id !== shipment.id), shipment] }
+            : entry);
+          this.shipmentRequest = undefined;
           this.toast.show('account.shipmentConfirmed', { tone: 'success' });
         },
         error: (error: unknown) => {
@@ -167,7 +179,7 @@ export class ReturnDetailComponent {
   }
 
   showLabel(): void {
-    const url = this.entry()?.shipment?.label_url;
+    const url = this.returnLabel();
     if (url) {
       this.lightbox.open(url);
     }

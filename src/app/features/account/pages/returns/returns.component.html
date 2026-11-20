@@ -159,31 +159,6 @@
             [placeholder]="'account.notePlaceholder' | translate"
           ></textarea>
         </div>
-        <label class="chip upload">
-          <lucide-icon name="camera" />
-          {{ (uploading() ? 'account.uploading' : 'account.addPhotos') | translate }}
-          <input
-            type="file"
-            accept="image/*"
-            multiple
-            hidden
-            (change)="addPhotos($event)"
-            [disabled]="uploading()"
-          />
-        </label>
-        @if (photos().length) {
-          <div class="thumbs">
-            @for (url of photos(); track url) {
-              <button
-                type="button"
-                class="thumb"
-                [style.background-image]="'url(' + url + ')'"
-                (click)="removePhoto(url)"
-                [attr.aria-label]="'common.remove' | translate"
-              ></button>
-            }
-          </div>
-        }
         <div class="actions nav">
           <button type="button" class="btn ghost" (click)="back(1)">
             <lucide-icon name="arrow-left" class="arrow icon-directional" />
@@ -242,20 +217,6 @@
               {{ option.labelKey | translate }} · {{ option.hintKey | translate }}
             </div>
           }
-        </div>
-        <div class="credit">
-          <div>
-            <b>{{ 'account.dropOff' | translate }}</b>
-            {{ 'account.dropOffBody' | translate }}
-          </div>
-          <button
-            type="button"
-            class="toggle"
-            [class.on]="dropOff()"
-            role="switch"
-            [attr.aria-checked]="dropOff()"
-            (click)="dropOff.set(!dropOff())"
-          ></button>
         </div>
         <div class="actions nav">
           <button type="button" class="btn ghost" (click)="back(2)">

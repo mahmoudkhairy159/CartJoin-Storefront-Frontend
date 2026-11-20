@@ -16,6 +16,7 @@ import {
   ReturnEligibility,
   ReturnPreview,
   ReturnRequestPayload,
+  ReturnShipment,
   ReturnShipmentPayload,
   Shipment,
   ShipmentTracking,
@@ -217,8 +218,14 @@ export class OrdersApi {
     return this.api.get<OrderReturn>(`returns/${id}`);
   }
 
-  returnShipment(id: number | string, payload: ReturnShipmentPayload): Observable<OrderReturn | undefined> {
-    return this.api.post<OrderReturn>(`returns/${id}/shipment`, payload);
+  returnShipment(
+    id: number | string,
+    payload: ReturnShipmentPayload,
+    idempotencyKey: string,
+  ): Observable<ReturnShipment | undefined> {
+    return this.api.post<ReturnShipment>(`returns/${id}/shipment`, payload, {
+      headers: { 'Idempotency-Key': idempotencyKey },
+    });
   }
 
   /* ---------- Refunds ---------- */

@@ -15,7 +15,7 @@
 } @else if (entry(); as ret) {
   <h1 class="display head">{{ ret.return_number }}</h1>
   <p class="muted meta">
-    {{ ret.order_number }} · {{ itemsLine() }}
+    {{ ret.order_number ?? ret.order_id }} @if (itemsLine()) { · {{ itemsLine() }} }
     @if (ret.reason_label || ret.reason) {
       · {{ 'account.reasonLabel' | translate }}: {{ ret.reason_label ?? ret.reason }}
     }
@@ -34,6 +34,15 @@
     </div>
   }
 
+  @if (ret.rejection_reason) {
+    <p>{{ ret.rejection_reason }}</p>
+  }
+  @if (ret.pickup; as pickup) {
+    <p role="status">
+      {{ 'account.returnPickupStatus.' + pickup.status | translate }}
+      @if (pickup.tracking_number) { · <bdi>{{ pickup.tracking_number }}</bdi> }
+    </p>
+  }
   @if (ret.refund_progress; as refundProgress) {
     <p role="status">{{ ('account.returnRefundProgress.' + refundProgress) | translate }}</p>
   }
@@ -70,7 +79,7 @@
             <app-field-error [control]="form.controls.tracking_number" />
           </div>
         </div>
-        @if (ret.shipment?.label_url) {
+        @if (returnLabel()) {
           <div class="credit">
             <div>
               <b>{{ 'account.label' | translate }}</b
@@ -87,15 +96,27 @@
         </button>
       </form>
     </section>
-  } @else if (ret.shipment?.tracking_number) {
+  }
+  @if (reverseShipments().length || ret.shipment?.tracking_number) {
     <section class="co-sec">
       <h3>
         <span><lucide-icon name="package" /></span> {{ 'account.returnShipment' | translate }}
       </h3>
-      <div class="row">
-        <span>{{ ret.shipment?.carrier }}</span
-        ><b>{{ ret.shipment?.tracking_number }}</b>
-      </div>
+      @for (parcel of reverseShipments(); track parcel.id) {
+        <div class="row">
+          <span>{{ parcel.carrier }}</span>
+          @if (parcel.tracking_url) {
+            <a [href]="parcel.tracking_url" target="_blank" rel="noopener noreferrer"><bdi>{{ parcel.tracking_number }}</bdi></a>
+          } @else {
+            <bdi>{{ parcel.tracking_number }}</bdi>
+          }
+          @if (parcel.received_at) {
+            <span>{{ 'account.returnSteps.received' | translate }} · {{ parcel.received_at | date: 'd MMM' }}</span>
+          }
+        </div>
+      } @empty {
+        <div class="row"><span>{{ ret.shipment?.carrier }}</span><bdi>{{ ret.shipment?.tracking_number }}</bdi></div>
+      }
     </section>
   }
 

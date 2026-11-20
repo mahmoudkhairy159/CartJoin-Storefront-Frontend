@@ -100,6 +100,9 @@
         }
         @if (shipment(); as parcel) {
           <p class="muted">{{ 'tracking.carrierTimeline' | translate }} · {{ parcel.status_label }}</p>
+          @if (parcel.delivery_exception; as pending) {
+            <p class="muted" role="status">{{ 'tracking.deliveryIssue' | translate }} · {{ pending.occurred_at | date: 'medium' }}</p>
+          }
           @if (parcelLoading()) {
             <app-skeleton kind="line" [count]="2" />
           } @else {

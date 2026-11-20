@@ -175,6 +175,14 @@
     "continueToGateway": "Continue to payment"
   },
   "account": {
+    "returnPickupStatus": {
+      "queued": "Return pickup requested",
+      "submitting": "Arranging return pickup",
+      "booked": "Return pickup booked",
+      "review": "The store is checking your return pickup",
+      "closed": "Carrier pickup closed",
+      "failed": "Return pickup could not be arranged"
+    },
     "orderChanges": {
       "title": "Order change requests",
       "history": "Change request history",
@@ -562,6 +570,7 @@
     }
   },
   "tracking": {
+    "deliveryIssue": "The carrier reported a delivery issue.",
     "onIts": "On its",
     "way": "way.",
     "deliveredTitle": "It's",
