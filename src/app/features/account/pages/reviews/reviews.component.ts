@@ -17,10 +17,10 @@ import { EngagementApi } from '@core/api/engagement.api';
 import { mapLaravelErrorsToForm } from '@core/forms/laravel-errors';
 import { ToastService } from '@core/notifications/toast.service';
 import { FeatureAccessStore, REVIEW_CREATE } from '@core/state/feature-access.store';
-import { OrderStatus } from '@domain/enums/order-status.enum';
+import { orderStep } from '@domain/enums/order-status.enum';
 import { InvoiceItem, Order } from '@domain/models/commerce.model';
 import { Review } from '@domain/models/engagement.model';
-import { EmptyStateComponent, PhotoComponent, SkeletonComponent } from '@shared/components';
+import { PhotoComponent, SkeletonComponent } from '@shared/components';
 import { FieldErrorComponent } from '../../../commerce-common/field-error.component';
 import { touchAll } from '../../../commerce-common/form.utils';
 import { AccountStore } from '../../account.store';
@@ -49,7 +49,6 @@ interface Posted extends Awaiting {
     TranslatePipe,
     PhotoComponent,
     SkeletonComponent,
-    EmptyStateComponent,
     FieldErrorComponent,
     IconComponent,
   ],
@@ -84,7 +83,9 @@ export class ReviewsComponent {
     return this.store
       .invoices()
       .flatMap((invoice) =>
-        (invoice.orders ?? []).filter((order) => order.status === OrderStatus.Delivered),
+        // The API sends enum names as strings ('delivered'); orderStep()
+        // normalises both int codes and names.
+        (invoice.orders ?? []).filter((order) => orderStep(order.status) === 4),
       )
       .flatMap((order) =>
         (order.items ?? [])

@@ -77,10 +77,17 @@ export class TrackingComponent {
   });
   readonly partiallyDelivered = computed(() => {
     const evidence = this.fulfillment();
-    return evidence !== null && !evidence.is_test && !evidence.all_delivered && evidence.delivered_quantity > 0;
+    return (
+      evidence !== null &&
+      !evidence.is_test &&
+      !evidence.all_delivered &&
+      evidence.delivered_quantity > 0
+    );
   });
-  readonly deliveredAt = computed(() => this.fulfillment()?.delivered_at ?? this.order()?.delivered_at ?? null);
-  readonly currency = computed(() => this.invoice()?.currency ?? 'EGP');
+  readonly deliveredAt = computed(
+    () => this.fulfillment()?.delivered_at ?? this.order()?.delivered_at ?? null,
+  );
+  readonly currency = computed(() => this.invoice()?.currency);
   readonly items = computed(() => this.shipment()?.items ?? this.order()?.items ?? []);
   readonly eta = computed(() => this.shipment()?.estimated_delivery_at ?? null);
   readonly etaIsTomorrow = computed(() => {
@@ -123,10 +130,12 @@ export class TrackingComponent {
       ? this.api.invoice(invoiceParam).pipe(map((invoice) => (invoice ? [invoice] : [])))
       : this.api.invoices({ ...reference, per_page: 1 }).pipe(map((page) => page.items));
     const order$: Observable<{ invoice: Invoice | null; order: Order } | null> = returnParam
-      ? this.api.getReturn(returnParam).pipe(map((entry) => {
-        const order = entry?.replacement_order;
-        return order?.order_number === orderNo ? { invoice: null, order } : null;
-      }))
+      ? this.api.getReturn(returnParam).pipe(
+          map((entry) => {
+            const order = entry?.replacement_order;
+            return order?.order_number === orderNo ? { invoice: null, order } : null;
+          }),
+        )
       : invoice$.pipe(map((invoices) => findOrder(invoices, orderNo)));
 
     order$
@@ -141,7 +150,9 @@ export class TrackingComponent {
           this.order.set(match.order);
           return forkJoin({
             shipments: this.api.shipmentsForOrder(match.order.id),
-            proof: this.api.fulfillmentProgress(match.order.id).pipe(catchError(() => of(undefined))),
+            proof: this.api
+              .fulfillmentProgress(match.order.id)
+              .pipe(catchError(() => of(undefined))),
           });
         }),
         takeUntilDestroyed(this.destroyRef),
@@ -177,7 +188,10 @@ export class TrackingComponent {
             this.shipment.set({
               ...selected,
               ...tracking.shipment,
-              estimated_delivery_at: tracking.estimated_delivery_at ?? tracking.shipment?.estimated_delivery_at ?? selected.estimated_delivery_at,
+              estimated_delivery_at:
+                tracking.estimated_delivery_at ??
+                tracking.shipment?.estimated_delivery_at ??
+                selected.estimated_delivery_at,
             });
             this.events.set(tracking.events ?? tracking.shipment?.events ?? selected.events ?? []);
           }
@@ -201,7 +215,6 @@ export class TrackingComponent {
       ?.writeText(number)
       .then(() => this.toast.show('tracking.numberCopied'));
   }
-
 }
 
 function findOrder(

@@ -50,8 +50,8 @@
         [alt]="image.alt_text ?? ''"
       />
     }
-    @for (block of page.blocks ?? []; track block.id ?? block.key) {
-      <app-cms-block [block]="block" />
+    @for (block of page.blocks ?? []; track block.id ?? block.key; let first = $first) {
+      <app-cms-block [block]="block" [leading]="first && hasLeadingBlock()" />
     }
   </article>
 </ng-template>

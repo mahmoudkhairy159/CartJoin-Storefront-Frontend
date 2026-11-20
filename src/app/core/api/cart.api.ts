@@ -15,7 +15,12 @@ import { ApiClient } from './api-client.service';
 
 export interface WalletShippingContext {
   shipping_method_id: number;
-  shipping_address: {country: string; state?: string | null; city?: string | null; postal_code?: string | null};
+  shipping_address: {
+    country: string;
+    state?: string | null;
+    city?: string | null;
+    postal_code?: string | null;
+  };
 }
 
 /** `cart/*` — every call needs a session and the tenant header (else 422). */
@@ -31,14 +36,22 @@ export class CartApi {
   addItem(variantId: number, quantity = 1): Observable<Cart | undefined> {
     // Item mutations return { item }, not a Cart. Reload server-priced totals and quantities.
     return this.api
-      .post<{ item: CartItem }>('cart/items', { variant_id: variantId, quantity }, {headers:this.measurement.headers()})
+      .post<{ item: CartItem }>(
+        'cart/items',
+        { variant_id: variantId, quantity },
+        { headers: this.measurement.headers() },
+      )
       .pipe(concatMap(() => this.get()));
   }
 
   /** quantity 0 removes the line. */
   updateItem(itemId: number, quantity: number): Observable<Cart | undefined> {
     return this.api
-      .put<{ item: CartItem }>(`cart/items/${itemId}`, { quantity }, {headers:this.measurement.headers()})
+      .put<{ item: CartItem }>(
+        `cart/items/${itemId}`,
+        { quantity },
+        { headers: this.measurement.headers() },
+      )
       .pipe(concatMap(() => this.get()));
   }
 
@@ -80,25 +93,48 @@ export class CartApi {
    * `POST cart/wallet/preview` — requires `currency_id` (WalletPreviewRequest).
    * `currencyId` comes from the customer's selected currency (PreferencesStore).
    */
-  walletPreview(currencyId: number, shipping?: WalletShippingContext): Observable<WalletPreview | undefined> {
-    return this.api.post<WalletPreview>('cart/wallet/preview', { currency_id: currencyId, use_maximum: 1, ...shipping });
+  walletPreview(
+    currencyId: number,
+    shipping?: WalletShippingContext,
+  ): Observable<WalletPreview | undefined> {
+    return this.api.post<WalletPreview>('cart/wallet/preview', {
+      currency_id: currencyId,
+      use_maximum: 1,
+      ...shipping,
+    });
   }
 
   /**
    * `PUT cart/wallet` — ApplyWalletRequest needs `currency_id`,
    * `policy_checksum` (from the preview) and an Idempotency-Key header.
    */
-  applyWallet(preview: WalletPreview, key: string, shipping?: WalletShippingContext): Observable<Cart | undefined> {
-    return this.api.put('cart/wallet', {
-      currency_id: preview.currency_id, use_maximum: 1, ...shipping,
-      policy_checksum: preview.policy_checksum, quote_revision: preview.quote_revision,
-    }, { headers: { 'Idempotency-Key': key } }).pipe(concatMap(() => this.get()));
+  applyWallet(
+    preview: WalletPreview,
+    key: string,
+    shipping?: WalletShippingContext,
+  ): Observable<Cart | undefined> {
+    return this.api
+      .put(
+        'cart/wallet',
+        {
+          currency_id: preview.currency_id,
+          use_maximum: 1,
+          ...shipping,
+          policy_checksum: preview.policy_checksum,
+          quote_revision: preview.quote_revision,
+        },
+        { headers: { 'Idempotency-Key': key } },
+      )
+      .pipe(concatMap(() => this.get()));
   }
 
   removeWallet(holdId: string, key: string): Observable<Cart | undefined> {
-    return this.api.delete('cart/wallet', {
-      headers: { 'Idempotency-Key': key }, params: { hold_public_id: holdId },
-    }).pipe(concatMap(() => this.get()));
+    return this.api
+      .delete('cart/wallet', {
+        headers: { 'Idempotency-Key': key },
+        params: { hold_public_id: holdId },
+      })
+      .pipe(concatMap(() => this.get()));
   }
 
   /**
@@ -116,13 +152,24 @@ export class CartApi {
   }
 
   /**
-   * `PUT cart/loyalty-redemption` — ApplyLoyaltyRedemptionRequest needs
-   * The request carries the preview checksum and an idempotency key in its body.
+   * `PUT cart/loyalty-redemption` — ApplyLoyaltyRedemptionRequest requires
+   * `points_requested`, `policy_checksum` and `idempotency_key` **in the body**
+   * (there is no header→body mapping server-side). The key stays stable for
+   * retries of one attempt; the caller keeps it until success or input change.
    */
-  applyLoyalty(points: number, policyChecksum: string): Observable<Cart | undefined> {
+  applyLoyalty(
+    points: number,
+    policyChecksum: string,
+    idempotencyKey: string,
+  ): Observable<Cart | undefined> {
     return this.api.put<Cart>(
       'cart/loyalty-redemption',
-      { points_requested: points, policy_checksum: policyChecksum, idempotency_key: crypto.randomUUID() },
+      {
+        points_requested: points,
+        policy_checksum: policyChecksum,
+        idempotency_key: idempotencyKey,
+      },
+      { headers: { 'Idempotency-Key': idempotencyKey } },
     ).pipe(concatMap(() => this.get()));
   }
 

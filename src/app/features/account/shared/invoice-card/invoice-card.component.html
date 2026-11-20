@@ -4,7 +4,7 @@
     <header class="head">
       <div>
         <b
-          ><a [routerLink]="['/account/invoices', inv.id]">{{ invoiceDocumentTitle(inv.status, inv.document_status) | translate }} <bdi class="ref">{{ inv.invoice_number }}</bdi></a></b
+          ><a [routerLink]="['/account/invoices', inv.id]">{{ invoiceDocumentTitle(inv.status, inv.document_status) | translate }} @if (inv.invoice_number; as invoiceNumber) {<bdi class="ref">{{ invoiceNumber }}</bdi>}</a></b
         >
         <small>
           {{ 'account.issued' | translate }} {{ inv.created_at | date: 'd MMM yyyy' }} ·
@@ -106,8 +106,15 @@
           <a class="btn sm ghost" routerLink="/account/reviews">{{
             'account.writeReview' | translate
           }}</a>
-          <button type="button" class="btn sm" [disabled]="repeating() || purchasesPaused()" (click)="buyAgain(order)">
-            {{ (purchasesPaused() ? 'purchaseAvailability.short' : 'account.buyAgain') | translate }}
+          <button
+            type="button"
+            class="btn sm"
+            [disabled]="repeating() || purchasesPaused()"
+            (click)="buyAgain(order)"
+          >
+            {{
+              (purchasesPaused() ? 'purchaseAvailability.short' : 'account.buyAgain') | translate
+            }}
           </button>
         }
       </div>

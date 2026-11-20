@@ -1,8 +1,9 @@
-import { DOCUMENT, DatePipe } from '@angular/common';
+import { DOCUMENT, DatePipe, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  PLATFORM_ID,
   computed,
   effect,
   inject,
@@ -21,6 +22,7 @@ import { OrdersApi } from '@core/api/orders.api';
 import { SessionStore } from '@core/auth/session.store';
 import { TenantService } from '@core/tenant/tenant.service';
 import { InvoicePaymentAction, Payment, PaymentMethod, PaymentProvider } from '@domain/models/commerce.model';
+import { runPaymentPolling } from './payment-polling';
 import { TestPaymentComponent } from './test-payment.component';
 
 @Component({
@@ -56,10 +58,15 @@ import { TestPaymentComponent } from './test-payment.component';
         >
           {{ 'account.resumePayment' | translate }}
         </button>
-      } @else if (current.reason_code === 'wallet-authorization-unavailable' && current.state === 'closed') {
+      } @else if (
+        current.reason_code === 'wallet-authorization-unavailable' && current.state === 'closed'
+      ) {
         <p role="status">{{ 'walletOps.authorizationClosed' | translate }}</p>
         <a routerLink="/cart" class="btn sm ghost">{{ 'nav.cart' | translate }}</a>
-      } @else if (current.reason_code === 'wallet-authorization-unavailable' && current.state === 'reconciling') {
+      } @else if (
+        current.reason_code === 'wallet-authorization-unavailable' &&
+        current.state === 'reconciling'
+      ) {
         <p role="status">{{ 'walletOps.authorizationReconciling' | translate }}</p>
       } @else if (current.state === 'reconciling' || current.state === 'awaiting_confirmation') {
         <p role="status">
@@ -117,8 +124,13 @@ export class InvoicePaymentActionComponent {
   private readonly session = inject(SessionStore);
   private readonly tenant = inject(TenantService);
   private readonly document = inject(DOCUMENT);
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly destroyRef = inject(DestroyRef);
   private readonly reload = signal(0);
+  /** Auto-poll bookkeeping: backoff position and window origin (see `payment-polling.ts`). */
+  private pendingPolls = 0;
+  private pendingPollWindowStart = 0;
+  private stopPolling: (() => void) | null = null;
 
   readonly invoiceId = input.required<number>();
   readonly allowedProviders = input<readonly PaymentProvider[] | null>(null);
@@ -180,13 +192,23 @@ export class InvoicePaymentActionComponent {
           if (scope === this.scope()) {
             this.action.set(action ?? null);
             this.failed.set(!action);
+            this.schedulePolling();
           }
         },
         error: () => {
           if (scope === this.scope()) this.failed.set(true);
         },
       });
-      onCleanup(() => request.unsubscribe());
+      onCleanup(() => {
+        request.unsubscribe();
+        this.stopPolling?.();
+        this.stopPolling = null;
+        // A scope switch starts a fresh schedule; a same-scope refresh keeps it.
+        if (scope !== this.scope()) {
+          this.pendingPolls = 0;
+          this.pendingPollWindowStart = 0;
+        }
+      });
     });
 
     effect((onCleanup) => {
@@ -209,6 +231,45 @@ export class InvoicePaymentActionComponent {
 
   refresh(): void {
     this.reload.update((value) => value + 1);
+  }
+
+  /**
+   * While verification is pending (`reconciling` / `awaiting_confirmation`)
+   * the action is re-fetched automatically on the shared backoff schedule
+   * (2s, 3s, 5s, then 10s — 2 minutes max) instead of relying on the manual
+   * refresh button alone. Each `refresh()` re-enters the load effect, so the
+   * schedule index and window survive the re-subscription.
+   */
+  private schedulePolling(): void {
+    const state = this.action()?.state;
+    const pending = state === 'reconciling' || state === 'awaiting_confirmation';
+    if (!pending) {
+      this.stopPolling?.();
+      this.stopPolling = null;
+      this.pendingPolls = 0;
+      return;
+    }
+    if (this.stopPolling) return;
+    if (!this.browser) return;
+    if (this.pendingPolls === 0) {
+      this.pendingPollWindowStart = Date.now();
+    }
+    this.stopPolling = runPaymentPolling({
+      tick: () => {
+        this.pendingPolls += 1;
+        this.refresh();
+      },
+      isDone: () => {
+        const current = this.action()?.state;
+        return current !== 'reconciling' && current !== 'awaiting_confirmation';
+      },
+      startIndex: this.pendingPolls,
+      windowStart: this.pendingPollWindowStart,
+      onEnd: () => {
+        this.stopPolling = null;
+        this.pendingPolls = 0;
+      },
+    });
   }
 
   paymentSimulated(payment: Payment): void {

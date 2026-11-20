@@ -1,7 +1,8 @@
 @use '../../acct-page';
 
 /* Gift card purchase form and purchase detail: one column of shared fields. */
-fieldset {
+fieldset,
+.form-skeleton {
   border: 0;
   margin: 0;
   padding: 0;

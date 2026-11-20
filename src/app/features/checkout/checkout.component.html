@@ -497,7 +497,8 @@
               class="btn block place"
               (click)="placeOrder()"
               [disabled]="store.submitting() || store.canRetry() || couponBusy() || store.shippingLoading() ||
-                !store.selectedShipping() || store.quoteReviewBlocked() || !!store.quote()?.coupon_reason_code"
+                !store.selectedShipping() || !store.quote()?.revision || store.quoteReviewBlocked() ||
+                !!store.quote()?.coupon_reason_code"
             >
               {{
                 (store.submitting() ? 'checkout.placing' : 'checkout.placeOrder')
@@ -609,13 +610,10 @@
           ><span class="price">{{ store.payable() | money: currency() }}</span>
         </div>
       }
-      @if (session.isAuthenticated()) {
+      @if (session.isAuthenticated() && store.selectedDay(); as day) {
       <div class="secure">
-        <app-icon name="gift" />
-        {{ 'checkout.earnPoints' | translate: { points: pointsToEarn() } }}
-        @if (store.selectedDay(); as day) {
-          · {{ 'checkout.deliveredOn' | translate }} {{ day.date | date: 'EEE d MMM' }}
-        }
+        <app-icon name="truck" />
+        {{ 'checkout.deliveredOn' | translate }} {{ day.date | date: 'EEE d MMM' }}
       </div>
       }
     </aside>

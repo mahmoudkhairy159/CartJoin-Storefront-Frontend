@@ -3,7 +3,7 @@ import {
   Component,
   DestroyRef,
   OnInit,
-  computed,
+
   inject,
   input,
   signal,
@@ -17,9 +17,9 @@ import {
   Validators,
 } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
-import { distinctUntilChanged, of, switchMap, tap } from 'rxjs';
+import { distinctUntilChanged } from 'rxjs';
 
-import { AccountApi } from '@core/api/account.api';
+import { AreaSelectComponent } from './area-select.component';
 import { AddressType } from '@domain/enums/order-status.enum';
 import {
   AddressPayload,
@@ -74,13 +74,12 @@ export function createAddressForm(
  */
 @Component({
   selector: 'app-address-form',
-  imports: [ReactiveFormsModule, TranslatePipe, FieldErrorComponent],
+  imports: [ReactiveFormsModule, TranslatePipe, FieldErrorComponent, AreaSelectComponent],
   templateUrl: './address-form.component.html',
   styleUrl: './address-form.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddressFormComponent implements OnInit {
-  private readonly api = inject(AccountApi);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly form = input.required<AddressFormGroup>();
@@ -92,103 +91,45 @@ export class AddressFormComponent implements OnInit {
     { value: AddressType.Work, key: 'account.addressTypes.work' },
     { value: AddressType.Other, key: 'account.addressTypes.other' },
   ];
-  readonly countries = signal<AreaEntry[]>([]);
-  readonly states = signal<AreaEntry[]>([]);
-  readonly citySearch = signal('');
-  readonly cities = signal<AreaEntry[]>([]);
-  readonly matchingCities = computed(() => this.cities().filter(city => city.id === this.form().controls.city_id.value || city.name.toLowerCase().includes(this.citySearch().trim().toLowerCase())));
-  readonly loadingCountries = signal(true);
-  readonly loadingStates = signal(false);
-  readonly loadingCities = signal(false);
-  readonly selectedCountry = computed(
-    () => this.countries().find((c) => c.id === this.form().controls.country_id.value) ?? null,
-  );
-
-  constructor() {
-    this.api
-      .countries()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (countries) => {
-          this.countries.set(countries);
-          this.loadingCountries.set(false);
-        },
-        error: () => this.loadingCountries.set(false),
-      });
-  }
+  readonly countryId = signal<number | null>(null);
+  readonly stateId = signal<number | null>(null);
+  readonly selectedCountry = signal<AreaEntry | null>(null);
+  readonly selectedState = signal<AreaEntry | null>(null);
+  readonly selectedCity = signal<AreaEntry | null>(null);
 
   ngOnInit(): void {
-    this.wireCascade();
-  }
-
-  private wireCascade(): void {
     const controls = this.form().controls;
-    controls.country_id.valueChanges
-      .pipe(
-        distinctUntilChanged(),
-        tap(() => {
-          this.states.set([]);
-          this.cities.set([]);
-        }),
-        switchMap((countryId) => {
-          if (!countryId) {
-            return of([] as AreaEntry[]);
-          }
-          this.loadingStates.set(true);
-          return this.api.states(countryId);
-        }),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (states) => {
-          this.states.set(states);
-          this.loadingStates.set(false);
-          if (!states.some((state) => state.id === controls.state_id.value)) {
-            controls.state_id.setValue(null);
-          }
-        },
-        error: () => this.loadingStates.set(false),
-      });
+    this.countryId.set(controls.country_id.value);
+    this.stateId.set(controls.state_id.value);
 
-    controls.state_id.valueChanges
-      .pipe(
-        distinctUntilChanged(),
-        tap(() => { this.cities.set([]); this.citySearch.set(''); }),
-        switchMap((stateId) => {
-          if (!stateId) {
-            return of([] as AreaEntry[]);
-          }
-          this.loadingCities.set(true);
-          return this.api.cities(stateId);
-        }),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (cities) => {
-          this.cities.set(cities);
-          this.loadingCities.set(false);
-          if (!cities.some((city) => city.id === controls.city_id.value)) {
-            controls.city_id.setValue(null);
-          }
-        },
-        error: () => this.loadingCities.set(false),
-      });
+    controls.country_id.valueChanges.pipe(
+      distinctUntilChanged(), takeUntilDestroyed(this.destroyRef),
+    ).subscribe((id) => {
+      const changed = this.countryId() !== id;
+      this.countryId.set(id);
+      if (changed && controls.country_id.dirty) {
+        controls.state_id.setValue(null);
+        controls.city_id.setValue(null);
+      }
+    });
 
-    // Prime the cascade for a pre-filled (edit) form.
-    if (controls.country_id.value) {
-      controls.country_id.updateValueAndValidity({ emitEvent: true });
-    }
-    if (controls.state_id.value) {
-      controls.state_id.updateValueAndValidity({ emitEvent: true });
-    }
+    controls.state_id.valueChanges.pipe(
+      distinctUntilChanged(), takeUntilDestroyed(this.destroyRef),
+    ).subscribe((id) => {
+      const changed = this.stateId() !== id;
+      this.stateId.set(id);
+      if (changed && controls.state_id.dirty) {
+        controls.city_id.setValue(null);
+      }
+    });
   }
 
   /** What `POST checkout` wants: names for city/state, ISO-2 for the country. */
   toCheckoutAddress(): CheckoutAddress {
     const value = this.form().getRawValue();
-    const country = this.countries().find((c) => c.id === value.country_id);
-    const state = this.states().find((s) => s.id === value.state_id);
-    const city = this.cities().find((c) => c.id === value.city_id);
+    const country = this.selectedCountry()?.id === value.country_id ? this.selectedCountry() : null;
+    const state = this.selectedState()?.id === value.state_id ? this.selectedState() : null;
+    const city = this.selectedCity()?.id === value.city_id ? this.selectedCity() : null;
     return {
       first_name: value.first_name.trim(),
       last_name: value.last_name.trim(),

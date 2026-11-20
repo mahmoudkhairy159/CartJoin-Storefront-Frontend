@@ -45,11 +45,25 @@
         @if (candidatesPage(); as page) {
           @if (page.last_page > 1) {
             <nav class="toolbar" [attr.aria-label]="'account.orders' | translate">
-              <button type="button" class="btn sm ghost" [disabled]="candidatesLoading() || page.current_page <= 1"
-                (click)="loadCandidates(page.current_page - 1)">{{ 'account.previousOrderPage' | translate }}</button>
-              <span>{{ 'account.orderPage' | translate: { page: page.current_page, total: page.last_page } }}</span>
-              <button type="button" class="btn sm ghost" [disabled]="candidatesLoading() || page.current_page >= page.last_page"
-                (click)="loadCandidates(page.current_page + 1)">{{ 'account.nextOrderPage' | translate }}</button>
+              <button
+                type="button"
+                class="btn sm ghost"
+                [disabled]="candidatesLoading() || page.current_page <= 1"
+                (click)="loadCandidates(page.current_page - 1)"
+              >
+                {{ 'account.previousOrderPage' | translate }}
+              </button>
+              <span>{{
+                'account.orderPage' | translate: { page: page.current_page, total: page.last_page }
+              }}</span>
+              <button
+                type="button"
+                class="btn sm ghost"
+                [disabled]="candidatesLoading() || page.current_page >= page.last_page"
+                (click)="loadCandidates(page.current_page + 1)"
+              >
+                {{ 'account.nextOrderPage' | translate }}
+              </button>
             </nav>
           }
         }
@@ -149,7 +163,13 @@
       <div class="body">
         <div class="field">
           <label for="return-reason">{{ 'account.chooseReason' | translate }}</label>
-          <input id="return-reason" maxlength="1000" required [ngModel]="reason()" (ngModelChange)="reason.set($event)" />
+          <input
+            id="return-reason"
+            maxlength="1000"
+            required
+            [ngModel]="reason()"
+            (ngModelChange)="reason.set($event)"
+          />
         </div>
         <div class="field note">
           <label for="ret-note">{{ 'account.tellVendorMore' | translate }}</label>
@@ -178,12 +198,22 @@
     @if (step() === 3) {
       <div class="body">
         @if (preview()?.refund; as quote) {
-          <p>{{ 'account.refundWhere' | translate: { amount: quote.requested_amount | money: selectedOrder()?.currency ?? '' } }}</p>
+          <p>
+            {{
+              'account.refundWhere'
+                | translate
+                  : { amount: quote.requested_amount | money: selectedOrder()?.currency ?? '' }
+            }}
+          </p>
           <ul>
             @for (leg of quote.legs; track $index) {
-              <li>{{ 'walletOps.rail.' + leg.funding_rail | translate }} → {{ 'walletOps.destination.' + leg.destination | translate }}
-                · {{ leg.amount | money: selectedOrder()?.currency ?? '' }}
-                @if (leg.settles_manually) { · {{ 'walletOps.manual' | translate }} }
+              <li>
+                {{ 'walletOps.rail.' + leg.funding_rail | translate }} →
+                {{ 'walletOps.destination.' + leg.destination | translate }} ·
+                {{ leg.amount | money: selectedOrder()?.currency ?? '' }}
+                @if (leg.settles_manually) {
+                  · {{ 'walletOps.manual' | translate }}
+                }
               </li>
             }
           </ul>
@@ -202,7 +232,7 @@
               />
               <span class="bonus">
                 @if (option.bonus) {
-                  +{{ option.bonus | money: 'EGP' : false }}
+                  +{{ option.bonus | money: '' : false }}
                   {{ 'account.refund.bonus' | translate }}
                 } @else if (option.method === RefundMethod.Exchange) {
                   {{ 'account.refund.swap' | translate }}

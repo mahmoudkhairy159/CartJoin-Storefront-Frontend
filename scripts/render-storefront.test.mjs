@@ -127,8 +127,13 @@ test('CMS renders the authored body, placed blocks and actual localized URLs in 
       blocks: [
         { id: 2, key: 'plain', format: 'text', body: '2 < 3' },
         { id: 3, key: 'rich', format: 'markdown', rendered_html: '<p><strong>Markdown</strong></p>' },
-        { id: 4, key: 'action', format: 'image_cta', image_url: '/a.png', image_alt: 'A & B', link_url: '/shop', cta_label: 'Open shop' },
-        { id: 5, key: 'list', format: 'product_list', products: [{ id: 1, title: 'Visible product', href: '/product/visible' }] },
+        { id: 4, key: 'action', format: 'image_cta', image_url: '/a.png', image_alt: 'A & B', link_url: '/shop', cta_label: 'Open shop',
+          image_width: 1200, image_height: 675, image_variants: [{ width: 480, url: '/a-480.webp' }] },
+        { id: 5, key: 'list', format: 'product_list', products: [
+          { id: 1, title: 'Visible product', href: '/product/visible' },
+          { id: 2, title: 'Featured product', href: '/product/featured', image_url: '/featured.jpg',
+            image_variants: [{ width: 320, url: '/featured-320.webp' }, { width: 640, url: 'javascript:invalid' }] },
+        ] },
       ],
     } });
   });
@@ -140,8 +145,11 @@ test('CMS renders the authored body, placed blocks and actual localized URLs in 
   assert.match(response.body, /<p>2 &lt; 3<\/p>/);
   assert.match(response.body, /<strong>Markdown<\/strong>/);
   assert.match(response.body, /loading="lazy"/);
+  assert.doesNotMatch(response.body, /fetchpriority="high"/);
   assert.match(response.body, /<img src="\/editorial\.webp" alt="Shop" width="400" height="250" loading="lazy" decoding="async" class="cms-editorial-image"/);
   assert.match(response.body, /width="1000" height="600" srcset="https:\/\/b\.test\/photo-480\.jpg 480w"/);
+  assert.match(response.body, /alt="A &amp; B" width="1200" height="675" srcset="https:\/\/b\.test\/a-480\.webp 480w"/);
+  assert.match(response.body, /src="https:\/\/b\.test\/featured\.jpg" alt="" srcset="https:\/\/b\.test\/featured-320\.webp 320w"[^>]+aspect-ratio:1 \/ 1/);
   assert.match(response.body, /<a href="https:\/\/b\.test\/shop" rel="noopener noreferrer">Open shop<\/a>/);
   assert.match(response.body, /<a href="https:\/\/b\.test\/product\/visible\?lang=ar">Visible product<\/a>/);
   assert.match(response.body, /hreflang="en" href="https:\/\/b\.test\/page\/about"/);
@@ -152,6 +160,24 @@ test('CMS renders the authored body, placed blocks and actual localized URLs in 
   const bootstrap = response.body.match(/id="storefront-cms-page"[^>]*>([^<]+)<\/script>/)?.[1];
   assert.ok(bootstrap);
   assert.match(JSON.parse(bootstrap).rendered_html, /<em>formatting<\/em>/);
+});
+
+test('CMS eagerly loads the first image CTA when it leads the article content', async () => {
+  const response = await render('b.test', '/page/offers', (url) => {
+    if (url.pathname.endsWith('/design')) return Response.json({ data: {} });
+    return Response.json({ data: {
+      id: 4, slug: 'offers', title: 'Offers', rendered_html: '',
+      blocks: [
+        { id: 1, key: 'hero', format: 'image_cta', image_url: '/hero.webp' },
+        { id: 2, key: 'followup', format: 'image_cta', image_url: '/followup.webp' },
+      ],
+    } });
+  });
+
+  assert.equal(response.code, 200);
+  assert.match(response.body, /src="https:\/\/b\.test\/hero\.webp"[^>]+loading="eager" decoding="async" fetchpriority="high"/);
+  assert.match(response.body, /src="https:\/\/b\.test\/followup\.webp"[^>]+loading="lazy"/);
+  assert.equal((response.body.match(/fetchpriority="high"/g) ?? []).length, 1);
 });
 
 test('CMS follows a local retired slug and preserves public 404 for unknown or invalid redirects', async () => {

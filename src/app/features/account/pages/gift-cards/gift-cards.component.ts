@@ -13,11 +13,13 @@ import { Subscription, finalize } from 'rxjs';
 
 import { CartApi } from '@core/api/cart.api';
 import { MoneyApi } from '@core/api/money.api';
+import { Pagination } from '@core/models/paginated.model';
 import { ToastService } from '@core/notifications/toast.service';
 import { CartStore } from '@core/state/cart.store';
 import { isZeroMoney } from '@domain/money';
 import { GiftCard, GiftCardPurchase, GiftCardValidation } from '@domain/models/money-loyalty.model';
 import { EmptyStateComponent, SkeletonComponent } from '@shared/components';
+import { PageNavComponent } from '@shared/components/page-nav/page-nav.component';
 import { IconComponent } from '@shared/icons';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { AccountStore } from '../../account.store';
@@ -32,6 +34,7 @@ import { AccountStore } from '../../account.store';
     TranslatePipe,
     MoneyPipe,
     SkeletonComponent,
+    PageNavComponent,
     EmptyStateComponent,
     IconComponent,
   ],
@@ -55,11 +58,11 @@ export class GiftCardsComponent {
   readonly cards = signal<GiftCard[]>([]);
   readonly loading = signal(true);
   readonly listFailed = signal(false);
-  readonly page = signal(1);
-  readonly lastPage = signal(1);
+  readonly pagination = signal<Pagination | null>(null);
+  protected requestedPage = 1;
   readonly purchases = signal<GiftCardPurchase[]>([]);
-  readonly purchasesPage = signal(1);
-  readonly purchasesLastPage = signal(1);
+  readonly purchasesPagination = signal<Pagination | null>(null);
+  protected requestedPurchasesPage = 1;
   readonly purchasesLoading = signal(false);
   readonly purchasesFailed = signal(false);
   readonly selected = signal<GiftCard | null>(null);
@@ -86,8 +89,10 @@ export class GiftCardsComponent {
         this.selected.set(null);
         this.validation.set(null);
         this.codeControl.reset();
-        this.page.set(1);
-        this.lastPage.set(1);
+        this.pagination.set(null);
+        this.purchasesPagination.set(null);
+        this.listFailed.set(false);
+        this.purchasesFailed.set(false);
         if (scope) {
           this.load(1);
           this.loadPurchases(1);
@@ -195,8 +200,7 @@ export class GiftCardsComponent {
 
   load(page: number): void {
     this.listRequest?.unsubscribe();
-    this.detailRequest?.unsubscribe();
-    this.selected.set(null);
+    this.requestedPage = page;
     this.loading.set(true);
     this.listFailed.set(false);
     this.listRequest = this.store.request(this.api.giftCards({ per_page: 20, page }))
@@ -206,9 +210,12 @@ export class GiftCardsComponent {
       )
       .subscribe({
         next: (result) => {
+          if (!result.items.some((card) => card.public_id === this.selected()?.public_id)) {
+            this.detailRequest?.unsubscribe();
+            this.selected.set(null);
+          }
           this.cards.set(result.items);
-          this.page.set(result.pagination.current_page);
-          this.lastPage.set(result.pagination.last_page);
+          this.pagination.set(result.pagination);
         },
         error: () => this.listFailed.set(true),
       });
@@ -216,6 +223,7 @@ export class GiftCardsComponent {
 
   loadPurchases(page: number): void {
     this.purchasesRequest?.unsubscribe();
+    this.requestedPurchasesPage = page;
     this.purchasesLoading.set(true);
     this.purchasesFailed.set(false);
     this.purchasesRequest = this.store.request(this.api.giftCardPurchases({ per_page: 10, page })).pipe(
@@ -224,8 +232,7 @@ export class GiftCardsComponent {
     ).subscribe({
       next: (result) => {
         this.purchases.set(result.items);
-        this.purchasesPage.set(result.pagination.current_page);
-        this.purchasesLastPage.set(result.pagination.last_page);
+        this.purchasesPagination.set(result.pagination);
       },
       error: () => this.purchasesFailed.set(true),
     });

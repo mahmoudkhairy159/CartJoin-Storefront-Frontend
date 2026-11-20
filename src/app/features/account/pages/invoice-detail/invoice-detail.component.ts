@@ -18,9 +18,15 @@ import { defaultIfEmpty, finalize } from 'rxjs';
 
 import { OrdersApi } from '@core/api/orders.api';
 import { ToastService } from '@core/notifications/toast.service';
-import { InvoiceStatus, invoiceDocumentTitle } from '@domain/enums/order-status.enum';
-import { CreditNote, Invoice } from '@domain/models/commerce.model';
+import {
+  BadgeTone,
+  InvoiceStatus,
+  invoiceDocumentTitle,
+  invoiceStatusKey,
+} from '@domain/enums/order-status.enum';
+import { CreditNote, Invoice, Payment } from '@domain/models/commerce.model';
 import { addMoney } from '@domain/money';
+import { paymentStatusKey } from '../payments/payments.component';
 import {
   EmptyStateComponent,
   PhotoComponent,
@@ -59,6 +65,7 @@ import { IconComponent } from '@shared/icons';
 })
 export class InvoiceDetailComponent {
   readonly invoiceDocumentTitle = invoiceDocumentTitle;
+  readonly paymentStatusKey = paymentStatusKey;
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(OrdersApi);
   private readonly toast = inject(ToastService);
@@ -86,7 +93,7 @@ export class InvoiceDetailComponent {
   readonly notesLoading = linkedSignal({ source: this.invoice, computation: () => false });
   readonly notesFailed = linkedSignal({ source: this.invoice, computation: () => false });
 
-  readonly currency = computed(() => this.invoice()?.currency ?? 'EGP');
+  readonly currency = computed(() => this.invoice()?.currency);
   readonly items = computed(() => {
     const invoice = this.invoice();
     if (!invoice) {
@@ -117,14 +124,34 @@ export class InvoiceDetailComponent {
         return 'pending' as const;
     }
   });
+  /** A DRAFT invoice has not been issued yet — read it as "pending payment". */
+  readonly isDraft = computed(() => invoiceStatusKey(this.invoice()?.status ?? '') === 'draft');
+  /** The invoice's own payment ledger, exactly as the response carries it. */
+  readonly payments = computed<Payment[]>(() => {
+    const invoice = this.invoice();
+    if (invoice?.payments?.length) {
+      return invoice.payments;
+    }
+    return invoice?.payment ? [invoice.payment] : [];
+  });
+  paymentTone(status: Payment['status']): BadgeTone {
+    switch (paymentStatusKey(status)) {
+      case 'paid':
+        return 'ok';
+      case 'failed':
+      case 'expired':
+        return 'bad';
+      case 'refunded':
+      case 'partial_refund':
+        return 'info';
+      default:
+        return 'pending';
+    }
+  }
   readonly paymentLabel = computed(() => {
     const invoice = this.invoice();
-    return (
-      invoice?.payment_method_label ??
-      invoice?.payment?.provider_label ??
-      invoice?.payment?.provider ??
-      '—'
-    );
+    const payment = this.payments()[0];
+    return invoice?.payment_method_label ?? payment?.provider_label ?? payment?.provider ?? '—';
   });
   readonly shortKey = computed(() => shortRef(this.invoice()?.idempotency_key));
 

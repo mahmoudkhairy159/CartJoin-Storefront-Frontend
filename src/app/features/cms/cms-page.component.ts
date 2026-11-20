@@ -67,6 +67,10 @@ export class CmsPageComponent {
     });
     return [{ ...item, src: url.href, sources }];
   }));
+  readonly hasLeadingBlock = computed(() => {
+    const page = this.page();
+    return !!page && !(page.rendered_html ?? page.content ?? '').trim() && this.media().length === 0;
+  });
 
   constructor() {
     const editor = this.editor;

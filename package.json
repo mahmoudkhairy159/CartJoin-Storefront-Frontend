@@ -14,7 +14,7 @@
   },
   "private": true,
   "dependencies": {
-    "@cartjoin/dashboard-core": "file:vendor/cartjoin-dashboard-core-1.7.0.tgz",
+    "@cartjoin/dashboard-core": "file:vendor/cartjoin-dashboard-core-1.8.1.tgz",
     "@angular/common": "^22.1.0",
     "@angular/compiler": "^22.1.0",
     "@angular/core": "^22.1.0",

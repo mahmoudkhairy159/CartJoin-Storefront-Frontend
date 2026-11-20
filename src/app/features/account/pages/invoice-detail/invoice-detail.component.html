@@ -1,8 +1,3 @@
-<div class="crumbs">
-  <a routerLink="/account/orders">{{ 'account.invoicesShort' | translate }}</a> /
-  <span>{{ invoice()?.invoice_number ?? '…' }}</span>
-</div>
-
 @if (loading()) {
   <app-skeleton kind="block" [count]="3" />
 } @else if (notFound()) {
@@ -14,12 +9,31 @@
   </app-empty-state>
 } @else if (failed()) {
   <p role="alert">{{ 'account.invoiceLoadFailed' | translate }}</p>
-  <button type="button" class="btn sm" (click)="retry()">{{ 'account.retryOrders' | translate }}</button>
+  <button type="button" class="btn sm" (click)="retry()">
+    {{ 'account.retryOrders' | translate }}
+  </button>
 } @else if (invoice(); as inv) {
+  <div class="crumbs">
+    <a routerLink="/account/orders">{{ 'account.invoicesShort' | translate }}</a> /
+    @if (isDraft()) {
+      <span>{{ 'account.invoiceDocument.draft' | translate }}</span>
+    } @else {
+      <span>{{ inv.invoice_number }}</span>
+    }
+  </div>
   <div class="head">
     <div>
-      <h1 class="display">{{ invoiceDocumentTitle(inv.status, inv.document_status) | translate }} <bdi>{{ inv.invoice_number }}</bdi></h1>
+      <h1 class="display">
+        {{ invoiceDocumentTitle(inv.status, inv.document_status) | translate }}
+        @if (inv.invoice_number; as invoiceNumber) {
+          <bdi>{{ invoiceNumber }}</bdi>
+        }
+      </h1>
       <p class="muted meta">
+        @if (inv.issued_at) {
+          {{ 'account.issuedOn' | translate }} {{ inv.issued_at | date: 'd MMM yyyy' }}
+          ·
+        }
         {{ 'account.issued' | translate }} {{ inv.created_at | date: 'd MMM yyyy' }}
         @if (inv.paid_at) {
           · {{ 'account.paidOn' | translate }} {{ inv.paid_at | date: 'd MMM' }}
@@ -27,11 +41,19 @@
         @if (inv.due_at) {
           · {{ 'account.dueOn' | translate }} {{ inv.due_at | date: 'd MMM' }}
         }
+        @if (inv.cancelled_at) {
+          · {{ 'account.cancelledOn' | translate }} {{ inv.cancelled_at | date: 'd MMM yyyy' }}
+        }
         ·
         {{
           'account.ordersCount' | translate: { count: inv.orders?.length ?? inv.orders_count ?? 0 }
         }}
       </p>
+      @if (inv.cancel_reason) {
+        <p class="muted meta" role="note">
+          {{ 'account.cancelReason' | translate: { reason: inv.cancel_reason } }}
+        </p>
+      }
     </div>
     <div class="actions">
       <app-status-badge [tone]="tone()" [label]="inv.status_label" />
@@ -47,28 +69,92 @@
   <div class="kpis">
     <div class="kpi">
       <small>{{ 'account.grandTotal' | translate }}</small>
-      <b>{{ inv.grand_total | money: 'EGP' : false }}</b>
-      <span
-        >{{ currency() }} ·
+      <b>{{ inv.grand_total | money: currency() : !!inv.currency }}</b>
+      <span>
+        @if (inv.currency) {
+          {{ currency() }} ·
+        }
         {{ 'account.vatIncluded' | translate: { amount: inv.tax_total | money: currency() } }}</span
       >
+      @if (inv.amount_paid) {
+        <span class="paid-line">{{
+          'account.amountPaid'
+            | translate: { amount: inv.amount_paid | money: currency() : !!inv.currency }
+        }}</span>
+      }
+      @if (inv.amount_due) {
+        <span class="paid-line">{{
+          'account.amountDue'
+            | translate: { amount: inv.amount_due | money: currency() : !!inv.currency }
+        }}</span>
+      }
     </div>
     <div class="kpi">
       <small>{{ 'checkout.discounts' | translate }}</small>
-      <b>{{ discounts() | money: 'EGP' : false }}</b>
+      <b>{{ discounts() | money: currency() : !!inv.currency }}</b>
       <span>{{ 'account.discountsBody' | translate }}</span>
     </div>
     <div class="kpi ink">
       <small>{{ 'checkout.payment' | translate }}</small>
       <b class="text">{{ paymentLabel() }}</b>
       <span>
-        @if (inv.payment?.masked_card; as maskedCard) {
+        @if (payments()[0]?.masked_card; as maskedCard) {
           {{ maskedCard }} ·
         }
-        {{ inv.payment?.reference || inv.payment?.status_label || '' }}
+        {{ payments()[0]?.reference || payments()[0]?.status_label || '' }}
       </span>
     </div>
   </div>
+
+  @if (payments().length) {
+    <section class="payments" [attr.aria-label]="'account.payments' | translate">
+      <h2 class="display">{{ 'account.payments' | translate }}</h2>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>{{ 'checkout.payment' | translate }}</th>
+              <th>{{ 'account.method' | translate }}</th>
+              <th>{{ 'account.amount' | translate }}</th>
+              <th>{{ 'account.status' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (payment of payments(); track payment.id) {
+              <tr>
+                <td class="num">
+                  {{ payment.reference || 'PAY-' + payment.id }}<br /><small class="muted">{{
+                    payment.created_at | date: 'd MMM yyyy'
+                  }}</small>
+                </td>
+                <td>
+                  {{ payment.provider_label ?? payment.provider }}
+                  @if (payment.masked_card) {
+                    · {{ payment.masked_card }}
+                  }
+                </td>
+                <td>
+                  {{
+                    payment.amount
+                      | money: payment.currency ?? currency() : !!(payment.currency ?? inv.currency)
+                  }}
+                </td>
+                <td>
+                  <app-status-badge
+                    [tone]="paymentTone(payment.status)"
+                    [label]="
+                      payment.status_label ??
+                      ('checkout.paymentStatus.' + paymentStatusKey(payment.status) | translate)
+                    "
+                  />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
 
   <app-invoice-payment-action [invoiceId]="inv.id" />
 
@@ -142,7 +228,9 @@
     <app-skeleton kind="line" />
   } @else if (notesFailed()) {
     <p role="alert">{{ 'account.creditNotesLoadFailed' | translate }}</p>
-    <button type="button" class="btn sm" (click)="retryCreditNotes()">{{ 'account.retryOrders' | translate }}</button>
+    <button type="button" class="btn sm" (click)="retryCreditNotes()">
+      {{ 'account.retryOrders' | translate }}
+    </button>
   } @else {
     @for (note of creditNotes(); track note.id) {
       <div class="ticket">

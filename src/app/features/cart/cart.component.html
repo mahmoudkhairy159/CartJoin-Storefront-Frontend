@@ -11,6 +11,11 @@
       @if (canRetryCheckout()) {
         <a class="btn" routerLink="/checkout">{{ 'purchaseAvailability.retry' | translate }}</a>
       }
+      @if (resumedInvoiceId(); as invoiceId) {
+        <a class="btn ghost" [routerLink]="['/checkout/confirm', invoiceId]">
+          {{ 'checkout.openPlacedInvoice' | translate }}
+        </a>
+      }
       <a class="btn ghost" routerLink="/shop">{{ 'cart.continueShopping' | translate }}</a>
     </app-empty-state>
   </div>
@@ -92,7 +97,7 @@
                       <p class="muted">{{ 'flash.live' | translate }}</p>
                     }
                     @if (offer.reason; as reason) {
-                      <p class="muted">{{ ('flash.reasons.' + reason) | translate }}</p>
+                      <p class="muted">{{ 'flash.reasons.' + reason | translate }}</p>
                     }
                   }
                   @for (issue of item.issues ?? []; track issue.code) {
@@ -163,11 +168,32 @@
             <button
               type="submit"
               class="btn ghost"
-              [disabled]="giftCardBusy() || !giftCardControl.value.trim()"
+              [disabled]="giftCardBusy() || !giftCardControl.value.trim() || giftCardAmountControl.invalid"
             >
               {{ 'cart.redeem' | translate }}
             </button>
           </div>
+          <label for="cart-gift-amount">{{
+            'cart.giftCardAmount' | translate: { amount: giftCardRemaining() | money: currency() }
+          }}</label>
+          <input
+            id="cart-gift-amount"
+            [formControl]="giftCardAmountControl"
+            inputmode="decimal"
+            autocomplete="off"
+            [attr.aria-invalid]="giftCardAmountControl.invalid && giftCardAmountControl.touched"
+            [attr.aria-describedby]="giftCardAmountControl.invalid && giftCardAmountControl.touched ? 'cart-gift-amount-error' : null"
+          />
+          @if (giftCardAmountControl.invalid && giftCardAmountControl.touched) {
+            <p id="cart-gift-amount-error" class="app-field-error" role="alert">
+              {{
+                (giftCardAmountControl.hasError('exceedsRemaining')
+                  ? 'cart.giftCardAmountTooMuch'
+                  : 'cart.giftCardAmountInvalid'
+                ) | translate: { amount: giftCardRemaining() | money: currency() }
+              }}
+            </p>
+          }
         </form>
         @for (application of basket.gift_card_applications ?? []; track application.id) {
           <div class="applied">
@@ -214,7 +240,9 @@
               ></button>
             </div>
           @if (wallet?.spend_limit_percent != null && wallet!.spend_limit_percent! < 100) {
-            <small>{{ 'cart.walletLimit' | translate: { percent: wallet!.spend_limit_percent } }}</small>
+            <small>{{
+              'cart.walletLimit' | translate: { percent: wallet!.spend_limit_percent }
+            }}</small>
           }
         } @else if (previewFailed()) {
           <button type="button" class="btn ghost" (click)="previewRefresh.update(increment)">{{ 'walletOps.retry' | translate }}</button>

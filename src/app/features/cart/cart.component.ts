@@ -29,6 +29,7 @@ import { LoyaltyRedemptionPreview, WalletPreview } from '@domain/models/money-lo
 import { EmptyStateComponent, PhotoComponent, SkeletonComponent } from '@shared/components';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { CouponEditorComponent } from '../commerce-common/coupon-editor/coupon-editor.component';
+import { giftCardAmountValidators, toDecimalString } from '../commerce-common/gift-card-amount';
 import { IconComponent } from '@shared/icons';
 
 /**
@@ -71,14 +72,16 @@ export class CartComponent implements OnDestroy {
   private readonly clock = setInterval(() => this.now.set(Date.now()), 30_000);
 
   readonly store = inject(CartStore);
-  readonly canRetryCheckout = inject(CheckoutStore).canRetry;
+  readonly checkoutStore = inject(CheckoutStore);
+  readonly canRetryCheckout = this.checkoutStore.canRetry;
+  readonly resumedInvoiceId = this.checkoutStore.resumedInvoiceId;
   readonly wishlist = inject(WishlistStore);
 
   readonly cart = this.store.cart;
   readonly groups = this.store.vendorGroups;
   readonly loading = computed(() => this.store.loading() && !this.cart());
   readonly isEmpty = computed(() => !this.loading() && this.store.items().length === 0);
-  readonly currency = computed(() => this.cart()?.currency ?? 'EGP');
+  readonly currency = computed(() => this.cart()?.currency);
   /** The cart's own currency id — the wallet/loyalty previews are cart-scoped. */
   readonly currencyId = computed(() => this.cart()?.currency_id ?? null);
   readonly threshold = computed(
@@ -113,10 +116,28 @@ export class CartComponent implements OnDestroy {
 
   /* ---------- gift card ---------- */
   readonly giftCardControl: FormControl<string> = this.fb.control('');
+  readonly giftCardAmountControl: FormControl<string> = this.fb.control('', {
+    validators: [giftCardAmountValidators(() => this.giftCardRemaining())],
+  });
   readonly giftCardBusy = signal(false);
+  /** Payable amount a new gift card can still cover (gross minus applied tenders). */
+  readonly giftCardRemaining = computed(() =>
+    maxMoney(
+      '0.00',
+      subMoney(
+        this.cart()?.grand_total,
+        addMoney(
+          this.cart()?.wallet_tender_total ?? this.cart()?.wallet_applied,
+          this.cart()?.loyalty_discount_total ?? this.cart()?.loyalty_redemption?.value,
+          this.giftCardTotal(),
+        ),
+      ),
+    ),
+  );
 
   /* ---------- wallet & loyalty ---------- */
   private walletIntent: { signature: string; key: string } | null = null;
+  private loyaltyIntent: { signature: string; key: string } | null = null;
   readonly increment = (value: number) => value + 1;
   readonly previewRefresh = signal(0);
   readonly previewFailed = signal(false);
@@ -137,6 +158,18 @@ export class CartComponent implements OnDestroy {
     // basket must never need a manual reload to tell the truth.
     this.store.refresh();
 
+    // The gift-card amount defaults to the remaining payable and follows it
+    // until the shopper edits the field themselves; once edited, the change
+    // still re-runs validation against the new ceiling.
+    effect(() => {
+      const remaining = this.giftCardRemaining();
+      if (this.giftCardAmountControl.pristine) {
+        this.giftCardAmountControl.setValue(remaining);
+      } else {
+        this.giftCardAmountControl.updateValueAndValidity();
+      }
+    });
+
     // Both previews are currency-scoped server-side (WalletPreviewRequest /
     // PreviewLoyaltyRedemptionRequest require currency_id). The cart carries
     // its own currency id, so (re)load the previews whenever the cart's
@@ -148,7 +181,7 @@ export class CartComponent implements OnDestroy {
       this.previewFailed.set(false);
       if (!this.session.isAuthenticated() || !cart?.currency_id) return;
       const sub = this.api.walletPreview(cart.currency_id).subscribe({
-        next: preview => this.walletPreview.set(preview ?? null),
+        next: (preview) => this.walletPreview.set(preview ?? null),
         error: () => this.previewFailed.set(true),
       });
       cleanup(() => sub.unsubscribe());
@@ -212,7 +245,10 @@ export class CartComponent implements OnDestroy {
   }
 
   saveForLater(item: CartItem): void {
-    if (!this.session.isAuthenticated()) { this.toast.show('guest.benefits'); return; }
+    if (!this.session.isAuthenticated()) {
+      this.toast.show('guest.benefits');
+      return;
+    }
     if (!this.wishlist.has(item.variant.id)) {
       this.wishlist.toggle(item.variant.id);
     }
@@ -221,12 +257,16 @@ export class CartComponent implements OnDestroy {
 
   applyGiftCard(): void {
     const code = this.giftCardControl.value.trim();
-    if (!code || this.giftCardBusy()) {
+    const amount = this.giftCardAmountControl.value.trim();
+    if (!code || this.giftCardBusy() || this.giftCardAmountControl.invalid) {
+      if (code) {
+        this.giftCardAmountControl.markAsTouched();
+      }
       return;
     }
     this.giftCardBusy.set(true);
     this.store
-      .apply(this.api.applyGiftCard(code))
+      .apply(this.api.applyGiftCard(code, toDecimalString(amount)))
       .pipe(
         finalize(() => this.giftCardBusy.set(false)),
         takeUntilDestroyed(this.destroyRef),
@@ -234,6 +274,7 @@ export class CartComponent implements OnDestroy {
       .subscribe({
         next: () => {
           this.giftCardControl.setValue('');
+          this.resetGiftCardAmount();
           this.toast.show('cart.giftCardApplied', { tone: 'success' });
         },
         error: (error: unknown) =>
@@ -242,6 +283,13 @@ export class CartComponent implements OnDestroy {
             tone: 'danger',
           }),
       });
+  }
+
+  /** Keep the suggested amount pinned to the server's remaining payable until the shopper edits it. */
+  resetGiftCardAmount(): void {
+    this.giftCardAmountControl.setValue(this.giftCardRemaining(), { emitEvent: true });
+    this.giftCardAmountControl.markAsPristine();
+    this.giftCardAmountControl.markAsUntouched();
   }
 
   removeGiftCard(applicationId: number): void {
@@ -269,8 +317,13 @@ export class CartComponent implements OnDestroy {
       this.store.refresh();
       return;
     }
-    const signature = JSON.stringify([this.cart()?.id, removing ? hold : [preview?.quote_revision, preview?.currency_id, preview?.policy_checksum], removing]);
-    if (signature !== this.walletIntent?.signature) this.walletIntent = { signature, key: crypto.randomUUID() };
+    const signature = JSON.stringify([
+      this.cart()?.id,
+      removing ? hold : [preview?.quote_revision, preview?.currency_id, preview?.policy_checksum],
+      removing,
+    ]);
+    if (signature !== this.walletIntent?.signature)
+      this.walletIntent = { signature, key: crypto.randomUUID() };
     this.walletBusy.set(true);
     const mutation = removing
       ? this.api.removeWallet(hold!, this.walletIntent.key)
@@ -282,9 +335,14 @@ export class CartComponent implements OnDestroy {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: () => { this.walletIntent = null; },
+        next: () => {
+          this.walletIntent = null;
+        },
         error: (error: unknown) => {
-          this.toast.show(serverMessage(error) ?? 'errors.generic', { translate: !serverMessage(error), tone: 'danger' });
+          this.toast.show(serverMessage(error) ?? 'errors.generic', {
+            translate: !serverMessage(error),
+            tone: 'danger',
+          });
           this.store.refresh();
         },
       });
@@ -298,18 +356,42 @@ export class CartComponent implements OnDestroy {
       return;
     }
     this.loyaltyBusy.set(true);
-    const mutation = this.loyaltyOn()
-      ? this.api.removeLoyalty()
-      : this.api.applyLoyalty(this.loyaltyPoints(), this.loyaltyPreview()!.policy_checksum);
+    const removing = this.loyaltyOn();
+    const mutation = removing ? this.api.removeLoyalty() : this.applyLoyaltyWithStableKey();
     this.store
       .apply(mutation)
       .pipe(
         finalize(() => this.loyaltyBusy.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe({ error: () => this.loyaltyError.set(true) });
+      .subscribe({
+        next: () => {
+          if (!removing) this.loyaltyIntent = null;
+        },
+        error: () => this.loyaltyError.set(true),
+      });
   }
 
+  /**
+   * One redemption attempt = one key. `crypto.randomUUID()` is minted when the
+   * attempt starts and reused across retries of the same (cart, points,
+   * checksum) intent; it resets after success or whenever the input changes.
+   */
+  private applyLoyaltyWithStableKey() {
+    const signature = JSON.stringify([
+      this.cart()?.id,
+      this.loyaltyPoints(),
+      this.loyaltyPreview()?.policy_checksum,
+    ]);
+    if (this.loyaltyIntent?.signature !== signature) {
+      this.loyaltyIntent = { signature, key: crypto.randomUUID() };
+    }
+    return this.api.applyLoyalty(
+      this.loyaltyPoints(),
+      this.loyaltyPreview()!.policy_checksum,
+      this.loyaltyIntent.key,
+    );
+  }
 }
 
 function serverMessage(error: unknown): string | null {

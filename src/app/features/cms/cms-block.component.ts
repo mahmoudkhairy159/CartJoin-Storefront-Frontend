@@ -20,7 +20,8 @@ import { cmsHttpUrl, storefrontPath } from './cms-paths';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (imageUrl(); as image) {
-      <img appImage [appImagePlaceholder]="true" [src]="image" [alt]="block().image_alt ?? ''" />
+      <img appImage [appImagePriority]="leading() && format() === 'image_cta'"
+        [appImagePlaceholder]="true" [src]="image" [alt]="block().image_alt ?? ''" />
     }
     @if (block().title) {
       <h2 class="display">{{ block().title }}</h2>
@@ -127,6 +128,7 @@ export class CmsBlockComponent {
   private readonly language = inject(I18nService).language;
 
   readonly block = input.required<ContentBlock>();
+  readonly leading = input(false);
   readonly format = computed(() => {
     const block = this.block();
     return block.format ?? (

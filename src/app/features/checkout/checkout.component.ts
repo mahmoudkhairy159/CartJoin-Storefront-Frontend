@@ -12,7 +12,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  FormControl,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 
@@ -87,9 +92,15 @@ export class CheckoutComponent {
     const address = this.store.shippingAddress();
     const method = this.store.selectedShippingId();
     if (!address?.country || !method) return undefined;
-    return { shipping_method_id: method, shipping_address: {
-      country: address.country, state: address.state, city: address.city, postal_code: address.postal_code,
-    }};
+    return {
+      shipping_method_id: method,
+      shipping_address: {
+        country: address.country,
+        state: address.state,
+        city: address.city,
+        postal_code: address.postal_code,
+      },
+    };
   });
   readonly addressLine = addressLine;
   readonly steps: { n: CheckoutStep; key: string }[] = [
@@ -103,11 +114,14 @@ export class CheckoutComponent {
   readonly applePayAvailable = computed(() => this.applePayDevice() && this.session.isAuthenticated() && this.store.requiresExternalPayment() &&
     this.store.paymentMethods().some(method => method.provider === 'paymob' && method.hosted_methods?.includes('Apple Pay')));
   readonly newAddressForm = createAddressForm(this.fb);
-  readonly contactEmail = new FormControl('', {nonNullable: true, validators: [Validators.email]});
+  readonly contactEmail = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.email],
+  });
   readonly showNewAddress = signal(false);
   readonly saveNewAddress = signal(true);
   readonly savingAddress = signal(false);
-  readonly currency = computed(() => this.cart.cart()?.currency ?? 'EGP');
+  readonly currency = computed(() => this.cart.cart()?.currency);
   readonly walletApplied = computed(() =>
     this.store.quote()?.wallet_tender_total ?? this.cart.cart()?.wallet_applied ?? null,
   );
@@ -118,12 +132,18 @@ export class CheckoutComponent {
     () => this.store.quote()?.coupon_discount ?? this.cart.cart()?.coupon_discount,
   );
   readonly shippingDiscount = computed(
-    () => this.store.quote()?.coupon_shipping_discount ?? this.cart.cart()?.coupon_shipping_discount,
+    () =>
+      this.store.quote()?.coupon_shipping_discount ?? this.cart.cart()?.coupon_shipping_discount,
   );
-  readonly otherDiscount = computed(() => maxMoney(
-    '0.00',
-    subMoney(this.store.quote()?.discount_total ?? this.cart.cart()?.discount_total, this.couponDiscount()),
-  ));
+  readonly otherDiscount = computed(() =>
+    maxMoney(
+      '0.00',
+      subMoney(
+        this.store.quote()?.discount_total ?? this.cart.cart()?.discount_total,
+        this.couponDiscount(),
+      ),
+    ),
+  );
   readonly appliedSummary = computed(() => {
     const basket = this.cart.cart();
     const parts: string[] = [];
@@ -132,28 +152,33 @@ export class CheckoutComponent {
     }
     return parts;
   });
-  readonly pointsToEarn = computed(() => {
-    // TODO(backend): expose earn preview; until then 1 point per 10 currency units (display only).
-    const total = this.cart.cart()?.grand_total ?? '0';
-    return Math.floor(Number(total.split('.')[0] ?? 0) / 10);
-  });
 
   constructor() {
-    effect(onCleanup => {
+    effect((onCleanup) => {
       this.walletRefresh();
       const cart = this.cart.cart();
       const shipping = this.walletShipping();
       this.walletQuote.set(null);
       this.walletError.set(false);
-      if (!this.session.isAuthenticated() || !cart?.currency_id || !shipping || this.store.step() !== 3) return;
+      if (
+        !this.session.isAuthenticated() ||
+        !cart?.currency_id ||
+        !shipping ||
+        this.store.step() !== 3
+      )
+        return;
       const sub = this.cartApi.walletPreview(cart.currency_id, shipping).subscribe({
-        next: quote => this.walletQuote.set(quote ?? null), error: () => this.walletError.set(true),
+        next: (quote) => this.walletQuote.set(quote ?? null),
+        error: () => this.walletError.set(true),
       });
       onCleanup(() => sub.unsubscribe());
     });
     effect(() => {
-      if (!this.session.isAuthenticated() && this.storefront.settings()?.guest_checkout_enabled === false) {
-        void this.router.navigate(['/auth/sign-in'], {queryParams: {returnUrl: '/checkout'}});
+      if (
+        !this.session.isAuthenticated() &&
+        this.storefront.settings()?.guest_checkout_enabled === false
+      ) {
+        void this.router.navigate(['/auth/sign-in'], { queryParams: { returnUrl: '/checkout' } });
       }
     });
     if (!this.session.isAuthenticated()) {
@@ -163,7 +188,8 @@ export class CheckoutComponent {
     this.store.loadAddresses();
     this.store.loadPaymentMethods();
     afterNextRender(() => {
-      const device = (window as Window & {ApplePaySession?: {canMakePayments(): boolean}}).ApplePaySession;
+      const device = (window as Window & { ApplePaySession?: { canMakePayments(): boolean } })
+        .ApplePaySession;
       this.applePayDevice.set(window.isSecureContext && !!device?.canMakePayments());
       if (this.cart.cart() && this.cart.items().length === 0 && !this.store.canRetry()) {
         void this.router.navigate(['/cart']);
@@ -176,23 +202,49 @@ export class CheckoutComponent {
     return current === step ? 'active' : current > step ? 'done' : 'next';
   }
 
-  refreshWallet(): void { this.walletRefresh.update(value => value + 1); }
+  refreshWallet(): void {
+    this.walletRefresh.update((value) => value + 1);
+  }
 
   changeWallet(remove: boolean): void {
     const cart = this.cart.cart();
     const shipping = this.walletShipping();
     const quote = this.walletQuote();
-    if (!cart || !shipping || this.walletBusy() || this.store.submitting() || this.store.canRetry()) return;
+    if (!cart || !shipping || this.walletBusy() || this.store.submitting() || this.store.canRetry())
+      return;
     if (remove ? !cart.wallet_hold_public_id : !quote?.eligible) return;
-    const signature = JSON.stringify([cart.id, remove, cart.wallet_hold_public_id, remove ? null : [shipping, quote?.quote_revision, quote?.policy_checksum]]);
-    if (this.walletIntent?.signature !== signature) this.walletIntent = {signature, key: crypto.randomUUID()};
-    const request = remove ? this.cartApi.removeWallet(cart.wallet_hold_public_id!, this.walletIntent.key)
+    const signature = JSON.stringify([
+      cart.id,
+      remove,
+      cart.wallet_hold_public_id,
+      remove ? null : [shipping, quote?.quote_revision, quote?.policy_checksum],
+    ]);
+    if (this.walletIntent?.signature !== signature)
+      this.walletIntent = { signature, key: crypto.randomUUID() };
+    const request = remove
+      ? this.cartApi.removeWallet(cart.wallet_hold_public_id!, this.walletIntent.key)
       : this.cartApi.applyWallet(quote!, this.walletIntent.key, shipping);
     this.walletBusy.set(true);
-    this.cart.apply(request).pipe(finalize(() => this.walletBusy.set(false)), takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => { this.walletIntent = undefined; this.store.refreshShipping(); },
-      error: error => { this.toast.show(error.error?.message || 'checkout.quoteChanged', {translate: !error.error?.message, tone: 'danger'}); this.cart.refresh(); this.refreshWallet(); },
-    });
+    this.cart
+      .apply(request)
+      .pipe(
+        finalize(() => this.walletBusy.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => {
+          this.walletIntent = undefined;
+          this.store.refreshShipping();
+        },
+        error: (error) => {
+          this.toast.show(error.error?.message || 'checkout.quoteChanged', {
+            translate: !error.error?.message,
+            tone: 'danger',
+          });
+          this.cart.refresh();
+          this.refreshWallet();
+        },
+      });
   }
 
   pickAddress(address: CustomerAddress): void {
@@ -205,7 +257,10 @@ export class CheckoutComponent {
   }
 
   deliverHere(): void {
-    if (this.contactEmail.invalid) { this.contactEmail.markAsTouched(); return; }
+    if (this.contactEmail.invalid) {
+      this.contactEmail.markAsTouched();
+      return;
+    }
     this.store.contactEmail.set(this.contactEmail.value);
     if (this.showNewAddress()) {
       const form = this.addressForm();
@@ -318,12 +373,13 @@ export class CheckoutComponent {
       this.toast.show('checkout.mustAgree', { tone: 'danger' });
       return;
     }
-    if (!retry && (
-      this.couponBusy() ||
-      this.store.shippingLoading() ||
-      !this.store.selectedShipping() ||
-      this.store.quote()?.coupon_reason_code
-    )) {
+    if (
+      !retry &&
+      (this.couponBusy() ||
+        this.store.shippingLoading() ||
+        !this.store.selectedShipping() ||
+        this.store.quote()?.coupon_reason_code)
+    ) {
       return;
     }
     this.store
@@ -352,9 +408,20 @@ export class CheckoutComponent {
           }
           const message = (error as { error?: { message?: string } } | null)?.error?.message;
           const status = (error as { status?: number } | null)?.status;
-          const fields = (error as { error?: { errors?: Record<string, unknown> } } | null)?.error?.errors;
-          if (status === 409 && Array.isArray(fields) && fields.some(code =>
-            ['wallet-policy-stale', 'wallet-hold-expired', 'wallet-hold-terminal', 'wallet-tender-mismatch'].includes(code))) {
+          const fields = (error as { error?: { errors?: Record<string, unknown> } } | null)?.error
+            ?.errors;
+          if (
+            status === 409 &&
+            Array.isArray(fields) &&
+            fields.some((code) =>
+              [
+                'wallet-policy-stale',
+                'wallet-hold-expired',
+                'wallet-hold-terminal',
+                'wallet-tender-mismatch',
+              ].includes(code),
+            )
+          ) {
             this.store.agreed.set(false);
             this.cart.refresh();
             this.store.refreshShipping();

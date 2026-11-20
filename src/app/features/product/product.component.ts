@@ -325,7 +325,9 @@ export class ProductComponent {
   });
   readonly maxQuantity = computed(() => Math.min(this.stockLeft() ?? 1000, 1000));
   readonly quantityBreaks = computed(() =>
-    (this.buyerQuote()?.quantity_breaks ?? []).filter((tier) => tier.min_quantity <= this.maxQuantity()),
+    (this.buyerQuote()?.quantity_breaks ?? []).filter(
+      (tier) => tier.min_quantity <= this.maxQuantity(),
+    ),
   );
 
   selectQuantityBreak(minimum: number): void {
@@ -756,7 +758,8 @@ export class ProductComponent {
   private refreshBanners(): void {
     const product = this.product();
     if (!product) return;
-    this.catalog.product(product.slug, new HttpContext().set(SILENT_BACKGROUND_REQUEST, true))
+    this.catalog
+      .product(product.slug, new HttpContext().set(SILENT_BACKGROUND_REQUEST, true))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (fresh) => {
@@ -788,6 +791,9 @@ export class ProductComponent {
       this.selectedSize.set(null);
       this.quantity.set(1);
       this.questions.set([]);
+      this.reviewRequest?.unsubscribe();
+      this.reviewsLoading.set(false);
+      this.moreReviews.set(false);
       this.reviews.set([]);
       this.summary.set(null);
       this.boughtTogether.set([]);
@@ -863,14 +869,12 @@ export class ProductComponent {
 
   private loadReviews(productId: number, filter: ReviewFilter, pageNumber = 1): void {
     this.reviewRequest?.unsubscribe();
-    if (pageNumber === 1) {
-      this.moreReviews.set(false);
-      this.reviews.set([]);
-    }
     this.reviewsLoading.set(true);
     this.reviewRequest = this.catalog
       .reviews(productId, {
         rating: filter === 'five' ? 5 : undefined,
+        maximumRating: filter === 'critical' ? 3 : undefined,
+        hasPhotos: filter === 'photos' ? true : undefined,
         isVerifiedPurchase: filter === 'verified' ? true : undefined,
         page: pageNumber,
         per_page: 10,
@@ -878,13 +882,9 @@ export class ProductComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (page) => {
-          let list = page.items;
-          if (filter === 'photos') {
-            list = list.filter((r) => (r.images?.length ?? 0) > 0);
-          } else if (filter === 'critical') {
-            list = list.filter((r) => r.rating <= 3);
-          }
-          this.reviews.update((previous) => (pageNumber === 1 ? list : [...previous, ...list]));
+          this.reviews.update((previous) =>
+            pageNumber === 1 ? page.items : [...previous, ...page.items],
+          );
           this.reviewsPage = page.pagination.current_page;
           this.moreReviews.set(this.reviewsPage < page.pagination.last_page);
           this.reviewsTotal.set(page.pagination.total);
