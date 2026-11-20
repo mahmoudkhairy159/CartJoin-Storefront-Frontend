@@ -649,8 +649,8 @@ export class PaletteComponent {
       {
         id: 'act-language',
         kind: 'action',
-        title: t('palette.action.language'),
-        icon: 'languages',
+        title: t('nav.switchLanguage'),
+        icon: 'globe',
         hint: 'palette.hintAction',
         run: () => this.i18n.toggle(),
       },

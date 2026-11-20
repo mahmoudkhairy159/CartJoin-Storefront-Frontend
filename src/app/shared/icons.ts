@@ -31,6 +31,7 @@ export const ICON_GLYPHS = {
   gift: 'ri-gift-line',
   heart: 'ri-heart-3-line',
   'heart-fill': 'ri-heart-3-fill',
+  globe: 'ri-global-line',
   home: 'ri-home-5-line',
   house: 'ri-home-5-line',
   image: 'ri-image-line',

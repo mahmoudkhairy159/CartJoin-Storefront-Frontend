@@ -1,0 +1,14 @@
+{
+  "nav": {
+    "switchLanguage": "التبديل إلى الإنجليزية",
+    "switchingLanguage": "جارٍ تغيير اللغة"
+  },
+  "home": {
+    "railPrevious": "المنتجات السابقة",
+    "railNext": "المنتجات التالية",
+    "railLoadingMore": "جارٍ تحميل المزيد من المنتجات",
+    "newestRail": "وصل حديثًا، مرّر أفقيًا",
+    "visitStore": "زيارة المتجر",
+    "productsCount": "{{count}} منتج"
+  }
+}

@@ -3,15 +3,41 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Banner } from '@domain/models/storefront.model';
+import { IconComponent } from '@shared/icons';
 
 @Component({
   selector: 'app-storefront-banner',
-  imports: [AppImageComponent, NgTemplateOutlet, TranslatePipe],
+  imports: [AppImageComponent, NgTemplateOutlet, TranslatePipe, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-template #content>
+      @if (title() || banner().subtitle || banner().description || destination()) {
+        <div class="banner-body">
+          <div class="banner-copy">
+            @if (title(); as heading) {
+              @if (primary()) {
+                <h1 class="display">{{ heading }}</h1>
+              } @else {
+                <h2 class="display">{{ heading }}</h2>
+              }
+            }
+            @if (banner().subtitle; as subtitle) {
+              <p class="banner-subtitle">{{ subtitle }}</p>
+            }
+            @if (banner().description; as description) {
+              <p class="banner-description">{{ description }}</p>
+            }
+          </div>
+          @if (destination()) {
+            <span class="btn banner-cta" [class.ghost]="!primary()">
+              {{ 'common.viewPromotion' | translate }}
+              <app-icon name="arrow-right" />
+            </span>
+          }
+        </div>
+      }
       @if (image(); as url) {
-        <picture>
+        <picture class="banner-media">
           @if (mobileImage(); as mobileUrl) {
             <source media="(max-width: 767.98px)" [attr.srcset]="mobileSrcset() ?? mobileUrl"
               [attr.sizes]="mobileSrcset() ? '100vw' : null" />
@@ -19,31 +45,11 @@ import { Banner } from '@domain/models/storefront.model';
           <img appImage [appImagePriority]="primary()" [appImagePlaceholder]="true"
             [src]="url"
             [appImageSources]="imageSources()"
-            appImageSizes="(max-width: 1000px) 100vw, 1280px"
+            appImageSizes="(max-width: 767.98px) 100vw, 640px"
             [alt]="imageAlt()"
             (appImageFailed)="retryOriginal($event)"
           />
         </picture>
-      }
-      @if (title() || banner().subtitle || banner().description || destination()) {
-        <div class="banner-copy">
-          @if (title(); as heading) {
-            @if (primary()) {
-              <h1 class="display">{{ heading }}</h1>
-            } @else {
-              <h2 class="display">{{ heading }}</h2>
-            }
-          }
-          @if (banner().subtitle; as subtitle) {
-            <p class="banner-subtitle">{{ subtitle }}</p>
-          }
-          @if (banner().description; as description) {
-            <p>{{ description }}</p>
-          }
-          @if (destination()) {
-            <span class="banner-action">{{ 'common.viewPromotion' | translate }}</span>
-          }
-        </div>
       }
     </ng-template>
 
@@ -65,25 +71,44 @@ import { Banner } from '@domain/models/storefront.model';
     }
   `,
   styles: `
+    /* Promotion card: hairline frame on the surface step. With artwork the
+       copy sits on the inline-start and the tenant's own image fills the
+       inline-end; without artwork the card stays compact (copy + action on
+       one band), never an empty half. Layout follows the card's own width
+       (container query), so it works full-bleed and in the promo grid. */
     :host {
       display: block;
       min-width: 0;
+      container-type: inline-size;
     }
 
     .banner {
-      display: block;
+      --banner-pad: var(--cj-space-2);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
       height: 100%;
       overflow: hidden;
-      border: 1px solid var(--hairline);
+      border: 1px solid var(--border);
       border-radius: var(--radius-md);
       background: var(--surface);
       color: var(--ink);
       text-decoration: none;
+      transition: border-color var(--dur-fast) var(--ease);
     }
 
-    a.banner:hover .banner-action {
-      text-decoration: underline;
-      text-underline-offset: 0.2em;
+    a.banner:hover {
+      border-color: var(--control);
+    }
+
+    a.banner:hover .banner-cta {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    a.banner:hover .banner-cta.ghost {
+      background: var(--surface);
+      border-color: var(--control);
     }
 
     a.banner:focus-visible {
@@ -91,41 +116,21 @@ import { Banner } from '@domain/models/storefront.model';
       outline-offset: 2px;
     }
 
-    a.banner {
-      transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
-    }
-
-    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-      a.banner:hover {
-        transform: translateY(-2px);
-        box-shadow: var(--shadow-1);
-      }
-    }
-
-    picture,
-    img {
-      display: block;
-      inline-size: 100%;
-    }
-
-    img {
-      aspect-ratio: 2 / 1;
-      object-fit: contain;
-    }
-
-    .banner-primary img {
-      aspect-ratio: 3 / 1;
+    .banner-body {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: var(--cj-space-6);
+      padding: var(--cj-space-6);
+      min-width: 0;
     }
 
     .banner-copy {
       display: grid;
-      gap: 8px;
-      padding: clamp(16px, 2vw, 32px);
+      gap: var(--cj-space-3);
+      max-inline-size: 60ch;
       overflow-wrap: anywhere;
-    }
-
-    .banner-primary.banner-text-only .banner-copy {
-      padding-block: clamp(32px, 6vw, 96px);
     }
 
     h1,
@@ -134,34 +139,101 @@ import { Banner } from '@domain/models/storefront.model';
       margin: 0;
     }
 
-    h1 {
-      font-size: clamp(var(--cj-text-4xl), 5vw, var(--cj-text-6xl));
+    h1,
+    h2 {
+      color: var(--ink);
+      line-height: var(--cj-leading-tight);
       text-wrap: balance;
+    }
+
+    h1 {
+      font-size: clamp(var(--cj-text-4xl), 1.75rem + 2.4cqi, var(--cj-text-5xl));
     }
 
     h2 {
-      font-size: clamp(var(--cj-text-2xl), 2.5vw, var(--cj-text-3xl));
-      text-wrap: balance;
+      font-size: clamp(var(--cj-text-2xl), 1.25rem + 2cqi, var(--cj-text-4xl));
     }
 
-    p {
+    .banner-subtitle {
+      font-size: var(--cj-text-lg);
+      line-height: var(--cj-leading-snug);
+      color: var(--muted);
+      text-wrap: pretty;
+    }
+
+    .banner-description {
+      font-size: var(--cj-text-base);
+      line-height: var(--cj-leading-relaxed);
       color: var(--text);
       text-wrap: pretty;
     }
 
-    .banner-subtitle {
-      font-weight: 600;
+    .banner-cta {
+      min-height: var(--cj-size-touch);
+      pointer-events: none;
     }
 
-    .banner-action {
-      margin-block-start: 4px;
-      color: var(--accent-text);
-      font-weight: 600;
+    .banner-primary .banner-cta {
+      min-height: var(--cj-size-control-lg);
     }
 
-    @media (max-width: 767.98px) {
-      .banner-primary img {
+    .banner-media {
+      display: block;
+      order: -1;
+      padding: var(--banner-pad) var(--banner-pad) 0;
+      min-width: 0;
+    }
+
+    img {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      /* nested radius: outer card radius minus the inset, never under 4px */
+      border-radius: max(var(--radius-xs), calc(var(--radius-md) - var(--banner-pad)));
+      background: var(--sunken);
+    }
+
+    /* Split: copy inline-start, artwork inline-end. */
+    @container (min-width: 40rem) {
+      .banner:not(.banner-text-only) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: stretch;
+      }
+      .banner-media {
+        order: 0;
+        padding: var(--banner-pad);
+        padding-inline-start: 0;
+      }
+      .banner-body {
+        padding: var(--cj-space-8);
+      }
+      img {
         aspect-ratio: 4 / 3;
+      }
+      .banner-primary img {
+        aspect-ratio: 3 / 2;
+      }
+    }
+
+    /* Wide card without artwork: copy and action share one compact band. */
+    @container (min-width: 48rem) {
+      .banner-text-only .banner-body {
+        flex-direction: row;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: var(--cj-space-10);
+        padding: var(--cj-space-8) var(--cj-space-10);
+      }
+      .banner-text-only .banner-cta {
+        flex: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .banner {
+        transition: none;
       }
     }
   `,

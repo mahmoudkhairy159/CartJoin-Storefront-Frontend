@@ -23,6 +23,7 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatedTitleStrategy } from '@core/i18n/translated-title.strategy';
 import { authTokenInterceptor } from '@core/interceptors/auth-token.interceptor';
 import { errorInterceptor } from '@core/interceptors/error.interceptor';
+import { httpActivityInterceptor } from '@core/interceptors/http-activity';
 import { localeInterceptor } from '@core/interceptors/locale.interceptor';
 import { tenantIdentityInterceptor } from '@core/interceptors/tenant-identity.interceptor';
 import { ThemeService } from '@core/preferences/theme.service';
@@ -57,6 +58,7 @@ export const appConfig: ApplicationConfig = {
         authTokenInterceptor,
         localeInterceptor,
         errorInterceptor,
+        httpActivityInterceptor,
       ]),
     ),
     provideTranslateService({

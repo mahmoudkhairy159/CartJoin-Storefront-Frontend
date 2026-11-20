@@ -59,12 +59,29 @@ interface Department {
 interface MaisonRow {
   id: number;
   name: string;
+  /** Up to two initials for the monogram when there is no usable logo. */
+  initials: string;
   slug: string | null;
   logo: string | null;
   tag: string | null;
   rating: number | null;
   count: number | null;
   since: string | null;
+}
+
+/** Page size of the new-arrivals rail (`GET storefront/products?sort=newest`). */
+const NEWEST_PAGE_SIZE = 8;
+
+/** Up to two initials from a vendor name ("Nile Supplies" → "NS"). */
+export function vendorInitials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => Array.from(word)[0] ?? '')
+    .join('')
+    .toLocaleUpperCase();
 }
 
 type EditorialSection = Extract<StorefrontSectionKey, 'chapters' | 'ribbon' | 'quote' | 'story'>;
@@ -177,6 +194,18 @@ export class HomeComponent {
   );
   readonly newest = signal<Product[]>([]);
   readonly newestLoading = signal(true);
+  /** Next page of the new-arrivals rail is being fetched (skeleton tiles at the end). */
+  readonly newestLoadingMore = signal(false);
+  private readonly newestPage = signal(1);
+  private readonly newestLastPage = signal(1);
+  readonly newestHasMore = computed(() => this.newestPage() < this.newestLastPage());
+  /** Scroll position of the rail, for the arrow states. */
+  readonly railAtStart = signal(true);
+  readonly railAtEnd = signal(false);
+  /** The next arrow is off only at the true end: scrolled to the end with no page left. */
+  readonly railNextDisabled = computed(
+    () => this.railAtEnd() && !this.newestHasMore() && !this.newestLoadingMore(),
+  );
   readonly flash = signal<FlashSale | null>(null);
   readonly trending = signal<RecommendedProduct[]>([]);
   readonly apiVendors = signal<MaisonRow[] | null>(null);
@@ -197,7 +226,13 @@ export class HomeComponent {
       .map((vendor) => this.rowFromSummary(vendor));
   });
 
-  /** Logos that failed to load swap to the neutral media fallback. */
+  /** Layout by count: one featured card, a few equal columns, or a grid. */
+  readonly vendorLayout = computed<'single' | 'few' | 'many'>(() => {
+    const count = this.maisons().length;
+    return count <= 1 ? 'single' : count <= 3 ? 'few' : 'many';
+  });
+
+  /** Logos that failed to load swap to the vendor monogram. */
   readonly brokenLogos = signal<ReadonlySet<number>>(new Set());
 
   /**
@@ -302,11 +337,67 @@ export class HomeComponent {
   /* ---------- events ---------- */
   scrollRail(direction: 1 | -1): void {
     const rail = this.railRef()?.nativeElement;
+    if (!rail) return;
+    if (direction === 1 && this.railAtEnd() && this.newestHasMore()) {
+      this.loadMoreNewest();
+    }
     const rtl = document.documentElement.dir === 'rtl';
     const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    rail?.scrollBy({
+    rail.scrollBy({
       left: direction * (rtl ? -1 : 1) * rail.clientWidth * 0.8,
       behavior: reduce ? 'auto' : 'smooth',
+    });
+  }
+
+  /** Track the rail position; fetch the next page when the end is near. */
+  onRailScroll(): void {
+    const rail = this.railRef()?.nativeElement;
+    if (!rail) return;
+    // RTL scrollLeft runs 0 → negative, so measure distances on its magnitude.
+    const offset = Math.abs(rail.scrollLeft);
+    const remaining = rail.scrollWidth - rail.clientWidth - offset;
+    this.railAtStart.set(offset < 4);
+    this.railAtEnd.set(remaining < 4);
+    if (remaining < rail.clientWidth) {
+      this.loadMoreNewest();
+    }
+  }
+
+  loadMoreNewest(): void {
+    if (this.newestLoading() || this.newestLoadingMore() || !this.newestHasMore()) return;
+    const page = this.newestPage() + 1;
+    this.newestLoadingMore.set(true);
+    this.catalog
+      .products({ sort: 'newest', per_page: NEWEST_PAGE_SIZE, page })
+      .pipe(takeUntil(this.reloadSections), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          const seen = new Set(this.newest().map((product) => product.id));
+          this.newest.update((items) => [
+            ...items,
+            ...result.items.filter((product) => !seen.has(product.id)),
+          ]);
+          this.newestPage.set(result.pagination.current_page || page);
+          this.newestLastPage.set(result.pagination.last_page || page);
+          this.newestLoadingMore.set(false);
+          this.syncRailSoon();
+        },
+        error: () => {
+          // Stop paging on failure; the error interceptor already toasted.
+          this.newestLastPage.set(this.newestPage());
+          this.newestLoadingMore.set(false);
+        },
+      });
+  }
+
+  /** Re-measure the rail after new tiles render. */
+  private syncRailSoon(): void {
+    setTimeout(() => {
+      const rail = this.railRef()?.nativeElement;
+      if (!rail) return;
+      const remaining = rail.scrollWidth - rail.clientWidth - Math.abs(rail.scrollLeft);
+      this.railAtStart.set(Math.abs(rail.scrollLeft) < 4);
+      this.railAtEnd.set(remaining < 4);
     });
   }
 
@@ -366,13 +457,19 @@ export class HomeComponent {
 
     if (visible('newest') || visible('featured') || visible('makers')) {
       this.newestLoading.set(true);
+      this.newestLoadingMore.set(false);
+      this.newestPage.set(1);
+      this.newestLastPage.set(1);
       this.catalog
-        .products({ sort: 'newest', per_page: 8 })
+        .products({ sort: 'newest', per_page: NEWEST_PAGE_SIZE, page: 1 })
         .pipe(takeUntil(this.reloadSections), takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: (page) => {
             this.newest.set(page.items);
+            this.newestPage.set(page.pagination.current_page || 1);
+            this.newestLastPage.set(page.pagination.last_page || 1);
             this.newestLoading.set(false);
+            this.syncRailSoon();
           },
           error: () => this.newestLoading.set(false),
         });
@@ -402,10 +499,11 @@ export class HomeComponent {
               page.items.slice(0, 6).map((vendor) => ({
                 id: vendor.id,
                 name: vendor.name,
+                initials: vendorInitials(vendor.name),
                 slug: vendor.slug ?? null,
                 logo: vendor.logo_url || null,
                 tag: vendor.description?.trim() || null,
-                rating: vendor.rating ?? null,
+                rating: vendor.rating ? Number(vendor.rating) : null,
                 count: vendor.products_count ?? null,
                 since: vendor.approved_since
                   ? new Date(vendor.approved_since).getFullYear().toString()
@@ -453,6 +551,7 @@ export class HomeComponent {
     return {
       id: vendor.id,
       name: vendor.name,
+      initials: vendorInitials(vendor.name),
       slug: vendor.slug ?? null,
       logo: vendor.logo_url || null,
       tag: null,

@@ -43,7 +43,9 @@
     "home": "الرئيسية",
     "saved": "المحفوظات",
     "me": "حسابي",
-    "menu": "القائمة"
+    "menu": "القائمة",
+    "switchLanguage": "التبديل إلى الإنجليزية",
+    "switchingLanguage": "جارٍ تغيير اللغة"
   },
   "common": {
     "viewPromotion": "عرض الحملة",
@@ -570,7 +572,13 @@
         "body": ""
       }
     },
-    "meetMakers": "عرض البائعين"
+    "meetMakers": "عرض البائعين",
+    "railPrevious": "المنتجات السابقة",
+    "railNext": "المنتجات التالية",
+    "railLoadingMore": "جارٍ تحميل المزيد من المنتجات",
+    "newestRail": "وصل حديثًا، مرّر أفقيًا",
+    "visitStore": "زيارة المتجر",
+    "productsCount": "{{count}} منتج"
   },
   "shop": {
     "title": "المتجر",

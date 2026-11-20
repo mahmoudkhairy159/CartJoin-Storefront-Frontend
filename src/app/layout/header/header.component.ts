@@ -21,11 +21,12 @@ import { CmsMenuComponent } from '../cms-menu/cms-menu.component';
 import { CartBumpDirective } from '@shared/effects/cart-bump.directive';
 import { PaletteService } from '../palette/palette.service';
 import { IconComponent } from '@shared/icons';
+import { LanguageSwitchComponent } from '@shared/components/language-switch/language-switch.component';
 
 /** Storefront navigation, tenant logo, search, account, language, theme and cart. */
 @Component({
   selector: 'app-header',
-  imports: [AppImageComponent, RouterLink, RouterLinkActive, TranslatePipe, IconComponent, CartBumpDirective, CmsMenuComponent],
+  imports: [AppImageComponent, RouterLink, RouterLinkActive, TranslatePipe, IconComponent, CartBumpDirective, CmsMenuComponent, LanguageSwitchComponent],
   host: {
     '(document:click)': 'onDocumentClick($event)',
     '(document:keydown.escape)': 'closeMenus()',
@@ -79,6 +80,7 @@ import { IconComponent } from '@shared/icons';
           }
         </a>
 
+        <app-language-switch class="mobile-lang" />
         <a
           class="icon-btn mobile-cart"
           routerLink="/cart"
@@ -112,19 +114,7 @@ import { IconComponent } from '@shared/icons';
             <span class="ph">{{ 'nav.search' | translate }}</span>
             <kbd>{{ searchKbd }}</kbd>
           </button>
-          <button
-            type="button"
-            class="icon-btn tool lang"
-            (click)="i18n.toggle()"
-            [attr.title]="'nav.language' | translate"
-          >
-            <app-icon name="languages" />
-            @if (i18n.language() === 'en') {
-              <span class="tool-label" lang="ar">العربية</span>
-            } @else {
-              <span class="tool-label" lang="en">English</span>
-            }
-          </button>
+          <app-language-switch class="desk-lang" />
           <button
             type="button"
             class="icon-btn tool"
@@ -376,8 +366,12 @@ import { IconComponent } from '@shared/icons';
     }
     .menu-toggle,
     .mobile-cart,
+    .mobile-lang,
     .mobile-cms {
       display: none;
+    }
+    .desk-lang {
+      margin-inline: var(--cj-space-1);
     }
     @media (max-width: 1279.98px) {
       .search {
@@ -405,6 +399,10 @@ import { IconComponent } from '@shared/icons';
       }
       .logo {
         margin-inline-end: auto;
+      }
+      .mobile-lang {
+        display: inline-flex;
+        order: 2;
       }
       .mobile-cart {
         display: inline-flex;
@@ -460,7 +458,8 @@ import { IconComponent } from '@shared/icons';
         padding-inline: var(--cj-space-3);
         border-color: var(--hairline);
       }
-      .menu-open .cart-tool {
+      .menu-open .cart-tool,
+      .menu-open .desk-lang {
         display: none;
       }
       .menu-open .tool-label {

@@ -76,13 +76,33 @@
   }
 }
 
+.sec-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--cj-space-3);
+}
+
+/* "View all": the same quiet link-button on every home rail header. */
+.view-all {
+  min-height: var(--cj-size-touch);
+  white-space: nowrap;
+  app-icon {
+    color: var(--muted);
+  }
+}
+
 .rail-nav {
   display: flex;
   gap: var(--cj-space-2);
   .icon-btn {
     border-color: var(--border);
-    &:hover {
+    &:hover:not(:disabled) {
       border-color: var(--control);
+    }
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+      background: transparent;
     }
   }
 }
@@ -148,9 +168,20 @@
   gap: var(--cj-space-6);
   overflow-x: auto;
   scroll-snap-type: x mandatory;
+  scroll-padding-inline: 0;
   overscroll-behavior-x: contain;
-  scrollbar-width: thin;
-  padding-block-end: var(--cj-space-4);
+  /* No raw browser scrollbar: arrows, swipe, wheel and keyboard scroll it. */
+  scrollbar-width: none;
+  padding-block: var(--cj-space-1) var(--cj-space-4);
+  border-radius: var(--radius-sm);
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
 
   > * {
     scroll-snap-align: start;
@@ -194,29 +225,105 @@
   }
 }
 
-/* ---------- vendors ---------- */
+/* ---------- vendors ----------
+   The layout follows the count: one vendor is a featured horizontal card
+   spanning the row, two or three share equal columns, four and more fall
+   into the same grid rhythm as the product rails. Hover is a surface step. */
 .vendors {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--cj-space-4);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+
+  &[data-layout='single'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  &[data-layout='few'] {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  }
 }
 .vendor {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'av txt'
+    'visit visit';
+  grid-template-rows: 1fr auto;
+  align-items: start;
   gap: var(--cj-space-4);
-  padding: var(--cj-space-5);
   height: 100%;
+  padding: var(--cj-space-5);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--surface);
   color: var(--ink);
   transition:
-    border-color var(--dur-fast) var(--ease),
-    transform var(--dur-fast) var(--ease);
+    background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+
   &:hover {
-    border-color: var(--border);
-    transform: translateY(-2px);
+    background: var(--sunken);
   }
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .av {
+    grid-area: av;
+  }
+  .txt {
+    grid-area: txt;
+  }
+}
+.visit {
+  grid-area: visit;
+  justify-self: start;
+  align-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cj-space-2);
+  min-height: var(--cj-size-touch);
+  margin-block-end: calc(-1 * var(--cj-space-2));
+  font-size: var(--cj-text-md);
+  font-weight: 500;
+  color: var(--text);
+  app-icon {
+    color: var(--muted);
+  }
+}
+.vendor:hover .visit {
+  color: var(--ink);
+}
+/* One vendor: identity · copy · action on one band across the row. */
+.vendors[data-layout='single'] .vendor {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'av txt visit';
+  grid-template-rows: auto;
+  align-items: center;
+  gap: var(--cj-space-6);
+  padding: var(--cj-space-6);
+  .visit {
+    margin: 0;
+  }
+  .tag {
+    max-inline-size: 72ch;
+  }
+}
+.vendors .av {
+  flex: none;
+  width: 56px;
+  height: 56px;
+}
+.av.mono {
+  display: grid;
+  place-items: center;
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font: 600 var(--cj-text-lg) / 1 var(--font-body);
+  letter-spacing: 0;
 }
 /* Brand wall: same card + media cell as vendors, compact. */
 .brands {
@@ -270,6 +377,7 @@
   min-width: 0;
 }
 .nm {
+  font-size: var(--cj-text-base);
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -342,7 +450,6 @@
     grid-auto-columns: minmax(200px, calc((100% - var(--cj-space-4)) / 2));
     gap: var(--cj-space-4);
   }
-  .vendors,
   .brands {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -358,9 +465,23 @@
       flex: 1 1 100%;
     }
   }
-  .catlist,
-  .vendors {
+  .catlist {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .vendors[data-layout='single'] .vendor {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'av txt'
+      'visit visit';
+    grid-template-rows: 1fr auto;
+    gap: var(--cj-space-4);
+    padding: var(--cj-space-5);
+    .visit {
+      margin-block-end: calc(-1 * var(--cj-space-2));
+    }
+  }
+  .sec-actions .view-all {
+    padding-inline: var(--cj-space-3);
   }
   .hrail {
     grid-auto-columns: 72%;

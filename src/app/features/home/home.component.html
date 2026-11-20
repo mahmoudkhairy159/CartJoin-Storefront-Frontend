@@ -75,31 +75,53 @@
     <section class="block" data-home-section="newest" aria-labelledby="home-newest">
       <div class="sec-head">
         <h2 id="home-newest" class="display">{{ 'home.freshTitle1' | translate }}</h2>
-        <div class="rail-nav">
-          <button
-            type="button"
-            class="icon-btn"
-            (click)="scrollRail(-1)"
-            [attr.aria-label]="'common.back' | translate"
-          >
-            <app-icon name="arrow-left" />
-          </button>
-          <button
-            type="button"
-            class="icon-btn"
-            (click)="scrollRail(1)"
-            [attr.aria-label]="'common.continue' | translate"
-          >
+        <div class="sec-actions">
+          <a class="btn ghost sm view-all" routerLink="/shop" [queryParams]="{ sort: 'newest' }">
+            {{ 'common.viewAll' | translate }}
             <app-icon name="arrow-right" />
-          </button>
+          </a>
+          <div class="rail-nav">
+            <button
+              type="button"
+              class="icon-btn"
+              (click)="scrollRail(-1)"
+              [disabled]="railAtStart()"
+              aria-controls="home-newest-rail"
+              [attr.aria-label]="'home.railPrevious' | translate"
+            >
+              <app-icon name="arrow-left" />
+            </button>
+            <button
+              type="button"
+              class="icon-btn"
+              (click)="scrollRail(1)"
+              [disabled]="railNextDisabled()"
+              aria-controls="home-newest-rail"
+              [attr.aria-label]="'home.railNext' | translate"
+            >
+              <app-icon name="arrow-right" />
+            </button>
+          </div>
         </div>
       </div>
-      <div #hrail class="hrail" [attr.aria-busy]="newestLoading()">
+      <div
+        #hrail
+        id="home-newest-rail"
+        class="hrail"
+        role="region"
+        tabindex="0"
+        [attr.aria-label]="'home.newestRail' | translate"
+        [attr.aria-busy]="newestLoading() || newestLoadingMore()"
+        (scroll)="onRailScroll()"
+      >
         @if (newestLoading() && !newest().length) {
           <app-skeleton kind="card" [count]="4" [label]="'common.loading' | translate" />
         } @else {
           @for (product of newest(); track product.id) {
             <app-product-card [product]="product" />
+          }
+          @if (newestLoadingMore()) {
+            <app-skeleton kind="card" [count]="2" [label]="'home.railLoadingMore' | translate" />
           }
         }
       </div>
@@ -163,30 +185,30 @@
     <section class="block" data-home-section="makers" aria-labelledby="home-vendors">
       <div class="sec-head">
         <h2 id="home-vendors" class="display">{{ 'home.maisonsTitle1' | translate }}</h2>
-        <a class="more link" routerLink="/vendor">
+        <a class="btn ghost sm view-all" routerLink="/vendor">
           {{ 'home.meetThem' | translate }}
           <app-icon name="arrow-right" />
         </a>
       </div>
-      <ul class="vendors">
+      <ul class="vendors" [attr.data-layout]="vendorLayout()">
         @for (m of maisons(); track m.id) {
           <li>
             <a
-              class="vendor card"
+              class="vendor"
               [routerLink]="m.slug ? ['/vendor', m.slug] : '/shop'"
               [queryParams]="m.slug ? null : { vendorId: m.id }"
             >
-              <span class="av">
+              <span class="av" [class.mono]="!m.logo || brokenLogos().has(m.id)">
                 @if (m.logo && !brokenLogos().has(m.id)) {
                   <img appImage
                     [src]="m.logo"
                     alt=""
-                    width="48"
-                    height="48"
+                    width="56"
+                    height="56"
                     (error)="markBrokenLogo(m.id)"
                   />
                 } @else {
-                  <span class="media-fallback"><app-icon name="image" /></span>
+                  <span aria-hidden="true">{{ m.initials }}</span>
                 }
               </span>
               <span class="txt">
@@ -203,13 +225,17 @@
                       >
                     }
                     @if (m.count !== null) {
-                      <span class="stat">{{ m.count }} {{ 'common.pieces' | translate }}</span>
+                      <span class="stat">{{ 'home.productsCount' | translate: { count: m.count } }}</span>
                     }
                     @if (m.since) {
                       <span class="stat">{{ 'home.since' | translate: { year: m.since } }}</span>
                     }
                   </span>
                 }
+              </span>
+              <span class="visit">
+                {{ 'home.visitStore' | translate }}
+                <app-icon name="arrow-right" />
               </span>
             </a>
           </li>

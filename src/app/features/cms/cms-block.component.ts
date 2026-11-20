@@ -5,13 +5,14 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { Router, RouterLink } from '@angular/router';
 
 import { I18nService } from '@core/i18n/i18n.service';
+import { IconComponent } from '@shared/icons';
 
 import { ContentBlock } from '@domain/models/storefront.model';
 import { cmsHttpUrl, storefrontPath } from './cms-paths';
 
 @Component({
   selector: 'app-cms-block',
-  imports: [AppImageComponent, CmsEditorialContentDirective, RouterLink],
+  imports: [AppImageComponent, CmsEditorialContentDirective, RouterLink, IconComponent],
   host: {
     '[attr.lang]': 'block().content_locale',
     '[attr.dir]': "block().content_locale === 'ar' ? 'rtl' : block().content_locale === 'en' ? 'ltr' : null",
@@ -30,7 +31,7 @@ import { cmsHttpUrl, storefrontPath } from './cms-paths';
       <p class="block-copy plain">{{ text }}</p>
     }
     @if (cta(); as url) {
-      <a class="cms-cta" [href]="url" rel="noopener noreferrer">{{ block().cta_label }}</a>
+      <a class="btn ghost cms-cta" [href]="url" rel="noopener noreferrer">{{ block().cta_label }}<app-icon name="arrow-right" /></a>
     }
     @if (products().length) {
       <ul class="products">
@@ -89,13 +90,8 @@ import { cmsHttpUrl, storefrontPath } from './cms-paths';
       text-underline-offset: 3px;
     }
     .cms-cta {
-      display: inline-flex;
-      align-items: center;
       min-block-size: var(--cj-size-touch);
-      margin-block-start: var(--cj-space-2);
-      color: var(--accent-text);
-      text-decoration: underline;
-      text-underline-offset: 3px;
+      margin-block-start: var(--cj-space-4);
     }
     .products {
       display: grid;

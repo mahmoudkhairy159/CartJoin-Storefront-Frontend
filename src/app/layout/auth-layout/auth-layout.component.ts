@@ -10,6 +10,7 @@ import { ToastHostComponent } from '../toast-host/toast-host.component';
 import { HeaderComponent } from '../header/header.component';
 import { TemplateCopyComponent } from '../template-copy/template-copy.component';
 import { IconComponent } from '@shared/icons';
+import { LanguageSwitchComponent } from '@shared/components/language-switch/language-switch.component';
 
 /**
  * `<app-auth-layout>` — the split auth screen: an ink side panel with the
@@ -27,6 +28,7 @@ import { IconComponent } from '@shared/icons';
     ToastHostComponent,
     IconComponent,
     HeaderComponent,
+    LanguageSwitchComponent,
   ],
   template: `
     @let storeName = siteName() || ('app.name' | translate);
@@ -50,19 +52,7 @@ import { IconComponent } from '@shared/icons';
           <p>{{ 'authLayout.blurb' | translate }}</p>
         </div>
         <div class="side-foot">
-          <button
-            type="button"
-            class="tool"
-            (click)="i18n.toggle()"
-            [attr.title]="'nav.language' | translate"
-          >
-            <app-icon name="languages" />
-            @if (i18n.language() === 'en') {
-              <span lang="ar">العربية</span>
-            } @else {
-              <span lang="en">English</span>
-            }
-          </button>
+          <app-language-switch [full]="true" [inverse]="true" />
           <button
             type="button"
             class="tool"
@@ -76,7 +66,7 @@ import { IconComponent } from '@shared/icons';
       </aside>
       <div class="form">
         <app-header class="auth-header" />
-        <main id="main" class="form-main" tabindex="-1">
+        <main id="main" class="form-main" tabindex="-1" [attr.aria-busy]="i18n.switching() || null">
           <app-storefront-template-copy />
           <router-outlet />
         </main>

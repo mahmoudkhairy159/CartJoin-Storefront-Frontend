@@ -3,6 +3,7 @@ export * from './drawer/drawer.service';
 export * from './empty-state/empty-state.component';
 export * from './guest-sheet/guest-sheet.component';
 export * from './guest-sheet/guest-sheet.service';
+export * from './language-switch/language-switch.component';
 export * from './lightbox/lightbox.component';
 export * from './lightbox/lightbox.service';
 export * from './photo/photo.component';

@@ -46,6 +46,21 @@ describe('Storefront banner', () => {
     expect(banner.querySelector('img')).toBeNull();
     expect(banner.querySelector('a')?.getAttribute('href')).toBe('/shop?categoryId=5');
     expect(banner.querySelector('h2')?.textContent).toBe('تشكيلة الموسم');
+    expect(banner.querySelector('.banner')?.classList).toContain('banner-text-only');
+  });
+
+  it('renders the call to action as a button with a reading-direction arrow', () => {
+    const banner = render({
+      link_url: '/shop',
+      subtitle: 'Lead',
+      image_url: 'https://cdn.example.com/banner.webp',
+    });
+
+    const cta = banner.querySelector('.banner-cta');
+    expect(cta?.classList).toContain('btn');
+    expect(cta?.querySelector('app-icon')?.classList).toContain('icon-directional');
+    expect(banner.querySelector('.banner')?.classList).not.toContain('banner-text-only');
+    expect(banner.querySelector('.banner-body + .banner-media img')).not.toBeNull();
   });
 
   it('uses independently sized candidates for desktop and mobile artwork', () => {

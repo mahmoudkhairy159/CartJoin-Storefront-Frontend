@@ -1,10 +1,9 @@
 <a class="skip-link" href="#main">{{ 'common.skipToContent' | translate }}</a>
-<app-scroll-progress />
 
 <app-ticker />
 <app-header />
 
-<main id="main" class="page" tabindex="-1">
+<main id="main" class="page" tabindex="-1" [attr.aria-busy]="i18n.switching() || null">
   <app-storefront-template-copy />
   <router-outlet />
 </main>

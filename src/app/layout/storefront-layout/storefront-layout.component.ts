@@ -5,6 +5,7 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 
+import { I18nService } from '@core/i18n/i18n.service';
 import { isCmsEditorPreview } from '@core/state/cms-editor-preview-path';
 import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
 import { StorefrontDesignPreviewService } from '@core/state/storefront-design-preview.service';
@@ -17,7 +18,6 @@ import { CookieConsentComponent } from '../cookie-consent/cookie-consent.compone
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
 import { PaletteComponent } from '../palette/palette.component';
-import { ScrollProgressComponent } from '../scroll-progress/scroll-progress.component';
 import { TabbarComponent } from '../tabbar/tabbar.component';
 import { TickerComponent } from '../ticker/ticker.component';
 import { ToastHostComponent } from '../toast-host/toast-host.component';
@@ -32,7 +32,6 @@ import { IconComponent } from '@shared/icons';
     TemplateCopyComponent,
     TranslatePipe,
     IconComponent,
-    ScrollProgressComponent,
     TickerComponent,
     HeaderComponent,
     FooterComponent,
@@ -51,6 +50,7 @@ import { IconComponent } from '@shared/icons';
 })
 export class StorefrontLayoutComponent {
   readonly scroll = inject(ScrollService);
+  readonly i18n = inject(I18nService);
   readonly preview = inject(StorefrontDesignPreviewService);
   private readonly document = inject(DOCUMENT);
   readonly cmsEditor = isCmsEditorPreview(this.document.location.pathname);

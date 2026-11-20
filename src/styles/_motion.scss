@@ -41,6 +41,21 @@
 ::view-transition-new(root) {
   animation: none;
 }
+/* Language switch: the page content dims while the new catalogue and the
+   backend content arrive (I18nService); the header stays live so the busy
+   language control remains visible. No fade under reduced motion. */
+#main {
+  transition: opacity var(--dur-fast) var(--ease);
+}
+html[data-lang-switching] #main {
+  opacity: 0.5;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #main {
+    transition: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

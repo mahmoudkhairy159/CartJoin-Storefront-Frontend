@@ -1,0 +1,14 @@
+{
+  "nav": {
+    "switchLanguage": "Switch to Arabic",
+    "switchingLanguage": "Changing language"
+  },
+  "home": {
+    "railPrevious": "Previous products",
+    "railNext": "Next products",
+    "railLoadingMore": "Loading more products",
+    "newestRail": "New arrivals, scroll horizontally",
+    "visitStore": "Visit store",
+    "productsCount": "{{count}} products"
+  }
+}

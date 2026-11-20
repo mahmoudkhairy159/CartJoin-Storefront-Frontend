@@ -16,6 +16,9 @@ app-icon {
   vertical-align: -0.2em;
   -webkit-font-smoothing: antialiased;
 }
+app-icon.ri-global-line::before {
+  content: '\edcf';
+}
 app-icon.ri-arrow-down-line::before {
   content: '\ea4c';
 }

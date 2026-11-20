@@ -43,7 +43,9 @@
     "home": "Home",
     "saved": "Saved",
     "me": "My account",
-    "menu": "Menu"
+    "menu": "Menu",
+    "switchLanguage": "Switch to Arabic",
+    "switchingLanguage": "Changing language"
   },
   "common": {
     "viewPromotion": "View promotion",
@@ -570,7 +572,13 @@
         "body": ""
       }
     },
-    "meetMakers": "View vendors"
+    "meetMakers": "View vendors",
+    "railPrevious": "Previous products",
+    "railNext": "Next products",
+    "railLoadingMore": "Loading more products",
+    "newestRail": "New arrivals, scroll horizontally",
+    "visitStore": "Visit store",
+    "productsCount": "{{count}} products"
   },
   "shop": {
     "title": "Shop",
