@@ -193,17 +193,25 @@
       "paidTitle": "Payment received",
       "paidBody": "Payment for invoice {{number}} is confirmed.",
       "paidBodyNoNumber": "Your payment is confirmed.",
+      "receivedTitle": "Payment received",
+      "receivedHeading": "Almost there",
+      "receivedBody": "We've received your payment for invoice {{number}} and are updating the invoice. This page updates itself — you can also check manually.",
       "failedTitle": "Payment failed",
       "failedBody": "The payment didn't go through and you haven't been charged. You can try again.",
       "expiredTitle": "Payment expired",
       "expiredBody": "The payment session expired before it was completed. You can start again.",
+      "refundTitle": "Payment refunded",
+      "refundBody": "The payment for invoice {{number}} was refunded to you.",
+      "partialRefundBody": "Part of the payment for invoice {{number}} was refunded to you.",
       "retryUntil": "retry available until {{deadline}}",
       "closedTitle": "Payment closed",
       "closedBody": "This invoice can no longer accept payments.",
       "viewInvoice": "View invoice",
       "viewOrders": "View orders",
       "signIn": "Sign in",
-      "signInToRetry": "Sign in to try again"
+      "retryPayment": "Try the payment again",
+      "retrying": "Starting the payment…",
+      "retryFailed": "We couldn't start the payment. Check your connection and try again."
     },
     "invoice": "Invoice",
     "shukran": "Thank you,",
@@ -255,19 +263,8 @@
         "approved": "Approved",
         "declined": "Declined"
       },
-      "execution": {
-        "pending": "In progress",
-        "settled": "Completed",
-        "attention": "Needs store attention",
-        "abandoned": "Closed without applying the change"
-      },
-      "refund": {
-        "not_started": "Not started",
-        "pending": "In progress",
-        "partial": "Partially settled",
-        "attention": "Needs store attention",
-        "settled": "Settled"
-      }
+      "execution": { "pending": "In progress", "settled": "Completed", "attention": "Needs store attention", "abandoned": "Closed without applying the change" },
+      "refund": { "not_started": "Not started", "pending": "In progress", "partial": "Partially settled", "attention": "Needs store attention", "settled": "Settled" }
     }
   },
   "errors": {

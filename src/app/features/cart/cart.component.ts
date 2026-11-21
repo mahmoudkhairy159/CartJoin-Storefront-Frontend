@@ -103,10 +103,12 @@ export class CartComponent implements OnDestroy {
     }
     return formatDate(at, 'MMM d, HH:mm', this.language());
   });
-  readonly giftCardTotal = computed(() =>
-    this.cart()?.gift_card_total ?? addMoney(
-      ...(this.cart()?.gift_card_applications ?? []).map((application) => application.amount),
-    ),
+  readonly giftCardTotal = computed(
+    () =>
+      this.cart()?.gift_card_total ??
+      addMoney(
+        ...(this.cart()?.gift_card_applications ?? []).map((application) => application.amount),
+      ),
   );
   readonly hasTax = computed(() => !isZeroMoney(this.cart()?.tax_total));
   readonly isZeroMoney = isZeroMoney;
@@ -181,7 +183,7 @@ export class CartComponent implements OnDestroy {
       this.previewFailed.set(false);
       if (!this.session.isAuthenticated() || !cart?.currency_id) return;
       const sub = this.api.walletPreview(cart.currency_id).subscribe({
-        next: (preview) => this.walletPreview.set(preview ?? null),
+        next: preview => this.walletPreview.set(preview ?? null),
         error: () => this.previewFailed.set(true),
       });
       cleanup(() => sub.unsubscribe());
@@ -197,7 +199,7 @@ export class CartComponent implements OnDestroy {
           const increment = Math.max(1, account?.redemption_increment ?? 1);
           this.loyaltyAvailable.set(available);
           this.loyaltyIncrement.set(increment);
-          this.loyaltyPoints.set(available - available % increment);
+          this.loyaltyPoints.set(available - (available % increment));
         },
         error: () => this.loyaltyAvailable.set(0),
       });
@@ -209,7 +211,14 @@ export class CartComponent implements OnDestroy {
       const points = this.loyaltyPoints();
       this.loyaltyPreview.set(null);
       this.loyaltyError.set(false);
-      if (!this.session.isAuthenticated() || !cart || !currencyId || this.loyaltyOn() || points <= 0) return;
+      if (
+        !this.session.isAuthenticated() ||
+        !cart ||
+        !currencyId ||
+        this.loyaltyOn() ||
+        points <= 0
+      )
+        return;
 
       const sub = this.api.loyaltyPreview(currencyId, points).subscribe({
         next: (preview) => this.loyaltyPreview.set(preview ?? null),
@@ -245,10 +254,7 @@ export class CartComponent implements OnDestroy {
   }
 
   saveForLater(item: CartItem): void {
-    if (!this.session.isAuthenticated()) {
-      this.toast.show('guest.benefits');
-      return;
-    }
+    if (!this.session.isAuthenticated()) { this.toast.show('guest.benefits'); return; }
     if (!this.wishlist.has(item.variant.id)) {
       this.wishlist.toggle(item.variant.id);
     }
@@ -297,11 +303,17 @@ export class CartComponent implements OnDestroy {
     this.giftCardBusy.set(true);
     this.store
       .apply(this.api.removeGiftCard(applicationId))
-      .pipe(finalize(() => this.giftCardBusy.set(false)), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        finalize(() => this.giftCardBusy.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         error: (error: unknown) => {
           const message = serverMessage(error);
-          this.toast.show(message ?? 'cart.giftCardRejected', { translate: !message, tone: 'danger' });
+          this.toast.show(message ?? 'cart.giftCardRejected', {
+            translate: !message,
+            tone: 'danger',
+          });
         },
       });
   }
@@ -317,13 +329,8 @@ export class CartComponent implements OnDestroy {
       this.store.refresh();
       return;
     }
-    const signature = JSON.stringify([
-      this.cart()?.id,
-      removing ? hold : [preview?.quote_revision, preview?.currency_id, preview?.policy_checksum],
-      removing,
-    ]);
-    if (signature !== this.walletIntent?.signature)
-      this.walletIntent = { signature, key: crypto.randomUUID() };
+    const signature = JSON.stringify([this.cart()?.id, removing ? hold : [preview?.quote_revision, preview?.currency_id, preview?.policy_checksum], removing]);
+    if (signature !== this.walletIntent?.signature) this.walletIntent = { signature, key: crypto.randomUUID() };
     this.walletBusy.set(true);
     const mutation = removing
       ? this.api.removeWallet(hold!, this.walletIntent.key)
@@ -335,14 +342,9 @@ export class CartComponent implements OnDestroy {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: () => {
-          this.walletIntent = null;
-        },
+        next: () => { this.walletIntent = null; },
         error: (error: unknown) => {
-          this.toast.show(serverMessage(error) ?? 'errors.generic', {
-            translate: !serverMessage(error),
-            tone: 'danger',
-          });
+          this.toast.show(serverMessage(error) ?? 'errors.generic', { translate: !serverMessage(error), tone: 'danger' });
           this.store.refresh();
         },
       });

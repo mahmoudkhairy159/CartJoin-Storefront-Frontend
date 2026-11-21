@@ -53,10 +53,7 @@ const invoiceDocumentTitles: Record<InvoiceStatus, string> = {
   [InvoiceStatus.PartiallyCredited]: 'account.invoiceDocument.partiallyCredited',
 };
 
-export function invoiceDocumentTitle(
-  status: InvoiceStatus,
-  documentStatus?: InvoiceStatus | null,
-): string {
+export function invoiceDocumentTitle(status: InvoiceStatus, documentStatus?: InvoiceStatus | null): string {
   if (status === InvoiceStatus.Issued && documentStatus == null) return 'account.invoice';
   return invoiceDocumentTitles[documentStatus ?? status] ?? 'account.invoice';
 }
@@ -122,8 +119,7 @@ export type BadgeTone = 'pending' | 'ok' | 'info' | 'bad' | 'accent';
 
 /** Order status → badge tone (design: pending/confirmed/processing → pending, shipped → info …). */
 export function orderStatusTone(status: OrderStatus | string): BadgeTone {
-  const key =
-    typeof status === 'string' ? status.toLowerCase() : OrderStatus[status]?.toLowerCase();
+  const key = typeof status === 'string' ? status.toLowerCase() : OrderStatus[status]?.toLowerCase();
   switch (key) {
     case 'shipped':
       return 'info';
@@ -142,7 +138,6 @@ export function orderStatusTone(status: OrderStatus | string): BadgeTone {
 
 /** Timeline index for the 5-step order tracker (Pending → Delivered); -1 when off-path. */
 export function orderStep(status: OrderStatus | string): number {
-  const key =
-    typeof status === 'string' ? status.toLowerCase() : OrderStatus[status]?.toLowerCase();
+  const key = typeof status === 'string' ? status.toLowerCase() : OrderStatus[status]?.toLowerCase();
   return ['pending', 'confirmed', 'processing', 'shipped', 'delivered'].indexOf(key ?? '');
 }

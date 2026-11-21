@@ -1,8 +1,8 @@
 import { signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { of } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 
 import { CheckoutApi } from '@core/api/checkout.api';
 import { OrdersApi } from '@core/api/orders.api';
@@ -11,22 +11,57 @@ import { TenantService } from '@core/tenant/tenant.service';
 import { InvoicePaymentAction } from '@domain/models/commerce.model';
 import { InvoicePaymentActionComponent } from './invoice-payment-action.component';
 
+const PENDING: InvoicePaymentAction = {
+  state: 'reconciling',
+  provider: 'paymob',
+  redirect_url: null,
+  proof_required: false,
+  proof_expires_at: null,
+  test_actions_available: false,
+  payment_id: 12,
+};
+
 describe('Invoice payment reconciliation', () => {
   afterEach(() => vi.useRealTimers());
+
+  function configure(options: {
+    reads: number[];
+    actions: Observable<InvoicePaymentAction | undefined>[];
+    tenantId?: ReturnType<typeof signal<string>>;
+  }): { fixture: ComponentFixture<InvoicePaymentActionComponent> } {
+    let index = 0;
+    TestBed.configureTestingModule({
+      imports: [InvoicePaymentActionComponent],
+      providers: [
+        provideTranslateService(),
+        { provide: CheckoutApi, useValue: {} },
+        {
+          provide: SessionStore,
+          useValue: { generation: signal(1), isAuthenticated: signal(true) },
+        },
+        { provide: TenantService, useValue: { tenantId: options.tenantId ?? signal('tenant') } },
+        {
+          provide: OrdersApi,
+          useValue: {
+            invoicePaymentAction: () => {
+              options.reads.push(45);
+              return options.actions[index++] ?? of(PENDING);
+            },
+            resumeInvoicePayment: () => of(PENDING),
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(InvoicePaymentActionComponent);
+    fixture.componentRef.setInput('invoiceId', 45);
+    return { fixture };
+  }
 
   it('auto-polls while verification is pending and blocks another payment', () => {
     vi.useFakeTimers();
     const reads: number[] = [];
     const attempts: number[] = [];
-    const pending: InvoicePaymentAction = {
-      state: 'reconciling',
-      provider: 'paymob',
-      redirect_url: null,
-      proof_required: false,
-      proof_expires_at: null,
-      test_actions_available: true,
-      payment_id: 12,
-    };
+    const pending: InvoicePaymentAction = { ...PENDING, test_actions_available: true };
     TestBed.configureTestingModule({
       imports: [InvoicePaymentActionComponent],
       providers: [
@@ -77,6 +112,97 @@ describe('Invoice payment reconciliation', () => {
     fixture.detectChanges();
     expect(reads).toEqual([45, 45, 45]);
     expect(fixture.nativeElement.querySelector('button')).toBeNull();
+
+    fixture.destroy();
+  });
+
+  it('reschedules polling after a failed poll while the payment is still pending', () => {
+    vi.useFakeTimers();
+    const reads: number[] = [];
+    const { fixture } = configure({
+      reads,
+      actions: [
+        of(PENDING),
+        throwError(() => new Error('network')),
+        of(PENDING),
+        of({ ...PENDING, state: 'paid' }),
+      ],
+    });
+    fixture.detectChanges();
+    expect(reads).toEqual([45]);
+    expect(fixture.componentInstance.failed()).toBe(false);
+
+    // Second read errors: the box reports the failure…
+    vi.advanceTimersByTime(2000);
+    fixture.detectChanges();
+    expect(reads).toEqual([45, 45]);
+    expect(fixture.componentInstance.failed()).toBe(true);
+
+    // …but the schedule resumed: the next tick still fires.
+    vi.advanceTimersByTime(3000);
+    fixture.detectChanges();
+    expect(reads).toEqual([45, 45, 45]);
+
+    // And a terminal state ends it.
+    vi.advanceTimersByTime(5000);
+    fixture.detectChanges();
+    expect(reads).toEqual([45, 45, 45, 45]);
+    const stoppedAt = reads.length;
+    vi.advanceTimersByTime(30000);
+    expect(reads).toHaveLength(stoppedAt);
+
+    fixture.destroy();
+  });
+
+  it('caps automatic polling at the two-minute window', () => {
+    vi.useFakeTimers();
+    const reads: number[] = [];
+    const { fixture } = configure({ reads, actions: [] });
+    fixture.detectChanges();
+
+    // Initial read + 13 ticks (2s, 3s, 5s, then every 10s to 110s); change
+    // detection runs between polls, exactly as in the browser.
+    let elapsed = 0;
+    while (elapsed < 130000) {
+      elapsed += 5000;
+      vi.advanceTimersByTime(5000);
+      fixture.detectChanges();
+    }
+    expect(reads).toHaveLength(14);
+
+    // The window is spent: no more automatic reads (manual refresh still works).
+    vi.advanceTimersByTime(60000);
+    fixture.detectChanges();
+    expect(reads).toHaveLength(14);
+
+    fixture.destroy();
+  });
+
+  it('resets the polling schedule when the storefront scope changes', () => {
+    vi.useFakeTimers();
+    const tenantId = signal('first-store');
+    const reads: number[] = [];
+    const { fixture } = configure({
+      reads,
+      actions: [of(PENDING), of(undefined)],
+      tenantId,
+    });
+    fixture.detectChanges();
+    expect(reads).toEqual([45]);
+
+    vi.advanceTimersByTime(2000);
+    fixture.detectChanges();
+    expect(reads).toEqual([45, 45]);
+
+    // A different tenant is a different invoice: the schedule stops and the
+    // (unchanged) polling makes no further reads.
+    tenantId.set('second-store');
+    fixture.detectChanges();
+    expect(fixture.componentInstance.action()).toBeNull();
+
+    vi.advanceTimersByTime(30000);
+    fixture.detectChanges();
+    expect(reads).toEqual([45, 45]);
 
     fixture.destroy();
   });

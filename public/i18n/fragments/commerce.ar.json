@@ -193,17 +193,25 @@
       "paidTitle": "تم استلام الدفعة",
       "paidBody": "تم تأكيد دفع الفاتورة {{number}}.",
       "paidBodyNoNumber": "تم تأكيد عملية الدفع.",
+      "receivedTitle": "تم استلام الدفعة",
+      "receivedHeading": "بقيت خطوة أخيرة",
+      "receivedBody": "استلمنا دفعتك للفاتورة {{number}} ونعمل الآن على تحديث الفاتورة. تُحدَّث هذه الصفحة تلقائيًا، ويمكنك أيضًا التحقق يدويًا.",
       "failedTitle": "فشلت عملية الدفع",
       "failedBody": "لم تتم عملية الدفع ولم يُخصم أي مبلغ منك. يمكنك المحاولة مرة أخرى.",
       "expiredTitle": "انتهت صلاحية الدفع",
       "expiredBody": "انتهت جلسة الدفع قبل اكتمالها. يمكنك البدء من جديد.",
+      "refundTitle": "تم رد المبلغ",
+      "refundBody": "تم رد مبلغ الفاتورة {{number}} إليك.",
+      "partialRefundBody": "تم رد جزء من مبلغ الفاتورة {{number}} إليك.",
       "retryUntil": "إعادة المحاولة متاحة حتى {{deadline}}",
       "closedTitle": "أُغلقت عملية الدفع",
       "closedBody": "لم تعد هذه الفاتورة تقبل الدفعات.",
       "viewInvoice": "اعرض الفاتورة",
       "viewOrders": "اعرض الطلبات",
       "signIn": "تسجيل الدخول",
-      "signInToRetry": "سجّل الدخول للمحاولة مرة أخرى"
+      "retryPayment": "حاول الدفع مرة أخرى",
+      "retrying": "جارٍ بدء الدفع…",
+      "retryFailed": "لم نتمكن من بدء الدفع. تحقق من اتصالك وحاول مرة أخرى."
     },
     "invoice": "الفاتورة",
     "shukran": "شكرًا،",
@@ -250,24 +258,9 @@
       "executionLabel": "تنفيذ التعديل",
       "refundLabel": "حالة الاسترداد",
       "reviewMessage": "رسالة من المتجر",
-      "decision": {
-        "pending": "بانتظار المراجعة",
-        "approved": "تمت الموافقة",
-        "declined": "مرفوض"
-      },
-      "execution": {
-        "pending": "قيد التنفيذ",
-        "settled": "مكتمل",
-        "attention": "يتطلب متابعة المتجر",
-        "abandoned": "أُغلق دون تنفيذ التعديل"
-      },
-      "refund": {
-        "not_started": "لم يبدأ الاسترداد",
-        "pending": "قيد التنفيذ",
-        "partial": "تمت تسوية جزء منه",
-        "attention": "يتطلب متابعة المتجر",
-        "settled": "تمت التسوية"
-      }
+      "decision": { "pending": "بانتظار المراجعة", "approved": "تمت الموافقة", "declined": "مرفوض" },
+      "execution": { "pending": "قيد التنفيذ", "settled": "مكتمل", "attention": "يتطلب متابعة المتجر", "abandoned": "أُغلق دون تنفيذ التعديل" },
+      "refund": { "not_started": "لم يبدأ الاسترداد", "pending": "قيد التنفيذ", "partial": "تمت تسوية جزء منه", "attention": "يتطلب متابعة المتجر", "settled": "تمت التسوية" }
     }
   },
   "errors": {

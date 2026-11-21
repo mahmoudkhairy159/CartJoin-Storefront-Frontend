@@ -97,7 +97,7 @@
                       <p class="muted">{{ 'flash.live' | translate }}</p>
                     }
                     @if (offer.reason; as reason) {
-                      <p class="muted">{{ 'flash.reasons.' + reason | translate }}</p>
+                      <p class="muted">{{ ('flash.reasons.' + reason) | translate }}</p>
                     }
                   }
                   @for (issue of item.issues ?? []; track issue.code) {
@@ -159,93 +159,105 @@
 
         @if (!session.isAuthenticated()) { <p>{{ 'guest.benefits' | translate }}</p> }
         @if (session.isAuthenticated()) {
-        <app-coupon-editor inputId="cart-coupon" />
+          <app-coupon-editor inputId="cart-coupon" />
 
-        <form class="field apply" (submit)="$event.preventDefault(); applyGiftCard()">
-          <label for="cart-gift">{{ 'cart.giftCard' | translate }}</label>
-          <div class="inline">
-            <input id="cart-gift" [formControl]="giftCardControl" autocomplete="off" />
-            <button
-              type="submit"
-              class="btn ghost"
-              [disabled]="giftCardBusy() || !giftCardControl.value.trim() || giftCardAmountControl.invalid"
-            >
-              {{ 'cart.redeem' | translate }}
-            </button>
-          </div>
-          <label for="cart-gift-amount">{{
-            'cart.giftCardAmount' | translate: { amount: giftCardRemaining() | money: currency() }
-          }}</label>
-          <input
-            id="cart-gift-amount"
-            [formControl]="giftCardAmountControl"
-            inputmode="decimal"
-            autocomplete="off"
-            [attr.aria-invalid]="giftCardAmountControl.invalid && giftCardAmountControl.touched"
-            [attr.aria-describedby]="giftCardAmountControl.invalid && giftCardAmountControl.touched ? 'cart-gift-amount-error' : null"
-          />
-          @if (giftCardAmountControl.invalid && giftCardAmountControl.touched) {
-            <p id="cart-gift-amount-error" class="app-field-error" role="alert">
-              {{
-                (giftCardAmountControl.hasError('exceedsRemaining')
-                  ? 'cart.giftCardAmountTooMuch'
-                  : 'cart.giftCardAmountInvalid'
-                ) | translate: { amount: giftCardRemaining() | money: currency() }
-              }}
-            </p>
+          <form class="field apply" (submit)="$event.preventDefault(); applyGiftCard()">
+            <label for="cart-gift">{{ 'cart.giftCard' | translate }}</label>
+            <div class="inline">
+              <input id="cart-gift" [formControl]="giftCardControl" autocomplete="off" />
+              <button
+                type="submit"
+                class="btn ghost"
+                [disabled]="
+                  giftCardBusy() || !giftCardControl.value.trim() || giftCardAmountControl.invalid
+                "
+              >
+                {{ 'cart.redeem' | translate }}
+              </button>
+            </div>
+            <label for="cart-gift-amount">{{
+              'cart.giftCardAmount' | translate: { amount: giftCardRemaining() | money: currency() }
+            }}</label>
+            <input
+              id="cart-gift-amount"
+              [formControl]="giftCardAmountControl"
+              inputmode="decimal"
+              autocomplete="off"
+              [attr.aria-invalid]="giftCardAmountControl.invalid && giftCardAmountControl.touched"
+              [attr.aria-describedby]="
+                giftCardAmountControl.invalid && giftCardAmountControl.touched
+                  ? 'cart-gift-amount-error'
+                  : null
+              "
+            />
+            @if (giftCardAmountControl.invalid && giftCardAmountControl.touched) {
+              <p id="cart-gift-amount-error" class="app-field-error" role="alert">
+                {{
+                  (giftCardAmountControl.hasError('exceedsRemaining')
+                    ? 'cart.giftCardAmountTooMuch'
+                    : 'cart.giftCardAmountInvalid'
+                  ) | translate: { amount: giftCardRemaining() | money: currency() }
+                }}
+              </p>
+            }
+          </form>
+          @for (application of basket.gift_card_applications ?? []; track application.id) {
+            <div class="applied">
+              <span>
+                <b>{{ 'cart.giftCardShort' | translate }}</b>
+                <bdi class="ref">{{ application.masked_code }}</bdi>
+                @if (!isZeroMoney(application.amount)) {
+                  · <span class="amt">−{{ application.amount | money: currency() }}</span>
+                } @else if (isZeroMoney(application.available_amount)) {
+                  · {{ 'cart.giftCardUnavailable' | translate }}
+                }
+              </span>
+              <button
+                type="button"
+                class="icon-btn"
+                [disabled]="giftCardBusy()"
+                (click)="removeGiftCard(application.id)"
+                [attr.aria-label]="'common.remove' | translate"
+              >
+                <app-icon name="x" />
+              </button>
+            </div>
           }
-        </form>
-        @for (application of basket.gift_card_applications ?? []; track application.id) {
-          <div class="applied">
-            <span>
-              <b>{{ 'cart.giftCardShort' | translate }}</b> <bdi class="ref">{{ application.masked_code }}</bdi>
-              @if (!isZeroMoney(application.amount)) {
-                · <span class="amt">−{{ application.amount | money: currency() }}</span>
-              } @else if (isZeroMoney(application.available_amount)) {
-                · {{ 'cart.giftCardUnavailable' | translate }}
-              }
-            </span>
-            <button
-              type="button"
-              class="icon-btn"
-              [disabled]="giftCardBusy()"
-              (click)="removeGiftCard(application.id)"
-              [attr.aria-label]="'common.remove' | translate"
-            >
-              <app-icon name="x" />
-            </button>
-          </div>
-        }
-        <a class="link" routerLink="/account/gift-cards">{{ 'account.giftCards' | translate }}</a>
-
+          <a class="link" routerLink="/account/gift-cards">{{ 'account.giftCards' | translate }}</a>
         }
         @if (walletOn() || walletPreview()?.eligible) {
           @let wallet = walletPreview();
 
-            <div class="credit">
-              <div id="cart-wallet-label">
-                <b>{{ 'cart.wallet' | translate }}</b>
-                {{
-                  'cart.useWallet' | translate: { amount: (wallet?.wallet_amount ?? cart()?.wallet_applied) | money: currency() }
-                }}
-              </div>
-              <button
-                type="button"
-                class="toggle"
-                role="switch"
-                aria-labelledby="cart-wallet-label"
-                [attr.aria-checked]="walletOn()"
-                (click)="toggleWallet()"
-                [disabled]="walletBusy()"
-              ></button>
+          <div class="credit">
+            <div id="cart-wallet-label">
+              <b>{{ 'cart.wallet' | translate }}</b>
+              {{
+                'cart.useWallet'
+                  | translate
+                    : {
+                        amount: wallet?.wallet_amount ?? cart()?.wallet_applied | money: currency(),
+                      }
+              }}
             </div>
+            <button
+              type="button"
+              class="toggle"
+              role="switch"
+              aria-labelledby="cart-wallet-label"
+              [attr.aria-checked]="walletOn()"
+              (click)="toggleWallet()"
+              [disabled]="walletBusy()"
+            ></button>
+          </div>
           @if (wallet?.spend_limit_percent != null && wallet!.spend_limit_percent! < 100) {
             <small>{{
               'cart.walletLimit' | translate: { percent: wallet!.spend_limit_percent }
             }}</small>
           }
         } @else if (previewFailed()) {
-          <button type="button" class="btn ghost" (click)="previewRefresh.update(increment)">{{ 'walletOps.retry' | translate }}</button>
+          <button type="button" class="btn ghost" (click)="previewRefresh.update(increment)">
+            {{ 'walletOps.retry' | translate }}
+          </button>
         }
         @if (loyaltyAvailable() > 0 && !loyaltyOn()) {
           <div class="field">
@@ -263,7 +275,9 @@
               [disabled]="loyaltyBusy()"
               [attr.aria-invalid]="loyaltyError()"
               [attr.aria-describedby]="loyaltyError() ? 'cart-loyalty-error' : null"
-              (change)="loyaltyPoints.set(loyaltyInput.validity.valid ? loyaltyInput.valueAsNumber || 0 : 0)"
+              (change)="
+                loyaltyPoints.set(loyaltyInput.validity.valid ? loyaltyInput.valueAsNumber || 0 : 0)
+              "
             />
             @if (loyaltyError()) {
               <p id="cart-loyalty-error" role="alert" class="app-field-error">
@@ -277,7 +291,12 @@
           </p>
         }
         @if (loyaltyOn()) {
-          <button class="btn ghost" type="button" [disabled]="loyaltyBusy()" (click)="toggleLoyalty()">
+          <button
+            class="btn ghost"
+            type="button"
+            [disabled]="loyaltyBusy()"
+            (click)="toggleLoyalty()"
+          >
             {{ 'cart.removeLoyalty' | translate }}
           </button>
         } @else if (loyaltyPreview(); as loyalty) {
@@ -327,7 +346,9 @@
         @if (!isZeroMoney(basket.wallet_tender_total ?? basket.wallet_applied)) {
           <div class="row">
             <span>{{ 'cart.walletCredit' | translate }}</span
-            ><span class="amt">−{{ (basket.wallet_tender_total ?? basket.wallet_applied) | money: currency() }}</span>
+            ><span class="amt"
+              >−{{ basket.wallet_tender_total ?? basket.wallet_applied | money: currency() }}</span
+            >
           </div>
         }
         @if (basket.wallet_needs_refresh) {
@@ -336,7 +357,9 @@
         @if (basket.loyalty_redemption; as redemption) {
           <div class="row">
             <span>{{ 'cart.loyaltyCredit' | translate: { points: redemption.points } }}</span
-            ><span class="amt">−{{ (basket.loyalty_discount_total ?? redemption.value) | money: currency() }}</span>
+            ><span class="amt"
+              >−{{ basket.loyalty_discount_total ?? redemption.value | money: currency() }}</span
+            >
           </div>
         }
         @if (!isZeroMoney(giftCardTotal())) {
@@ -363,12 +386,18 @@
         }
         <div class="row total">
           <span>{{ 'cart.total' | translate }}</span
-          ><span class="price amt">{{ (basket.external_payment_due ?? basket.grand_total) | money: currency() }}</span>
+          ><span class="price amt">{{
+            basket.external_payment_due ?? basket.grand_total | money: currency()
+          }}</span>
         </div>
 
         @if (store.purchasesPaused()) {
           <p class="issue" role="status">{{ 'purchaseAvailability.paused' | translate }}</p>
-          <button type="button" class="btn ghost block" (click)="store.refreshPurchaseAvailability()">
+          <button
+            type="button"
+            class="btn ghost block"
+            (click)="store.refreshPurchaseAvailability()"
+          >
             {{ 'purchaseAvailability.checkAgain' | translate }}
           </button>
         }

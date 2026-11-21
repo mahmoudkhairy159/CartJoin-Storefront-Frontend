@@ -21,7 +21,12 @@ import { CheckoutApi } from '@core/api/checkout.api';
 import { OrdersApi } from '@core/api/orders.api';
 import { SessionStore } from '@core/auth/session.store';
 import { TenantService } from '@core/tenant/tenant.service';
-import { InvoicePaymentAction, Payment, PaymentMethod, PaymentProvider } from '@domain/models/commerce.model';
+import {
+  InvoicePaymentAction,
+  Payment,
+  PaymentMethod,
+  PaymentProvider,
+} from '@domain/models/commerce.model';
 import { runPaymentPolling } from './payment-polling';
 import { TestPaymentComponent } from './test-payment.component';
 
@@ -130,6 +135,8 @@ export class InvoicePaymentActionComponent {
   /** Auto-poll bookkeeping: backoff position and window origin (see `payment-polling.ts`). */
   private pendingPolls = 0;
   private pendingPollWindowStart = 0;
+  /** Set once the 2-minute window is fully consumed; a manual refresh takes over. */
+  private pendingPollWindowDone = false;
   private stopPolling: (() => void) | null = null;
 
   readonly invoiceId = input.required<number>();
@@ -181,6 +188,9 @@ export class InvoicePaymentActionComponent {
     effect((onCleanup) => {
       const scope = this.scope();
       this.reload();
+      // The body resets `action` below; a failed re-fetch must still know the
+      // state it is resuming from (see the error branch).
+      const resumingState = this.action()?.state;
       this.action.set(null);
       this.failed.set(false);
       this.method.set('');
@@ -196,7 +206,15 @@ export class InvoicePaymentActionComponent {
           }
         },
         error: () => {
-          if (scope === this.scope()) this.failed.set(true);
+          if (scope === this.scope()) {
+            this.failed.set(true);
+            // The effect teardown stopped the schedule; a failed poll must
+            // not end the wait while the payment is still pending and the
+            // 2-minute window has room left.
+            if (resumingState === 'reconciling' || resumingState === 'awaiting_confirmation') {
+              this.schedulePolling(resumingState);
+            }
+          }
         },
       });
       onCleanup(() => {
@@ -207,6 +225,7 @@ export class InvoicePaymentActionComponent {
         if (scope !== this.scope()) {
           this.pendingPolls = 0;
           this.pendingPollWindowStart = 0;
+          this.pendingPollWindowDone = false;
         }
       });
     });
@@ -240,18 +259,19 @@ export class InvoicePaymentActionComponent {
    * refresh button alone. Each `refresh()` re-enters the load effect, so the
    * schedule index and window survive the re-subscription.
    */
-  private schedulePolling(): void {
-    const state = this.action()?.state;
+  private schedulePolling(knownState?: InvoicePaymentAction['state']): void {
+    const state = knownState ?? this.action()?.state;
     const pending = state === 'reconciling' || state === 'awaiting_confirmation';
     if (!pending) {
       this.stopPolling?.();
       this.stopPolling = null;
       this.pendingPolls = 0;
+      this.pendingPollWindowStart = 0;
+      this.pendingPollWindowDone = false;
       return;
     }
-    if (this.stopPolling) return;
-    if (!this.browser) return;
-    if (this.pendingPolls === 0) {
+    if (this.stopPolling || !this.browser || this.pendingPollWindowDone) return;
+    if (this.pendingPolls === 0 && this.pendingPollWindowStart === 0) {
       this.pendingPollWindowStart = Date.now();
     }
     this.stopPolling = runPaymentPolling({
@@ -268,6 +288,7 @@ export class InvoicePaymentActionComponent {
       onEnd: () => {
         this.stopPolling = null;
         this.pendingPolls = 0;
+        this.pendingPollWindowDone = true;
       },
     });
   }

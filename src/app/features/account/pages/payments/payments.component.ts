@@ -81,10 +81,7 @@ export class PaymentsComponent {
   });
 
   readonly paymentHistory = this.history((page) => this.api.payments({ page, per_page: 25 }));
-  readonly receipt = linkedSignal({
-    source: this.account.scope,
-    computation: (): Refund | null => null,
-  });
+  readonly receipt = linkedSignal({source: this.account.scope, computation: (): Refund | null => null});
   private receiptVersion = 0;
   readonly receiptError = signal(false);
   showReceipt(id: number): void {
@@ -92,19 +89,10 @@ export class PaymentsComponent {
     const scope = this.account.scope();
     this.receipt.set(null);
     this.receiptError.set(false);
-    this.account
-      .request(this.api.refund(id))
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (data) => {
-          if (version === this.receiptVersion && scope === this.account.scope())
-            this.receipt.set(data ?? null);
-        },
-        error: () => {
-          if (version === this.receiptVersion && scope === this.account.scope())
-            this.receiptError.set(true);
-        },
-      });
+    this.account.request(this.api.refund(id)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: data => { if (version === this.receiptVersion && scope === this.account.scope()) this.receipt.set(data ?? null); },
+      error: () => { if (version === this.receiptVersion && scope === this.account.scope()) this.receiptError.set(true); },
+    });
   }
 
   readonly refundHistory = this.history((page) => this.api.refunds({ page, per_page: 15 }));

@@ -25,23 +25,11 @@ import {
 import { ApiClient, QueryParams } from './api-client.service';
 
 export interface PhysicalProgress {
-  packing_complete: boolean;
-  all_dispatched: boolean;
-  all_delivered: boolean;
-  is_test: boolean;
-  required_quantity: number;
-  dispatched_quantity: number;
-  delivered_quantity: number;
-  dispatched_at: string | null;
-  delivered_at: string | null;
-  parcels: {
-    shipment_id: number;
-    quantity: number;
-    dispatched: boolean;
-    delivered: boolean;
-    dispatched_at: string | null;
-    delivered_at: string | null;
-  }[];
+  packing_complete: boolean; all_dispatched: boolean; all_delivered: boolean; is_test: boolean;
+  required_quantity: number; dispatched_quantity: number; delivered_quantity: number;
+  dispatched_at: string | null; delivered_at: string | null;
+  parcels: { shipment_id: number; quantity: number; dispatched: boolean; delivered: boolean;
+    dispatched_at: string | null; delivered_at: string | null }[];
 }
 
 export interface BuyerOrderChangeRequest {
@@ -108,15 +96,13 @@ export class OrdersApi {
   }
 
   invoicePdf(id: number | string): Observable<Blob | null> {
-    return this.api.getBlob(`invoices/${id}/pdf`).pipe(
-      map((response) => {
-        if (response.status === 202) return null;
-        if (!response.body || response.body.type.split(';')[0] !== 'application/pdf') {
-          throw new Error('The invoice response does not contain a PDF.');
-        }
-        return response.body;
-      }),
-    );
+    return this.api.getBlob(`invoices/${id}/pdf`).pipe(map((response) => {
+      if (response.status === 202) return null;
+      if (!response.body || response.body.type.split(';')[0] !== 'application/pdf') {
+        throw new Error('The invoice response does not contain a PDF.');
+      }
+      return response.body;
+    }));
   }
 
   invoicePaymentAction(id: number | string): Observable<InvoicePaymentAction | undefined> {
@@ -134,54 +120,36 @@ export class OrdersApi {
     return this.api.get<InvoicePaymentStatus>(`invoices/${id}/payment-status`, { context });
   }
 
-  resumeInvoicePayment(
-    id: number | string,
-    provider?: string,
-  ): Observable<InvoicePaymentAction | undefined> {
-    return this.api.post<InvoicePaymentAction>(
-      `invoices/${id}/resume-payment`,
-      provider ? { provider } : {},
-    );
+  /**
+   * `POST invoices/{id}/resume-payment` — restarts a failed/expired attempt.
+   * `GuestShoppingAccess` routes guests to the backend's guest variant
+   * (`guest/invoices/{id}/resume-payment`) with the same `X-Guest-Token`
+   * header as every other guest invoice call.
+   */
+  resumeInvoicePayment(id: number | string, provider?: string): Observable<InvoicePaymentAction | undefined> {
+    return this.api.post<InvoicePaymentAction>(`invoices/${id}/resume-payment`, provider ? { provider } : {});
   }
 
   cancelOrder(invoiceId: number | string, orderId: number | string): Observable<Order | undefined> {
     return this.api.post<Order>(`invoices/${invoiceId}/orders/${orderId}/cancel`);
   }
 
-  changeRequests(
-    invoiceId: number,
-    orderId: number,
-    page: number,
-  ): Observable<BuyerOrderChangeOrderPage | undefined> {
+  changeRequests(invoiceId: number, orderId: number, page: number): Observable<BuyerOrderChangeOrderPage | undefined> {
     const context = new HttpContext().set(SILENT_BACKGROUND_REQUEST, true);
-    return this.api.get<BuyerOrderChangeOrderPage>(
-      `invoices/${invoiceId}/orders/${orderId}/change-requests`,
-      {
-        context,
-        params: { page },
-      },
-    );
+    return this.api.get<BuyerOrderChangeOrderPage>(`invoices/${invoiceId}/orders/${orderId}/change-requests`, {
+      context,
+      params: { page },
+    });
   }
 
-  submitChangeRequest(
-    invoiceId: number,
-    orderId: number,
-    input: BuyerOrderChangeInput,
-  ): Observable<BuyerOrderChangeRequest | undefined> {
+  submitChangeRequest(invoiceId: number, orderId: number, input: BuyerOrderChangeInput): Observable<BuyerOrderChangeRequest | undefined> {
     const context = new HttpContext().set(SILENT_BACKGROUND_REQUEST, true);
-    return this.api.post<BuyerOrderChangeRequest>(
-      `invoices/${invoiceId}/orders/${orderId}/change-requests`,
-      input,
-      { context },
-    );
+    return this.api.post<BuyerOrderChangeRequest>(`invoices/${invoiceId}/orders/${orderId}/change-requests`, input, { context });
   }
 
   changeRequestHistory(page: number): Observable<BuyerOrderChangePage | undefined> {
     const context = new HttpContext().set(SILENT_BACKGROUND_REQUEST, true);
-    return this.api.get<BuyerOrderChangePage>('order-change-requests', {
-      context,
-      params: { page },
-    });
+    return this.api.get<BuyerOrderChangePage>('order-change-requests', { context, params: { page } });
   }
 
   creditNotes(params: QueryParams = {}): Observable<Paginated<CreditNote>> {
@@ -204,29 +172,15 @@ export class OrdersApi {
   }
 
   /** Retry / initiate payment for one order — gateways answer with `redirect_url`. */
-  payOrder(
-    orderId: number | string,
-    paymentMethod?: string,
-  ): Observable<PayOrderResult | undefined> {
-    return this.api.post<PayOrderResult>(
-      `orders/${orderId}/pay`,
-      paymentMethod ? { payment_gateway: paymentMethod } : undefined,
-    );
+  payOrder(orderId: number | string, paymentMethod?: string): Observable<PayOrderResult | undefined> {
+    return this.api.post<PayOrderResult>(`orders/${orderId}/pay`, paymentMethod ? { payment_gateway: paymentMethod } : undefined);
   }
 
-  simulatePayment(
-    paymentId: number,
-    eventId: string,
-    outcome: 'succeeded' | 'failed',
-  ): Observable<Payment | undefined> {
+  simulatePayment(paymentId: number, eventId: string, outcome: 'succeeded' | 'failed'): Observable<Payment | undefined> {
     return this.api.post<Payment>(`payments/${paymentId}/simulate`, { event_id: eventId, outcome });
   }
 
-  uploadProof(
-    paymentId: number | string,
-    proof: File,
-    note?: string,
-  ): Observable<Payment | undefined> {
+  uploadProof(paymentId: number | string, proof: File, note?: string): Observable<Payment | undefined> {
     const body = new FormData();
     body.append('proof', proof);
     if (note) {
@@ -243,23 +197,17 @@ export class OrdersApi {
   shipmentsForOrder(orderId: number | string): Observable<Shipment[]> {
     return this.api
       .get<Shipment[] | Shipment | { data: Shipment[] }>(`shipments/orders/${orderId}`)
-      .pipe(
-        map((result) => {
-          if (Array.isArray(result)) return result;
-          if (!result) return [];
-          return 'data' in result ? result.data : [result];
-        }),
-      );
+      .pipe(map((result) => {
+        if (Array.isArray(result)) return result;
+        if (!result) return [];
+        return 'data' in result ? result.data : [result];
+      }));
   }
 
   shipmentTracking(shipmentId: number | string): Observable<ShipmentTracking | undefined> {
-    return this.api
-      .get<ShipmentTracking | Shipment>(`shipments/${shipmentId}/tracking`)
-      .pipe(
-        map((result) =>
-          result && 'id' in result ? { shipment: result, events: result.events } : result,
-        ),
-      );
+    return this.api.get<ShipmentTracking | Shipment>(`shipments/${shipmentId}/tracking`).pipe(
+      map((result) => result && 'id' in result ? { shipment: result, events: result.events } : result),
+    );
   }
 
   track(shipmentId: number | string): Observable<ShipmentTracking | undefined> {
@@ -271,17 +219,11 @@ export class OrdersApi {
     return this.api.get<ReturnEligibility>(`orders/${orderId}/return-eligibility`);
   }
 
-  returnPreview(
-    orderId: number | string,
-    payload: ReturnRequestPayload,
-  ): Observable<ReturnPreview | undefined> {
+  returnPreview(orderId: number | string, payload: ReturnRequestPayload): Observable<ReturnPreview | undefined> {
     return this.api.post<ReturnPreview>(`orders/${orderId}/returns/preview`, payload);
   }
 
-  createReturn(
-    orderId: number | string,
-    payload: ReturnRequestPayload,
-  ): Observable<OrderReturn | undefined> {
+  createReturn(orderId: number | string, payload: ReturnRequestPayload): Observable<OrderReturn | undefined> {
     return this.api.post<OrderReturn>(`orders/${orderId}/returns`, payload);
   }
 
@@ -314,39 +256,29 @@ export class OrdersApi {
 
   private purchaseHistory<T>(path: string, params: QueryParams): Observable<Paginated<T>> {
     const context = new HttpContext().set(SILENT_BACKGROUND_REQUEST, true);
-    return this.api.get<PurchaseHistoryResponse<T>>(path, { params, context }).pipe(
-      map((response) => {
-        const items = response?.data ?? response?.items;
-        const pagination = response?.pagination;
-        const lastPage = pagination?.last_page ?? pagination?.total_pages;
-        if (
-          !Array.isArray(items) ||
-          !pagination ||
-          lastPage === undefined ||
-          !Number.isSafeInteger(lastPage) ||
-          lastPage < 1 ||
-          !Number.isSafeInteger(pagination.current_page) ||
-          pagination.current_page < 1 ||
-          !Number.isSafeInteger(pagination.per_page) ||
-          pagination.per_page < 1 ||
-          !Number.isSafeInteger(pagination.total) ||
-          pagination.total < 0
-        ) {
-          throw new Error('Purchase history response is missing its page.');
-        }
+    return this.api.get<PurchaseHistoryResponse<T>>(path, { params, context }).pipe(map((response) => {
+      const items = response?.data ?? response?.items;
+      const pagination = response?.pagination;
+      const lastPage = pagination?.last_page ?? pagination?.total_pages;
+      if (!Array.isArray(items) || !pagination || lastPage === undefined ||
+          !Number.isSafeInteger(lastPage) || lastPage < 1 ||
+          !Number.isSafeInteger(pagination.current_page) || pagination.current_page < 1 ||
+          !Number.isSafeInteger(pagination.per_page) || pagination.per_page < 1 ||
+          !Number.isSafeInteger(pagination.total) || pagination.total < 0) {
+        throw new Error('Purchase history response is missing its page.');
+      }
 
-        return {
-          items,
-          pagination: {
-            total: pagination.total,
-            per_page: pagination.per_page,
-            current_page: pagination.current_page,
-            last_page: lastPage,
-            from: pagination.from ?? null,
-            to: pagination.to ?? null,
-          },
-        };
-      }),
-    );
+      return {
+        items,
+        pagination: {
+          total: pagination.total,
+          per_page: pagination.per_page,
+          current_page: pagination.current_page,
+          last_page: lastPage,
+          from: pagination.from ?? null,
+          to: pagination.to ?? null,
+        },
+      };
+    }));
   }
 }

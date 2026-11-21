@@ -124,3 +124,108 @@ describe('Cart loyalty redemption key', () => {
     expect(applyLoyaltyCalls[3]).toMatchObject({ points: 300, checksum: 'checksum-b' });
   });
 });
+
+describe('Cart gift card amount guard', () => {
+  let applyGiftCardCalls: { code: string; amount?: string }[];
+
+  function configureCart(overrides: Partial<Cart> = {}): CartComponent {
+    applyGiftCardCalls = [];
+    const cart = signal<Partial<Cart> | null>({
+      id: 11,
+      currency: 'EGP',
+      currency_id: 1,
+      grand_total: '100.00',
+      items: [],
+      items_count: 0,
+      subtotal: '100.00',
+      discount_total: '0.00',
+      tax_total: '0.00',
+      shipping_total: '0.00',
+      ...overrides,
+    });
+    TestBed.configureTestingModule({
+      imports: [CartComponent],
+      providers: [
+        provideTranslateService(),
+        { provide: SessionStore, useValue: { isAuthenticated: signal(false) } },
+        {
+          provide: CheckoutStore,
+          useValue: { canRetry: signal(false), resumedInvoiceId: signal(null) },
+        },
+        {
+          provide: CartStore,
+          useValue: {
+            cart,
+            vendorGroups: signal([]),
+            items: signal([]),
+            loading: signal(false),
+            purchasesPaused: signal(false),
+            refreshPurchaseAvailability: () => undefined,
+            refresh: () => undefined,
+            apply: (mutation: Observable<Cart | undefined>) => mutation,
+            setQuantity: () => of(undefined),
+            remove: () => undefined,
+          },
+        },
+        { provide: WishlistStore, useValue: { has: () => false, toggle: () => undefined } },
+        { provide: MoneyApi, useValue: { loyaltyAccount: () => new Subject<never>() } },
+        { provide: ToastService, useValue: { show: () => undefined } },
+        {
+          provide: CartApi,
+          useValue: {
+            walletPreview: () => of(undefined),
+            loyaltyPreview: () => of(undefined),
+            applyGiftCard: (code: string, amount?: string) => {
+              applyGiftCardCalls.push({ code, amount });
+              return of(cart());
+            },
+          },
+        },
+      ],
+    });
+    return TestBed.createComponent(CartComponent).componentRef.instance;
+  }
+
+  it('blocks invalid or over-remaining amounts and sends the decimal string', () => {
+    const component = configureCart();
+    component.giftCardControl.setValue('GIFT-2026-0001');
+
+    // Nothing typed: no call at all.
+    component.applyGiftCard();
+    expect(applyGiftCardCalls).toHaveLength(0);
+
+    // Over the remaining payable (100.00, no other tenders): blocked, marked touched.
+    component.giftCardAmountControl.setValue('150.00');
+    component.applyGiftCard();
+    expect(applyGiftCardCalls).toHaveLength(0);
+    expect(component.giftCardAmountControl.touched).toBe(true);
+
+    // Not a decimal: blocked too.
+    component.giftCardAmountControl.setValue('12,5');
+    component.applyGiftCard();
+    expect(applyGiftCardCalls).toHaveLength(0);
+
+    // A valid partial amount goes out as an exact 2-decimal string.
+    component.giftCardAmountControl.setValue('12.5');
+    component.applyGiftCard();
+    expect(applyGiftCardCalls).toEqual([{ code: 'GIFT-2026-0001', amount: '12.50' }]);
+  });
+
+  it('blocks amounts above the remaining payable when tenders already cover part of the cart', () => {
+    const component = configureCart({
+      wallet_tender_total: '40.00',
+      loyalty_discount_total: '20.00',
+      gift_card_total: '30.00',
+    });
+    component.giftCardControl.setValue('GIFT-2026-0002');
+
+    // Remaining payable is 100 − 40 − 20 − 30 = 10.00.
+    component.giftCardAmountControl.setValue('10.01');
+    component.applyGiftCard();
+    expect(applyGiftCardCalls).toHaveLength(0);
+
+    component.giftCardAmountControl.setValue('10');
+    component.applyGiftCard();
+    expect(applyGiftCardCalls).toEqual([{ code: 'GIFT-2026-0002', amount: '10.00' }]);
+  });
+});
