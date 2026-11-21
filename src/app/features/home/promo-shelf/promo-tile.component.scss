@@ -77,8 +77,16 @@ a.tile:hover img {
 }
 
 p,
+h1,
 h2 {
   margin: 0;
+}
+
+/* Copy groups only matter for the text-only band; elsewhere their children
+   flow straight into the body column. */
+.head,
+.copy {
+  display: contents;
 }
 
 .timing {
@@ -238,6 +246,31 @@ a.tile:hover .cta {
     img {
       aspect-ratio: 3 / 2;
       block-size: 100%;
+    }
+  }
+}
+
+/* Text-only band: headline on one side, supporting copy and the action on the
+   other, so a lone campaign fills its width instead of leaving a dead half. */
+@container (min-width: 48rem) {
+  :host(.band:not(.has-media)) {
+    .body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: end;
+      column-gap: var(--cj-space-12);
+    }
+    .head,
+    .copy {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--cj-space-2);
+      min-width: 0;
+    }
+    .copy .cta {
+      margin-block-start: var(--cj-space-2);
+      padding-block-start: 0;
     }
   }
 }

@@ -79,6 +79,25 @@ describe('Promo shelf', () => {
     }
   });
 
+  it('mixes a hero and a promotion into one pair, each measured in its own slot', () => {
+    const banners = [banner(1, { placement: 'homepage_hero' }), banner(2)];
+    const fixture = mount(banners);
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('.shelf')?.getAttribute('data-layout')).toBe('pair');
+    const measured = fixture.debugElement.queryAll(By.directive(MeasuredBannerDirective));
+    expect(measured.map((d) => d.injector.get(MeasuredBannerDirective).banner().placement)).toEqual([
+      'homepage_hero',
+      'homepage_promo',
+    ]);
+    // Section titles stay h2 unless the shelf leads the page.
+    expect(el.querySelector('h1')).toBeNull();
+    fixture.componentRef.setInput('pageHeading', true);
+    fixture.detectChanges();
+    expect(el.querySelectorAll('h1').length).toBe(1);
+    expect(el.querySelector('h1')?.textContent?.trim()).toBe('Campaign 1');
+    expect(el.querySelectorAll('h2.title').length).toBe(1);
+  });
+
   it('keeps impression and click measurement on every promotion', () => {
     const fixture = mount([banner(1), banner(2), banner(3), banner(4)]);
     const measured = fixture.debugElement.queryAll(By.directive(MeasuredBannerDirective));

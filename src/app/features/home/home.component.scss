@@ -5,16 +5,6 @@
   display: block;
 }
 
-.campaigns {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-  gap: var(--cj-space-4);
-  padding-block: var(--cj-space-6);
-}
-.campaign-hero > :first-child {
-  grid-column: 1 / -1;
-}
-
 /* ---------- hero (no tenant banner) ---------- */
 .hero {
   padding-block: var(--cj-space-16) var(--cj-space-12);

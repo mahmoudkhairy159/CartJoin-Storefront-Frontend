@@ -41,29 +41,37 @@ import { promoTiming, promoWhen } from './promo-timing';
         </picture></div>
       }
       <div class="body">
-        @if (timing(); as t) {
-          <p class="timing" [id]="timingId()">
-            <span class="dot" aria-hidden="true"></span>
-            <time [attr.datetime]="isoAt()">{{
-              (t.kind === 'starts' ? 'promoShelf.starts' : 'promoShelf.ends') | translate: { when: when() }
-            }}</time>
-          </p>
-        }
-        @if (title(); as heading) {
-          <h2 class="display title" [id]="titleId()">{{ heading }}</h2>
-        }
-        @if (banner().subtitle; as subtitle) {
-          <p class="subtitle">{{ subtitle }}</p>
-        }
-        @if (banner().description; as description) {
-          <p class="description">{{ description }}</p>
-        }
-        @if (destination()) {
-          <span class="cta">
-            <span class="label">{{ 'common.viewPromotion' | translate }}</span>
-            <app-icon name="arrow-right" />
-          </span>
-        }
+        <div class="head">
+          @if (timing(); as t) {
+            <p class="timing" [id]="timingId()">
+              <span class="dot" aria-hidden="true"></span>
+              <time [attr.datetime]="isoAt()">{{
+                (t.kind === 'starts' ? 'promoShelf.starts' : 'promoShelf.ends') | translate: { when: when() }
+              }}</time>
+            </p>
+          }
+          @if (title(); as heading) {
+            @if (headingLevel() === 1) {
+              <h1 class="display title" [id]="titleId()">{{ heading }}</h1>
+            } @else {
+              <h2 class="display title" [id]="titleId()">{{ heading }}</h2>
+            }
+          }
+        </div>
+        <div class="copy">
+          @if (banner().subtitle; as subtitle) {
+            <p class="subtitle">{{ subtitle }}</p>
+          }
+          @if (banner().description; as description) {
+            <p class="description">{{ description }}</p>
+          }
+          @if (destination()) {
+            <span class="cta">
+              <span class="label">{{ 'common.viewPromotion' | translate }}</span>
+              <app-icon name="arrow-right" />
+            </span>
+          }
+        </div>
       </div>
     </ng-template>
 
@@ -95,6 +103,8 @@ export class PromoTileComponent {
    */
   readonly kind = input<'band' | 'lead' | 'tile'>('tile');
   readonly lead = computed(() => this.kind() !== 'tile');
+  /** 1 when this tile's title is the page heading (hero campaign leading the home page). */
+  readonly headingLevel = input<1 | 2>(2);
   /** Only the first tile's artwork loads eagerly. */
   readonly priority = input(false);
   /** Current time on the server clock (ms), for the schedule line. */

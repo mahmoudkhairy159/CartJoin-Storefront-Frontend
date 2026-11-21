@@ -46,6 +46,8 @@ export class PromoShelfComponent {
   readonly serverTime = input<string | null | undefined>(null);
   /** Banner slot this shelf renders, for measurement markup (hero campaigns reuse the shelf). */
   readonly placement = input<'homepage_promo' | 'homepage_hero'>('homepage_promo');
+  /** The lead campaign's title is the page h1 (hero campaigns lead the home page). */
+  readonly pageHeading = input(false);
 
   readonly layout = computed(() => promoShelfLayout(this.banners().length));
   readonly lead = computed(() => this.banners()[0]);

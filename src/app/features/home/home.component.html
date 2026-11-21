@@ -5,27 +5,6 @@
       <div class="cta"><app-skeleton kind="form" [columns]="2" /></div>
     </section>
   }
-  @if (sectionVisible('hero') && heroBanners().length === 1 && heroBanners()[0]; as heroBanner) {
-    <section
-      class="campaigns campaign-hero"
-      data-home-section="hero"
-      data-banner-placement="homepage_hero"
-    >
-      <app-storefront-banner [banner]="heroBanner" [appMeasuredBanner]="heroBanner" [primary]="true" />
-    </section>
-  }
-  <!-- Several hero campaigns read as one shelf (lead + tiles) instead of
-       stacked full-width cards with mismatched buttons. -->
-  @if (sectionVisible('hero') && heroBanners().length > 1) {
-    <section data-home-section="hero">
-      <app-promo-shelf
-        placement="homepage_hero"
-        [banners]="heroBanners()"
-        [serverTime]="home()?.banner_schedule?.server_time"
-      />
-    </section>
-  }
-
   @if (sectionVisible('hero') && homeResolved() && !heroBanners().length) {
     <section class="hero" data-home-section="hero">
       <h1 class="display">{{ hero()?.heading || ('home.hero1' | translate) }}</h1>
@@ -42,11 +21,18 @@
     </section>
   }
 
-  @if (sectionVisible('promotions') && promoBanners().length) {
-    <app-promo-shelf
-      [banners]="promoBanners()"
-      [serverTime]="home()?.banner_schedule?.server_time"
-    />
+  <!-- Every campaign (hero first, then promotions) goes through one shelf, so
+       1 hero + 1 promotion is a side-by-side pair and a lone campaign is one
+       compact band, never stacked full-width cards with dead space. -->
+  @if (campaigns().length) {
+    <section [attr.data-home-section]="campaignLeadIsHero() ? 'hero' : 'promotions'">
+      <app-promo-shelf
+        [placement]="campaignLeadIsHero() ? 'homepage_hero' : 'homepage_promo'"
+        [pageHeading]="campaignLeadIsHero()"
+        [banners]="campaigns()"
+        [serverTime]="home()?.banner_schedule?.server_time"
+      />
+    </section>
   }
 
   @if (homeResolved() || (!sectionVisible('hero') && !sectionVisible('promotions'))) {

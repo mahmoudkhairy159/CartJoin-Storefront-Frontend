@@ -25,7 +25,6 @@ import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
 import { watchBannerSchedule } from '@core/state/banner-schedule';
 import { HttpContext } from '@angular/common/http';
 import { SILENT_BACKGROUND_REQUEST } from '@core/interceptors/api-request';
-import { MeasuredBannerDirective } from '@core/measurement/measured-banner.directive';
 import {
   Brand,
   Category,
@@ -36,6 +35,7 @@ import {
   VendorSummary,
 } from '@domain/models/catalog.model';
 import {
+  Banner,
   StorefrontHome,
   StorefrontDesign,
   StorefrontSectionKey,
@@ -44,7 +44,6 @@ import {
 import {
   ProductCardComponent,
   SkeletonComponent,
-  StorefrontBannerComponent,
 } from '@shared/components';
 import { vendorsFromProducts } from '../catalog-common/product-view';
 import { IconComponent } from '@shared/icons';
@@ -140,8 +139,6 @@ function tileProduct(base: Product | undefined, row: TileFallback): Product {
     TranslatePipe,
     ProductCardComponent,
     SkeletonComponent,
-    StorefrontBannerComponent,
-    MeasuredBannerDirective,
     IconComponent,
     PromoShelfComponent,
   ],
@@ -193,6 +190,19 @@ export class HomeComponent {
     () =>
       this.settings.previewBanners('homepage_promo', this.i18n.language()) ??
       this.inSchedule(this.publishedPromo()),
+  );
+  /**
+   * Every visible home campaign, hero first, so one shelf lays them out together
+   * (1 hero + 1 promotion reads as a pair, not two full-width cards). Each banner
+   * keeps its own `placement`, so measurement stays per slot.
+   */
+  readonly campaigns = computed<Banner[]>(() => [
+    ...(this.sectionVisible('hero') ? this.heroBanners() : []),
+    ...(this.sectionVisible('promotions') ? this.promoBanners() : []),
+  ]);
+  /** The lead tile carries the page h1 when it is a hero campaign. */
+  readonly campaignLeadIsHero = computed(
+    () => this.sectionVisible('hero') && this.heroBanners().length > 0,
   );
   readonly newest = signal<Product[]>([]);
   readonly newestLoading = signal(true);
