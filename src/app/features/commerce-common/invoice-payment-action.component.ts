@@ -11,6 +11,7 @@ import {
   linkedSignal,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -21,7 +22,12 @@ import { CheckoutApi } from '@core/api/checkout.api';
 import { OrdersApi } from '@core/api/orders.api';
 import { SessionStore } from '@core/auth/session.store';
 import { TenantService } from '@core/tenant/tenant.service';
-import { InvoicePaymentAction, Payment, PaymentMethod, PaymentProvider } from '@domain/models/commerce.model';
+import {
+  InvoicePaymentAction,
+  Payment,
+  PaymentMethod,
+  PaymentProvider,
+} from '@domain/models/commerce.model';
 import { runPaymentPolling } from './payment-polling';
 import { TestPaymentComponent } from './test-payment.component';
 
@@ -130,6 +136,8 @@ export class InvoicePaymentActionComponent {
   /** Auto-poll bookkeeping: backoff position and window origin (see `payment-polling.ts`). */
   private pendingPolls = 0;
   private pendingPollWindowStart = 0;
+  /** Set once the 2-minute window is fully consumed; a manual refresh takes over. */
+  private pendingPollWindowDone = false;
   private stopPolling: (() => void) | null = null;
 
   readonly invoiceId = input.required<number>();
@@ -181,24 +189,32 @@ export class InvoicePaymentActionComponent {
     effect((onCleanup) => {
       const scope = this.scope();
       this.reload();
-      this.action.set(null);
-      this.failed.set(false);
+      // Keep a pending status across transient errors while polling the same invoice.
+      // Only scope and explicit refreshes should start a new read.
+      const previousState = untracked(this.action)?.state;
+      const wasPending = previousState === 'reconciling' || previousState === 'awaiting_confirmation';
+      if (!wasPending) this.action.set(null);
       this.method.set('');
       this.methods.set([]);
       if (!scope) return;
 
-      const request = this.orders.invoicePaymentAction(scope.invoiceId).subscribe({
-        next: (action) => {
-          if (scope === this.scope()) {
-            this.action.set(action ?? null);
-            this.failed.set(!action);
-            this.schedulePolling();
-          }
-        },
-        error: () => {
-          if (scope === this.scope()) this.failed.set(true);
-        },
-      });
+      const request = untracked(() =>
+        this.orders.invoicePaymentAction(scope.invoiceId).subscribe({
+          next: (action) => {
+            if (scope === this.scope()) {
+              this.action.set(action ?? null);
+              this.failed.set(!action);
+              this.schedulePolling();
+            }
+          },
+          error: () => {
+            if (scope === this.scope()) {
+              this.failed.set(true);
+              this.schedulePolling();
+            }
+          },
+        }),
+      );
       onCleanup(() => {
         request.unsubscribe();
         this.stopPolling?.();
@@ -207,6 +223,7 @@ export class InvoicePaymentActionComponent {
         if (scope !== this.scope()) {
           this.pendingPolls = 0;
           this.pendingPollWindowStart = 0;
+          this.pendingPollWindowDone = false;
         }
       });
     });
@@ -247,11 +264,12 @@ export class InvoicePaymentActionComponent {
       this.stopPolling?.();
       this.stopPolling = null;
       this.pendingPolls = 0;
+      this.pendingPollWindowStart = 0;
+      this.pendingPollWindowDone = false;
       return;
     }
-    if (this.stopPolling) return;
-    if (!this.browser) return;
-    if (this.pendingPolls === 0) {
+    if (this.stopPolling || !this.browser || this.pendingPollWindowDone) return;
+    if (this.pendingPolls === 0 && this.pendingPollWindowStart === 0) {
       this.pendingPollWindowStart = Date.now();
     }
     this.stopPolling = runPaymentPolling({
@@ -268,6 +286,7 @@ export class InvoicePaymentActionComponent {
       onEnd: () => {
         this.stopPolling = null;
         this.pendingPolls = 0;
+        this.pendingPollWindowDone = true;
       },
     });
   }

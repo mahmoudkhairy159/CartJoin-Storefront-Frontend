@@ -51,9 +51,45 @@
           </a>
         }
       </div>
+    } @else if (paymentAwaitingInvoice()) {
+      <span class="stamp basil">{{ 'checkout.paymentReturn.receivedTitle' | translate }}</span>
+      <h1 class="display">{{ 'checkout.paymentReturn.receivedHeading' | translate }}</h1>
+      <p class="body" role="status">
+        {{ 'checkout.paymentReturn.receivedBody' | translate: { number: s.invoice_number ?? '' } }}
+      </p>
+      <div class="meta">
+        {{ 'checkout.toPay' | translate }}
+        {{ s.amount_due | money: s.currency_code }}
+      </div>
+      <div class="ctas">
+        <button type="button" class="btn" (click)="fetch()" [disabled]="refreshing()">
+          {{
+            (refreshing() ? 'checkout.paymentReturn.checking' : 'checkout.paymentReturn.refresh')
+              | translate
+          }}
+        </button>
+      </div>
     } @else if (closedInvoice()) {
       <span class="stamp accent">{{ 'checkout.paymentReturn.closedTitle' | translate }}</span>
       <p class="body" role="status">{{ 'checkout.paymentReturn.closedBody' | translate }}</p>
+      <div class="ctas">
+        @if (session.isAuthenticated()) {
+          <a class="btn" [routerLink]="['/account/invoices', s.invoice_id]">
+            {{ 'checkout.paymentReturn.viewInvoice' | translate }}
+          </a>
+        }
+        <a class="btn ghost" routerLink="/shop">{{ 'cart.continueShopping' | translate }}</a>
+      </div>
+    } @else if (paymentRefunded()) {
+      <span class="stamp accent">{{ 'checkout.paymentReturn.refundTitle' | translate }}</span>
+      <p class="body" role="status">
+        {{
+          (paymentPartiallyRefunded()
+            ? 'checkout.paymentReturn.partialRefundBody'
+            : 'checkout.paymentReturn.refundBody'
+          ) | translate: { number: s.invoice_number ?? '' }
+        }}
+      </p>
       <div class="ctas">
         @if (session.isAuthenticated()) {
           <a class="btn" [routerLink]="['/account/invoices', s.invoice_id]">
@@ -82,10 +118,18 @@
           <app-invoice-payment-action [invoiceId]="s.invoice_id" />
         } @else {
           <div class="ctas">
-            <a class="btn" routerLink="/auth/sign-in" [queryParams]="{ returnUrl: returnUrl }">
-              {{ 'checkout.paymentReturn.signInToRetry' | translate }}
-            </a>
+            <button type="button" class="btn" (click)="resumeGuest()" [disabled]="guestResuming()">
+              {{
+                (guestResuming()
+                  ? 'checkout.paymentReturn.retrying'
+                  : 'checkout.paymentReturn.retryPayment'
+                ) | translate
+              }}
+            </button>
           </div>
+          @if (guestResumeFailed()) {
+            <p class="body" role="alert">{{ 'checkout.paymentReturn.retryFailed' | translate }}</p>
+          }
         }
       }
       <div class="meta">

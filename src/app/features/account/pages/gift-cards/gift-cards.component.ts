@@ -111,7 +111,17 @@ export class GiftCardsComponent {
     }
     this.validating.set(true);
     const code = this.codeControl.value.trim();
-    const currency = this.cart.cart()?.currency ?? this.store.primaryWallet()?.currency?.code ?? this.cards()[0]?.currency ?? 'EGP';
+    // The server requires a 3-letter currency; never guess one — without a
+    // known currency the code cannot be validated.
+    const currency =
+      this.cart.cart()?.currency ??
+      this.store.primaryWallet()?.currency?.code ??
+      this.cards()[0]?.currency;
+    if (!currency) {
+      this.validating.set(false);
+      this.validation.set({ usable: false });
+      return;
+    }
     this.store.request(this.api.validateGiftCard(code, currency))
       .pipe(
         finalize(() => this.validating.set(false)),
@@ -134,7 +144,8 @@ export class GiftCardsComponent {
       return;
     }
     this.claiming.set(true);
-    this.store.request(this.api.claimGiftCard(this.codeControl.value.trim()))
+    this.store
+      .request(this.api.claimGiftCard(this.codeControl.value.trim()))
       .pipe(
         finalize(() => this.claiming.set(false)),
         takeUntilDestroyed(this.destroyRef),
@@ -168,16 +179,24 @@ export class GiftCardsComponent {
   apply(card: GiftCard): void {
     if (!this.canApply(card) || this.applying()) return;
     this.applying.set(true);
-    this.cart.apply(this.cartApi.applyOwnedGiftCard(card.public_id)).pipe(
-      finalize(() => this.applying.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe({
-      next: () => { void this.router.navigate(['/cart']); },
-      error: (error: unknown) => {
-        const message = (error as { error?: { message?: string } } | null)?.error?.message;
-        this.toast.show(message ?? 'cart.giftCardRejected', { translate: !message, tone: 'danger' });
-      },
-    });
+    this.cart
+      .apply(this.cartApi.applyOwnedGiftCard(card.public_id))
+      .pipe(
+        finalize(() => this.applying.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => {
+          void this.router.navigate(['/cart']);
+        },
+        error: (error: unknown) => {
+          const message = (error as { error?: { message?: string } } | null)?.error?.message;
+          this.toast.show(message ?? 'cart.giftCardRejected', {
+            translate: !message,
+            tone: 'danger',
+          });
+        },
+      });
   }
 
   showHistory(card: GiftCard): void {
@@ -189,13 +208,16 @@ export class GiftCardsComponent {
     this.selected.set(card);
     this.detailLoading.set(true);
     this.detailFailed.set(false);
-    this.detailRequest = this.store.request(this.api.giftCard(card.public_id)).pipe(
-      finalize(() => this.detailLoading.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe({
-      next: (detail) => detail ? this.selected.set(detail) : this.detailFailed.set(true),
-      error: () => this.detailFailed.set(true),
-    });
+    this.detailRequest = this.store
+      .request(this.api.giftCard(card.public_id))
+      .pipe(
+        finalize(() => this.detailLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (detail) => (detail ? this.selected.set(detail) : this.detailFailed.set(true)),
+        error: () => this.detailFailed.set(true),
+      });
   }
 
   load(page: number): void {
@@ -203,7 +225,8 @@ export class GiftCardsComponent {
     this.requestedPage = page;
     this.loading.set(true);
     this.listFailed.set(false);
-    this.listRequest = this.store.request(this.api.giftCards({ per_page: 20, page }))
+    this.listRequest = this.store
+      .request(this.api.giftCards({ per_page: 20, page }))
       .pipe(
         finalize(() => this.loading.set(false)),
         takeUntilDestroyed(this.destroyRef),
@@ -226,15 +249,18 @@ export class GiftCardsComponent {
     this.requestedPurchasesPage = page;
     this.purchasesLoading.set(true);
     this.purchasesFailed.set(false);
-    this.purchasesRequest = this.store.request(this.api.giftCardPurchases({ per_page: 10, page })).pipe(
-      finalize(() => this.purchasesLoading.set(false)),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe({
-      next: (result) => {
-        this.purchases.set(result.items);
-        this.purchasesPagination.set(result.pagination);
-      },
-      error: () => this.purchasesFailed.set(true),
-    });
+    this.purchasesRequest = this.store
+      .request(this.api.giftCardPurchases({ per_page: 10, page }))
+      .pipe(
+        finalize(() => this.purchasesLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (result) => {
+          this.purchases.set(result.items);
+          this.purchasesPagination.set(result.pagination);
+        },
+        error: () => this.purchasesFailed.set(true),
+      });
   }
 }

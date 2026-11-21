@@ -5,7 +5,13 @@ import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
 import { watchBannerSchedule } from '@core/state/banner-schedule';
 import { HttpContext } from '@angular/common/http';
 import { SILENT_BACKGROUND_REQUEST } from '@core/interceptors/api-request';
-import { DOCUMENT, DatePipe, DecimalPipe, NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
+import {
+  DOCUMENT,
+  DatePipe,
+  DecimalPipe,
+  NgTemplateOutlet,
+  isPlatformBrowser,
+} from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -121,8 +127,7 @@ const REVIEW_FILTERS: readonly { key: ReviewFilter; labelKey: string }[] = [
     StickyCtaDirective,
     IconComponent,
   ],
-  providers: [
-    ],
+  providers: [],
   templateUrl: './product.component.html',
   styleUrl: './product.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -193,7 +198,11 @@ export class ProductComponent {
     const images = new Map<string, GalleryImage>();
     for (const image of product.images ?? []) {
       if (image.url && !images.has(image.url)) {
-        images.set(image.url, { url: image.url, alt: image.alt_text ?? product.name, sources: image.image_variants });
+        images.set(image.url, {
+          url: image.url,
+          alt: image.alt_text ?? product.name,
+          sources: image.image_variants,
+        });
       }
     }
     for (const variant of product.variants ?? []) {
@@ -325,9 +334,7 @@ export class ProductComponent {
   });
   readonly maxQuantity = computed(() => Math.min(this.stockLeft() ?? 1000, 1000));
   readonly quantityBreaks = computed(() =>
-    (this.buyerQuote()?.quantity_breaks ?? []).filter(
-      (tier) => tier.min_quantity <= this.maxQuantity(),
-    ),
+    (this.buyerQuote()?.quantity_breaks ?? []).filter((tier) => tier.min_quantity <= this.maxQuantity()),
   );
 
   selectQuantityBreak(minimum: number): void {
@@ -391,8 +398,12 @@ export class ProductComponent {
   readonly wishlistAddRestriction = computed(() =>
     this.wished() ? null : this.wishlist.addMessageKey(),
   );
-  readonly rating = computed(() => this.summary()?.avg_rating ?? (this.product() ? ratingOf(this.product()!) : 0));
-  readonly reviewCount = computed(() => this.summary()?.review_count ?? (this.product() ? reviewCountOf(this.product()!) : 0));
+  readonly rating = computed(
+    () => this.summary()?.avg_rating ?? (this.product() ? ratingOf(this.product()!) : 0),
+  );
+  readonly reviewCount = computed(
+    () => this.summary()?.review_count ?? (this.product() ? reviewCountOf(this.product()!) : 0),
+  );
 
   /* ---------- sticky bar ---------- */
   readonly stickyVisible = signal(false);
@@ -762,8 +773,7 @@ export class ProductComponent {
   private refreshBanners(): void {
     const product = this.product();
     if (!product) return;
-    this.catalog
-      .product(product.slug, new HttpContext().set(SILENT_BACKGROUND_REQUEST, true))
+    this.catalog.product(product.slug, new HttpContext().set(SILENT_BACKGROUND_REQUEST, true))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (fresh) => {
@@ -811,31 +821,33 @@ export class ProductComponent {
     }
 
     const request = (this.loadRequest = new Subscription());
-    request.add(this.catalog
-      .product(slug)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (product) => {
-          this.loading.set(false);
-          if (!product) {
-            this.product.set(null);
-            this.notFound.set(true);
-            return;
-          }
-          this.syncOfferClock(product);
-          this.promotionOffers.set(null);
-          this.product.set(product);
-          this.setBanners(product);
-          this.loadSecondary(product, request);
-        },
-        error: (error: { status?: number; statusCode?: number } | null) => {
-          this.loading.set(false);
-          if (!retain || [401, 403, 404].includes(error?.statusCode ?? error?.status ?? 0)) {
-            this.product.set(null);
-            this.notFound.set(true);
-          }
-        },
-      }));
+    request.add(
+      this.catalog
+        .product(slug)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (product) => {
+            this.loading.set(false);
+            if (!product) {
+              this.product.set(null);
+              this.notFound.set(true);
+              return;
+            }
+            this.syncOfferClock(product);
+            this.promotionOffers.set(null);
+            this.product.set(product);
+            this.setBanners(product);
+            this.loadSecondary(product, request);
+          },
+          error: (error: { status?: number; statusCode?: number } | null) => {
+            this.loading.set(false);
+            if (!retain || [401, 403, 404].includes(error?.statusCode ?? error?.status ?? 0)) {
+              this.product.set(null);
+              this.notFound.set(true);
+            }
+          },
+        }),
+    );
   }
 
   private loadSecondary(product: Product, request: Subscription): void {
@@ -844,24 +856,52 @@ export class ProductComponent {
     if (product.rating_summary) this.summary.set(product.rating_summary);
     if (product.related_products) this.related.set(related(product.related_products));
 
-    request.add(this.catalog.trackView(id).pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ error: () => undefined }));
-    request.add(this.catalog.reviewSummary(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (summary) => { if (summary) this.summary.set(summary); },
-      error: () => undefined,
-    }));
-    request.add(this.catalog.questions(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (page) => this.questions.set(page.items),
-      error: () => undefined,
-    }));
-    request.add(this.catalog.boughtTogether(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (items) => this.boughtTogether.set(related(items)),
-      error: () => undefined,
-    }));
-    request.add(this.catalog.related(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (items) => { if (items.length) this.related.set(related(items)); },
-      error: () => undefined,
-    }));
+    request.add(
+      this.catalog
+        .trackView(id)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({ error: () => undefined }),
+    );
+    request.add(
+      this.catalog
+        .reviewSummary(id)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (summary) => {
+            if (summary) this.summary.set(summary);
+          },
+          error: () => undefined,
+        }),
+    );
+    request.add(
+      this.catalog
+        .questions(id)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (page) => this.questions.set(page.items),
+          error: () => undefined,
+        }),
+    );
+    request.add(
+      this.catalog
+        .boughtTogether(id)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (items) => this.boughtTogether.set(related(items)),
+          error: () => undefined,
+        }),
+    );
+    request.add(
+      this.catalog
+        .related(id)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (items) => {
+            if (items.length) this.related.set(related(items));
+          },
+          error: () => undefined,
+        }),
+    );
   }
 
   showMoreReviews(): void {

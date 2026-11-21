@@ -11,19 +11,10 @@
       </span>
     }
     <h1 class="display">
-      @if (invoiceClosed()) {
-        {{ 'testPayment.orderCancelled' | translate }}
-      } @else {
-        {{ 'checkout.shukran' | translate }}<br />
-        <bdi>{{ firstName() || ('checkout.friend' | translate) }}</bdi>
-      }
+      @if (invoiceClosed()) { {{ 'testPayment.orderCancelled' | translate }} } @else { {{ 'checkout.shukran' | translate }}<br />
+      <bdi>{{ firstName() || ('checkout.friend' | translate) }}</bdi> }
     </h1>
-    <p class="body">
-      {{
-        (invoiceClosed() ? 'testPayment.closedBody' : 'checkout.confirmBody')
-          | translate: { orders: orderCount() }
-      }}
-    </p>
+    <p class="body">{{ (invoiceClosed() ? 'testPayment.closedBody' : 'checkout.confirmBody') | translate: { orders: orderCount() } }}</p>
 
     @if (invoice(); as inv) {
       <div class="kpis">
@@ -63,15 +54,11 @@
       </div>
     }
 
-    @if (paymentOutcome(); as outcome) {
-      <p role="status" class="body">{{ outcome | translate }}</p>
-    }
+    @if (paymentOutcome(); as outcome) { <p role="status" class="body">{{ outcome | translate }}</p> }
     <div class="ctas">
+
       @if (session.isAuthenticated() && invoice(); as payableInvoice) {
-        <app-invoice-payment-action
-          [invoiceId]="payableInvoice.id"
-          (completed)="paymentSimulated($event)"
-        />
+        <app-invoice-payment-action [invoiceId]="payableInvoice.id" (completed)="paymentSimulated($event)" />
       }
       @if (session.isAuthenticated()) {
       <a class="btn" routerLink="/account/orders"
@@ -86,8 +73,6 @@
       }
       <a class="btn ghost" routerLink="/shop">{{ 'cart.continueShopping' | translate }}</a>
     </div>
-    @if (!session.isAuthenticated() && invoice()) {
-      <app-guest-account />
-    }
+    @if (!session.isAuthenticated() && invoice()) { <app-guest-account /> }
   }
 </div>

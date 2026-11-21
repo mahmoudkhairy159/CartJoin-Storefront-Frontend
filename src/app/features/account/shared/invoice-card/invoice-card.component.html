@@ -107,15 +107,8 @@
           <a class="btn sm ghost" routerLink="/account/reviews">{{
             'account.writeReview' | translate
           }}</a>
-          <button
-            type="button"
-            class="btn sm"
-            [disabled]="repeating() || purchasesPaused()"
-            (click)="buyAgain(order)"
-          >
-            {{
-              (purchasesPaused() ? 'purchaseAvailability.short' : 'account.buyAgain') | translate
-            }}
+          <button type="button" class="btn sm" [disabled]="repeating() || purchasesPaused()" (click)="buyAgain(order)">
+            {{ (purchasesPaused() ? 'purchaseAvailability.short' : 'account.buyAgain') | translate }}
           </button>
         }
       </div>

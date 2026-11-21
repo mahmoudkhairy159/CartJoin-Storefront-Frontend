@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { SessionStore } from '@core/auth/session.store';
@@ -17,12 +17,14 @@ import { photoUrl } from '@core/placeholders';
 import { BuyerPriceService } from '@core/state/buyer-price.service';
 import { CartStore } from '@core/state/cart.store';
 import { WishlistStore } from '@core/state/wishlist.store';
-import { Product } from '@domain/models/catalog.model';
+import { FlashSaleItem, Product } from '@domain/models/catalog.model';
 import { defaultVariant, isVariantAvailable, savePercent } from '@features/catalog-common/product-view';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { GuestSheetService } from '../guest-sheet/guest-sheet.service';
 import { PhotoComponent } from '../photo/photo.component';
 import { IconComponent } from '@shared/icons';
+
+type ProductCardProduct = Omit<Product, 'id'> & { id?: number };
 
 /** A real product, its maker and its price, with quick cart and wishlist actions. */
 @Component({
@@ -57,15 +59,21 @@ import { IconComponent } from '@shared/icons';
           >
             <app-icon [name]="saved() ? 'heart-fill' : 'heart'" />
           </button>
-          <button
-            type="button"
-            class="btn sm quick"
-            [disabled]="!canQuickAdd() || adding() || purchasesPaused()"
-            [attr.aria-busy]="adding()"
-            (click)="quickAdd($event)"
-          >
-            {{ (purchasesPaused() ? 'purchaseAvailability.short' : adding() ? 'product.adding' : 'product.addToCart') | translate }}
-          </button>
+          @if (flashOffer()?.requiresSignIn && canQuickAdd() && !purchasesPaused()) {
+            <a class="btn sm quick" routerLink="/auth/sign-in" [queryParams]="{ returnUrl: router.url }">
+              {{ 'flash.signInForOffer' | translate }}
+            </a>
+          } @else {
+            <button
+              type="button"
+              class="btn sm quick"
+              [disabled]="!canQuickAdd() || adding() || purchasesPaused()"
+              [attr.aria-busy]="adding()"
+              (click)="quickAdd($event)"
+            >
+              {{ quickAddLabel() | translate }}
+            </button>
+          }
         }
       </div>
       <a class="meta" [routerLink]="['/product', product().slug]" [queryParams]="displayedVariant()">
@@ -85,13 +93,26 @@ import { IconComponent } from '@shared/icons';
           </span>
         }
       </a>
+      @if (flashOffer(); as offer) {
+        @if (offer.availability === 'sold_out') {
+          <small class="note">{{ 'flash.soldOut' | translate }}</small>
+        } @else if (offer.availability === 'unavailable') {
+          <small class="note">{{ 'flash.unavailable' | translate }}</small>
+        } @else if (offer.remaining_stock !== null) {
+          <small class="note">{{ 'product.left' | translate: { count: offer.remaining_stock } }}</small>
+        }
+        @if (offer.per_buyer_limit; as limit) {
+          <small class="note">{{ 'flash.buyerLimit' | translate: { limit } }}</small>
+        }
+      }
     </article>
   `,
   styleUrl: './product-card.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProductCardComponent {
-  readonly product = input.required<Product>();
+  readonly product = input.required<ProductCardProduct>();
+  readonly flashOffer = input<FlashSaleItem & { canQuickAdd: boolean; requiresSignIn: boolean }>();
   /** @deprecated Unused (reveal stagger removed); kept so existing `[rank]` bindings compile. */
   readonly rank = input(0);
   /** Smaller rail tile (recently viewed): no wishlist / quick-add overlay. */
@@ -104,15 +125,26 @@ export class ProductCardComponent {
   private readonly toast = inject(ToastService);
   private readonly guestSheet = inject(GuestSheetService);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly router = inject(Router);
 
   readonly adding = signal(false);
 
   readonly firstVariant = computed(() => defaultVariant(this.product()));
-  readonly canQuickAdd = computed(() => isVariantAvailable(this.firstVariant()));
-  readonly buyerQuote = inject(BuyerPriceService).watch(computed(() => this.firstVariant()?.id), { batch: true });
+  private readonly actionVariantId = computed(() => this.flashOffer()?.variant_id ?? this.firstVariant()?.id);
+  readonly canQuickAdd = computed(() => this.flashOffer()?.canQuickAdd ?? isVariantAvailable(this.firstVariant()));
+  readonly quickAddLabel = computed(() => {
+    if (this.purchasesPaused()) return 'purchaseAvailability.short';
+    if (this.adding()) return 'product.adding';
+    if (this.flashOffer() && !this.canQuickAdd()) return 'flash.unavailable';
+    return 'product.addToCart';
+  });
+  readonly buyerQuote = inject(BuyerPriceService).watch(
+    computed(() => this.flashOffer() ? undefined : this.firstVariant()?.id),
+    { batch: true },
+  );
   readonly displayedVariant = computed(() => {
-    const quote = this.buyerQuote();
-    return quote ? { variant: quote.variant_id } : null;
+    const variant = this.flashOffer()?.variant_id ?? this.buyerQuote()?.variant_id;
+    return variant !== undefined ? { variant } : null;
   });
   private readonly primaryImage = computed(() => {
     const images = this.product().images;
@@ -120,7 +152,7 @@ export class ProductCardComponent {
   });
   readonly image = computed(() => {
     const p = this.product();
-    return photoUrl(this.primaryImage()?.url ?? p.image_url, 'products', p.id);
+    return photoUrl(this.primaryImage()?.url ?? p.image_url, 'products', p.id ?? this.flashOffer()?.variant_id ?? 0);
   });
   readonly imageSources = computed(() => {
     const primary = this.primaryImage();
@@ -136,6 +168,7 @@ export class ProductCardComponent {
   });
   /** "From" only when the product really has a price range; "Estimate" for converted quotes. */
   readonly qualifierKey = computed(() => {
+    if (this.flashOffer()) return null;
     const quote = this.buyerQuote();
     if (quote) {
       return quote.display_currency ? 'buyerPrices.estimate' : null;
@@ -149,6 +182,8 @@ export class ProductCardComponent {
     ? this.secondaryImage()?.image_variants
     : this.firstVariant()?.image_variants);
   readonly price = computed(() => {
+    const offer = this.flashOffer();
+    if (offer) return offer.sale_price;
     const quote = this.buyerQuote();
     return quote?.display_unit_amount ?? quote?.payable_unit_amount ?? this.product().price_range?.min ?? this.firstVariant()?.price ?? null;
   });
@@ -157,14 +192,18 @@ export class ProductCardComponent {
     return quote?.display_currency ?? quote?.payable_currency ?? this.product().currency;
   });
   readonly compare = computed(() => {
+    const offer = this.flashOffer();
+    if (offer) return offer.regular_price ?? null;
     const compare = this.firstVariant()?.compare_at_price ?? null;
     const price = this.price();
     if (!price || this.priceCurrency() !== this.product().currency) return null;
     if (!this.buyerQuote() && this.firstVariant()?.price !== price) return null;
     return savePercent(price, compare) ? compare : null;
   });
-  readonly isSale = computed(() => this.buyerQuote()?.flash_applied || this.compare() !== null);
-  readonly saved = computed(() => this.wishlist.has(this.firstVariant()?.id));
+  readonly isSale = computed(() =>
+    this.flashOffer() ? !!this.price() && !!this.compare() : this.buyerQuote()?.flash_applied || this.compare() !== null,
+  );
+  readonly saved = computed(() => this.wishlist.has(this.actionVariantId()));
   readonly wishlistAddRestriction = computed(() =>
     this.saved() ? null : this.wishlist.addMessageKey(),
   );
@@ -172,27 +211,27 @@ export class ProductCardComponent {
   toggleWish(event: Event): void {
     event.preventDefault();
     event.stopPropagation();
-    const variant = this.firstVariant();
-    if (!variant || this.adding()) {
+    const variantId = this.actionVariantId();
+    if (variantId === undefined || this.adding()) {
       return;
     }
     if (!this.session.isAuthenticated()) {
       this.guestSheet.show('wishlist');
       return;
     }
-    this.wishlist.toggle(variant.id);
+    this.wishlist.toggle(variantId);
   }
 
   quickAdd(event: MouseEvent): void {
     event.preventDefault();
     event.stopPropagation();
-    const variant = this.firstVariant();
-    if (!variant || !this.canQuickAdd() || this.adding()) {
+    const variantId = this.actionVariantId();
+    if (variantId === undefined || !this.canQuickAdd() || this.adding() || this.flashOffer()?.requiresSignIn) {
       return;
     }
     this.adding.set(true);
     this.cart
-      .add(variant.id)
+      .add(variantId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {

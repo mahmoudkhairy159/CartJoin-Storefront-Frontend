@@ -40,263 +40,265 @@
     />
   }
 
-  @if (sectionVisible('departments') && (departmentsLoading() || departments().length)) {
-    <section class="block" data-home-section="departments" aria-labelledby="home-departments">
-      <div class="sec-head">
-        <h2 id="home-departments" class="display">{{ 'home.deptTitle1' | translate }}</h2>
-        <a class="more link" routerLink="/shop">
-          {{ 'common.viewAll' | translate }}
-          <app-icon name="arrow-right" />
-        </a>
-      </div>
-      <ul class="catlist" [attr.aria-busy]="departmentsLoading()">
-        @if (departmentsLoading() && !departments().length) {
-          @for (entry of [0, 1, 2, 3]; track entry) {
-            <li><app-skeleton kind="table-row" [columns]="2" /></li>
-          }
-        }
-        @for (dept of departments(); track dept.id) {
-          <li>
-            <a routerLink="/shop" [queryParams]="{ categoryId: dept.id }">
-              <span class="nm"><bdi>{{ dept.name }}</bdi></span>
-              @if (dept.count !== null) {
-                <span class="ct">{{ dept.count }} {{ 'common.pieces' | translate }}</span>
-              }
-              <app-icon name="arrow-right" />
-            </a>
-          </li>
-        }
-      </ul>
-    </section>
-  }
-
-  @if (sectionVisible('newest') && (newestLoading() || newest().length)) {
-    <section class="block" data-home-section="newest" aria-labelledby="home-newest">
-      <div class="sec-head">
-        <h2 id="home-newest" class="display">{{ 'home.freshTitle1' | translate }}</h2>
-        <div class="sec-actions">
-          <a class="btn ghost sm view-all" routerLink="/shop" [queryParams]="{ sort: 'newest' }">
+  @if (homeResolved() || (!sectionVisible('hero') && !sectionVisible('promotions'))) {
+    @if (sectionVisible('departments') && (departmentsLoading() || departments().length)) {
+      <section class="block" data-home-section="departments" aria-labelledby="home-departments">
+        <div class="sec-head">
+          <h2 id="home-departments" class="display">{{ 'home.deptTitle1' | translate }}</h2>
+          <a class="more link" routerLink="/shop">
             {{ 'common.viewAll' | translate }}
             <app-icon name="arrow-right" />
           </a>
-          <div class="rail-nav">
-            <button
-              type="button"
-              class="icon-btn"
-              (click)="scrollRail(-1)"
-              [disabled]="railAtStart()"
-              aria-controls="home-newest-rail"
-              [attr.aria-label]="'home.railPrevious' | translate"
-            >
-              <app-icon name="arrow-left" />
-            </button>
-            <button
-              type="button"
-              class="icon-btn"
-              (click)="scrollRail(1)"
-              [disabled]="railNextDisabled()"
-              aria-controls="home-newest-rail"
-              [attr.aria-label]="'home.railNext' | translate"
-            >
+        </div>
+        <ul class="catlist" [attr.aria-busy]="departmentsLoading()">
+          @if (departmentsLoading() && !departments().length) {
+            @for (entry of [0, 1, 2, 3]; track entry) {
+              <li><app-skeleton kind="table-row" [columns]="2" /></li>
+            }
+          }
+          @for (dept of departments(); track dept.id) {
+            <li>
+              <a routerLink="/shop" [queryParams]="{ categoryId: dept.id }">
+                <span class="nm"><bdi>{{ dept.name }}</bdi></span>
+                @if (dept.count !== null) {
+                  <span class="ct">{{ dept.count }} {{ 'common.pieces' | translate }}</span>
+                }
+                <app-icon name="arrow-right" />
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (sectionVisible('newest') && (newestLoading() || newest().length)) {
+      <section class="block" data-home-section="newest" aria-labelledby="home-newest">
+        <div class="sec-head">
+          <h2 id="home-newest" class="display">{{ 'home.freshTitle1' | translate }}</h2>
+          <div class="sec-actions">
+            <a class="btn ghost sm view-all" routerLink="/shop" [queryParams]="{ sort: 'newest' }">
+              {{ 'common.viewAll' | translate }}
               <app-icon name="arrow-right" />
-            </button>
+            </a>
+            <div class="rail-nav">
+              <button
+                type="button"
+                class="icon-btn"
+                (click)="scrollRail(-1)"
+                [disabled]="railAtStart()"
+                aria-controls="home-newest-rail"
+                [attr.aria-label]="'home.railPrevious' | translate"
+              >
+                <app-icon name="arrow-left" />
+              </button>
+              <button
+                type="button"
+                class="icon-btn"
+                (click)="scrollRail(1)"
+                [disabled]="railNextDisabled()"
+                aria-controls="home-newest-rail"
+                [attr.aria-label]="'home.railNext' | translate"
+              >
+                <app-icon name="arrow-right" />
+              </button>
+            </div>
           </div>
         </div>
-      </div>
-      <div
-        #hrail
-        id="home-newest-rail"
-        class="hrail"
-        role="region"
-        tabindex="0"
-        [attr.aria-label]="'home.newestRail' | translate"
-        [attr.aria-busy]="newestLoading() || newestLoadingMore()"
-        (scroll)="onRailScroll()"
-      >
-        @if (newestLoading() && !newest().length) {
-          <app-skeleton kind="card" [count]="4" [label]="'common.loading' | translate" />
-        } @else {
-          @for (product of newest(); track product.id) {
+        <div
+          #hrail
+          id="home-newest-rail"
+          class="hrail"
+          role="region"
+          tabindex="0"
+          [attr.aria-label]="'home.newestRail' | translate"
+          [attr.aria-busy]="newestLoading() || newestLoadingMore()"
+          (scroll)="onRailScroll()"
+        >
+          @if (newestLoading() && !newest().length) {
+            <app-skeleton kind="card" [count]="4" [label]="'common.loading' | translate" />
+          } @else {
+            @for (product of newest(); track product.id) {
+              <app-product-card [product]="product" />
+            }
+            @if (newestLoadingMore()) {
+              <app-skeleton kind="card" [count]="2" [label]="'home.railLoadingMore' | translate" />
+            }
+          }
+        </div>
+      </section>
+    }
+
+    @if (sectionVisible('promotions') && flash(); as sale) {
+      <section class="block" data-home-section="promotions" aria-labelledby="home-flash">
+        <div class="sec-head">
+          <div>
+            <span class="badge accent">{{ 'home.flashLive' | translate }}</span>
+            <h2 id="home-flash" class="display">{{ sale.name }}</h2>
+            @if (sale.description) {
+              <p class="sec-lede">{{ sale.description }}</p>
+            }
+          </div>
+          <div class="flash-side">
+            <div class="countdown" role="timer" aria-live="off">
+              <div>
+                <b>{{ flashCountdown().h }}</b><small>{{ 'flash.hrs' | translate }}</small>
+              </div>
+              <div>
+                <b>{{ flashCountdown().m }}</b><small>{{ 'flash.min' | translate }}</small>
+              </div>
+              <div>
+                <b>{{ flashCountdown().s }}</b><small>{{ 'flash.sec' | translate }}</small>
+              </div>
+            </div>
+            <a class="btn" [routerLink]="['/flash', sale.slug]">
+              {{ 'home.shopTheDrop' | translate }}
+              <app-icon name="arrow-right" />
+            </a>
+          </div>
+        </div>
+        <div class="grid">
+          @for (product of flashProducts(); track product.id) {
             <app-product-card [product]="product" />
           }
-          @if (newestLoadingMore()) {
-            <app-skeleton kind="card" [count]="2" [label]="'home.railLoadingMore' | translate" />
-          }
-        }
-      </div>
-    </section>
-  }
-
-  @if (sectionVisible('promotions') && flash(); as sale) {
-    <section class="block" data-home-section="promotions" aria-labelledby="home-flash">
-      <div class="sec-head">
-        <div>
-          <span class="badge accent">{{ 'home.flashLive' | translate }}</span>
-          <h2 id="home-flash" class="display">{{ sale.name }}</h2>
-          @if (sale.description) {
-            <p class="sec-lede">{{ sale.description }}</p>
-          }
         </div>
-        <div class="flash-side">
-          <div class="countdown" role="timer" aria-live="off">
-            <div>
-              <b>{{ flashCountdown().h }}</b><small>{{ 'flash.hrs' | translate }}</small>
-            </div>
-            <div>
-              <b>{{ flashCountdown().m }}</b><small>{{ 'flash.min' | translate }}</small>
-            </div>
-            <div>
-              <b>{{ flashCountdown().s }}</b><small>{{ 'flash.sec' | translate }}</small>
-            </div>
-          </div>
-          <a class="btn" [routerLink]="['/flash', sale.slug]">
-            {{ 'home.shopTheDrop' | translate }}
+      </section>
+    }
+
+    @if (sectionVisible('featured') && trendingProducts().length) {
+      <section class="block" data-home-section="featured" aria-labelledby="home-trending">
+        <div class="sec-head">
+          <h2 id="home-trending" class="display">{{ 'home.trendingTitle1' | translate }}</h2>
+          <a class="more link" routerLink="/shop" [queryParams]="{ sort: 'popular' }">
+            {{ 'home.seeAll' | translate }}
             <app-icon name="arrow-right" />
           </a>
         </div>
-      </div>
-      <div class="grid">
-        @for (product of flashProducts(); track product.id) {
-          <app-product-card [product]="product" />
-        }
-      </div>
-    </section>
-  }
-
-  @if (sectionVisible('featured') && trendingProducts().length) {
-    <section class="block" data-home-section="featured" aria-labelledby="home-trending">
-      <div class="sec-head">
-        <h2 id="home-trending" class="display">{{ 'home.trendingTitle1' | translate }}</h2>
-        <a class="more link" routerLink="/shop" [queryParams]="{ sort: 'popular' }">
-          {{ 'home.seeAll' | translate }}
-          <app-icon name="arrow-right" />
-        </a>
-      </div>
-      <div class="grid">
-        @for (product of trendingProducts(); track product.id) {
-          <app-product-card [product]="product" />
-        }
-      </div>
-    </section>
-  }
-
-  @if (sectionVisible('makers') && maisons().length) {
-    <section class="block" data-home-section="makers" aria-labelledby="home-vendors">
-      <div class="sec-head">
-        <h2 id="home-vendors" class="display">{{ 'home.maisonsTitle1' | translate }}</h2>
-        <a class="btn ghost sm view-all" routerLink="/vendor">
-          {{ 'home.meetThem' | translate }}
-          <app-icon name="arrow-right" />
-        </a>
-      </div>
-      <ul class="vendors" [attr.data-layout]="vendorLayout()">
-        @for (m of maisons(); track m.id) {
-          <li>
-            <a
-              class="vendor"
-              [routerLink]="m.slug ? ['/vendor', m.slug] : '/shop'"
-              [queryParams]="m.slug ? null : { vendorId: m.id }"
-            >
-              <span class="av" [class.mono]="!m.logo || brokenLogos().has(m.id)">
-                @if (m.logo && !brokenLogos().has(m.id)) {
-                  <img appImage
-                    [src]="m.logo"
-                    alt=""
-                    width="56"
-                    height="56"
-                    (error)="markBrokenLogo(m.id)"
-                  />
-                } @else {
-                  <span aria-hidden="true">{{ m.initials }}</span>
-                }
-              </span>
-              <span class="txt">
-                <span class="nm"><bdi [attr.title]="m.name">{{ m.name }}</bdi></span>
-                @if (m.tag) {
-                  <span class="tag"><bdi>{{ m.tag }}</bdi></span>
-                }
-                @if (m.rating !== null || m.count !== null || m.since) {
-                  <span class="rt">
-                    @if (m.rating !== null) {
-                      <span class="stat"
-                        ><app-icon name="star" />{{ m.rating }}
-                        <span class="sr-only">{{ 'vendor.rating' | translate }}</span></span
-                      >
-                    }
-                    @if (m.count !== null) {
-                      <span class="stat">{{ 'home.productsCount' | translate: { count: m.count } }}</span>
-                    }
-                    @if (m.since) {
-                      <span class="stat">{{ 'home.since' | translate: { year: m.since } }}</span>
-                    }
-                  </span>
-                }
-              </span>
-              <span class="visit">
-                {{ 'home.visitStore' | translate }}
-                <app-icon name="arrow-right" />
-              </span>
-            </a>
-          </li>
-        }
-      </ul>
-    </section>
-  }
-
-  <!-- Brand wall: the tenant's real brands only (toggle on + brands returned). -->
-  @if (sectionVisible('brand_wall') && wallBrands().length) {
-    <section class="block" data-home-section="brand_wall" aria-labelledby="home-brands">
-      <div class="sec-head">
-        <h2 id="home-brands" class="display">{{ 'brands.title' | translate }}</h2>
-        <a class="more link" routerLink="/brands">
-          {{ 'common.viewAll' | translate }}
-          <app-icon name="arrow-right" />
-        </a>
-      </div>
-      <ul class="brands">
-        @for (brand of wallBrands(); track brand.id) {
-          <li>
-            <a class="brand card" routerLink="/shop" [queryParams]="{ brandId: brand.id }">
-              <span class="av">
-                @if (brand.image_url && !brokenBrandLogos().has(brand.id)) {
-                  <img appImage
-                    [src]="brand.image_url"
-                    alt=""
-                    width="48"
-                    height="48"
-                    (error)="markBrokenBrandLogo(brand.id)"
-                  />
-                } @else {
-                  <span class="media-fallback"><app-icon name="image" /></span>
-                }
-              </span>
-              <span class="nm"><bdi [attr.title]="brand.name">{{ brand.name }}</bdi></span>
-            </a>
-          </li>
-        }
-      </ul>
-    </section>
-  }
-
-  <!-- Editorial blocks: rendered only from the tenant's own copy, never a default. -->
-  @for (block of editorialBlocks(); track block.key) {
-    <section class="block editorial" [attr.data-home-section]="block.section">
-      @if (block.section === 'quote') {
-        <figure>
-          <blockquote class="display">{{ block.heading }}</blockquote>
-          @if (block.description) {
-            <figcaption>{{ block.description }}</figcaption>
+        <div class="grid">
+          @for (product of trendingProducts(); track product.id) {
+            <app-product-card [product]="product" />
           }
-        </figure>
-      } @else {
-        <h2 class="display">{{ block.heading }}</h2>
-        @if (block.description) {
-          <p>{{ block.description }}</p>
+        </div>
+      </section>
+    }
+
+    @if (sectionVisible('makers') && maisons().length) {
+      <section class="block" data-home-section="makers" aria-labelledby="home-vendors">
+        <div class="sec-head">
+          <h2 id="home-vendors" class="display">{{ 'home.maisonsTitle1' | translate }}</h2>
+          <a class="btn ghost sm view-all" routerLink="/vendor">
+            {{ 'home.meetThem' | translate }}
+            <app-icon name="arrow-right" />
+          </a>
+        </div>
+        <ul class="vendors" [attr.data-layout]="vendorLayout()">
+          @for (m of maisons(); track m.id) {
+            <li>
+              <a
+                class="vendor"
+                [routerLink]="m.slug ? ['/vendor', m.slug] : '/shop'"
+                [queryParams]="m.slug ? null : { vendorId: m.id }"
+              >
+                <span class="av" [class.mono]="!m.logo || brokenLogos().has(m.id)">
+                  @if (m.logo && !brokenLogos().has(m.id)) {
+                    <img appImage
+                      [src]="m.logo"
+                      alt=""
+                      width="56"
+                      height="56"
+                      (error)="markBrokenLogo(m.id)"
+                    />
+                  } @else {
+                    <span aria-hidden="true">{{ m.initials }}</span>
+                  }
+                </span>
+                <span class="txt">
+                  <span class="nm"><bdi [attr.title]="m.name">{{ m.name }}</bdi></span>
+                  @if (m.tag) {
+                    <span class="tag"><bdi>{{ m.tag }}</bdi></span>
+                  }
+                  @if (m.rating !== null || m.count !== null || m.since) {
+                    <span class="rt">
+                      @if (m.rating !== null) {
+                        <span class="stat"
+                          ><app-icon name="star" />{{ m.rating }}
+                          <span class="sr-only">{{ 'vendor.rating' | translate }}</span></span
+                        >
+                      }
+                      @if (m.count !== null) {
+                        <span class="stat">{{ 'home.productsCount' | translate: { count: m.count } }}</span>
+                      }
+                      @if (m.since) {
+                        <span class="stat">{{ 'home.since' | translate: { year: m.since } }}</span>
+                      }
+                    </span>
+                  }
+                </span>
+                <span class="visit">
+                  {{ 'home.visitStore' | translate }}
+                  <app-icon name="arrow-right" />
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <!-- Brand wall: the tenant's real brands only (toggle on + brands returned). -->
+    @if (sectionVisible('brand_wall') && wallBrands().length) {
+      <section class="block" data-home-section="brand_wall" aria-labelledby="home-brands">
+        <div class="sec-head">
+          <h2 id="home-brands" class="display">{{ 'brands.title' | translate }}</h2>
+          <a class="more link" routerLink="/brands">
+            {{ 'common.viewAll' | translate }}
+            <app-icon name="arrow-right" />
+          </a>
+        </div>
+        <ul class="brands">
+          @for (brand of wallBrands(); track brand.id) {
+            <li>
+              <a class="brand card" routerLink="/shop" [queryParams]="{ brandId: brand.id }">
+                <span class="av">
+                  @if (brand.image_url && !brokenBrandLogos().has(brand.id)) {
+                    <img appImage
+                      [src]="brand.image_url"
+                      alt=""
+                      width="48"
+                      height="48"
+                      (error)="markBrokenBrandLogo(brand.id)"
+                    />
+                  } @else {
+                    <span class="media-fallback"><app-icon name="image" /></span>
+                  }
+                </span>
+                <span class="nm"><bdi [attr.title]="brand.name">{{ brand.name }}</bdi></span>
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <!-- Editorial blocks: rendered only from the tenant's own copy, never a default. -->
+    @for (block of editorialBlocks(); track block.key) {
+      <section class="block editorial" [attr.data-home-section]="block.section">
+        @if (block.section === 'quote') {
+          <figure>
+            <blockquote class="display">{{ block.heading }}</blockquote>
+            @if (block.description) {
+              <figcaption>{{ block.description }}</figcaption>
+            }
+          </figure>
+        } @else {
+          <h2 class="display">{{ block.heading }}</h2>
+          @if (block.description) {
+            <p>{{ block.description }}</p>
+          }
+          @if (block.section === 'story') {
+            <a class="btn ghost" routerLink="/journal">{{ 'home.readJournal' | translate }}</a>
+          }
         }
-        @if (block.section === 'story') {
-          <a class="btn ghost" routerLink="/journal">{{ 'home.readJournal' | translate }}</a>
-        }
-      }
-    </section>
+      </section>
+    }
   }
 </div>

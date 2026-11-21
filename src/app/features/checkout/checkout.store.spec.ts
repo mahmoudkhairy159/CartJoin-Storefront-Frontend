@@ -28,7 +28,7 @@ const SERVER_QUOTE: CheckoutQuote = {
   tax_total: '0.00',
   shipping_total: '40.00',
   grand_total: '140.00',
-  payable_total: '125.00',
+  external_payment_due: '125.00',
   revision: 'server-quote',
 };
 
@@ -54,7 +54,10 @@ describe('Checkout purchase availability', () => {
             reload: () => cartRefresh,
           },
         },
-        { provide: SessionStore, useValue: { isAuthenticated: () => false } },
+        {
+          provide: SessionStore,
+          useValue: { isAuthenticated: () => false, generation: signal(0) },
+        },
         {
           provide: TokenStorage,
           useValue: { readGuest: () => guestToken && { token: guestToken } },
@@ -147,7 +150,7 @@ describe('Checkout purchase availability', () => {
     });
   });
 
-  it('never computes the payable in the browser when the server omits the net figure', () => {
+  it('reduces a gross quote by the tenders the quote reports when no net figure arrives', () => {
     store.shippingMethods.set([
       {
         id: 5,
@@ -155,16 +158,35 @@ describe('Checkout purchase availability', () => {
         name: 'Standard',
         quote: {
           ...SERVER_QUOTE,
-          payable_total: undefined,
+          external_payment_due: undefined,
           grand_total: '100.00',
+          wallet_tender_total: '15.00',
+          gift_card_total: '5.50',
+          loyalty_discount_total: '10.00',
           revision: 'no-net',
         },
       },
     ]);
-    // Cart carries a wallet tender; without `payable_total` the server's own
-    // grand_total is shown instead of a browser-calculated 85.00.
-    expect(store.payable()).toBe('100.00');
-    expect(store.payableQuoted()).toBe(false);
+    // 100 − 15 − 5.50 − 10 = 69.50, exactly as the server's tenders report.
+    expect(store.payable()).toBe('69.50');
+  });
+
+  it('falls back to the cart tenders when the quote omits them', () => {
+    store.shippingMethods.set([
+      {
+        id: 5,
+        cost: '40.00',
+        name: 'Standard',
+        quote: {
+          ...SERVER_QUOTE,
+          external_payment_due: undefined,
+          grand_total: '100.00',
+          revision: 'bare-quote',
+        },
+      },
+    ]);
+    // Cart mock carries wallet_applied '15.00'.
+    expect(store.payable()).toBe('85.00');
   });
 
   it('blocks an unpriced submit until the quote carries a revision', () => {
@@ -183,7 +205,7 @@ describe('Checkout purchase availability', () => {
       tax_total: '0.00',
       shipping_total: '40.00',
       grand_total: '140.00',
-      payable_total: '125.00',
+      external_payment_due: '125.00',
       revision: 'before',
     };
     store.shippingMethods.set([{ id: 5, cost: '40.00', name: 'Standard', quote: originalQuote }]);
@@ -212,7 +234,7 @@ describe('Checkout purchase availability', () => {
         quote: {
           ...originalQuote,
           grand_total: '160.00',
-          payable_total: '145.00',
+          external_payment_due: '145.00',
           revision: 'after',
         },
       },
@@ -268,6 +290,80 @@ describe('Checkout purchase availability', () => {
     expect(requests).toHaveLength(2);
     expect(requests[1]!.key).toBe(requests[0]!.key);
     expect(requests[1]!.guestToken).toBe(requests[0]!.guestToken);
+  });
+
+  it('discards a stored attempt older than 30 minutes', () => {
+    firstError = new HttpErrorResponse({ status: 422, error: { errors: { invoice_id: 42 } } });
+    store.submit().subscribe({ error: () => undefined });
+    expect(sessionStorage.getItem(ATTEMPT_STORAGE_KEY)).not.toBeNull();
+
+    const stored = JSON.parse(sessionStorage.getItem(ATTEMPT_STORAGE_KEY)!);
+    stored.savedAt = Date.now() - 31 * 60 * 1000;
+    sessionStorage.setItem(ATTEMPT_STORAGE_KEY, JSON.stringify(stored));
+
+    TestBed.resetTestingModule();
+    configure();
+    expect(TestBed.inject(CheckoutStore).canRetry()).toBe(false);
+  });
+
+  it('keeps a stored attempt that is still inside the 30-minute window', () => {
+    firstError = new HttpErrorResponse({ status: 422, error: { errors: { invoice_id: 42 } } });
+    store.submit().subscribe({ error: () => undefined });
+
+    const stored = JSON.parse(sessionStorage.getItem(ATTEMPT_STORAGE_KEY)!);
+    stored.savedAt = Date.now() - 29 * 60 * 1000;
+    sessionStorage.setItem(ATTEMPT_STORAGE_KEY, JSON.stringify(stored));
+
+    TestBed.resetTestingModule();
+    configure();
+    expect(TestBed.inject(CheckoutStore).canRetry()).toBe(true);
+  });
+
+  it('drops a stored attempt whose step is outside 1-4 or whose payload is malformed', () => {
+    firstError = new HttpErrorResponse({ status: 422, error: { errors: { invoice_id: 42 } } });
+    store.submit().subscribe({ error: () => undefined });
+    expect(sessionStorage.getItem(ATTEMPT_STORAGE_KEY)).not.toBeNull();
+
+    for (const mutation of [
+      (attempt: Record<string, unknown>) => {
+        attempt['step'] = 5;
+      },
+      (attempt: Record<string, unknown>) => {
+        attempt['step'] = 0;
+      },
+      (attempt: Record<string, unknown>) => {
+        attempt['payload'] = { ...(attempt['payload'] as object), quote_revision: '' };
+      },
+      (attempt: Record<string, unknown>) => {
+        attempt['payload'] = { ...(attempt['payload'] as object), shipping_method_id: 'five' };
+      },
+      (attempt: Record<string, unknown>) => {
+        delete attempt['key'];
+      },
+    ]) {
+      const stored = JSON.parse(sessionStorage.getItem(ATTEMPT_STORAGE_KEY)!);
+      mutation(stored);
+      sessionStorage.setItem(ATTEMPT_STORAGE_KEY, JSON.stringify(stored));
+
+      TestBed.resetTestingModule();
+      configure();
+      expect(TestBed.inject(CheckoutStore).canRetry()).toBe(false);
+      expect(TestBed.inject(CheckoutStore).resumedInvoiceId()).toBeNull();
+    }
+  });
+
+  it('ignores a stored attempt placed under another purchase scope', () => {
+    firstError = new HttpErrorResponse({ status: 422, error: { errors: { invoice_id: 42 } } });
+    store.submit().subscribe({ error: () => undefined });
+
+    const stored = JSON.parse(sessionStorage.getItem(ATTEMPT_STORAGE_KEY)!);
+    stored.scope = 'someone else';
+    sessionStorage.setItem(ATTEMPT_STORAGE_KEY, JSON.stringify(stored));
+
+    TestBed.resetTestingModule();
+    configure();
+    expect(TestBed.inject(CheckoutStore).canRetry()).toBe(false);
+    expect(TestBed.inject(CheckoutStore).resumedInvoiceId()).toBeNull();
   });
 
   it('drops the stored attempt when no invoice was placed', () => {

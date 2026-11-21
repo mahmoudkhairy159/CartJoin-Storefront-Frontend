@@ -60,7 +60,7 @@ export function runPaymentPolling(options: PaymentPollingOptions): () => void {
     }
     timer = setTimeout(() => {
       timer = null;
-      if (stopped || options.isDone()) {
+      if (stopped || options.isDone() || Date.now() - windowStart >= PAYMENT_POLL_WINDOW_MS) {
         finish();
         return;
       }

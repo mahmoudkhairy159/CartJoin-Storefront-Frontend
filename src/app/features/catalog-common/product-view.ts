@@ -56,7 +56,7 @@ export function cheapestVariant(product: Product): ProductVariant | undefined {
 }
 
 /** First purchasable variant: in stock if possible, otherwise the first one. */
-export function defaultVariant(product: Product): ProductVariant | undefined {
+export function defaultVariant(product: Pick<Product, 'variants'>): ProductVariant | undefined {
   const variants = product.variants ?? [];
   return variants.find((v) => isVariantAvailable(v)) ?? variants[0];
 }

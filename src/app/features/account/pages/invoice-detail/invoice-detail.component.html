@@ -1,3 +1,12 @@
+<div class="crumbs">
+  <a routerLink="/account/orders">{{ 'account.invoicesShort' | translate }}</a> /
+  @if (isDraft()) {
+    <span>{{ 'account.invoiceDocument.draft' | translate }}</span>
+  } @else {
+    <span>{{ invoice()?.invoice_number ?? '…' }}</span>
+  }
+</div>
+
 @if (loading()) {
   <app-skeleton kind="block" [count]="3" />
 } @else if (notFound()) {
@@ -13,14 +22,6 @@
     {{ 'account.retryOrders' | translate }}
   </button>
 } @else if (invoice(); as inv) {
-  <div class="crumbs">
-    <a routerLink="/account/orders">{{ 'account.invoicesShort' | translate }}</a> /
-    @if (isDraft()) {
-      <span>{{ 'account.invoiceDocument.draft' | translate }}</span>
-    } @else {
-      <span>{{ inv.invoice_number }}</span>
-    }
-  </div>
   <div class="head">
     <div>
       <h1 class="display">

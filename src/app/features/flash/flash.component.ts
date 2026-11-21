@@ -77,7 +77,6 @@ export class FlashComponent {
       this.preferences.language();
       this.preferences.currencyId();
       this.loading.set(true);
-      this.failed.set(false);
       const request: Observable<FlashSale | { active: Paginated<FlashSale>; upcoming: Paginated<FlashSale> } | undefined> = slug
         ? this.catalog.flashCampaign(slug, page)
         : forkJoin({
@@ -86,13 +85,15 @@ export class FlashComponent {
           });
       const subscription = request.pipe(finalize(() => this.loading.set(false))).subscribe({
         next: (result) => {
+          this.failed.set(false);
           if (result && 'active' in result) {
             this.active.set(result.active);
             this.upcoming.set(result.upcoming);
-            return;
+          } else {
+            this.sale.set(result ?? null);
           }
-          this.sale.set(result ?? null);
-          const time = Date.parse(result?.server_time ?? '');
+          const campaign = result && 'active' in result ? result.active.items[0] : result;
+          const time = Date.parse(campaign?.server_time ?? '');
           this.clockOffset.set(Number.isFinite(time) ? time - Date.now() : 0);
         },
         error: (error: unknown) => {
@@ -139,6 +140,13 @@ export class FlashComponent {
 
   reload(): void {
     this.refresh.update((revision) => revision + 1);
+  }
+
+  campaignLive(campaign: FlashSale): boolean {
+    const now = this.now() + this.clockOffset();
+    return !this.failed() && (!campaign.phase || campaign.phase === 'active')
+      && Date.parse(campaign.starts_at) <= now
+      && now < Date.parse(campaign.ends_at);
   }
 
   toggleReminder(campaign: FlashSale): void {

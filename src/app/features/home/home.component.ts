@@ -15,7 +15,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 
-import { Subject, takeUntil } from 'rxjs';
+import { Subject, takeUntil, timeout } from 'rxjs';
 import { PreferencesStore } from '@core/preferences/preferences.store';
 import { I18nService } from '@core/i18n/i18n.service';
 import { CatalogApi } from '@core/api/catalog.api';
@@ -444,7 +444,7 @@ export class HomeComponent {
   private loadHome(): void {
     this.storefront
       .home()
-      .pipe(takeUntil(this.reload), takeUntilDestroyed(this.destroyRef))
+      .pipe(timeout({ first: 12_000 }), takeUntil(this.reload), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (home) => {
           this.home.set(home ?? null);

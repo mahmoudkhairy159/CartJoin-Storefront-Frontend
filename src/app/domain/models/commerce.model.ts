@@ -19,13 +19,8 @@ export interface CartItemIssue {
   message: string;
 }
 
-export type CartFlashReason =
-  | 'sold_out'
-  | 'quantity_exceeds_remaining'
-  | 'sign_in_required'
-  | 'buyer_limit_exceeded'
-  | 'better_price_available'
-  | 'campaign_unavailable';
+export type CartFlashReason = 'sold_out' | 'quantity_exceeds_remaining' | 'sign_in_required' |
+  'buyer_limit_exceeded' | 'better_price_available' | 'campaign_unavailable';
 
 export interface CartFlashOffer {
   campaign_id: number;
@@ -128,8 +123,6 @@ export interface CheckoutQuote extends TenderProjection {
   tax_total: string;
   shipping_total: string;
   grand_total: string;
-  /** Server-computed amount due after wallet/loyalty/gift-card tenders. */
-  payable_total?: string;
   revision: string;
   coupon_reason_code?: string | null;
   coupon_message?: string | null;
@@ -302,12 +295,7 @@ export interface Payment {
   proof_url?: string | null;
   proof_expires_at?: string | null;
   /** Bank-transfer instructions (`bank_transfer` provider only). */
-  bank_details?: {
-    bank_name?: string;
-    iban?: string;
-    account_name?: string;
-    reference?: string;
-  } | null;
+  bank_details?: { bank_name?: string; iban?: string; account_name?: string; reference?: string } | null;
   created_at: string;
 }
 
@@ -423,12 +411,7 @@ export interface ReturnPreview {
   available_refund_methods: RefundMethod[];
   refund: {
     requested_amount: string;
-    legs: {
-      funding_rail: number;
-      destination: number;
-      amount: string;
-      settles_manually: boolean;
-    }[];
+    legs: { funding_rail: number; destination: number; amount: string; settles_manually: boolean }[];
   } | null;
 }
 
@@ -447,13 +430,7 @@ export interface OrderReturn {
   refund_method_label?: string;
   refund_amount?: string;
   bonus_amount?: string | null;
-  items?: {
-    order_item_id?: number;
-    product_name?: string;
-    quantity?: number;
-    quantity_requested?: number;
-    image?: string | null;
-  }[];
+  items?: { order_item_id?: number; product_name?: string; quantity?: number; quantity_requested?: number; image?: string | null }[];
   shipments?: ReturnShipment[];
   shipment?: { carrier?: string; tracking_number?: string; label_url?: string } | null;
   rejection_reason?: string | null;
