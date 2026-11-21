@@ -85,6 +85,7 @@
             @if (pickFor(line.order_item_id); as pick) {
               <div class="line" [class.on]="pick.selected" (click)="toggleLine(line.order_item_id)">
                 <app-photo
+                  [preview]="true"
                   [src]="line.image"
                   [seed]="line.order_item_id"
                   ratio="4/5"

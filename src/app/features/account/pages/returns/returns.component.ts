@@ -3,8 +3,10 @@ import {
   Component,
   DestroyRef,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -14,6 +16,7 @@ import { EMPTY, Subscription, catchError, finalize, map, switchMap } from 'rxjs'
 
 import { Pagination } from '@core/models/paginated.model';
 import { OrdersApi } from '@core/api/orders.api';
+import { PreferencesStore } from '@core/preferences/preferences.store';
 import { ToastService } from '@core/notifications/toast.service';
 import { RefundMethod, ReturnStatus } from '@domain/enums/order-status.enum';
 import { BadgeTone } from '@domain/enums/order-status.enum';
@@ -76,6 +79,7 @@ export class ReturnsComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly orders = inject(OrdersApi);
+  private readonly preferences = inject(PreferencesStore);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -146,10 +150,16 @@ export class ReturnsComponent {
   /* ---------- history ---------- */
   readonly history = signal<OrderReturn[]>([]);
   readonly historyLoading = signal(true);
+  private historyRequest?: Subscription;
 
   constructor() {
-    this.loadCandidates();
-    this.loadHistory();
+    effect(() => {
+      this.preferences.language();
+      untracked(() => {
+        this.loadCandidates(this.candidatesPage()?.current_page);
+        this.loadHistory();
+      });
+    });
     this.route.queryParamMap.pipe(
       map((params) => params.get('order')),
       switchMap((requested) => {
@@ -186,6 +196,8 @@ export class ReturnsComponent {
           const orders = result.items.flatMap((invoice) => (invoice.orders ?? []).map(order => ({ ...order, currency: invoice.currency, items: order.items ?? invoice.items?.filter(item => item.order_id === order.id) })));
           this.candidateOrders.set(orders);
           this.candidatesPage.set(result.pagination);
+          const selected = orders.find((order) => order.id === this.selectedOrderId());
+          if (selected) this.selectedOrder.set(selected);
           const first = orders[0];
           if (first && !this.selectedOrder() && !this.route.snapshot.queryParamMap.has('order')) {
             this.pickOrder(first.id, first);
@@ -364,8 +376,9 @@ export class ReturnsComponent {
   }
 
   private loadHistory(): void {
+    this.historyRequest?.unsubscribe();
     this.historyLoading.set(true);
-    this.orders
+    this.historyRequest = this.orders
       .returns({ per_page: 20 })
       .pipe(
         finalize(() => this.historyLoading.set(false)),

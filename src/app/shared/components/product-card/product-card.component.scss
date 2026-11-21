@@ -1,4 +1,4 @@
-/* The ONE product tile (`.pcard`): shared by <app-product-card> and <app-flash-offer>. */
+/* Shared product tile for catalog products and flash offers. */
 :host {
   display: block;
   min-width: 0;
@@ -16,6 +16,10 @@
   border-radius: var(--radius-md);
   overflow: hidden;
   background: var(--sunken);
+
+  &:has(.quick) {
+    --photo-preview-bottom: calc(var(--cj-size-touch) + var(--cj-space-3));
+  }
 }
 .product-link,
 app-photo {

@@ -8,13 +8,14 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { EMPTY, Observable, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 
 import { OrdersApi, PhysicalProgress } from '@core/api/orders.api';
 import { ToastService } from '@core/notifications/toast.service';
+import { PreferencesStore } from '@core/preferences/preferences.store';
 import { Invoice, Order, Shipment, ShipmentEvent } from '@domain/models/commerce.model';
 import { orderStep } from '@domain/enums/order-status.enum';
 import { EmptyStateComponent, PhotoComponent, SkeletonComponent } from '@shared/components';
@@ -50,6 +51,7 @@ import { IconComponent } from '@shared/icons';
 export class TrackingComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(OrdersApi);
+  private readonly preferences = inject(PreferencesStore);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -138,23 +140,29 @@ export class TrackingComponent {
         )
       : invoice$.pipe(map((invoices) => findOrder(invoices, orderNo)));
 
-    order$
+    toObservable(this.preferences.language)
       .pipe(
-        switchMap((match) => {
-          if (!match) {
-            this.notFound.set(true);
+        switchMap(() => order$.pipe(
+          switchMap((match) => {
+            if (!match) {
+              this.notFound.set(true);
+              this.loading.set(false);
+              return EMPTY;
+            }
+            this.notFound.set(false);
+            this.invoice.set(match.invoice);
+            this.order.set(match.order);
+            return forkJoin({
+              shipments: this.api.shipmentsForOrder(match.order.id),
+              proof: this.api.fulfillmentProgress(match.order.id).pipe(catchError(() => of(undefined))),
+            });
+          }),
+          catchError(() => {
             this.loading.set(false);
+            if (!this.order()) this.notFound.set(true);
             return EMPTY;
-          }
-          this.invoice.set(match.invoice);
-          this.order.set(match.order);
-          return forkJoin({
-            shipments: this.api.shipmentsForOrder(match.order.id),
-            proof: this.api
-              .fulfillmentProgress(match.order.id)
-              .pipe(catchError(() => of(undefined))),
-          });
-        }),
+          }),
+        )),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
@@ -164,16 +172,15 @@ export class TrackingComponent {
           if (!parcels.length && fallback && !fallback.is_voided) parcels.push(fallback);
           this.shipments.set(parcels);
           this.fulfillment.set(proof ?? null);
-          this.selectedShipmentId.set(parcels[0]?.id ?? null);
+          this.selectedShipmentId.update((id) =>
+            parcels.some((parcel) => parcel.id === id) ? id : parcels[0]?.id ?? null,
+          );
           this.loading.set(false);
-        },
-        error: () => {
-          this.loading.set(false);
-          if (!this.order()) this.notFound.set(true);
         },
       });
 
     effect((onCleanup) => {
+      this.preferences.language();
       const selectedId = this.selectedShipmentId();
       const selected = this.shipments().find((parcel) => parcel.id === selectedId);
       this.shipment.set(selected ?? null);

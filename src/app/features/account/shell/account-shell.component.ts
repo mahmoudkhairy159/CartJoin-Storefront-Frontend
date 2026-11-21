@@ -1,4 +1,4 @@
-import { AppImageComponent } from '@cartjoin/dashboard-core/image';
+import { PhotoComponent } from '@shared/components/photo/photo.component';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -21,7 +21,7 @@ interface NavItem {
 /** `.acct` two-column shell: sticky nav (avatar, three groups, sign out) + outlet. */
 @Component({
   selector: 'app-account-shell',
-  imports: [AppImageComponent, RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe, IconComponent, SkeletonComponent],
+  imports: [PhotoComponent, RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe, IconComponent, SkeletonComponent],
   templateUrl: './account-shell.component.html',
   styleUrl: './account-shell.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

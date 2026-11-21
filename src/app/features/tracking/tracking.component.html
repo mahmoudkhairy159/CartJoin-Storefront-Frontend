@@ -118,6 +118,7 @@
         @for (item of items(); track item.id) {
           <div class="mini">
             <app-photo
+              [preview]="true"
               [src]="item.image"
               [seed]="item.product_id ?? item.id"
               ratio="1"

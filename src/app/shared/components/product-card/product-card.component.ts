@@ -31,17 +31,16 @@ import { IconComponent } from '@shared/icons';
   template: `
     <article class="pcard" [class.compact]="compact()">
       <div class="media">
+        <app-photo [src]="image()" [sources]="imageSources()" [sizes]="imageSizes()"
+          [hoverSrc]="compact() ? null : hoverImage()" [hoverSources]="hoverSources()"
+          ratio="4/5" [alt]="imageAlt() || product().name" preview="corner" />
         <a
           class="product-link"
           [routerLink]="['/product', product().slug]"
           [queryParams]="displayedVariant()"
           tabindex="-1"
           aria-hidden="true"
-        >
-          <app-photo [src]="image()" [sources]="imageSources()" [sizes]="imageSizes()"
-            [hoverSrc]="compact() ? null : hoverImage()" [hoverSources]="hoverSources()"
-            ratio="4/5" [alt]="imageAlt()" />
-        </a>
+        ></a>
         @if (isSale()) {
           <span class="stamp sale">{{ 'card.sale' | translate }}</span>
         }

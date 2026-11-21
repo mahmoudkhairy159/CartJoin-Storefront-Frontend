@@ -3,8 +3,10 @@ import {
   Component,
   DestroyRef,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -13,6 +15,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 
 import { CatalogApi } from '@core/api/catalog.api';
+import { PreferencesStore } from '@core/preferences/preferences.store';
 import { Paginated } from '@core/models/paginated.model';
 import { Faq, FaqCategory } from '@domain/models/storefront.model';
 import { EmptyStateComponent } from '@shared/components';
@@ -29,7 +32,9 @@ import { IconComponent } from '@shared/icons';
 })
 export class FaqsComponent {
   private readonly catalog = inject(CatalogApi);
+  private readonly preferences = inject(PreferencesStore);
   private readonly destroyRef = inject(DestroyRef);
+  private categoriesRequest?: Subscription;
   private questionsRequest?: Subscription;
 
   readonly categoryPage = signal<Paginated<FaqCategory> | null>(null);
@@ -41,13 +46,25 @@ export class FaqsComponent {
   readonly visible = computed(() => this.faqPage()?.items ?? []);
 
   constructor() {
-    this.loadCategories(1);
+    effect(() => {
+      this.preferences.language();
+      untracked(() => {
+        const categories = this.categoryPage();
+        const questions = this.faqPage();
+        const category = this.activeCategory();
+        this.loadCategories(categories?.pagination.current_page ?? 1);
+        if ((categories || questions) && this.activeCategory() === category) {
+          this.loadQuestions(questions?.pagination.current_page ?? 1);
+        }
+      });
+    });
   }
 
   loadCategories(page: number): void {
+    this.categoriesRequest?.unsubscribe();
     const initial = this.categoryPage() === null;
     this.loading.set(true);
-    this.catalog
+    this.categoriesRequest = this.catalog
       .faqCategories(page)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

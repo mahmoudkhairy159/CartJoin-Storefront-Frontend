@@ -48,11 +48,12 @@ export class CartStore {
 
   constructor() {
     if (isCmsEditorPreview(inject(DOCUMENT).location.pathname)) return;
-    effect(() => {
+    effect((onCleanup) => {
       this.session.isAuthenticated();
       this.preferences.language();
       this.preferences.currencyId();
-      this.refresh();
+      const request = this.reload().subscribe({ error: () => undefined });
+      onCleanup(() => request.unsubscribe());
     });
   }
 
@@ -64,9 +65,12 @@ export class CartStore {
     return defer(() => {
       const scope = this.purchaseAvailability.scope();
       const currency = this.preferences.currencyId();
+      const language = this.preferences.language();
       this.loadingSignal.set(true);
       return this.api.get().pipe(
-        filter(() => scope === this.purchaseAvailability.scope() && currency === this.preferences.currencyId()),
+        filter(() => scope === this.purchaseAvailability.scope()
+          && currency === this.preferences.currencyId()
+          && language === this.preferences.language()),
         tap((cart) => this.cartSignal.set(cart ?? null)),
         finalize(() => this.loadingSignal.set(false)),
       );
@@ -74,11 +78,8 @@ export class CartStore {
   }
 
   add(variantId: number, quantity = 1): Observable<Cart | undefined> {
-    return this.append(() => this.api.addItem(variantId, quantity)).pipe(
-      tap((cart) => {
-        this.cartSignal.set(cart ?? this.cartSignal());
-        this.bumpSignal.update((value) => value + 1);
-      }),
+    return this.syncMutation(this.append(() => this.api.addItem(variantId, quantity))).pipe(
+      tap(() => this.bumpSignal.update((value) => value + 1)),
       // Finish the mutation if the shopper opens Cart before the product card unmounts.
       shareReplay({ bufferSize: 1, refCount: false }),
     );
@@ -87,7 +88,7 @@ export class CartStore {
   setQuantity(item: CartItem, quantity: number): Observable<Cart | undefined> {
     const update = () => this.api.updateItem(item.id, quantity);
     const mutation = quantity > item.quantity ? this.append(update) : update();
-    return mutation.pipe(tap((cart) => this.cartSignal.set(cart ?? null)));
+    return this.syncMutation(mutation, true);
   }
 
   /** Guard any action that appends new quantities, including wishlist moves and repeat orders. */
@@ -114,28 +115,48 @@ export class CartStore {
   /** Optimistic remove with a 5s undo (re-adds the same variant + quantity). */
   remove(item: CartItem): void {
     const previous = this.cartSignal();
+    const scope = this.purchaseAvailability.scope();
+    const language = this.preferences.language();
     this.cartSignal.set(
       previous ? { ...previous, items: previous.items.filter((line) => line.id !== item.id) } : null,
     );
-    this.api.removeItem(item.id).subscribe({
-      next: (cart) => {
-        this.cartSignal.set(cart ?? this.cartSignal());
+    this.syncMutation(this.api.removeItem(item.id)).subscribe({
+      next: () => {
         const undo = this.purchasesPaused()
           ? undefined
           : () => this.add(item.variant.id, item.quantity).subscribe({ error: () => undefined });
         this.toast.show('cart.removed', { undo });
       },
-      error: () => this.cartSignal.set(previous),
+      error: () => {
+        if (scope !== this.purchaseAvailability.scope()) return;
+        if (language === this.preferences.language()) {
+          this.cartSignal.set(previous);
+        } else {
+          this.refresh();
+        }
+      },
     });
   }
 
   apply(mutation: Observable<Cart | undefined>): Observable<Cart | undefined> {
+    return this.syncMutation(mutation);
+  }
+
+  private syncMutation(mutation: Observable<Cart | undefined>, clearOnEmpty = false): Observable<Cart | undefined> {
     return defer(() => {
       const scope = this.purchaseAvailability.scope();
       const currency = this.preferences.currencyId();
+      const language = this.preferences.language();
       return mutation.pipe(
-        filter(() => scope === this.purchaseAvailability.scope() && currency === this.preferences.currencyId()),
-        tap(cart => cart && this.cartSignal.set(cart)),
+        filter(() => scope === this.purchaseAvailability.scope()),
+        tap((cart) => {
+          if (language !== this.preferences.language() || currency !== this.preferences.currencyId()) {
+            this.refresh();
+          } else if (cart || clearOnEmpty) {
+            this.cartSignal.set(cart ?? null);
+          }
+        }),
+        filter(() => currency === this.preferences.currencyId()),
       );
     });
   }

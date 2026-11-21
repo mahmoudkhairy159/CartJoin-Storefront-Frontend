@@ -69,14 +69,15 @@
             </h2>
             @for (item of group.items; track item.id) {
               <article class="line" [class.unavailable]="!item.is_available">
-                <a class="ph" [routerLink]="['/product', item.product.slug]">
+                <div class="ph">
                   <app-photo
+                    [preview]="true"
                     [src]="item.image ?? item.product.image_url ?? item.variant.image_url"
                     [seed]="item.product.id"
                     ratio="4/5"
                     [alt]="item.product.name"
                   />
-                </a>
+                </div>
                 <div>
                   <h3>
                     <a [routerLink]="['/product', item.product.slug]">{{ item.product.name }}</a>

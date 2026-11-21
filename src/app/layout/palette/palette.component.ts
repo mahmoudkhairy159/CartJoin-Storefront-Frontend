@@ -403,13 +403,15 @@ export class PaletteComponent {
     combineLatest([
       toObservable(this.palette.isOpen),
       toObservable(this.query).pipe(debounceTime(180)),
-    ])
+        toObservable(this.i18n.language),
+      ])
       .pipe(
-        filter(([open]) => open),
-        map(([, q]) => q.trim()),
-        distinctUntilChanged(),
+        map(([open, q, language]) => ({ open, q: q.trim(), language })),
+        distinctUntilChanged((previous, current) => previous.open === current.open
+          && previous.q === current.q && previous.language === current.language),
+        filter(({ open }) => open),
         tap(() => this.loading.set(true)),
-        switchMap((q) => this.fetch(q)),
+        switchMap(({ q }) => this.fetch(q)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((results) => {

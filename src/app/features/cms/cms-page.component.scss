@@ -103,8 +103,22 @@ h1 {
 }
 
 app-cms-block,
-.cms-media {
+.cms-media-trigger {
   margin-block-start: var(--cj-space-8);
+}
+
+.cms-media-trigger {
+  display: block;
+  max-inline-size: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  cursor: zoom-in;
+
+  &:disabled {
+    cursor: default;
+  }
 }
 
 .cms-media:not([width][height]) {

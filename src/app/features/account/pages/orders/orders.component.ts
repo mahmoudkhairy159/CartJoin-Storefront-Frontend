@@ -5,6 +5,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { EMPTY, Subject, catchError, combineLatest, debounceTime, startWith, switchMap } from 'rxjs';
 
 import { OrdersApi } from '@core/api/orders.api';
+import { PreferencesStore } from '@core/preferences/preferences.store';
 import { Paginated } from '@core/models/paginated.model';
 import { Invoice } from '@domain/models/commerce.model';
 import { EmptyStateComponent, SkeletonComponent } from '@shared/components';
@@ -25,6 +26,7 @@ type Filter = typeof FILTERS[number];
 export class OrdersComponent {
   private readonly api = inject(OrdersApi);
   private readonly store = inject(AccountStore);
+  private readonly preferences = inject(PreferencesStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -47,8 +49,13 @@ export class OrdersComponent {
         }
       });
 
-    combineLatest([this.route.queryParamMap, this.refresh.pipe(startWith(undefined)), toObservable(this.store.scope)]).pipe(
-      switchMap(([params, scope]) => {
+    combineLatest([
+      this.route.queryParamMap,
+      this.refresh.pipe(startWith(undefined)),
+      toObservable(this.store.scope),
+      toObservable(this.preferences.language),
+    ]).pipe(
+      switchMap(([params, , scope]) => {
         const state = FILTERS.find((filter) => filter === params.get('state')) ?? 'all';
         const query = (params.get('search') ?? '').slice(0, 100);
         const exactReference = (params.get('order') ?? '').slice(0, 100);

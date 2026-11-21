@@ -3,16 +3,18 @@ import { CmsEditorialContentDirective } from './cms-editorial-content.directive'
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
 
 import { I18nService } from '@core/i18n/i18n.service';
 import { IconComponent } from '@shared/icons';
 
 import { ContentBlock } from '@domain/models/storefront.model';
+import { LightboxService } from '@shared/components/lightbox/lightbox.service';
 import { cmsHttpUrl, storefrontPath } from './cms-paths';
 
 @Component({
   selector: 'app-cms-block',
-  imports: [AppImageComponent, CmsEditorialContentDirective, RouterLink, IconComponent],
+  imports: [AppImageComponent, CmsEditorialContentDirective, RouterLink, IconComponent, TranslatePipe],
   host: {
     '[attr.lang]': 'block().content_locale',
     '[attr.dir]': "block().content_locale === 'ar' ? 'rtl' : block().content_locale === 'en' ? 'ltr' : null",
@@ -20,8 +22,16 @@ import { cmsHttpUrl, storefrontPath } from './cms-paths';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (imageUrl(); as image) {
-      <img appImage [appImagePriority]="leading() && format() === 'image_cta'"
-        [appImagePlaceholder]="true" [src]="image" [alt]="block().image_alt ?? ''" />
+      @if (previewMedia()) {
+        <button class="image-preview" type="button" aria-haspopup="dialog"
+          [attr.aria-label]="('designCatalog.enlargeImage' | translate) + (block().image_alt ? ' · ' + block().image_alt : '')"
+          [title]="'designCatalog.enlargeImage' | translate"
+          (click)="lightbox.open(image, block().image_alt ?? block().title ?? '')">
+          <img appImage [appImagePriority]="leading() && format() === 'image_cta'" [appImagePlaceholder]="true" [src]="image" [alt]="block().image_alt ?? ''" />
+        </button>
+      } @else {
+        <img appImage [appImagePriority]="leading() && format() === 'image_cta'" [appImagePlaceholder]="true" [src]="image" [alt]="block().image_alt ?? ''" />
+      }
     }
     @if (block().title) {
       <h2 class="display">{{ block().title }}</h2>
@@ -64,6 +74,19 @@ import { cmsHttpUrl, storefrontPath } from './cms-paths';
       border-radius: var(--radius-md);
       background: var(--sunken);
       margin-block-end: var(--cj-space-4);
+    }
+    .image-preview {
+      display: block;
+      inline-size: 100%;
+      margin-block-end: var(--cj-space-4);
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius-md);
+      background: none;
+      cursor: zoom-in;
+    }
+    .image-preview img {
+      margin: 0;
     }
     h2 {
       font-size: clamp(var(--cj-text-2xl), 3vw, var(--cj-text-3xl));
@@ -126,9 +149,11 @@ export class CmsBlockComponent {
   private readonly origin = inject(DOCUMENT).location.origin;
   private readonly router = inject(Router);
   private readonly language = inject(I18nService).language;
+  protected readonly lightbox = inject(LightboxService);
 
   readonly block = input.required<ContentBlock>();
   readonly leading = input(false);
+  readonly previewMedia = input(true);
   readonly format = computed(() => {
     const block = this.block();
     return block.format ?? (

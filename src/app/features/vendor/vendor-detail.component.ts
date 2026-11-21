@@ -14,6 +14,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 
 import { CatalogApi } from '@core/api/catalog.api';
+import { PreferencesStore } from '@core/preferences/preferences.store';
 import { photoUrl } from '@core/placeholders';
 import { Product, Vendor, VendorAddress } from '@domain/models/catalog.model';
 import { EmptyStateComponent, PhotoComponent, ProductCardComponent, SkeletonComponent } from '@shared/components';
@@ -51,6 +52,7 @@ const ADDRESS_ICONS: Record<string, string> = {
 export class VendorDetailComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly catalog = inject(CatalogApi);
+  private readonly preferences = inject(PreferencesStore);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly params = toSignal(this.route.paramMap, {
@@ -77,6 +79,8 @@ export class VendorDetailComponent {
   constructor() {
     effect(() => {
       const slug = this.params().get('slug');
+      this.preferences.language();
+      this.preferences.currencyId();
       untracked(() => this.load(slug));
     });
   }

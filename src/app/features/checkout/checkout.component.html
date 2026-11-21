@@ -520,6 +520,7 @@
         <div class="mini">
           <div class="ph">
             <app-photo
+              [preview]="true"
               [src]="item.image ?? item.product.image_url ?? item.variant.image_url"
               [seed]="item.product.id"
               ratio="1"

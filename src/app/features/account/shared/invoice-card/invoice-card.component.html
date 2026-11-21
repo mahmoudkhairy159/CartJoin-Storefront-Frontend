@@ -42,6 +42,7 @@
           @for (item of itemsOf(order); track item.id) {
             <div class="order-item">
               <app-photo
+                [preview]="true"
                 [src]="item.image"
                 [seed]="item.product_id ?? item.id"
                 ratio="6/7"

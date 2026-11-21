@@ -1865,7 +1865,8 @@
     "enlargeImage": "تكبير الصورة",
     "ratingOf": "التقييم {{value}} من 5",
     "imageViewer": "عارض الصور",
-    "filterByLetter": "التصفية حسب الحرف الأول"
+    "filterByLetter": "التصفية حسب الحرف الأول",
+    "imageUnavailable": "تعذّر تحميل هذه الصورة."
   },
   "giftPurchase": {
     "buy": "اشترِ بطاقة هدية",
