@@ -11,6 +11,7 @@ import {
   linkedSignal,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -188,35 +189,32 @@ export class InvoicePaymentActionComponent {
     effect((onCleanup) => {
       const scope = this.scope();
       this.reload();
-      // The body resets `action` below; a failed re-fetch must still know the
-      // state it is resuming from (see the error branch).
-      const resumingState = this.action()?.state;
-      this.action.set(null);
-      this.failed.set(false);
+      // Keep a pending status across transient errors while polling the same invoice.
+      // Only scope and explicit refreshes should start a new read.
+      const previousState = untracked(this.action)?.state;
+      const wasPending = previousState === 'reconciling' || previousState === 'awaiting_confirmation';
+      if (!wasPending) this.action.set(null);
       this.method.set('');
       this.methods.set([]);
       if (!scope) return;
 
-      const request = this.orders.invoicePaymentAction(scope.invoiceId).subscribe({
-        next: (action) => {
-          if (scope === this.scope()) {
-            this.action.set(action ?? null);
-            this.failed.set(!action);
-            this.schedulePolling();
-          }
-        },
-        error: () => {
-          if (scope === this.scope()) {
-            this.failed.set(true);
-            // The effect teardown stopped the schedule; a failed poll must
-            // not end the wait while the payment is still pending and the
-            // 2-minute window has room left.
-            if (resumingState === 'reconciling' || resumingState === 'awaiting_confirmation') {
-              this.schedulePolling(resumingState);
+      const request = untracked(() =>
+        this.orders.invoicePaymentAction(scope.invoiceId).subscribe({
+          next: (action) => {
+            if (scope === this.scope()) {
+              this.action.set(action ?? null);
+              this.failed.set(!action);
+              this.schedulePolling();
             }
-          }
-        },
-      });
+          },
+          error: () => {
+            if (scope === this.scope()) {
+              this.failed.set(true);
+              this.schedulePolling();
+            }
+          },
+        }),
+      );
       onCleanup(() => {
         request.unsubscribe();
         this.stopPolling?.();
@@ -259,8 +257,8 @@ export class InvoicePaymentActionComponent {
    * refresh button alone. Each `refresh()` re-enters the load effect, so the
    * schedule index and window survive the re-subscription.
    */
-  private schedulePolling(knownState?: InvoicePaymentAction['state']): void {
-    const state = knownState ?? this.action()?.state;
+  private schedulePolling(): void {
+    const state = this.action()?.state;
     const pending = state === 'reconciling' || state === 'awaiting_confirmation';
     if (!pending) {
       this.stopPolling?.();

@@ -71,6 +71,7 @@ describe('Invoice payment reconciliation', () => {
           provide: SessionStore,
           useValue: { generation: signal(1), isAuthenticated: signal(true) },
         },
+        { provide: TenantService, useValue: { tenantId: signal('tenant') } },
         {
           provide: OrdersApi,
           useValue: {
@@ -184,7 +185,7 @@ describe('Invoice payment reconciliation', () => {
     const reads: number[] = [];
     const { fixture } = configure({
       reads,
-      actions: [of(PENDING), of(undefined)],
+      actions: [of(PENDING), of(undefined), of(undefined)],
       tenantId,
     });
     fixture.detectChanges();
@@ -194,15 +195,15 @@ describe('Invoice payment reconciliation', () => {
     fixture.detectChanges();
     expect(reads).toEqual([45, 45]);
 
-    // A different tenant is a different invoice: the schedule stops and the
-    // (unchanged) polling makes no further reads.
+    // Changing tenant reads the invoice in the new scope once and cancels the old schedule.
     tenantId.set('second-store');
     fixture.detectChanges();
     expect(fixture.componentInstance.action()).toBeNull();
+    expect(reads).toEqual([45, 45, 45]);
 
     vi.advanceTimersByTime(30000);
     fixture.detectChanges();
-    expect(reads).toEqual([45, 45]);
+    expect(reads).toEqual([45, 45, 45]);
 
     fixture.destroy();
   });

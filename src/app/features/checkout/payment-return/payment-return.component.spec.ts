@@ -37,6 +37,7 @@ describe('Payment return polling', () => {
   function setup(
     responses: Observable<InvoicePaymentStatus>[],
     authenticated = true,
+    resumeResponse?: Observable<InvoicePaymentAction>,
   ): {
     fixture: ComponentFixture<PaymentReturnComponent>;
     calls: number[];
@@ -70,7 +71,7 @@ describe('Payment return polling', () => {
             invoicePaymentAction: () => of(undefined),
             resumeInvoicePayment: (id: number, provider?: string) => {
               resumes.push({ id, provider });
-              return of<InvoicePaymentAction>({
+              return resumeResponse ?? of<InvoicePaymentAction>({
                 state: 'reconciling',
                 provider: 'paymob',
                 redirect_url: null,
@@ -229,11 +230,9 @@ describe('Payment return polling', () => {
 
   it('shows the retry failure copy when the guest resume call fails', () => {
     const { fixture, resumes } = setup(
-      [
-        of(paymentStatus({ payment_status: 'failed', can_retry: true })),
-        throwError(() => new Error('down')),
-      ],
+      [of(paymentStatus({ payment_status: 'failed', can_retry: true }))],
       false,
+      throwError(() => new Error('down')),
     );
     fixture.detectChanges();
 
