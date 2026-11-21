@@ -63,7 +63,7 @@
         <div>
           <app-icon [name]="addressIcon(address)" />
           <span
-            ><b>{{ 'vendor.addressType.' + address.type | translate }}</b>
+            ><b>{{ 'vendor.addressType.' + (address.type_key || address.type) | translate }}</b>
             <span class="addr">{{ addressLine(address) }}</span></span
           >
         </div>
