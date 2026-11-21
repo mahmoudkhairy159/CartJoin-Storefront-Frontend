@@ -478,21 +478,10 @@
                 <p>{{ review.body }}</p>
                 @if (review.images?.length) {
                   <div class="imgs">
-                    @for (img of review.images; track img.id ?? img.url) {
-                      @if (img.url; as photoUrl) {
-                        <button
-                          type="button"
-                          class="rimg"
-                          (click)="openImage(photoUrl)"
-                          [attr.aria-label]="'product.viewPhoto' | translate"
-                        >
-                          <app-photo
-                            [src]="photoUrl"
-                            [sources]="img.variants"
-                            sizes="64px"
-                            ratio="1/1"
-                          />
-                        </button>
+                    @for (img of review.images; track img.id ?? $index) {
+                      @if (reviewImageUrl(img); as url) {
+                        <app-photo class="rimg" [src]="url" [sources]="img.variants"
+                          sizes="64px" ratio="1/1" [preview]="true" />
                       }
                     }
                   </div>
@@ -583,13 +572,8 @@
   <!-- Sticky buy bar -->
   <div class="buybar" [class.show]="stickyVisible()">
     <div class="wrap">
-      <app-photo
-        class="ph"
-        [src]="mainImage()?.url"
-        [sources]="mainImage()?.sources"
-        sizes="80px"
-        ratio="1/1"
-      />
+      <app-photo class="ph" [src]="mainImage()?.url" [alt]="mainImage()?.alt ?? p.name"
+        [sources]="mainImage()?.sources" sizes="80px" ratio="1/1" [preview]="stickyVisible()" />
       <b
         ><bdi>{{ p.name }}</bdi></b
       >

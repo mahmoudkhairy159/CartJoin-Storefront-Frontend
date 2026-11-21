@@ -30,7 +30,7 @@
       @for (branch of branches(); track branch.id) {
         <article class="branch">
           @if (branch.image_url) {
-            <img appImage [appImagePlaceholder]="true" class="ph" [src]="branch.image_url" alt="" />
+            <app-photo class="ph" [src]="branch.image_url" [alt]="branch.name" ratio="16/10" [preview]="true" />
           }
           <div class="bd">
             <h2 class="nm">

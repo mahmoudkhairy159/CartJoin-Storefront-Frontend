@@ -18,6 +18,7 @@ import { Subscription, catchError, map, of, throwError } from 'rxjs';
 import { StorefrontApi } from '@core/api/storefront.api';
 import { AppLanguage, I18nService } from '@core/i18n/i18n.service';
 import { CmsPage } from '@domain/models/storefront.model';
+import { LightboxService } from '@shared/components/lightbox/lightbox.service';
 import { NotFoundComponent } from '../not-found/not-found.component';
 import { CmsBlockComponent } from './cms-block.component';
 import { CmsEditorialContentDirective } from './cms-editorial-content.directive';
@@ -41,6 +42,7 @@ export class CmsPageComponent {
   private readonly document = inject(DOCUMENT);
   private readonly metadata = inject(CmsMetadataService);
   private readonly i18n = inject(I18nService);
+  protected readonly lightbox = inject(LightboxService);
   private readonly params = toSignal(this.route.paramMap, {
     initialValue: this.route.snapshot.paramMap,
   });

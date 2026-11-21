@@ -1,5 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
 
+export const RESET_CODE_LENGTH = 6;
+
 /**
  * Carries `identity` (and the verified `code`) between the three reset
  * screens: forgot → verify → reset. Memory only — refreshing the tab sends the
@@ -13,7 +15,7 @@ export class ResetFlowStore {
   readonly identity = this.identitySignal.asReadonly();
   readonly code = this.codeSignal.asReadonly();
   readonly hasIdentity = computed(() => this.identitySignal().trim().length > 0);
-  readonly hasCode = computed(() => this.codeSignal().length === 4);
+  readonly hasCode = computed(() => this.codeSignal().length === RESET_CODE_LENGTH);
 
   start(identity: string): void {
     this.identitySignal.set(identity.trim());

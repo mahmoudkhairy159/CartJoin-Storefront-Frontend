@@ -9,7 +9,8 @@
       } @else {
       <div class="who">
         @if (session.customer()?.image_url; as avatar) {
-          <img appImage [appImagePriority]="true" [appImagePlaceholder]="true" class="av img" [src]="avatar" [alt]="session.customer()?.name ?? ''" />
+          <app-photo class="av" [src]="avatar" [alt]="session.customer()?.name ?? ''"
+            ratio="1/1" [eager]="true" [preview]="true" />
         } @else {
           <div class="av" aria-hidden="true">{{ initial() }}</div>
         }

@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
 
 const KEY = 'noor.storefront.prefs';
 
@@ -18,10 +18,10 @@ interface StoredPreferences {
 export class PreferencesStore {
   private readonly state = signal<StoredPreferences>(read());
 
-  readonly language = () => this.state().language ?? 'en';
+  readonly language = computed(() => this.state().language ?? 'en');
   /** The shopper's own theme choice, or null when they never picked one. */
   readonly theme = () => this.state().theme ?? null;
-  readonly currencyId = () => this.state().currencyId ?? null;
+  readonly currencyId = computed(() => this.state().currencyId ?? null);
   readonly cookieConsent = () => this.state().cookieConsent ?? null;
   readonly sessionId = (): string => {
     const current = this.state().sessionId;

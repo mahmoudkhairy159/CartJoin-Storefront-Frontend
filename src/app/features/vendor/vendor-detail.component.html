@@ -20,7 +20,7 @@
     </nav>
 
     <div class="vhero">
-      <app-photo class="lg" [src]="logo()" ratio="1/1" fit="contain" />
+      <app-photo class="lg" [src]="logo()" [alt]="v.name" ratio="1/1" fit="contain" [preview]="true" />
       <div>
         <span class="eyebrow">
           {{ 'vendor.approvedVendor' | translate }}

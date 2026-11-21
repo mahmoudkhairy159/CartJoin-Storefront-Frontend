@@ -1,5 +1,5 @@
 import { AppImageComponent } from '@cartjoin/dashboard-core/image';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, linkedSignal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { FocusTrapDirective } from '@shared/effects';
@@ -32,9 +32,13 @@ import { LightboxService } from './lightbox.service';
         >
           <app-icon name="x" />
         </button>
-        <img appImage [appImagePriority]="true" [appImagePlaceholder]="true" class="img"
-          [src]="url" [appImageSources]="lightbox.sources()" appImageSizes="min(90vw, 1200px)"
-          [alt]="lightbox.alt()" (click)="$event.stopPropagation()" />
+        @if (failed()) {
+          <p class="image-error" role="status">{{ 'designCatalog.imageUnavailable' | translate }}</p>
+        } @else {
+          <img appImage [appImagePriority]="true" [appImagePlaceholder]="true" class="img"
+            [src]="url" [appImageSources]="lightbox.sources()" appImageSizes="min(90vw, 1200px)"
+            [alt]="lightbox.alt()" (click)="$event.stopPropagation()" (appImageFailed)="failed.set(true)" />
+        }
       </div>
     }
   `,
@@ -52,11 +56,16 @@ import { LightboxService } from './lightbox.service';
 
     .img {
       inline-size: min(90vw, 1200px);
-      block-size: min(86dvh, 800px);
+      block-size: min(calc(100dvh - 9rem), 800px);
       object-fit: contain;
       border-radius: var(--radius-lg);
       box-shadow: var(--shadow-3);
       background: var(--sunken);
+    }
+
+    .image-error {
+      color: var(--ink);
+      text-align: center;
     }
 
     .x {
@@ -95,4 +104,5 @@ import { LightboxService } from './lightbox.service';
 })
 export class LightboxComponent {
   readonly lightbox = inject(LightboxService);
+  readonly failed = linkedSignal({ source: this.lightbox.url, computation: () => false });
 }

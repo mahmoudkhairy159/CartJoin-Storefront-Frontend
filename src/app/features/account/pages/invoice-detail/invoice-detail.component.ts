@@ -17,6 +17,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { defaultIfEmpty, finalize } from 'rxjs';
 
 import { OrdersApi } from '@core/api/orders.api';
+import { PreferencesStore } from '@core/preferences/preferences.store';
 import { ToastService } from '@core/notifications/toast.service';
 import {
   BadgeTone,
@@ -70,6 +71,7 @@ export class InvoiceDetailComponent {
   private readonly api = inject(OrdersApi);
   private readonly toast = inject(ToastService);
   private readonly store = inject(AccountStore);
+  private readonly preferences = inject(PreferencesStore);
   private readonly destroyRef = inject(DestroyRef);
   private readonly params = toSignal(this.route.paramMap, {
     initialValue: this.route.snapshot.paramMap,
@@ -158,6 +160,7 @@ export class InvoiceDetailComponent {
   constructor() {
     effect((onCleanup) => {
       const scope = this.scope();
+      this.preferences.language();
       this.reload();
       this.loading.set(true);
       this.notFound.set(false);

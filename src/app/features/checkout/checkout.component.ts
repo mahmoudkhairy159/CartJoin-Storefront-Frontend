@@ -9,6 +9,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -25,6 +26,7 @@ import { SessionStore } from '@core/auth/session.store';
 import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
 import { mapLaravelErrorsToForm } from '@core/forms/laravel-errors';
 import { ToastService } from '@core/notifications/toast.service';
+import { PreferencesStore } from '@core/preferences/preferences.store';
 import { CartStore } from '@core/state/cart.store';
 import { isPurchaseAvailabilityDenial } from '@core/state/purchase-availability.store';
 import { CartItem, PaymentProvider } from '@domain/models/commerce.model';
@@ -70,6 +72,7 @@ export class CheckoutComponent {
   private readonly accountApi = inject(AccountApi);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly preferences = inject(PreferencesStore);
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly addressForm = viewChild(AddressFormComponent);
@@ -158,6 +161,14 @@ export class CheckoutComponent {
     }
     this.store.loadAddresses();
     this.store.loadPaymentMethods();
+    effect(() => {
+      this.preferences.language();
+      untracked(() => {
+        if (this.store.step() >= 2 && !this.store.submitting() && !this.store.canRetry()) {
+          this.store.refreshShipping();
+        }
+      });
+    });
     afterNextRender(() => {
       const device = (window as Window & {ApplePaySession?: {canMakePayments(): boolean}}).ApplePaySession;
       this.applePayDevice.set(window.isSecureContext && !!device?.canMakePayments());

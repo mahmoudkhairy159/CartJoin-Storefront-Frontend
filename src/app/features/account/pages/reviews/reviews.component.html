@@ -22,6 +22,7 @@
     @for (entry of awaiting(); track entry.item.id) {
       <div class="await" [class.editing]="active()?.item.id === entry.item.id">
         <app-photo
+          [preview]="true"
           [src]="entry.item.image"
           [seed]="entry.item.product_id ?? entry.item.id"
           ratio="1"

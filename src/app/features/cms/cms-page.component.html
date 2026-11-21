@@ -5,7 +5,7 @@
     <section class="wrap page" [attr.lang]="payload.locale" [dir]="payload.locale === 'ar' ? 'rtl' : 'ltr'">
       <span class="eyebrow">{{ 'cms.preview' | translate }}</span>
       @if (payload.kind === 'content-blocks') {
-        <app-cms-block [block]="payload.block" />
+        <app-cms-block [block]="payload.block" [previewMedia]="false" />
       }
     </section>
   } @else {
@@ -40,7 +40,13 @@
     }
     <div class="body" [appCmsEditorialContent]="page.rendered_html ?? page.content"></div>
     @for (image of media(); track image.id) {
-      <img appImage [appImagePlaceholder]="true"
+      <button class="cms-media-trigger" type="button"
+        [disabled]="!!editor || preview()"
+        aria-haspopup="dialog"
+        [attr.aria-label]="('designCatalog.enlargeImage' | translate) + (image.alt_text ? ' · ' + image.alt_text : '')"
+        [title]="(editor || preview()) ? '' : ('designCatalog.enlargeImage' | translate)"
+        (click)="lightbox.open(image.src, image.alt_text ?? '', image.sources)">
+        <img appImage [appImagePlaceholder]="true"
         class="cms-media"
         [src]="image.src"
         [appImageSources]="image.sources"
@@ -48,10 +54,11 @@
         [attr.width]="image.width"
         [attr.height]="image.height"
         [alt]="image.alt_text ?? ''"
-      />
+        />
+      </button>
     }
     @for (block of page.blocks ?? []; track block.id ?? block.key; let first = $first) {
-      <app-cms-block [block]="block" [leading]="first && hasLeadingBlock()" />
+      <app-cms-block [block]="block" [leading]="first && hasLeadingBlock()" [previewMedia]="!editor && !preview()" />
     }
   </article>
 </ng-template>

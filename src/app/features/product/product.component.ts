@@ -52,7 +52,7 @@ import {
   ProductVariant,
   RatingSummary,
 } from '@domain/models/catalog.model';
-import { ProductQuestion, Review } from '@domain/models/engagement.model';
+import { ProductQuestion, Review, ReviewImage } from '@domain/models/engagement.model';
 import { Banner, BannerSchedule, StorefrontProduct } from '@domain/models/storefront.model';
 import {
   DrawerService,
@@ -644,6 +644,10 @@ export class ProductComponent {
     if (tpl) {
       this.drawer.open(tpl);
     }
+  }
+
+  protected reviewImageUrl({ url, path }: ReviewImage): string | null {
+    return url || (path && /^https?:\/\//i.test(path) ? path : null);
   }
 
   openImage(url: string): void {

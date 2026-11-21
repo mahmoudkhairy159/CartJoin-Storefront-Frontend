@@ -8,12 +8,19 @@ export interface ReviewResponse {
   created_at: string;
 }
 
+export interface ReviewImage {
+  id?: number;
+  url?: string | null;
+  path?: string | null;
+  variants?: ImageSource[];
+}
+
 export interface Review {
   id: number;
   rating: number;
   title?: string | null;
   body: string;
-  images?: { id?: number; url: string | null; variants?: ImageSource[] }[];
+  images?: ReviewImage[];
   is_verified_purchase: boolean;
   helpful_count: number;
   author_name?: string;

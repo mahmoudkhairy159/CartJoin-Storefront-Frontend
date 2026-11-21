@@ -3,6 +3,7 @@ import { Subscription, finalize, of, switchMap } from 'rxjs';
 
 import { WishlistApi } from '@core/api/wishlist.api';
 import { ToastService } from '@core/notifications/toast.service';
+import { PreferencesStore } from '@core/preferences/preferences.store';
 import { CartStore } from './cart.store';
 import { FeatureAccessStore, WISHLIST_ADD } from './feature-access.store';
 import { Wishlist, WishlistItem } from '@domain/models/commerce.model';
@@ -14,6 +15,7 @@ export class WishlistStore {
   private readonly access = inject(FeatureAccessStore);
   private readonly cart = inject(CartStore);
   private readonly toast = inject(ToastService);
+  private readonly preferences = inject(PreferencesStore);
   private readonly wishlistSignal = signal<{ scope: string; wishlist: Wishlist | null } | null>(null);
   private readonly readingScope = signal<string | null>(null);
   private request?: Subscription;
@@ -39,12 +41,14 @@ export class WishlistStore {
   constructor() {
     effect(() => {
       const scope = this.access.scope();
+      this.preferences.language();
+      this.preferences.currencyId();
       untracked(() => {
         if (!scope) {
           this.request?.unsubscribe();
           this.wishlistSignal.set(null);
         } else {
-          this.refresh();
+          this.refresh(true);
         }
       });
     });

@@ -17,10 +17,8 @@ import { finalize } from 'rxjs';
 import { DEFAULT_CUSTOMER_AUTH_CONFIG, ReferenceApi } from '@core/api/reference.api';
 import { AuthService } from '@core/auth/auth.service';
 import { ToastService } from '@core/notifications/toast.service';
-import { ResetFlowStore } from '../reset-flow.store';
+import { RESET_CODE_LENGTH, ResetFlowStore } from '../reset-flow.store';
 import { IconComponent } from '@shared/icons';
-
-const CODE_LENGTH = 6;
 
 /**
  * Step 2: six OTP boxes that auto-advance, accept a pasted code and move
@@ -46,10 +44,10 @@ export class VerifyCodeComponent implements OnDestroy {
   private cooldownTimer: ReturnType<typeof setInterval> | null = null;
 
   readonly flow = inject(ResetFlowStore);
-  readonly slots = Array.from({ length: CODE_LENGTH }, (_, index) => index);
-  readonly digits = signal<string[]>(Array.from({ length: CODE_LENGTH }, () => ''));
+  readonly slots = Array.from({ length: RESET_CODE_LENGTH }, (_, index) => index);
+  readonly digits = signal<string[]>(Array.from({ length: RESET_CODE_LENGTH }, () => ''));
   readonly code = computed(() => this.digits().join(''));
-  readonly complete = computed(() => this.code().length === CODE_LENGTH);
+  readonly complete = computed(() => this.code().length === RESET_CODE_LENGTH);
   readonly submitting = signal(false);
   readonly resending = signal(false);
   readonly cooldown = signal(0);
@@ -74,7 +72,7 @@ export class VerifyCodeComponent implements OnDestroy {
     }
     this.setDigit(index, value);
     input.value = value;
-    if (value && index < CODE_LENGTH - 1) {
+    if (value && index < RESET_CODE_LENGTH - 1) {
       this.focus(index + 1);
     }
     if (this.complete()) {
@@ -90,7 +88,7 @@ export class VerifyCodeComponent implements OnDestroy {
       this.focus(index - 1);
     } else if (event.key === 'ArrowLeft' && index > 0) {
       this.focus(index - 1);
-    } else if (event.key === 'ArrowRight' && index < CODE_LENGTH - 1) {
+    } else if (event.key === 'ArrowRight' && index < RESET_CODE_LENGTH - 1) {
       this.focus(index + 1);
     }
   }
@@ -131,7 +129,7 @@ export class VerifyCodeComponent implements OnDestroy {
         error: (err: unknown) => {
           const message = (err as { error?: { message?: string } } | null)?.error?.message;
           this.error.set(message || 'auth.codeInvalid');
-          this.digits.set(Array.from({ length: CODE_LENGTH }, () => ''));
+          this.digits.set(Array.from({ length: RESET_CODE_LENGTH }, () => ''));
           this.boxes().forEach((box) => (box.nativeElement.value = ''));
           this.focus(0);
         },
@@ -161,7 +159,7 @@ export class VerifyCodeComponent implements OnDestroy {
   private fill(value: string, from: number): void {
     const next = [...this.digits()];
     let cursor = from;
-    for (const char of value.slice(0, CODE_LENGTH - from)) {
+    for (const char of value.slice(0, RESET_CODE_LENGTH - from)) {
       next[cursor] = char;
       const box = this.boxes()[cursor];
       if (box) {
@@ -170,7 +168,7 @@ export class VerifyCodeComponent implements OnDestroy {
       cursor += 1;
     }
     this.digits.set(next);
-    this.focus(Math.min(cursor, CODE_LENGTH - 1));
+    this.focus(Math.min(cursor, RESET_CODE_LENGTH - 1));
     if (this.complete()) {
       this.submit();
     }

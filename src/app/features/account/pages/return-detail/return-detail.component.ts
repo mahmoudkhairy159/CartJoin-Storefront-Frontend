@@ -4,6 +4,7 @@ import {
   Component,
   DestroyRef,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -16,6 +17,7 @@ import { finalize } from 'rxjs';
 import { OrdersApi } from '@core/api/orders.api';
 import { mapLaravelErrorsToForm } from '@core/forms/laravel-errors';
 import { ToastService } from '@core/notifications/toast.service';
+import { PreferencesStore } from '@core/preferences/preferences.store';
 import { RefundMethod, ReturnStatus } from '@domain/enums/order-status.enum';
 import { OrderReturn, ReturnShipmentPayload } from '@domain/models/commerce.model';
 import { EmptyStateComponent, LightboxService, SkeletonComponent } from '@shared/components';
@@ -56,6 +58,7 @@ const CARRIERS = ['Bosta', 'Aramex', 'DHL', 'Mylerz', 'Other'];
 export class ReturnDetailComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(OrdersApi);
+  private readonly preferences = inject(PreferencesStore);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly toast = inject(ToastService);
   private readonly lightbox = inject(LightboxService);
@@ -120,10 +123,9 @@ export class ReturnDetailComponent {
 
   constructor() {
     const id = this.route.snapshot.paramMap.get('id') ?? '';
-    this.api
-      .getReturn(id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
+    effect((onCleanup) => {
+      this.preferences.language();
+      const request = this.api.getReturn(id).subscribe({
         next: (value) => {
           this.entry.set(value ?? null);
           this.notFound.set(!value);
@@ -134,6 +136,8 @@ export class ReturnDetailComponent {
           this.notFound.set(true);
         },
       });
+      onCleanup(() => request.unsubscribe());
+    });
   }
 
   confirmShipment(): void {

@@ -8,7 +8,8 @@
   <form [formGroup]="details" (ngSubmit)="saveDetails()" novalidate>
     <div class="avatar-row">
       @if (customer()?.image_url; as url) {
-        <img appImage [appImagePriority]="true" [appImagePlaceholder]="true" class="avatar" [src]="url" [alt]="customer()?.name ?? ''" />
+        <app-photo class="avatar" [src]="url" [alt]="customer()?.name ?? ''"
+          ratio="1/1" [eager]="true" [preview]="true" />
       } @else {
         <div class="avatar letter" aria-hidden="true">{{ (customer()?.name ?? '?').charAt(0) }}</div>
       }

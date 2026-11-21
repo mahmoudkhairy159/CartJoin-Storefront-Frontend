@@ -1873,7 +1873,8 @@
     "enlargeImage": "Enlarge image",
     "ratingOf": "Rated {{value}} out of 5",
     "imageViewer": "Image viewer",
-    "filterByLetter": "Filter by first letter"
+    "filterByLetter": "Filter by first letter",
+    "imageUnavailable": "This image could not be loaded."
   },
   "giftPurchase": {
     "buy": "Buy a gift card",

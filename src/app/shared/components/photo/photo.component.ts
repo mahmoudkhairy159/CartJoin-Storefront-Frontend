@@ -1,7 +1,9 @@
 import { AppImageComponent, type ImageSource } from '@cartjoin/dashboard-core/image';
-import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
 import { IconComponent } from '@shared/icons';
+import { LightboxService } from '../lightbox/lightbox.service';
 
 /**
  * Product (or other catalogue) media as a real `<img>`, with an optional
@@ -10,7 +12,7 @@ import { IconComponent } from '@shared/icons';
  */
 @Component({
   selector: 'app-photo',
-  imports: [AppImageComponent, IconComponent],
+  imports: [AppImageComponent, IconComponent, TranslatePipe],
   template: `
     <div class="photo" [class.contain]="fit() === 'contain'" [style.aspect-ratio]="ratio()">
       @if (showImage()) {
@@ -31,6 +33,19 @@ import { IconComponent } from '@shared/icons';
             aria-hidden="true"
             (appImageFailed)="hoverFailed.set(true)"
           />
+        }
+        @if (preview()) {
+          <button
+            class="preview"
+            [class.corner]="preview() === 'corner'"
+            type="button"
+            aria-haspopup="dialog"
+            [attr.aria-label]="('designCatalog.enlargeImage' | translate) + (alt() ? ' · ' + alt() : '')"
+            [title]="'designCatalog.enlargeImage' | translate"
+            (click)="openPreview($event)"
+          >
+            <app-icon name="search" />
+          </button>
         }
       } @else {
         <span class="media-fallback" [attr.role]="alt() ? 'img' : null" [attr.aria-label]="alt() || null">
@@ -73,6 +88,41 @@ import { IconComponent } from '@shared/icons';
     .alt {
       opacity: 0;
     }
+    .preview {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      align-items: end;
+      justify-items: end;
+      padding: var(--cj-space-1);
+      background: transparent;
+      border: 0;
+      cursor: zoom-in;
+    }
+    .preview:focus-visible {
+      outline-offset: -2px;
+    }
+    .preview.corner {
+      inset: auto;
+      inset-inline-end: var(--cj-space-2);
+      inset-block-end: var(--photo-preview-bottom, var(--cj-space-2));
+      z-index: 1;
+      padding: 0;
+      min-inline-size: var(--cj-size-touch);
+      min-block-size: var(--cj-size-touch);
+      place-items: center;
+    }
+    .preview app-icon {
+      display: grid;
+      place-items: center;
+      inline-size: var(--cj-space-6);
+      block-size: var(--cj-space-6);
+      border-radius: var(--radius-full);
+      background: var(--elevated);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      font-size: var(--cj-text-sm);
+    }
     :host-context(.pcard:hover) .alt,
     :host-context(.pcard:focus-within) .alt {
       opacity: 1;
@@ -86,6 +136,7 @@ import { IconComponent } from '@shared/icons';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PhotoComponent {
+  private readonly lightbox = inject(LightboxService);
   readonly src = input<string | null | undefined>(null);
   readonly sources = input<readonly ImageSource[] | undefined>();
   readonly sizes = input('100vw');
@@ -99,10 +150,19 @@ export class PhotoComponent {
   readonly fit = input<'cover' | 'contain'>('cover');
   /** Above-the-fold media (PDP main image): load eagerly with high priority. */
   readonly eager = input(false);
+  readonly preview = input<boolean | 'corner'>(false);
   /** @deprecated No longer used (gradient fallback removed); kept so existing bindings compile. */
   readonly seed = input(0);
 
   readonly failed = linkedSignal({ source: () => [this.src(), this.sources()], computation: () => false });
   readonly hoverFailed = linkedSignal({ source: () => [this.hoverSrc(), this.hoverSources()], computation: () => false });
   readonly showImage = computed(() => !!this.src() && !this.failed());
+
+  protected openPreview(event: MouseEvent): void {
+    event.stopPropagation();
+    const url = this.src();
+    if (url) {
+      this.lightbox.open(url, this.alt(), this.sources());
+    }
+  }
 }

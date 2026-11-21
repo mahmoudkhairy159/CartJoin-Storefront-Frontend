@@ -18,15 +18,14 @@ import { MoneyPipe } from '@shared/pipes/money.pipe';
     @if (slug(); as productSlug) {
       <article class="pcard">
         <div class="media">
+          <app-photo [src]="image()" [alt]="name() ?? ''" ratio="4/5" preview="corner" />
           <a
             class="product-link"
             [routerLink]="['/product', productSlug]"
             [queryParams]="{ variant: item().variant_id }"
             tabindex="-1"
             aria-hidden="true"
-          >
-            <app-photo [src]="image()" ratio="4/5" />
-          </a>
+          ></a>
           @if (item().regular_price && item().sale_price) {
             <span class="stamp sale">{{ 'card.sale' | translate }}</span>
           }

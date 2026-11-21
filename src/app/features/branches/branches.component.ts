@@ -1,19 +1,18 @@
-import { AppImageComponent } from '@cartjoin/dashboard-core/image';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { CatalogApi } from '@core/api/catalog.api';
+import { PreferencesStore } from '@core/preferences/preferences.store';
 import { Branch } from '@domain/models/storefront.model';
-import { EmptyStateComponent, SkeletonComponent, StatusBadgeComponent } from '@shared/components';
+import { EmptyStateComponent, PhotoComponent, SkeletonComponent, StatusBadgeComponent } from '@shared/components';
 import { IconComponent } from '@shared/icons';
 
 /** `/branches` — tenant branches / pick-up points (`GET tenant-branches`, public). */
 @Component({
   selector: 'app-branches',
   imports: [
-    AppImageComponent,
+    PhotoComponent,
     RouterLink,
     TranslatePipe,
     SkeletonComponent,
@@ -27,22 +26,24 @@ import { IconComponent } from '@shared/icons';
 })
 export class BranchesComponent {
   private readonly catalog = inject(CatalogApi);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly preferences = inject(PreferencesStore);
 
   readonly branches = signal<Branch[]>([]);
   readonly loading = signal(true);
 
   constructor() {
-    this.catalog
-      .branches()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
+    effect((onCleanup) => {
+      this.preferences.language();
+      this.loading.set(true);
+      const request = this.catalog.branches().subscribe({
         next: (list) => {
           this.branches.set(list);
           this.loading.set(false);
         },
         error: () => this.loading.set(false),
       });
+      onCleanup(() => request.unsubscribe());
+    });
   }
 
   /** Google Maps deep link from coordinates, else a text search on the address. */
