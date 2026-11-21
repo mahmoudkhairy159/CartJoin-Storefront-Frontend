@@ -48,6 +48,7 @@ import {
 } from '@shared/components';
 import { vendorsFromProducts } from '../catalog-common/product-view';
 import { IconComponent } from '@shared/icons';
+import { PromoShelfComponent } from './promo-shelf/promo-shelf.component';
 
 /** A row of the departments index (live catalogue categories only). */
 interface Department {
@@ -142,6 +143,7 @@ function tileProduct(base: Product | undefined, row: TileFallback): Product {
     StorefrontBannerComponent,
     MeasuredBannerDirective,
     IconComponent,
+    PromoShelfComponent,
   ],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',

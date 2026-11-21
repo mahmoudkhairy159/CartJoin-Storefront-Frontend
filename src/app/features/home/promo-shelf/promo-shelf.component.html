@@ -1,0 +1,59 @@
+@if (lead(); as first) {
+  <section
+    #shelf
+    class="shelf"
+    data-banner-placement="homepage_promo"
+    [attr.data-layout]="layout()"
+    [attr.aria-label]="'promoShelf.label' | translate"
+    [attr.tabindex]="shelfScrolls() ? 0 : null"
+    (scroll)="measure()"
+  >
+    <app-promo-tile
+      class="slot"
+      [banner]="first"
+      [appMeasuredBanner]="first"
+      [kind]="leadKind()"
+      [priority]="true"
+      [now]="now()"
+    />
+    @if (rest().length) {
+      <div
+        #rail
+        id="home-promo-rail"
+        class="rest"
+        [attr.role]="layout() === 'rail' ? 'region' : null"
+        [attr.aria-label]="layout() === 'rail' ? ('promoShelf.rail' | translate) : null"
+        [attr.tabindex]="railScrolls() ? 0 : null"
+        (scroll)="measure()"
+      >
+        @for (banner of rest(); track banner.id) {
+          <app-promo-tile class="slot" [banner]="banner" [appMeasuredBanner]="banner" [now]="now()" />
+        }
+      </div>
+    }
+    @if (layout() === 'rail' && railScrolls()) {
+      <div class="rail-nav">
+        <button
+          type="button"
+          class="icon-btn"
+          (click)="scrollRail(-1)"
+          [disabled]="railAtStart()"
+          aria-controls="home-promo-rail"
+          [attr.aria-label]="'promoShelf.previous' | translate"
+        >
+          <app-icon name="arrow-left" />
+        </button>
+        <button
+          type="button"
+          class="icon-btn"
+          (click)="scrollRail(1)"
+          [disabled]="railAtEnd()"
+          aria-controls="home-promo-rail"
+          [attr.aria-label]="'promoShelf.next' | translate"
+        >
+          <app-icon name="arrow-right" />
+        </button>
+      </div>
+    }
+  </section>
+}

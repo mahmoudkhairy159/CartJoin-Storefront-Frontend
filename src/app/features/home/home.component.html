@@ -34,11 +34,10 @@
   }
 
   @if (sectionVisible('promotions') && promoBanners().length) {
-    <div class="campaigns" data-banner-placement="homepage_promo">
-      @for (banner of promoBanners(); track banner.id) {
-        <app-storefront-banner [banner]="banner" [appMeasuredBanner]="banner" />
-      }
-    </div>
+    <app-promo-shelf
+      [banners]="promoBanners()"
+      [serverTime]="home()?.banner_schedule?.server_time"
+    />
   }
 
   @if (sectionVisible('departments') && (departmentsLoading() || departments().length)) {

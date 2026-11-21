@@ -1,0 +1,255 @@
+/* Promotion tile: hairline frame, artwork inset by --tile-pad with a nested
+   radius, then schedule line · headline · subtitle · description · one quiet
+   text action. Layout follows the tile's own width (container queries), so
+   the same tile works as a band, a lead, a stacked tile or a rail item. */
+:host {
+  --tile-pad: var(--cj-space-2);
+  display: block;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+
+/* No artwork: a calm typographic tile on the sunken step, no fake imagery. */
+:host(:not(.has-media)) .tile {
+  background: var(--sunken);
+}
+
+a.tile:hover {
+  border-color: color-mix(in oklab, var(--border), var(--ink) 30%);
+}
+
+a.tile:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- artwork ---------- */
+.media {
+  display: block;
+  flex: none;
+  padding: var(--tile-pad) var(--tile-pad) 0;
+  min-width: 0;
+}
+
+img {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: var(--sunken);
+  transition: transform var(--dur-slow) var(--ease);
+}
+
+.frame {
+  display: block;
+  block-size: 100%;
+  overflow: hidden;
+  /* nested radius: tile radius minus the inset, never under 4px */
+  border-radius: max(var(--radius-xs), calc(var(--radius-md) - var(--tile-pad)));
+}
+
+a.tile:hover img {
+  transform: scale(1.02);
+}
+
+/* ---------- copy ---------- */
+.body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--cj-space-2);
+  padding: var(--cj-space-5) var(--cj-space-6) var(--cj-space-6);
+  min-width: 0;
+}
+
+p,
+h2 {
+  margin: 0;
+}
+
+.timing {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cj-space-2);
+  margin-block-end: var(--cj-space-1);
+  font-size: var(--cj-text-sm);
+  line-height: var(--cj-leading-normal);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dot {
+  flex: none;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+}
+
+.title {
+  max-inline-size: 24ch;
+  font-size: clamp(var(--cj-text-2xl), 1rem + 2.5cqi, 1.75rem);
+  line-height: var(--cj-leading-tight);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+:host(.lead) .title,
+:host(.band) .title {
+  font-size: clamp(2rem, 1.25rem + 3cqi, 2.5rem);
+}
+
+.subtitle {
+  max-inline-size: 60ch;
+  font-size: var(--cj-text-base);
+  line-height: var(--cj-leading-snug);
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+}
+
+.description {
+  max-inline-size: 60ch;
+  font-size: var(--cj-text-md);
+  line-height: var(--cj-leading-relaxed);
+  color: var(--text);
+  text-wrap: pretty;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* One quiet text action on every tile; it sits at the foot so actions in a
+   row line up, and the arrow nudges 2px along the reading direction on hover. */
+.cta {
+  --nudge: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cj-space-2);
+  margin-block-start: auto;
+  padding-block-start: var(--cj-space-3);
+  font-size: var(--cj-text-md);
+  font-weight: 500;
+  line-height: var(--cj-leading-normal);
+  color: var(--accent-text);
+
+  .label {
+    text-decoration: underline transparent;
+    text-underline-offset: 4px;
+    transition: text-decoration-color var(--dur-fast) var(--ease);
+  }
+
+  app-icon {
+    transition: translate var(--dur-fast) var(--ease);
+  }
+}
+
+:host-context(html[dir='rtl']) .cta {
+  --nudge: -2px;
+}
+
+a.tile:hover .cta {
+  .label {
+    text-decoration-color: currentColor;
+  }
+
+  app-icon {
+    translate: var(--nudge) 0;
+  }
+}
+
+/* ---------- lead (first of three or more): artwork fills the extra height ---------- */
+:host(.lead.has-media) {
+  .media {
+    display: flex;
+    flex: 1 1 auto;
+    min-block-size: 16rem;
+    padding-block-end: 0;
+  }
+  .frame {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+  img {
+    aspect-ratio: auto;
+    block-size: 100%;
+    min-block-size: 16rem;
+  }
+}
+
+/* ---------- a normal tile wide enough: artwork beside the copy ---------- */
+@container (min-width: 30rem) {
+  :host(:not(.lead):not(.band).has-media) {
+    .tile {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    }
+    .media {
+      padding: var(--tile-pad);
+      padding-inline-end: 0;
+    }
+    img {
+      block-size: 100%;
+      min-block-size: 10rem;
+    }
+  }
+}
+
+/* ---------- band (the only promotion) ---------- */
+@container (min-width: 48rem) {
+  :host(.band) .body {
+    justify-content: center;
+    padding: var(--cj-space-8) var(--cj-space-10);
+  }
+  :host(.band) .cta {
+    margin-block-start: var(--cj-space-2);
+  }
+  :host(.band.has-media) {
+    .tile {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .media {
+      order: 1;
+      padding: var(--tile-pad);
+      padding-inline-start: 0;
+    }
+    img {
+      aspect-ratio: 3 / 2;
+      block-size: 100%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile,
+  img,
+  .cta .label,
+  .cta app-icon {
+    transition: none;
+  }
+  a.tile:hover img {
+    transform: none;
+  }
+}

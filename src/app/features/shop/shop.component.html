@@ -1,190 +1,215 @@
 <div class="wrap">
   <div class="plp-head">
-    <div>
-      <nav class="crumbs" [attr.aria-label]="'designCatalog.breadcrumb' | translate">
-        <a routerLink="/">{{ 'nav.home' | translate }}</a>
+    <nav class="crumbs" [attr.aria-label]="'designCatalog.breadcrumb' | translate">
+      <a routerLink="/">{{ 'nav.home' | translate }}</a>
+      <span class="sep" aria-hidden="true">/</span>
+      <a routerLink="/shop" [attr.aria-current]="activeCategory() ? null : 'page'">{{ 'nav.shop' | translate }}</a>
+      @if (activeCategory(); as category) {
         <span class="sep" aria-hidden="true">/</span>
-        <a routerLink="/shop" [attr.aria-current]="activeCategory() ? null : 'page'">{{ 'nav.shop' | translate }}</a>
-        @if (activeCategory(); as category) {
-          <span class="sep" aria-hidden="true">/</span>
-          <span aria-current="page">{{ category.name }}</span>
-        }
-      </nav>
-      <h1 class="display">
-        @if (filters().search; as term) {
-          {{ 'shop.resultsFor' | translate }} <em>“<bdi>{{ term }}</bdi>”</em>
-        } @else if (activeCategory(); as category) {
-          {{ category.name }}
-        } @else if (activeVendor(); as vendor) {
-          <bdi>{{ vendor.name }}</bdi>
-        } @else {
-          {{ 'shop.allProducts' | translate }}
-        }
-      </h1>
-    </div>
-    <p class="muted intro">
-      @if (!loading() || items().length) {
-        {{ 'shop.intro' | translate: { total: total() } }}
+        <span aria-current="page">{{ category.name }}</span>
       }
-    </p>
+    </nav>
+    <h1 class="display">
+      @if (filters().search; as term) {
+        {{ 'shop.resultsFor' | translate }} “<bdi>{{ term }}</bdi>”
+      } @else if (activeCategory(); as category) {
+        {{ category.name }}
+      } @else if (singleVendor(); as vendor) {
+        <bdi>{{ vendor }}</bdi>
+      } @else if (singleBrand(); as brand) {
+        <bdi>{{ brand }}</bdi>
+      } @else {
+        {{ 'shop.allProducts' | translate }}
+      }
+    </h1>
   </div>
 
   <div class="plp">
-    <!-- Sticky filter rail (full-screen sheet on mobile) -->
-    <aside class="filters" [class.open]="filtersOpen()">
-      <button type="button" class="btn sm mobile-only" (click)="filtersOpen.set(false)">
-        {{ 'designCatalog.showResults' | translate: { count: total() } }}
-      </button>
+    <div #scrim class="scrim" [class.open]="sheetOpen()" (click)="closeSheet()" aria-hidden="true"></div>
 
-      <div class="fgroup">
-        <h2 class="fhead">
-          <span>{{ 'shop.category' | translate }}</span>
-          @if (filters().categoryId) {
-            <button type="button" class="clear-btn" (click)="clear('categoryId')">
-              {{ 'designCatalog.clear' | translate }}
-            </button>
-          }
-        </h2>
-        @if (currentCategoryGroup(); as parent) {
-          <button type="button" class="clear-btn" (click)="browseParent()">
-            {{ 'shop.parentCategories' | translate }}
-          </button>
-          <p class="muted">{{ parent.name }}</p>
-        }
-        @if (loadingCategories() && !categories().length) {
-          <app-skeleton kind="table-row" [columns]="2" [count]="4" />
-        } @else {
-          @for (category of categories(); track category.id) {
-            <label>
-              <input
-                type="checkbox"
-                [checked]="isSelectedCategory(category.id)"
-                (change)="toggleCategory(category)"
-              />
-              {{ category.name }}
-              @if (category.products_count !== undefined) {
-                <span class="muted count">{{ category.products_count }}</span>
-              }
-            </label>
-            @if (category.children_count) {
-              <button type="button" class="clear-btn" (click)="browseChildren(category)"
-                [attr.aria-label]="'shop.browseSubcategories' | translate: { category: category.name }">
-                {{ 'shop.subcategories' | translate }}
-              </button>
-            }
-          }
-        }
-        <app-page-nav [pagination]="categoryPagination()" [busy]="loadingCategories()"
-          (pageChange)="categoryPage.set($event)" />
-      </div>
-
-      @if (vendors().length || vendorSearch()) {
-        <div class="fgroup">
-          <h2 class="fhead">
-            <span>{{ 'shop.vendor' | translate }}</span>
-            @if (filters().vendorId) {
-              <button type="button" class="clear-btn" (click)="clear('vendorId')">
-                {{ 'designCatalog.clear' | translate }}
-              </button>
-            }
-          </h2>
-          <input type="search" [attr.aria-label]="'vendor.search' | translate"
-            [placeholder]="'vendor.search' | translate" [value]="vendorSearch()"
-            (input)="vendorSearch.set($any($event.target).value)" />
-          @for (vendor of vendors(); track vendor.id) {
-            <label>
-              <input
-                type="checkbox"
-                [checked]="filters().vendorId === vendor.id"
-                (change)="toggleVendor(vendor)"
-              />
-              <bdi>{{ vendor.name }}</bdi>
-            </label>
-          }
-          <app-page-nav [pagination]="vendorPagination()" (pageChange)="vendorPage.set($event)" />
-        </div>
-      }
-
-      <div class="fgroup">
-        <h2 class="fhead">
-          <span>{{ 'buyerPrices.catalog' | translate }}</span>
-        </h2>
-        @if (limits(); as range) {
-          <input type="range" [attr.aria-label]="'shop.max' | translate" [min]="range.min" [max]="range.max" step="0.01" [value]="priceMax() || range.max" (input)="onPriceInput('max', $event)" (change)="applyPrice()" />
-        }
-        <div class="price-inputs field">
-          <input
-            type="text"
-            inputmode="decimal"
-            [placeholder]="'shop.min' | translate"
-            [value]="priceMin()"
-            (input)="onPriceInput('min', $event)"
-            (keydown.enter)="applyPrice()"
-            [attr.aria-label]="'shop.min' | translate"
-          />
-          <span class="dash" aria-hidden="true">–</span>
-          <input
-            type="text"
-            inputmode="decimal"
-            [placeholder]="'shop.max' | translate"
-            [value]="priceMax()"
-            (input)="onPriceInput('max', $event)"
-            (keydown.enter)="applyPrice()"
-            [attr.aria-label]="'shop.max' | translate"
-          />
-        </div>
-        <button type="button" class="btn ghost sm apply" (click)="applyPrice()">
-          {{ 'shop.apply' | translate }}
+    <!-- Sticky filter rail on desktop; bottom sheet (staged, applied on "Show N results") below 1024px. -->
+    <aside
+      #sheet
+      id="shop-filters"
+      class="filters"
+      [class.open]="sheetOpen()"
+      [attr.role]="sheetOpen() ? 'dialog' : null"
+      [attr.aria-modal]="sheetOpen() ? 'true' : null"
+      [attr.aria-labelledby]="sheetOpen() ? 'filters-title' : null"
+      [attr.aria-label]="sheetOpen() ? null : ('shop.filters' | translate)"
+      [appFocusTrap]="sheetOpen()"
+    >
+      <header class="sheet-head">
+        <h2 id="filters-title">{{ 'shop.filters' | translate }}</h2>
+        <button #sheetClose type="button" class="icon-btn" (click)="closeSheet()" [attr.aria-label]="'shopFilters.close' | translate">
+          <app-icon name="x" />
         </button>
+      </header>
+
+      <div class="sheet-body">
+        <div class="product-search" role="search">
+          <app-filter-search
+            size="lg"
+            [value]="productSearch()"
+            [label]="'shopFilters.searchProducts' | translate"
+            [placeholder]="'shopFilters.searchProducts' | translate"
+            (valueChange)="productSearch.set($event)"
+            (submitted)="submitSearch($event)"
+            (cleared)="submitSearch('')"
+          />
+        </div>
+
+        @if (loadingCategories() || categoryTree().length) {
+          <app-filter-section [title]="'shopFilters.category' | translate" [count]="panel().categoryIds.length">
+            @if (loadingCategories()) {
+              <div class="list-skel" aria-hidden="true">
+                @for (i of [0, 1, 2, 3, 4]; track i) {
+                  <span class="skel"></span>
+                }
+              </div>
+            } @else {
+              <app-category-tree
+                [tree]="categoryTree()"
+                [selected]="panel().categoryIds"
+                (selectedChange)="setCategories($event)"
+              />
+            }
+          </app-filter-section>
+        }
+
+        @if (brandItems().length) {
+          <app-filter-section [title]="'shopFilters.brand' | translate" [count]="panel().brandIds.length">
+            <app-filter-checklist
+              [items]="brandItems()"
+              [selected]="panel().brandIds"
+              [label]="'shopFilters.brand' | translate"
+              [searchLabel]="'shopFilters.searchBrands' | translate"
+              emptyKey="shopFilters.noBrands"
+              (toggled)="toggleId('brandIds', $event)"
+            />
+          </app-filter-section>
+        }
+
+        @if (vendorItems().length) {
+          <app-filter-section [title]="'shopFilters.vendor' | translate" [count]="panel().vendorIds.length">
+            <app-filter-checklist
+              [items]="vendorItems()"
+              [selected]="panel().vendorIds"
+              [label]="'shopFilters.vendor' | translate"
+              [searchLabel]="'shopFilters.searchVendors' | translate"
+              emptyKey="shopFilters.noVendors"
+              (toggled)="toggleId('vendorIds', $event)"
+            />
+          </app-filter-section>
+        }
+
+        <app-filter-section
+          [title]="'shopFilters.price' | translate"
+          [count]="panel().minPrice || panel().maxPrice ? 1 : 0"
+        >
+          <app-price-range
+            [limits]="limits()"
+            [minPrice]="panel().minPrice"
+            [maxPrice]="panel().maxPrice"
+            [currency]="currency()"
+            (changed)="setPrice($event)"
+          />
+        </app-filter-section>
+
+        <app-filter-section [title]="'shopFilters.rating' | translate" [count]="panel().minRating ? 1 : 0">
+          <fieldset class="rating">
+            <legend class="sr-only">{{ 'shopFilters.rating' | translate }}</legend>
+            @for (score of ratingOptions; track $index) {
+              <label class="rchip" [class.on]="panel().minRating === score">
+                <input
+                  type="radio"
+                  name="shop-min-rating"
+                  class="sr-only"
+                  [checked]="panel().minRating === score"
+                  (change)="setRating(score)"
+                />
+                @if (score === null) {
+                  <span>{{ 'shopFilters.any' | translate }}</span>
+                } @else {
+                  <span class="sr-only">{{ 'shopFilters.ratingUp' | translate: { score } }}</span>
+                  <span class="stars" aria-hidden="true">
+                    <span class="num">{{ score }}</span><app-icon name="star-fill" />
+                    {{ 'shopFilters.andUp' | translate }}
+                  </span>
+                  @if (ratingCounts().get(score); as count) {
+                    <span class="n" aria-hidden="true">{{ count }}</span>
+                  }
+                }
+              </label>
+            }
+          </fieldset>
+        </app-filter-section>
+
+        @if (attributeItems().length) {
+          <app-filter-section [title]="'shopFilters.attributes' | translate" [count]="panel().attributeValueIds.length">
+            <div class="attr-chips" role="group" [attr.aria-label]="'shopFilters.attributes' | translate">
+              @for (attribute of attributeItems(); track attribute.id) {
+                <button
+                  type="button"
+                  class="achip"
+                  [attr.aria-pressed]="panel().attributeValueIds.includes(attribute.id)"
+                  (click)="toggleId('attributeValueIds', attribute.id)"
+                >
+                  @if (panel().attributeValueIds.includes(attribute.id)) {
+                    <app-icon name="check" />
+                  }
+                  <bdi>{{ attribute.label }}</bdi>
+                  <span class="n">{{ attribute.count }}</span>
+                </button>
+              }
+            </div>
+          </app-filter-section>
+        }
+
+        <app-filter-section [title]="'shopFilters.availability' | translate" [count]="panel().inStock ? 1 : 0">
+          <label class="switch-row">
+            <span>{{ 'shopFilters.inStockOnly' | translate }}</span>
+            <input type="checkbox" role="switch" class="toggle" [checked]="panel().inStock" (change)="toggleInStock()" />
+          </label>
+        </app-filter-section>
       </div>
 
-      <div class="fgroup">
-        <h2 class="fhead">
-          <span>{{ 'shop.availability' | translate }}</span>
-        </h2>
-        @if (attributes().length) {
-          <label class="field select-field">
-            {{ 'discovery.attribute' | translate }}
-            <select [value]="filters().attributeValueId || ''" (change)="patch({attributeValueId: +$any($event.target).value || null})">
-              <option value="">{{ 'designCatalog.any' | translate }}</option>
-              @for (attribute of attributes(); track attribute.id) { <option [value]="attribute.id">{{ attribute.label }} ({{ attribute.count }})</option> }
-            </select>
-          </label>
-        }
-        <label class="field select-field">
-          {{ 'discovery.rating' | translate }}
-          <select [value]="filters().minRating || ''" (change)="patch({minRating: +$any($event.target).value || null})">
-            <option value="">{{ 'designCatalog.any' | translate }}</option>
-            @for (rating of ratings(); track rating.score) { <option [value]="rating.score">{{ 'designCatalog.ratingUp' | translate: { score: rating.score } }} ({{ rating.count }})</option> }
-          </select>
-        </label>
-        <label>
-          <input type="checkbox" [checked]="filters().inStock" (change)="toggleInStock()" />
-          {{ 'shop.inStockOnly' | translate }}
-        </label>
-      </div>
+      <footer class="sheet-foot">
+        <button type="button" class="btn ghost" (click)="clearDraft()" [disabled]="!panelCount() && !panel().search">
+          {{ 'shopFilters.clear' | translate }}
+        </button>
+        <button type="button" class="btn" (click)="applySheet()" [attr.aria-busy]="sheetCounting() || null">
+          @if (sheetTotal() !== null) {
+            {{ 'shopFilters.showResults' | translate: { count: sheetTotal() } }}
+          } @else {
+            {{ 'shopFilters.showResultsPlain' | translate }}
+          }
+        </button>
+      </footer>
     </aside>
 
-    <div [attr.aria-busy]="loading() || loadingMore()">
+    <section class="results" [attr.aria-busy]="loading() || loadingMore()" aria-labelledby="results-count">
       <div class="toolbar">
-        <div class="chips">
-          @for (chip of chips(); track chip.key) {
-            <button type="button" class="chip on" (click)="clear(chip.key)">
-              {{ chip.translate ? (chip.label | translate: chip.params) : chip.label }}
-              <app-icon name="x" />
-            </button>
+        <p id="results-count" class="count" aria-live="polite">
+          @if (!refetching() || items().length) {
+            {{ total() === 1 ? ('shopFilters.productsOne' | translate) : ('shopFilters.products' | translate: { count: total() }) }}
           }
-          @if (chips().length > 1) {
-            <button type="button" class="chip" (click)="clearAll()">
-              {{ 'shop.clearAll' | translate }}
-            </button>
-          }
-        </div>
+        </p>
         <div class="tools">
-          <button type="button" class="chip mobile-only" (click)="filtersOpen.set(true)">
-            <app-icon name="sliders-horizontal" /> {{ 'shop.filters' | translate }}
+          <button
+            type="button"
+            class="btn ghost sm filters-btn"
+            aria-controls="shop-filters"
+            [attr.aria-expanded]="sheetOpen()"
+            (click)="openSheet()"
+          >
+            <app-icon name="sliders-horizontal" />
+            {{ 'shop.filters' | translate }}
+            @if (filterCount()) {
+              <span class="badge-n">{{ filterCount() }}</span>
+            }
           </button>
-          <span class="muted">{{ total() }} {{ 'common.results' | translate }}</span>
+          <app-sort-menu [options]="sorts" [value]="filters().sort" (valueChange)="setSort($event)" />
           <div class="viewtog" role="group" [attr.aria-label]="'designCatalog.view' | translate">
             <button
               type="button"
@@ -205,21 +230,41 @@
               <app-icon name="list" />
             </button>
           </div>
-          <label class="sort">
-            {{ 'shop.sort' | translate }}
-            <select [value]="filters().sort" (change)="setSort($event)">
-              @for (sort of sorts; track sort.value) {
-                <option [value]="sort.value" [selected]="sort.value === filters().sort">
-                  {{ sort.labelKey | translate }}
-                </option>
-              }
-            </select>
-          </label>
         </div>
       </div>
 
-      @if (loading() && !items().length) {
-        <div class="rail wide" [class.list]="view() === 'list'">
+      @if (chips().length) {
+        <ul class="chips" [attr.aria-label]="'shopFilters.activeFilters' | translate">
+          @for (chip of chips(); track chip.id) {
+            @let label = chip.text ?? (chip.i18n! | translate: chip.params);
+            <li>
+              <button
+                type="button"
+                class="chip on"
+                (click)="removeChip(chip)"
+                [attr.aria-label]="'shopFilters.remove' | translate: { label: label }"
+              >
+                @if (chip.stars) {
+                  <span class="stars">
+                    {{ chip.stars }}<app-icon name="star-fill" /> {{ 'shopFilters.andUp' | translate }}
+                  </span>
+                } @else {
+                  <bdi>{{ label }}</bdi>
+                }
+                <app-icon name="x" />
+              </button>
+            </li>
+          }
+          <li>
+            <button type="button" class="clear-all" (click)="clearAll()">
+              {{ 'shopFilters.clearAll' | translate }}
+            </button>
+          </li>
+        </ul>
+      }
+
+      @if (refetching()) {
+        <div class="rail wide" [class.list]="view() === 'list'" aria-hidden="true">
           @for (i of skeletons; track i) {
             <app-skeleton kind="card" />
           }
@@ -228,17 +273,16 @@
         <p role="alert">{{ 'errors.generic' | translate }}</p>
         <button type="button" class="btn sm ghost" (click)="retry()">{{ 'flash.retry' | translate }}</button>
       } @else if (items().length === 0) {
-        <app-empty-state
-          [title]="'shop.emptyTitle' | translate"
-          [body]="'shop.emptyBody' | translate"
-        >
-          <button type="button" class="btn ghost sm" (click)="clearAll()">
-            {{ 'shop.clearAll' | translate }}
-          </button>
+        <app-empty-state [title]="'shop.emptyTitle' | translate" [body]="'shop.emptyBody' | translate">
+          @if (chips().length) {
+            <button type="button" class="btn ghost sm" (click)="clearAll()">
+              {{ 'shopFilters.clearFilters' | translate }}
+            </button>
+          }
         </app-empty-state>
       } @else {
         <div class="rail wide" [class.list]="view() === 'list'">
-          @for (product of items(); track product.id; let i = $index) {
+          @for (product of items(); track product.id) {
             <app-product-card [product]="product" />
           }
           @if (loadingMore()) {
@@ -251,12 +295,7 @@
           <span>{{ 'common.showing' | translate: { shown: shownCount(), total: total() } }}</span>
           <div class="track" aria-hidden="true"><i [style.transform]="'scaleX(' + progress() / 100 + ')'"></i></div>
           @if (hasMore()) {
-            <button
-              type="button"
-              class="btn ghost sm"
-              (click)="loadMore()"
-              [disabled]="loading() || loadingMore()"
-            >
+            <button type="button" class="btn ghost sm" (click)="loadMore()" [disabled]="loading() || loadingMore()">
               {{ 'common.loadMore' | translate }}
             </button>
           }
@@ -273,6 +312,6 @@
           </div>
         </section>
       }
-    </div>
+    </section>
   </div>
 </div>

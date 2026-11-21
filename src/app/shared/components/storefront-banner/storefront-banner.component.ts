@@ -270,7 +270,7 @@ export class StorefrontBannerComponent {
 }
 
 /** A banner may link within its store or to an ordinary HTTP(S) destination. */
-function storefrontBannerUrl(raw: string | null | undefined): string | null {
+export function storefrontBannerUrl(raw: string | null | undefined): string | null {
   const value = raw?.trim();
   if (!value || /[\u0000-\u001f\u007f\s\\]/.test(value)) {
     return null;

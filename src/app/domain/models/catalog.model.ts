@@ -214,13 +214,26 @@ export interface VariantFlashSale {
   per_buyer_limit?: number | null;
 }
 
+/** `GET storefront/facets` */
+export interface ProductFacets {
+  attributes: { id: number; label: string; count: number }[];
+  ratings: { score: number; count: number }[];
+  min_price: string | null;
+  max_price: string | null;
+  currency?: string;
+}
+
+/** Id filters accept one id or several (OR within a filter, AND across filters). */
+export type IdFilter = number | readonly number[];
+
 export interface ProductListFilters {
   search?: string;
-  categoryId?: number;
-  brandId?: number;
-  attributeValueId?: number;
+  /** Includes descendant categories server-side. */
+  categoryId?: IdFilter;
+  brandId?: IdFilter;
+  attributeValueId?: IdFilter;
   minRating?: number;
-  vendorId?: number;
+  vendorId?: IdFilter;
   minPrice?: string;
   maxPrice?: string;
   inStock?: boolean;

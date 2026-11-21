@@ -1,47 +1,57 @@
-import { PreferencesStore } from '@core/preferences/preferences.store';
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Subscription, debounceTime, distinctUntilChanged, map } from 'rxjs';
+import { Subscription, debounceTime, distinctUntilChanged, map, of, switchMap, catchError } from 'rxjs';
 
 import { CatalogApi } from '@core/api/catalog.api';
 import { SessionStore } from '@core/auth/session.store';
-import { Pagination } from '@core/models/paginated.model';
-import { Category, Product, RecommendedProduct, VendorSummary } from '@domain/models/catalog.model';
+import { PreferencesStore } from '@core/preferences/preferences.store';
+import { Brand, Category, Product, ProductFacets, RecommendedProduct, Vendor } from '@domain/models/catalog.model';
 import { EmptyStateComponent, ProductCardComponent, SkeletonComponent } from '@shared/components';
-import { PageNavComponent } from '@shared/components/page-nav/page-nav.component';
-import { recommendedToProduct } from '../commerce-common/product-adapters';
+import { FocusTrapDirective } from '@shared/effects';
+import { IconComponent } from '@shared/icons';
 import { vendorsFromProducts } from '../catalog-common/product-view';
+import { recommendedToProduct } from '../commerce-common/product-adapters';
+import { indexTree } from './category-tree';
+import { CategoryTreeComponent } from './filters/category-tree.component';
+import { ChecklistItem, FilterChecklistComponent } from './filters/filter-checklist.component';
+import { FilterSearchComponent } from './filters/filter-search.component';
+import { FilterSectionComponent } from './filters/filter-section.component';
+import { PriceChange, PriceRangeComponent } from './filters/price-range.component';
+import { SortMenuComponent } from './filters/sort-menu.component';
 import {
+  EMPTY_FILTERS,
+  PriceLimits,
   SHOP_PAGE_SIZE,
+  SHOP_RATINGS,
   SHOP_SORTS,
   ShopFilterPatch,
   ShopFilters,
+  ShopIdKey,
   ShopSort,
+  activeFilterCount,
   filterKey,
   filtersFromParams,
   filtersToParams,
   filtersToRequest,
+  toggleId,
 } from './shop-filters';
-import { IconComponent } from '@shared/icons';
-
-interface ActiveChip {
-  key: keyof ShopFilters;
-  label: string;
-  translate: boolean;
-  /** Interpolation params when `translate` is true. */
-  params?: Record<string, unknown>;
-}
+import { ActiveChip, buildChips } from './shop-chips';
 
 @Component({
   selector: 'app-shop',
@@ -52,11 +62,18 @@ interface ActiveChip {
     SkeletonComponent,
     EmptyStateComponent,
     IconComponent,
-    PageNavComponent,
+    FocusTrapDirective,
+    FilterSectionComponent,
+    FilterSearchComponent,
+    FilterChecklistComponent,
+    CategoryTreeComponent,
+    PriceRangeComponent,
+    SortMenuComponent,
   ],
   templateUrl: './shop.component.html',
   styleUrl: './shop.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown.escape)': 'closeSheet()' },
 })
 export class ShopComponent {
   private readonly preferences = inject(PreferencesStore);
@@ -65,15 +82,33 @@ export class ShopComponent {
   private readonly catalog = inject(CatalogApi);
   private readonly session = inject(SessionStore);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
+  private readonly sheetClose = viewChild<ElementRef<HTMLButtonElement>>('sheetClose');
+  private readonly sheetEl = viewChild<ElementRef<HTMLElement>>('sheet');
+  private readonly scrimEl = viewChild<ElementRef<HTMLElement>>('scrim');
+  /** Marks where the sheet lives while it is portalled to <body>. */
+  private sheetAnchor: Comment | null = null;
 
   readonly sorts = SHOP_SORTS;
+  readonly ratingOptions = SHOP_RATINGS;
   readonly isAuthenticated = this.session.isAuthenticated;
+  readonly pageSize = SHOP_PAGE_SIZE;
 
   /* ---------- url state ---------- */
   private readonly queryParams = toSignal(this.route.queryParamMap, {
     initialValue: this.route.snapshot.queryParamMap,
   });
+  /** Applied filters: the URL is the source of truth. */
   readonly filters = computed<ShopFilters>(() => filtersFromParams(this.queryParams()));
+
+  /* ---------- mobile sheet: filters are staged and applied on "Show N results" ---------- */
+  readonly sheetOpen = signal(false);
+  private readonly draft = signal<ShopFilters>(EMPTY_FILTERS);
+  /** What the filter controls show: the staged draft in the sheet, the URL otherwise. */
+  readonly panel = computed(() => (this.sheetOpen() ? this.draft() : this.filters()));
+  readonly sheetTotal = signal<number | null>(null);
+  readonly sheetCounting = signal(false);
 
   /* ---------- results ---------- */
   readonly items = signal<Product[]>([]);
@@ -91,90 +126,76 @@ export class ShopComponent {
     this.total() ? Math.min(100, (this.shownCount() / this.total()) * 100) : 0,
   );
   readonly skeletons = Array.from({ length: 9 }, (_, i) => i);
+  /** Skeletons replace the grid while a filter change refetches page 1. */
+  readonly refetching = computed(() => this.loading() && !this.loadingMore());
 
-  /* ---------- facets ---------- */
-  readonly ratings = signal<{score: number; count: number}[]>([]);
-  readonly attributes = signal<{id: number; label: string; count: number}[]>([]);
-  readonly limits = signal<{min: string; max: string} | null>(null);
-  readonly categories = signal<Category[]>([]);
-  readonly categoryPagination = signal<Pagination | null>(null);
-  readonly categoryPage = signal(1);
-  readonly categoryTrail = signal<{ category: Category; page: number }[]>([]);
-  readonly currentCategoryGroup = computed(() => this.categoryTrail().at(-1)?.category);
+  /* ---------- facets & directories ---------- */
+  readonly facets = signal<ProductFacets | null>(null);
+  readonly categoryTree = signal<Category[]>([]);
   readonly loadingCategories = signal(true);
-  private readonly selectedCategory = signal<Category | null>(null);
-  readonly apiVendors = signal<VendorSummary[]>([]);
-  readonly vendorPage = signal(1);
-  readonly vendorPagination = signal<Pagination | null>(null);
-  readonly vendorSearch = signal('');
-  private readonly vendorTerm = toSignal(toObservable(this.vendorSearch).pipe(
-    map((term) => term.trim()), debounceTime(250), distinctUntilChanged(),
-  ), { initialValue: '' });
-  readonly vendors = computed<VendorSummary[]>(() => {
-    const fromApi = this.apiVendors();
-    return this.vendorPagination() ? fromApi : vendorsFromProducts(this.items());
-  });
+  private readonly extraCategories = signal<Category[]>([]);
+  readonly brands = signal<Brand[]>([]);
+  readonly vendorList = signal<Vendor[]>([]);
   readonly recentlyViewed = signal<RecommendedProduct[]>([]);
 
   readonly view = signal<'grid' | 'list'>('grid');
-  readonly filtersOpen = signal(false);
-  readonly priceMin = signal('');
-  readonly priceMax = signal('');
+  readonly productSearch = signal('');
+
+  private readonly categoryIndex = computed(() => indexTree(this.categoryTree()));
+
+  readonly brandItems = computed<ChecklistItem[]>(() =>
+    this.brands().map((b) => ({ id: b.id, name: b.name, count: b.products_count ?? null })),
+  );
+  readonly vendorItems = computed<ChecklistItem[]>(() => {
+    const list = this.vendorList().length ? this.vendorList() : vendorsFromProducts(this.items());
+    return list.map((v) => ({ id: v.id, name: v.name }));
+  });
+  readonly attributeItems = computed(() => this.facets()?.attributes ?? []);
+  readonly ratingCounts = computed(() => new Map((this.facets()?.ratings ?? []).map((r) => [r.score, r.count])));
+  readonly currency = computed(() => this.facets()?.currency ?? '');
+  readonly limits = signal<PriceLimits | null>(null);
+
+  readonly filterCount = computed(() => activeFilterCount(this.filters()));
+  readonly panelCount = computed(() => activeFilterCount(this.panel()));
+
+  /* ---------- names for chips, heading and breadcrumb ---------- */
+  private readonly categoryName = (id: number) =>
+    this.categoryIndex().byId.get(id)?.name ?? this.extraCategories().find((c) => c.id === id)?.name ?? null;
+  private readonly brandName = (id: number) => this.brands().find((b) => b.id === id)?.name ?? null;
+  private readonly vendorName = (id: number) =>
+    this.vendorList().find((v) => v.id === id)?.name ??
+    vendorsFromProducts(this.items()).find((v) => v.id === id)?.name ??
+    null;
 
   readonly activeCategory = computed(() => {
-    const id = this.filters().categoryId;
-    const selected = this.selectedCategory();
-    return this.categories().find((category) => category.id === id)
-      ?? (selected?.id === id ? selected : null);
+    const ids = this.filters().categoryIds;
+    const [only] = ids;
+    if (ids.length !== 1 || only === undefined) return null;
+    const name = this.categoryName(only);
+    return name ? { id: only, name } : null;
   });
-
-  private readonly selectedVendor = signal<VendorSummary | null>(null);
-  readonly activeVendor = computed(() => {
-    const id = this.filters().vendorId;
-    const selected = this.selectedVendor();
-    return this.vendors().find((vendor) => vendor.id === id)
-      ?? (selected?.id === id ? selected : null)
-      ?? vendorsFromProducts(this.items()).find((vendor) => vendor.id === id)
-      ?? null;
-  });
-
-  readonly chips = computed<ActiveChip[]>(() => {
+  readonly singleVendor = computed(() => {
     const f = this.filters();
-    const chips: ActiveChip[] = [];
-    if (f.search) {
-      chips.push({ key: 'search', label: `“${f.search}”`, translate: false });
-    }
-    if (f.categoryId) {
-      chips.push({
-        key: 'categoryId',
-        label: this.activeCategory()?.name ?? 'shop.category',
-        translate: !this.activeCategory(),
-      });
-    }
-    if (f.vendorId) {
-      chips.push({
-        key: 'vendorId',
-        label: this.activeVendor()?.name ?? 'shop.vendor',
-        translate: !this.activeVendor(),
-      });
-    }
-    if (f.brandId) {
-      chips.push({ key: 'brandId', label: 'shop.brand', translate: true });
-    }
-    if (f.minPrice || f.maxPrice) {
-      chips.push({
-        key: 'minPrice',
-        label: `${f.minPrice ?? '0'} – ${f.maxPrice ?? '∞'}`,
-        translate: false,
-      });
-    }
-    if (f.minRating) chips.push({ key: 'minRating', label: 'designCatalog.ratingUp', translate: true, params: { score: f.minRating } });
-    if (f.attributeValueId) chips.push({key: 'attributeValueId', label: this.attributes().find(a => a.id === f.attributeValueId)?.label ?? 'discovery.attribute', translate: !this.attributes().some(a => a.id === f.attributeValueId)});
-    if (f.inStock) {
-      chips.push({ key: 'inStock', label: 'shop.inStockOnly', translate: true });
-    }
-    return chips;
+    const [only] = f.vendorIds;
+    return f.vendorIds.length === 1 && only !== undefined && !f.categoryIds.length ? this.vendorName(only) : null;
   });
+  readonly singleBrand = computed(() => {
+    const f = this.filters();
+    const [only] = f.brandIds;
+    return f.brandIds.length === 1 && only !== undefined && !f.categoryIds.length && !f.vendorIds.length
+      ? this.brandName(only)
+      : null;
+  });
+
+  readonly chips = computed<ActiveChip[]>(() =>
+    buildChips(this.filters(), {
+      category: this.categoryName,
+      brand: this.brandName,
+      vendor: this.vendorName,
+      attribute: (id) => this.attributeItems().find((a) => a.id === id)?.label ?? null,
+      currency: this.currency(),
+    }),
+  );
 
   /** Recently viewed entries rendered with the same product tile (compact). */
   readonly recentProducts = computed(() => this.recentlyViewed().map(recommendedToProduct));
@@ -188,6 +209,7 @@ export class ShopComponent {
       const viewer = JSON.stringify([this.isAuthenticated(), this.session.customer()?.id]);
       const key = JSON.stringify([filterKey(filters), this.preferences.language(), this.preferences.currencyId(), viewer]);
       untracked(() => {
+        this.productSearch.set(filters.search ?? '');
         if (key !== lastKey) {
           lastKey = key;
           if (lastViewer !== viewer) {
@@ -196,85 +218,116 @@ export class ShopComponent {
             this.lastPage.set(1);
             lastViewer = viewer;
           }
-          this.priceMin.set(filters.minPrice ?? '');
-          this.priceMax.set(filters.maxPrice ?? '');
           this.loadPage(filters, 1, false);
         }
       });
     });
 
+    // Facets ignore the price filter so the slider limits stay the catalogue's range.
     effect((cleanup) => {
       this.preferences.language();
       this.preferences.currencyId();
       this.isAuthenticated();
-      const request = filtersToRequest(this.filters());
+      const request = { ...filtersToRequest(this.filters()), minPrice: undefined, maxPrice: undefined, page: undefined, sort: undefined };
       const sub = this.catalog.facets(request).subscribe({
         next: (data) => {
-          this.attributes.set(data?.attributes ?? []);
-          this.ratings.set(data?.ratings ?? []);
-          this.limits.set(data?.min_price != null && data?.max_price != null ? {min: String(data.min_price), max: String(data.max_price)} : null);
+          this.facets.set(data ?? null);
+          const min = Number(data?.min_price);
+          const max = Number(data?.max_price);
+          this.limits.set(
+            data?.min_price != null && data?.max_price != null && Number.isFinite(min) && Number.isFinite(max) && max > min
+              ? { min: Math.floor(min), max: Math.ceil(max) }
+              : null,
+          );
         },
-        error: () => { this.attributes.set([]); this.ratings.set([]); this.limits.set(null); },
+        error: () => {
+          this.facets.set(null);
+          this.limits.set(null);
+        },
       });
       cleanup(() => sub.unsubscribe());
     });
 
+    // Directories: full category tree, all brands (cached per locale) and vendors.
     effect((cleanup) => {
-      this.preferences.language();
-      const parent = this.currentCategoryGroup()?.id;
-      const page = this.categoryPage();
+      const locale = this.preferences.language();
       this.loadingCategories.set(true);
-      const request = this.catalog.categoriesTree(parent, page).subscribe({
-        next: (result) => {
-          this.categories.set(result.items);
-          this.categoryPagination.set(result.pagination);
-          this.loadingCategories.set(false);
-        },
-        error: () => {
-          this.categories.set([]);
-          this.categoryPagination.set(null);
-          this.loadingCategories.set(false);
-        },
-      });
-      cleanup(() => request.unsubscribe());
+      const subs = [
+        this.catalog.categoryTreeAll().subscribe({
+          next: (tree) => {
+            this.categoryTree.set(tree);
+            this.loadingCategories.set(false);
+          },
+          error: () => {
+            this.categoryTree.set([]);
+            this.loadingCategories.set(false);
+          },
+        }),
+        this.catalog.allBrands(locale).subscribe((brands) => this.brands.set(brands)),
+        this.catalog.vendors(undefined, { per_page: 100 }).subscribe({
+          next: (page) => this.vendorList.set(page.items),
+          error: () => this.vendorList.set([]),
+        }),
+      ];
+      cleanup(() => subs.forEach((s) => s.unsubscribe()));
     });
 
-    const categoryId = computed(() => this.filters().categoryId);
+    // Category ids not in the tree (deep or stale links) still get a name.
     effect((cleanup) => {
       this.preferences.language();
-      const id = categoryId();
-      this.selectedCategory.set(null);
-      if (!id) return;
-      const request = this.catalog.category(id).subscribe({
-        next: (category) => this.selectedCategory.set(category ?? null),
-        error: () => this.selectedCategory.set(null),
-      });
-      cleanup(() => request.unsubscribe());
+      const missing = this.filters().categoryIds.filter((id) => !this.categoryIndex().byId.has(id));
+      if (this.loadingCategories() || !missing.length) return;
+      const subs = missing.map((id) =>
+        this.catalog.category(id).subscribe({
+          next: (category) => category && this.extraCategories.update((list) => [...list.filter((c) => c.id !== id), category]),
+          error: () => undefined,
+        }),
+      );
+      cleanup(() => subs.forEach((s) => s.unsubscribe()));
     });
 
-    let lastVendorTerm = '';
-    effect((cleanup) => {
-      this.preferences.language();
-      const term = this.vendorTerm();
-      const page = this.vendorPage();
-      if (term !== lastVendorTerm) {
-        lastVendorTerm = term;
-        if (page !== 1) {
-          this.vendorPage.set(1);
-          return;
-        }
-      }
-      const request = this.catalog.vendors(term || undefined, { page, per_page: 10 }).subscribe({
-        next: (result) => {
-          this.apiVendors.set(result.items);
-          this.vendorPagination.set(result.pagination);
-        },
-        error: () => {
-          this.apiVendors.set([]);
-          this.vendorPagination.set(null);
-        },
+    // Product search: debounced 300ms; Enter applies at once (`submitSearch`).
+    toObservable(this.productSearch)
+      .pipe(
+        map((term) => term.trim()),
+        debounceTime(300),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((term) => {
+        if ((term || null) !== this.panel().search) this.set({ search: term || null });
       });
-      cleanup(() => request.unsubscribe());
+
+    // "Show N results" in the sheet counts the staged filters.
+    toObservable(this.draft)
+      .pipe(
+        map((draft) => (this.sheetOpen() ? draft : null)),
+        debounceTime(250),
+        switchMap((draft) => {
+          if (!draft) return of(null);
+          if (filterKey(draft) === filterKey(this.filters())) return of(this.total());
+          this.sheetCounting.set(true);
+          return this.catalog.products({ ...filtersToRequest(draft, 1), per_page: 1 }).pipe(
+            map((page) => page.pagination.total),
+            catchError(() => of(null)),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((total) => {
+        this.sheetCounting.set(false);
+        this.sheetTotal.set(total);
+      });
+
+    // Lock page scroll behind the sheet.
+    effect(() => {
+      const body = this.document.body;
+      if (!body) return;
+      body.style.overflow = this.sheetOpen() ? 'hidden' : '';
+    });
+    this.destroyRef.onDestroy(() => {
+      this.portalSheet(false);
+      if (this.document.body) this.document.body.style.overflow = '';
     });
 
     this.catalog
@@ -286,81 +339,109 @@ export class ShopComponent {
       });
   }
 
-  /* ---------- actions ---------- */
-  patch(patch: ShopFilterPatch): void {
-    const next: ShopFilters = { ...this.filters(), ...patch, page: 1 } as ShopFilters;
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: filtersToParams(next),
-      replaceUrl: false,
-    });
-  }
+  /* ---------- filter actions ---------- */
 
-  clear(key: keyof ShopFilters): void {
-    switch (key) {
-      case 'minPrice':
-        this.patch({ minPrice: null, maxPrice: null });
-        break;
-      case 'inStock':
-        this.patch({ inStock: false });
-        break;
-      case 'sort':
-        this.patch({ sort: 'relevance' });
-        break;
-      case 'search':
-        this.patch({ search: null });
-        break;
-      default:
-        this.patch({ [key]: null } as ShopFilterPatch);
+  /** One entry point for every control: stages in the sheet, navigates otherwise. */
+  set(patch: ShopFilterPatch): void {
+    if (this.sheetOpen()) {
+      this.draft.update((d) => ({ ...d, ...patch, page: 1 }) as ShopFilters);
+      return;
     }
+    this.navigate({ ...this.filters(), ...patch, page: 1 } as ShopFilters);
   }
 
-  clearAll(): void {
-    void this.router.navigate([], { relativeTo: this.route, queryParams: {} });
+  toggleId(key: ShopIdKey, id: number): void {
+    this.set({ [key]: toggleId(this.panel()[key], id) } as ShopFilterPatch);
   }
 
-  toggleCategory(category: Category): void {
-    this.patch({ categoryId: this.filters().categoryId === category.id ? null : category.id });
+  setCategories(ids: number[]): void {
+    this.set({ categoryIds: ids });
   }
 
-  toggleVendor(vendor: VendorSummary): void {
-    this.selectedVendor.set(vendor);
-    this.patch({ vendorId: this.filters().vendorId === vendor.id ? null : vendor.id });
+  setPrice(change: PriceChange): void {
+    this.set(change);
   }
 
-  browseChildren(category: Category): void {
-    this.categoryTrail.update((trail) => [...trail, { category, page: this.categoryPage() }]);
-    this.categoryPage.set(1);
-  }
-
-  browseParent(): void {
-    const parent = this.categoryTrail().at(-1);
-    if (parent) {
-      this.categoryTrail.update((trail) => trail.slice(0, -1));
-      this.categoryPage.set(parent.page);
-    }
+  setRating(score: number | null): void {
+    this.set({ minRating: score });
   }
 
   toggleInStock(): void {
-    this.patch({ inStock: !this.filters().inStock });
+    this.set({ inStock: !this.panel().inStock });
   }
 
-  setSort(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value as ShopSort;
-    this.patch({ sort: value });
+  setSort(sort: ShopSort): void {
+    this.navigate({ ...this.filters(), sort, page: 1 });
   }
 
-  applyPrice(): void {
-    const min = this.priceMin().trim();
-    const max = this.priceMax().trim();
-    this.patch({ minPrice: min || null, maxPrice: max || null });
+  submitSearch(term: string): void {
+    this.productSearch.set(term);
+    this.set({ search: term.trim() || null });
   }
 
-  onPriceInput(which: 'min' | 'max', event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
-    (which === 'min' ? this.priceMin : this.priceMax).set(value);
+  /** Chip removal always acts on the applied filters. */
+  removeChip(chip: ActiveChip): void {
+    this.navigate({ ...this.filters(), ...chip.remove, page: 1 } as ShopFilters);
   }
 
+  clearAll(): void {
+    this.productSearch.set('');
+    this.navigate({ ...EMPTY_FILTERS, sort: this.filters().sort });
+  }
+
+  /* ---------- sheet ---------- */
+  openSheet(): void {
+    this.draft.set(this.filters());
+    this.sheetTotal.set(this.total());
+    this.portalSheet(true);
+    this.sheetOpen.set(true);
+    // The sheet is `visibility: hidden` until this render lands; focus once it is visible.
+    afterNextRender(
+      { read: () => requestAnimationFrame(() => this.sheetClose()?.nativeElement.focus({ preventScroll: true })) },
+      { injector: this.injector },
+    );
+  }
+
+  closeSheet(): void {
+    if (!this.sheetOpen()) return;
+    this.sheetOpen.set(false);
+    this.portalSheet(false);
+  }
+
+  clearDraft(): void {
+    this.draft.set({ ...EMPTY_FILTERS, sort: this.draft().sort });
+  }
+
+  applySheet(): void {
+    const next = this.draft();
+    this.closeSheet();
+    this.navigate(next);
+  }
+
+  /**
+   * The page's <main> is its own stacking context (z-index 1), so a fixed sheet
+   * inside it would sit under the header and tab bar. While open, the scrim
+   * and sheet move to <body>; they return to their place on close or destroy.
+   */
+  private portalSheet(open: boolean): void {
+    const sheet = this.sheetEl()?.nativeElement;
+    const scrim = this.scrimEl()?.nativeElement;
+    const body = this.document.body;
+    if (!sheet || !scrim || !body) return;
+    if (open) {
+      if (this.sheetAnchor) return;
+      this.sheetAnchor = this.document.createComment('shop-filters');
+      scrim.before(this.sheetAnchor);
+      body.append(scrim, sheet);
+      void sheet.offsetHeight; // start the slide-up from the closed position
+    } else if (this.sheetAnchor) {
+      this.sheetAnchor.after(scrim, sheet);
+      this.sheetAnchor.remove();
+      this.sheetAnchor = null;
+    }
+  }
+
+  /* ---------- results ---------- */
   loadMore(): void {
     if (this.loading() || this.loadingMore() || !this.hasMore()) {
       return;
@@ -372,15 +453,14 @@ export class ShopComponent {
     this.loadPage(this.filters(), 1, false);
   }
 
-  isSelectedCategory(id: number): boolean {
-    return this.filters().categoryId === id;
+  private navigate(next: ShopFilters): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: filtersToParams(next),
+      queryParamsHandling: 'merge',
+    });
   }
 
-  trackChip(_: number, chip: ActiveChip): string {
-    return chip.key;
-  }
-
-  /* ---------- loading ---------- */
   private loadPage(filters: ShopFilters, page: number, append: boolean): void {
     this.request?.unsubscribe();
     this.failed.set(false);
@@ -390,28 +470,23 @@ export class ShopComponent {
       this.loading.set(true);
       this.loadingMore.set(false);
     }
-    const request = filtersToRequest(filters, page);
-    const source =
-      filters.search && !filters.categoryId && !filters.vendorId && !filters.brandId
-        ? this.catalog.search(filters.search, request)
-        : this.catalog.products(request);
-
-    this.request = source.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (result) => {
-        this.items.set(append ? [...this.items(), ...result.items] : result.items);
-        this.total.set(result.pagination.total);
-        this.lastPage.set(result.pagination.last_page);
-        this.loadedPage.set(result.pagination.current_page || page);
-        this.loading.set(false);
-        this.loadingMore.set(false);
-      },
-      error: () => {
-        this.loading.set(false);
-        this.loadingMore.set(false);
-        this.failed.set(true);
-      },
-    });
+    this.request = this.catalog
+      .products(filtersToRequest(filters, page))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          this.items.set(append ? [...this.items(), ...result.items] : result.items);
+          this.total.set(result.pagination.total);
+          this.lastPage.set(result.pagination.last_page);
+          this.loadedPage.set(result.pagination.current_page || page);
+          this.loading.set(false);
+          this.loadingMore.set(false);
+        },
+        error: () => {
+          this.loading.set(false);
+          this.loadingMore.set(false);
+          this.failed.set(true);
+        },
+      });
   }
-
-  readonly pageSize = SHOP_PAGE_SIZE;
 }

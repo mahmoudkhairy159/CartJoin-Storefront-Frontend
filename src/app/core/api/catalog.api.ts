@@ -1,7 +1,7 @@
 import { HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { offsetPageParams } from '@cartjoin/dashboard-core/pagination';
-import { Observable, map } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of, shareReplay, switchMap } from 'rxjs';
 
 import { SILENT_BACKGROUND_REQUEST, SKIP_LEGACY_SESSION_ID } from '@core/interceptors/api-request';
 import { Paginated, RawPaginated, normalizePaginated } from '@core/models/paginated.model';
@@ -11,7 +11,9 @@ import {
   Category,
   FlashSale,
   PriceQuote,
+  IdFilter,
   Product,
+  ProductFacets,
   ProductListFilters,
   RatingSummary,
   RecommendationRail,
@@ -54,11 +56,12 @@ export class CatalogApi {
 
   /* ---------- public ---------- */
 
-  /** `GET storefront/products` (tenant-scoped, filterable, max 48 per page). */
-  facets(filters: ProductListFilters) {
-    return this.api.get<{attributes: {id: number; label: string; count: number}[]; ratings: {score: number; count: number}[]; min_price: string | null; max_price: string | null}>('storefront/facets', {params: productParams(filters)});
+  /** `GET storefront/facets`: attribute-value counts, rating buckets and the price range for a filter set. */
+  facets(filters: ProductListFilters): Observable<ProductFacets | undefined> {
+    return this.api.get<ProductFacets>('storefront/facets', { params: productParams(filters) });
   }
 
+  /** `GET storefront/products` (tenant-scoped, filterable, max 48 per page). */
   products(filters: ProductListFilters = {}): Observable<Paginated<Product>> {
     return this.api.list<Product>('storefront/products', { params: productParams(filters) });
   }
@@ -229,6 +232,59 @@ export class CatalogApi {
     );
   }
 
+  /**
+   * The whole active category tree, expanded. `category/categories/tree` returns
+   * nested `children`; a level that only reports `children_count` is fetched by
+   * `parent_id` until the leaves. Every call is served from the reference cache.
+   */
+  categoryTreeAll(maxDepth = 4): Observable<Category[]> {
+    const level = (parentId: number | undefined, depth: number): Observable<Category[]> =>
+      this.categoryTreeLevel(parentId).pipe(
+        switchMap((items) => {
+          // The tree endpoint may already nest `children`; only fetch branches it left unexpanded.
+          const branches =
+            depth < maxDepth ? items.filter((item) => (item.children_count ?? 0) > 0 && !item.children?.length) : [];
+          if (!branches.length) return of(items.map((item) => ({ ...item, children: item.children ?? [] })));
+          return forkJoin(branches.map((item) => level(item.id, depth + 1).pipe(catchError(() => of([] as Category[]))))).pipe(
+            map((childLists) => {
+              const byId = new Map(branches.map((item, i) => [item.id, childLists[i]]));
+              return items.map((item) => ({ ...item, children: byId.get(item.id) ?? item.children ?? [] }));
+            }),
+          );
+        }),
+      );
+    return level(undefined, 1);
+  }
+
+  /** One tree level; the endpoint answers a bare (nested) array or a paginated envelope. */
+  private categoryTreeLevel(parentId?: number): Observable<Category[]> {
+    const params = { parent_id: parentId, ...offsetPageParams(1, 100) };
+    return this.reference.read('catalog-categories', { representation: 'tree-all', ...params }, () =>
+      this.api.get<Category[] | RawPaginated<Category>>('category/categories/tree', { params }).pipe(map(toArray)),
+    );
+  }
+
+  /**
+   * Every active brand on the tenant, fetched once per locale (brand names are
+   * translated) and replayed for the session.
+   */
+  allBrands(locale: string): Observable<Brand[]> {
+    let list = this.brandLists.get(locale);
+    if (!list) {
+      list = this.brands({ per_page: 100, sort: 'name' }).pipe(
+        map((page) => page.items),
+        catchError(() => {
+          this.brandLists.delete(locale);
+          return of([] as Brand[]);
+        }),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
+      this.brandLists.set(locale, list);
+    }
+    return list;
+  }
+  private readonly brandLists = new Map<string, Observable<Brand[]>>();
+
   /** `GET brands` (auth) */
   brands(params: QueryParams = {}): Observable<Paginated<Brand>> {
     return this.api.list<Brand>('brands', { params: { per_page: 24, ...params } });
@@ -279,11 +335,11 @@ export class CatalogApi {
 function productParams(filters: ProductListFilters): QueryParams {
   return {
     search: filters.search,
-    categoryId: filters.categoryId,
-    brandId: filters.brandId,
-    attributeValueId: filters.attributeValueId,
+    categoryId: idParam(filters.categoryId),
+    brandId: idParam(filters.brandId),
+    attributeValueId: idParam(filters.attributeValueId),
     minRating: filters.minRating,
-    vendorId: filters.vendorId,
+    vendorId: idParam(filters.vendorId),
     minPrice: filters.minPrice,
     maxPrice: filters.maxPrice,
     inStock: filters.inStock === undefined ? undefined : filters.inStock ? 1 : 0,
@@ -291,6 +347,17 @@ function productParams(filters: ProductListFilters): QueryParams {
     page: filters.page,
     per_page: filters.per_page === undefined ? undefined : Math.min(48, filters.per_page),
   };
+}
+
+/**
+ * One id goes out as `brandId=4`; several as repeated `brandId[]=1&brandId[]=3`
+ * (`toHttpParams` appends arrays with the `[]` suffix).
+ */
+export function idParam(value: IdFilter | undefined): number | readonly number[] | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value === 'number') return value;
+  if (!value.length) return undefined;
+  return value.length === 1 ? value[0] : value;
 }
 
 /** Accepts a bare array or either list envelope and always yields an array. */

@@ -1,0 +1,10 @@
+{
+  "promoShelf": {
+    "label": "Promotions",
+    "rail": "More promotions, scroll horizontally",
+    "previous": "Previous promotions",
+    "next": "Next promotions",
+    "ends": "Ends {{when}}",
+    "starts": "Starts {{when}}"
+  }
+}

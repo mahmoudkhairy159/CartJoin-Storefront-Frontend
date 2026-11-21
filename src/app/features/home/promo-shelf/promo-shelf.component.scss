@@ -1,0 +1,132 @@
+/* Promotion shelf. Desktop layout by count:
+     single  one band across the content width
+     pair    two equal tiles
+     trio    lead tile (inline-start, both rows) + two stacked tiles
+     rail    lead tile + the rest in a scroll-snap rail with prev/next
+   Below 768px every count is one swipeable rail; the next tile peeks. */
+:host {
+  display: block;
+  padding-block: var(--cj-space-6);
+}
+
+.shelf {
+  display: grid;
+  gap: var(--cj-space-6);
+}
+
+.slot {
+  min-width: 0;
+}
+
+.rest {
+  display: grid;
+  gap: var(--cj-space-6);
+  min-width: 0;
+}
+
+[data-layout='single'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+[data-layout='pair'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  .rest {
+    display: contents;
+  }
+}
+
+[data-layout='trio'] {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  .rest {
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+}
+
+[data-layout='rail'] {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: stretch;
+
+  .rest {
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - var(--cj-space-6)) / 2);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    /* No raw scrollbar: arrows, swipe, wheel and keyboard scroll it. A 4px
+       inset keeps the tiles' focus rings inside the clipped scroller. */
+    scrollbar-width: none;
+    padding: var(--cj-space-1);
+    margin: calc(-1 * var(--cj-space-1));
+    border-radius: var(--radius-md);
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    > .slot {
+      scroll-snap-align: start;
+    }
+  }
+}
+
+.shelf:focus-visible,
+.rest:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.rail-nav {
+  grid-column: 2;
+  justify-self: end;
+  display: flex;
+  gap: var(--cj-space-2);
+  margin-block-start: calc(-1 * var(--cj-space-2));
+
+  .icon-btn {
+    border-color: var(--border);
+    &:hover:not(:disabled) {
+      border-color: var(--control);
+    }
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+      background: transparent;
+    }
+  }
+}
+
+/* ---------- phones: one swipeable rail for every count ---------- */
+@media (max-width: 767.98px) {
+  .shelf[data-layout] {
+    display: flex;
+    gap: var(--cj-space-4);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding: var(--cj-space-1);
+    margin: calc(-1 * var(--cj-space-1));
+    border-radius: var(--radius-md);
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .shelf[data-layout] .rest {
+    display: contents;
+  }
+
+  .slot {
+    flex: 0 0 85%;
+    scroll-snap-align: start;
+  }
+
+  [data-layout='single'] .slot {
+    flex-basis: 100%;
+  }
+
+  .rail-nav {
+    display: none;
+  }
+}
