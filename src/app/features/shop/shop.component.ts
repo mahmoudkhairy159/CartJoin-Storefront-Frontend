@@ -92,6 +92,8 @@ export class ShopComponent {
 
   readonly sorts = SHOP_SORTS;
   readonly ratingOptions = SHOP_RATINGS;
+  /** Star positions drawn in each rating row (filled up to the row's score). */
+  readonly starSlots = [1, 2, 3, 4, 5] as const;
   readonly isAuthenticated = this.session.isAuthenticated;
   readonly pageSize = SHOP_PAGE_SIZE;
 

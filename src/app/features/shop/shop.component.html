@@ -120,7 +120,7 @@
           <fieldset class="rating">
             <legend class="sr-only">{{ 'shopFilters.rating' | translate }}</legend>
             @for (score of ratingOptions; track $index) {
-              <label class="rchip" [class.on]="panel().minRating === score">
+              <label class="rrow" [class.on]="panel().minRating === score">
                 <input
                   type="radio"
                   name="shop-min-rating"
@@ -128,16 +128,19 @@
                   [checked]="panel().minRating === score"
                   (change)="setRating(score)"
                 />
+                <span class="rdot" aria-hidden="true"></span>
                 @if (score === null) {
-                  <span>{{ 'shopFilters.any' | translate }}</span>
+                  <span class="rlabel">{{ 'shopFilters.any' | translate }}</span>
                 } @else {
                   <span class="sr-only">{{ 'shopFilters.ratingUp' | translate: { score } }}</span>
-                  <span class="stars" aria-hidden="true">
-                    <span class="num">{{ score }}</span><app-icon name="star-fill" />
-                    {{ 'shopFilters.andUp' | translate }}
+                  <span class="rstars" aria-hidden="true">
+                    @for (slot of starSlots; track slot) {
+                      <app-icon [name]="slot <= score ? 'star-fill' : 'star'" [class.lit]="slot <= score" />
+                    }
                   </span>
+                  <span class="rlabel" aria-hidden="true">{{ 'shopFilters.andUp' | translate }}</span>
                   @if (ratingCounts().get(score); as count) {
-                    <span class="n" aria-hidden="true">{{ count }}</span>
+                    <span class="rcount" aria-hidden="true">{{ count }}</span>
                   }
                 }
               </label>

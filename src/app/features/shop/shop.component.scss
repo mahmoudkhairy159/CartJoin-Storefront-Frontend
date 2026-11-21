@@ -81,40 +81,35 @@
 }
 
 /* Rating: radio chips (Any · 4★ & up · 3★ & up · 2★ & up). */
+/* Rating: one row per threshold — five stars filled up to the score,
+   "& up", the product count aligned to the end. Selection = radio dot + soft fill. */
 .rating {
   border: 0;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--cj-space-2);
+  display: grid;
+  gap: 2px;
 }
 
-.rchip {
-  display: inline-flex;
+.rrow {
+  display: flex;
   align-items: center;
-  gap: var(--cj-space-2);
-  min-block-size: 40px;
-  padding-inline: var(--cj-space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-full);
-  background: var(--surface);
+  gap: var(--cj-space-3);
+  min-block-size: var(--cj-size-touch);
+  padding-inline: var(--cj-space-2);
+  border-radius: var(--cj-radius-sm);
   color: var(--text);
   font-size: var(--cj-text-sm);
-  font-weight: 500;
   cursor: pointer;
-  transition:
-    border-color var(--dur-fast) var(--ease),
-    background-color var(--dur-fast) var(--ease);
+  transition: background-color var(--dur-fast) var(--ease);
 
   &:hover {
-    border-color: var(--control);
+    background: var(--sunken);
     color: var(--ink);
   }
 
   &.on {
     background: var(--accent-soft);
-    border-color: var(--accent);
     color: var(--ink);
   }
 
@@ -122,24 +117,64 @@
     outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
+}
 
-  .n {
-    color: var(--muted);
-    font-weight: 400;
-    font-variant-numeric: tabular-nums;
+/* Radio indicator: hairline ring, filled dot when selected. */
+.rdot {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  border-radius: var(--cj-radius-full);
+  border: 1.5px solid var(--control);
+  display: grid;
+  place-items: center;
+  transition: border-color var(--dur-fast) var(--ease);
+
+  &::after {
+    content: '';
+    inline-size: 8px;
+    block-size: 8px;
+    border-radius: inherit;
+    background: var(--accent);
+    transform: scale(0);
+    transition: transform var(--dur-fast) var(--ease);
   }
 }
 
-.stars {
+.rrow.on .rdot {
+  border-color: var(--accent);
+
+  &::after {
+    transform: scale(1);
+  }
+}
+
+.rstars {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  font-variant-numeric: tabular-nums;
+  gap: 1px;
+  font-size: 15px;
 
   app-icon {
-    color: var(--accent-text);
-    margin-inline-end: var(--cj-space-1);
+    color: var(--muted);
+    opacity: 0.45;
   }
+
+  app-icon.lit {
+    color: var(--accent-text);
+    opacity: 1;
+  }
+}
+
+.rlabel {
+  white-space: nowrap;
+}
+
+.rcount {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: var(--cj-text-xs);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Attribute values: multi-select chips. */
@@ -506,7 +541,9 @@
   .filters,
   .filters.open,
   .scrim,
-  .rchip,
+  .rrow,
+  .rdot,
+  .rdot::after,
   .achip {
     transition: none;
   }
