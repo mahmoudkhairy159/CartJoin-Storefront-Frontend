@@ -27,6 +27,7 @@ Every tenant gets their own storefront domain, backed by the same Angular build.
 |---|---|
 | **Home** | Scheduled hero and promotional banners, CMS-driven content blocks, flash-sale rails |
 | **Shop** | Faceted catalog — category tree, brands, price, vendor filters; server-side paging |
+| **Flash Sale** | Campaign pricing and stock, with quick add for live offers and wishlist actions for the promoted variant |
 | **Product** | Variant picker, gallery, related & bought-together rails, live stock, scheduled product-side banners |
 | **Cart & checkout** | Wallet balance and loyalty-point redemption, coupons, shipping rates, idempotency-keyed apply calls |
 | **Account** | Orders, wishlist, addresses, profile |

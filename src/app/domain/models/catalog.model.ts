@@ -197,6 +197,7 @@ export interface FlashSaleItem {
   remaining_stock: number | null;
   per_buyer_limit?: number | null;
   availability?: FlashSaleAvailability;
+  available_to_sell?: boolean;
 }
 
 export interface VariantFlashSale {

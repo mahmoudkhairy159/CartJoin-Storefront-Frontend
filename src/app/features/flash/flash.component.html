@@ -35,7 +35,7 @@
         <section class="block">
           <div class="rail">
             @for (item of campaign.products; track item.variant_id) {
-              <app-flash-offer [item]="item" [campaignCurrency]="campaign.currency" />
+              <app-flash-offer [item]="item" [campaignCurrency]="campaign.currency" [campaignLive]="campaignLive(campaign)" />
             } @empty {
               <p>{{ 'flash.emptyBody' | translate }}</p>
             }
@@ -60,7 +60,7 @@
         <h2 class="display campaign-title"><a [routerLink]="['/flash', campaign.slug]">{{ campaign.name }}</a></h2>
         <div class="rail">
           @for (item of campaign.products; track item.variant_id) {
-            <app-flash-offer [item]="item" [campaignCurrency]="campaign.currency" />
+            <app-flash-offer [item]="item" [campaignCurrency]="campaign.currency" [campaignLive]="campaignLive(campaign)" />
           }
         </div>
       }
