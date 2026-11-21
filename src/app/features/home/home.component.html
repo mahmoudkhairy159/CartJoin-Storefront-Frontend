@@ -84,11 +84,8 @@
       <section class="block" data-home-section="newest" aria-labelledby="home-newest">
         <div class="sec-head">
           <h2 id="home-newest" class="display">{{ 'home.freshTitle1' | translate }}</h2>
+          <!-- Rail arrows sit before "View all" so the gold link ends on the same inline-end line as every other section header. -->
           <div class="sec-actions">
-            <a class="more link view-all" routerLink="/shop" [queryParams]="{ sort: 'newest' }">
-              {{ 'common.viewAll' | translate }}
-              <app-icon name="arrow-right" />
-            </a>
             <div class="rail-nav">
               <button
                 type="button"
@@ -111,6 +108,10 @@
                 <app-icon name="arrow-right" />
               </button>
             </div>
+            <a class="more link view-all" routerLink="/shop" [queryParams]="{ sort: 'newest' }">
+              {{ 'common.viewAll' | translate }}
+              <app-icon name="arrow-right" />
+            </a>
           </div>
         </div>
         <div
