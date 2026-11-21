@@ -2,7 +2,7 @@
   <section
     #shelf
     class="shelf"
-    data-banner-placement="homepage_promo"
+    [attr.data-banner-placement]="placement()"
     [attr.data-layout]="layout()"
     [attr.aria-label]="'promoShelf.label' | translate"
     [attr.tabindex]="shelfScrolls() ? 0 : null"

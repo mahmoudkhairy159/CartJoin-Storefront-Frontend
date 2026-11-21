@@ -82,13 +82,12 @@
   gap: var(--cj-space-3);
 }
 
-/* "View all": the same quiet link-button on every home rail header. */
+/* "View all": the same gold `.more.link` on every home section header; only the touch height is added here. */
 .view-all {
+  display: inline-flex;
+  align-items: center;
   min-height: var(--cj-size-touch);
   white-space: nowrap;
-  app-icon {
-    color: var(--muted);
-  }
 }
 
 .rail-nav {
@@ -479,9 +478,6 @@
     .visit {
       margin-block-end: calc(-1 * var(--cj-space-2));
     }
-  }
-  .sec-actions .view-all {
-    padding-inline: var(--cj-space-3);
   }
   .hrail {
     grid-auto-columns: 72%;

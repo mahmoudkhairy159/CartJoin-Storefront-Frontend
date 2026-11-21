@@ -44,6 +44,8 @@ export class PromoShelfComponent {
   readonly banners = input.required<Banner[]>();
   /** `banner_schedule.server_time`, so the schedule line runs on the server clock. */
   readonly serverTime = input<string | null | undefined>(null);
+  /** Banner slot this shelf renders, for measurement markup (hero campaigns reuse the shelf). */
+  readonly placement = input<'homepage_promo' | 'homepage_hero'>('homepage_promo');
 
   readonly layout = computed(() => promoShelfLayout(this.banners().length));
   readonly lead = computed(() => this.banners()[0]);

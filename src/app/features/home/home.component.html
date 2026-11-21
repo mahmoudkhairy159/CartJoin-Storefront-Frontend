@@ -5,15 +5,24 @@
       <div class="cta"><app-skeleton kind="form" [columns]="2" /></div>
     </section>
   }
-  @if (sectionVisible('hero') && heroBanners().length) {
+  @if (sectionVisible('hero') && heroBanners().length === 1 && heroBanners()[0]; as heroBanner) {
     <section
       class="campaigns campaign-hero"
       data-home-section="hero"
       data-banner-placement="homepage_hero"
     >
-      @for (banner of heroBanners(); track banner.id; let first = $first) {
-        <app-storefront-banner [banner]="banner" [appMeasuredBanner]="banner" [primary]="first" />
-      }
+      <app-storefront-banner [banner]="heroBanner" [appMeasuredBanner]="heroBanner" [primary]="true" />
+    </section>
+  }
+  <!-- Several hero campaigns read as one shelf (lead + tiles) instead of
+       stacked full-width cards with mismatched buttons. -->
+  @if (sectionVisible('hero') && heroBanners().length > 1) {
+    <section data-home-section="hero">
+      <app-promo-shelf
+        placement="homepage_hero"
+        [banners]="heroBanners()"
+        [serverTime]="home()?.banner_schedule?.server_time"
+      />
     </section>
   }
 
@@ -76,7 +85,7 @@
         <div class="sec-head">
           <h2 id="home-newest" class="display">{{ 'home.freshTitle1' | translate }}</h2>
           <div class="sec-actions">
-            <a class="btn ghost sm view-all" routerLink="/shop" [queryParams]="{ sort: 'newest' }">
+            <a class="more link view-all" routerLink="/shop" [queryParams]="{ sort: 'newest' }">
               {{ 'common.viewAll' | translate }}
               <app-icon name="arrow-right" />
             </a>
@@ -185,7 +194,7 @@
       <section class="block" data-home-section="makers" aria-labelledby="home-vendors">
         <div class="sec-head">
           <h2 id="home-vendors" class="display">{{ 'home.maisonsTitle1' | translate }}</h2>
-          <a class="btn ghost sm view-all" routerLink="/vendor">
+          <a class="more link view-all" routerLink="/vendor">
             {{ 'home.meetThem' | translate }}
             <app-icon name="arrow-right" />
           </a>
