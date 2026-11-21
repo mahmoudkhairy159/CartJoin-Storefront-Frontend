@@ -112,6 +112,9 @@ export interface Vendor extends VendorSummary {
 export interface VendorAddress {
   id: number;
   type: 'legal' | 'warehouse' | 'office' | 'returns' | string;
+  /** Enum slug echoed by the backend (preferred translation key). */
+  type_key?: 'legal' | 'warehouse' | 'office' | 'returns' | string;
+  type_label?: string | null;
   address_line_1: string;
   address_line_2?: string | null;
   city?: string | null;
