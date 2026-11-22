@@ -14,14 +14,16 @@ import { StorefrontDesignPreviewService } from '@core/state/storefront-design-pr
       <aside class="preview-bar">
         <strong role="status">{{ 'designPreview.' + state | translate }}</strong>
         @if (state === 'applied') {
-          <button
-            type="button"
-            class="btn sm ghost"
-            [attr.aria-label]="'nav.language' | translate"
-            (click)="i18n.use(i18n.language() === 'en' ? 'ar' : 'en', false)"
-          >
-            {{ i18n.language() === 'en' ? 'العربية' : 'English' }}
-          </button>
+          @if (!preview.homeLayout) {
+            <button
+              type="button"
+              class="btn sm ghost"
+              [attr.aria-label]="'nav.language' | translate"
+              (click)="i18n.use(i18n.language() === 'en' ? 'ar' : 'en', false)"
+            >
+              {{ i18n.language() === 'en' ? 'العربية' : 'English' }}
+            </button>
+          }
           <button
             type="button"
             class="btn sm ghost"

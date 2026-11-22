@@ -22,9 +22,9 @@ describe('I18nService language switch', () => {
   let toast: { show: ReturnType<typeof vi.fn> };
   const api = environment.apiBaseUrl.replace(/\/$/, '') + '/storefront/home';
 
-  function setup(): I18nService {
+  function setup(path = '/'): I18nService {
     localStorage.clear();
-    history.replaceState(null, '', '/');
+    history.replaceState(null, '', path);
     document.documentElement.lang = 'en';
     document.documentElement.dir = 'ltr';
     loader = new GatedLoader();
@@ -47,6 +47,19 @@ describe('I18nService language switch', () => {
   afterEach(() => {
     vi.useRealTimers();
     document.documentElement.removeAttribute('data-lang-switching');
+    history.replaceState(null, '', '/');
+  });
+
+  it('uses the private preview language without changing shopper preferences', () => {
+    const i18n = setup('/?designPreview=166b1253-c1a2-4a80-933a-537ca96d82c0&previewLocale=ar');
+    loader.arabic.next({ hello: 'مرحبا' });
+    loader.arabic.complete();
+    i18n.useTenantDefault('en');
+
+    expect(i18n.language()).toBe('ar');
+    expect(document.documentElement.dir).toBe('rtl');
+    expect(localStorage.getItem('noor.storefront.prefs')).toBeNull();
+    expect(new URL(location.href).searchParams.get('lang')).toBeNull();
   });
 
   it('keeps lang and dir until the new catalogue resolves, then flips them together', async () => {

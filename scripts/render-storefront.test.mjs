@@ -27,6 +27,18 @@ test('rejects unknown tenants and private routes without making any backend requ
   assert.equal((await render('a.test','/account',noFetch)).code,404);
   assert.equal((await render('a.test','/order-drafts/ae18ea50-5d10-4bff-b188-d037e91f3d12?lang=ar',noFetch)).code,404);
 });
+test('returns a private unindexed shell for the home preview without fetching storefront content', async () => {
+  const response = await render(
+    'b.test',
+    '/?designPreview=166b1253-c1a2-4a80-933a-537ca96d82c0&previewArea=home&previewLocale=ar',
+    () => assert.fail('unexpected request'),
+  );
+  assert.equal(response.code, 200);
+  assert.equal(response.headers['Cache-Control'], 'private, no-store');
+  assert.equal(response.headers['X-Robots-Tag'], 'noindex, nofollow');
+  assert.match(response.body, /<html lang="ar" dir="rtl">/);
+  assert.match(response.body, /<app-root><\/app-root>/);
+});
 test('a configured channel uses its trusted upstream and hands private product URLs to the signed-in app', async () => {
   const handler = createRenderer({
     apiOrigin: 'https://api.test',
@@ -34,7 +46,7 @@ test('a configured channel uses its trusted upstream and hands private product U
     shell: '<html><head><title>Trade</title></head><body><app-root></app-root></body></html>',
     fetcher: async (url, { headers }) => {
       assert.equal(url.href, 'https://trade-api.test/api/user/v1/storefront/products/restricted');
-      assert.deepEqual(headers, { Accept: 'application/json', 'Accept-Language': 'en', 'X-Tenant-ID': '41' });
+      assert.deepEqual(headers, { Accept: 'application/json', 'X-Tenant-ID': '41' });
       return new Response('Private product details', { status: 404 });
     },
   });
@@ -100,6 +112,21 @@ test('guest home HTML includes the eligible banner destination and escapes trans
   assert.ok(response.body.includes('<h1><a href="https://b.test/shop" target="_blank" rel="noopener noreferrer">أهلاً &lt;وسهلاً&gt;</a></h1>'));
   assert.ok(response.body.includes('<h2>Seasonal promotion</h2>'));
   assert.ok(!response.body.includes('outside.test'));
+});
+
+test('a published custom homepage renders its sections in order and ignores the legacy layout', async () => {
+  const response = await render('b.test', '/', async () => Response.json({ data: {
+    uses_custom_layout: true,
+    sections: [
+      { type: 'featured_category', label: 'Featured <section>', products: [{ name: 'Shoes & bags', slug: 'shoe' }] },
+      { type: 'banner_placement', placement: 'homepage_promo', banners: [{ title: 'Summer sale', link_url: '/shop' }] },
+    ],
+    banners: { homepage_hero: [{ title: 'Legacy hero' }] },
+  } }));
+
+  assert.equal(response.code, 200);
+  assert.match(response.body, /<h2>Featured &lt;section&gt;<\/h2>.*Shoes &amp; bags.*Summer sale/s);
+  assert.doesNotMatch(response.body, /Legacy hero/);
 });
 test('distinguishes missing public products from backend outages',async()=>{
   for (const [upstream,expected] of [[404,404],[500,503]]) {

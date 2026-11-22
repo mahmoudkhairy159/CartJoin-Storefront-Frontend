@@ -5,7 +5,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { finalize, map } from 'rxjs';
 
-import { DEFAULT_CUSTOMER_AUTH_CONFIG, ReferenceApi } from '@core/api/reference.api';
+import { UNKNOWN_CUSTOMER_AUTH_CAPABILITIES } from '@core/api/customer-auth-capabilities';
+import { ReferenceApi } from '@core/api/reference.api';
 import { AuthService } from '@core/auth/auth.service';
 import { mapLaravelErrorsToForm } from '@core/forms/laravel-errors';
 import { ToastService } from '@core/notifications/toast.service';
@@ -38,11 +39,15 @@ export class SignInComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly authConfig = toSignal(inject(ReferenceApi).customerAuthConfig(), {
-    initialValue: DEFAULT_CUSTOMER_AUTH_CONFIG,
+    initialValue: UNKNOWN_CUSTOMER_AUTH_CAPABILITIES,
   });
   readonly identityMode = computed(() => {
-    const config = this.authConfig();
-    return !config.phoneLogin ? 'email' : config.dualLogin ? 'both' : 'phone';
+    switch (this.authConfig().loginMode) {
+      case 'phone': return 'phone';
+      case 'email_or_username': return 'emailOrUsername';
+      case 'email_or_username_or_phone': return 'anyIdentity';
+      default: return 'unknown';
+    }
   });
 
   readonly form = this.fb.group({

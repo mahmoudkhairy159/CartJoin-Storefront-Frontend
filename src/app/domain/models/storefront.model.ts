@@ -8,6 +8,7 @@ export type AnnouncementPage =
 export interface AnnouncementBar {
   enabled: boolean;
   text: string | null;
+  fallback_text?: string | null;
   url?: string | null;
   pages?: AnnouncementPage[] | null;
   expires_at?: string | null;
@@ -26,6 +27,9 @@ export interface StorefrontSettings {
 }
 
 export interface StorefrontDesign {
+  footer?: { footer_copyright_text?: string | null; social_links?: Record<string, string> | null };
+  announcement_text?: Partial<Record<'en' | 'ar', string | null>> | null;
+  home_config?: { sections?: readonly unknown[] } | null;
   site_name?: string | null;
   logo_url?: string | null;
   hero?: Partial<Record<'en' | 'ar', StorefrontHero | null>> | null;
@@ -35,6 +39,10 @@ export interface StorefrontDesign {
   templates?: Partial<Record<StorefrontTemplateKey, StorefrontTemplateCopy | null>> | null;
   sections?: Partial<Record<StorefrontSectionKey, boolean | null>> | null;
   chrome?: { favicon_url?: string | null; share_image_url?: string | null } | null;
+}
+
+export function publishedHomeLayoutSignature(design?: StorefrontDesign | null): string {
+  return JSON.stringify(design?.home_config?.sections ?? []);
 }
 
 export type StorefrontTemplateKey =
@@ -171,9 +179,21 @@ export interface BannerSchedule {
 }
 
 /** `GET storefront/home` */
+export type StorefrontHomeSection =
+  | { type: 'banner_placement'; placement: 'homepage_hero' | 'homepage_promo'; banners?: Banner[] }
+  | { type: 'featured_category' | 'featured_products'; category_id?: number; label?: string | null; products: Product[] };
+
+export interface StorefrontHomePreview {
+  uses_custom_layout: boolean;
+  sections: StorefrontHomeSection[];
+}
+
 export interface StorefrontHome {
+  settings?: Pick<StorefrontSettings, 'design'>;
   sponsored_products?: readonly { id: number; name: string; slug: string }[];
   banners?: Partial<Record<'homepage_hero' | 'homepage_promo', Banner[]>>;
+  uses_custom_layout?: boolean;
+  sections?: StorefrontHomeSection[];
   banner_schedule?: BannerSchedule;
   /** Legacy flat home response. */
   homepage_hero?: Banner[];

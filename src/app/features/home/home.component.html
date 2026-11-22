@@ -15,7 +15,7 @@
     </section>
   }
   <ng-template #statement>
-    @let withCampaign = leadCampaigns().length > 0;
+    @let withCampaign = !customLayout() && leadCampaigns().length > 0;
     @let vendorLabel = hero()?.secondary_label?.trim();
     <div class="hero-statement" [class.with-campaign]="withCampaign">
       <h1 class="display" id="home-statement-title" dir="auto">
@@ -38,7 +38,44 @@
     </div>
   </ng-template>
 
-  @if (leadCampaigns().length) {
+  @if (customLayout()) {
+    @if (sectionVisible('hero')) {
+      <section class="hero" data-home-section="hero" aria-labelledby="home-statement-title">
+        <ng-container [ngTemplateOutlet]="statement" />
+      </section>
+    }
+    @for (section of homeSections(); track $index) {
+      @if (section.type === 'banner_placement') {
+        @let placement = section.placement;
+        @let isHero = placement === 'homepage_hero';
+        @let campaigns = privateHomePreview() ? section.banners ?? [] : isHero ? heroBanners() : promoBanners();
+        @if (sectionVisible(isHero ? 'hero' : 'promotions') && campaigns.length) {
+          <section class="campaign-continuation" [attr.data-home-section]="isHero ? 'hero' : 'promotions'">
+            <app-promo-shelf
+              [placement]="placement"
+              [banners]="campaigns"
+              [serverTime]="home()?.banner_schedule?.server_time"
+            />
+          </section>
+        }
+      } @else if (sectionVisible('featured') && section.products.length) {
+        <section class="block" data-home-section="featured">
+          <div class="sec-head">
+            <h2 class="display" dir="auto">{{ section.label || ('home.trendingTitle1' | translate) }}</h2>
+            <a class="more link" routerLink="/shop" [queryParams]="section.category_id ? { categoryId: section.category_id } : {}">
+              {{ 'home.seeAll' | translate }}
+              <app-icon name="arrow-right" />
+            </a>
+          </div>
+          <div class="grid">
+            @for (product of section.products; track product.id) {
+              <app-product-card [product]="product" />
+            }
+          </div>
+        </section>
+      }
+    }
+  } @else if (leadCampaigns().length) {
     <section
       [attr.data-home-section]="heroStatementVisible() || campaignLeadIsHero() ? 'hero' : 'promotions'"
       [attr.aria-labelledby]="heroStatementVisible() ? 'home-statement-title' : null"
@@ -56,7 +93,7 @@
       <ng-container [ngTemplateOutlet]="statement" />
     </section>
   }
-  @if (remainingCampaigns()[0]; as first) {
+  @if (!customLayout() && remainingCampaigns()[0]; as first) {
     <section
       class="campaign-continuation"
       [attr.data-home-section]="first.placement === 'homepage_hero' ? 'hero' : 'promotions'"
@@ -235,7 +272,7 @@
       </section>
     }
 
-    @if (sectionVisible('featured') && trendingProducts().length) {
+    @if (!customLayout() && sectionVisible('featured') && trendingProducts().length) {
       <section class="block" data-home-section="featured" aria-labelledby="home-trending">
         <div class="sec-head">
           <h2 id="home-trending" class="display">{{ 'home.trendingTitle1' | translate }}</h2>

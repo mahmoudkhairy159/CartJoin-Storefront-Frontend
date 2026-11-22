@@ -1,3 +1,4 @@
+import { DOCUMENT, Location } from '@angular/common';
 import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject, Injector } from '@angular/core';
 import { Router } from '@angular/router';
@@ -6,21 +7,27 @@ import { catchError, throwError, switchMap } from 'rxjs';
 import { SessionStore } from '@core/auth/session.store';
 import { AuthService } from '@core/auth/auth.service';
 import { isShopperFeatureDenial } from '@core/state/feature-access.store';
+import { isStorefrontHomePreview } from '@core/state/storefront-preview-url';
 const RENEWED = new HttpContextToken<boolean>(() => false);
 import { ToastService } from '@core/notifications/toast.service';
 import { SILENT_BACKGROUND_REQUEST, isApiRequest } from './api-request';
 import { isUnauthenticatedAuthPath } from './auth-token.interceptor';
+
+const ACCOUNT_OR_EXISTING_PURCHASE_PATH = /^\/(?:account|auth|track|checkout\/(?:confirm|payment-return))(?:[/?#]|$)/;
 
 /**
  * Error policy (mirrors the dashboards):
  * - 401 on an authenticated call: drop the session, send to sign-in, keep the return url.
  * - 404 is a page-level state (cross-tenant resources are 404 by design) — never a toast.
  * - 422 flows to the form (`mapLaravelErrorsToForm`), never a toast.
- * - 503 on `storefront/*`: tenant in maintenance mode → dedicated page.
+ * - A storefront maintenance 503 goes to the dedicated page, including
+ *   denials from cart and checkout.
  * - Everything else: one toast with the backend `message` when present.
  */
 export const errorInterceptor: HttpInterceptorFn = (request, next) => {
   const session = inject(SessionStore);
+  const location = inject(Location);
+  const browser = inject(DOCUMENT).defaultView;
   const injector = inject(Injector);
   const router = inject(Router);
   const toast = inject(ToastService);
@@ -83,10 +90,22 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
         case 422:
           break;
         case 503: {
-          const message = (error.error as { message?: unknown } | null)?.message;
-          if (request.url.includes('/storefront/')) {
+          const response = error.error as { message?: unknown; errors?: { code?: unknown } } | null;
+          const maintenance =
+            response?.errors?.code === 'storefront_maintenance' ||
+            (response?.errors?.code == null && request.url.includes('/storefront/'));
+          if (maintenance) {
+            // Public reads can fail while the isolated homepage waits for its
+            // private draft. Historical deep links need the chrome fallback.
+            const historicalChrome = request.url.split('?')[0]?.endsWith('/storefront/settings') &&
+              ACCOUNT_OR_EXISTING_PURCHASE_PATH.test(location.path());
+            if (request.method === 'GET' && (historicalChrome || isStorefrontHomePreview(browser))) {
+              break;
+            }
             void router.navigate(['/maintenance'], {
-              state: { maintenanceMessage: typeof message === 'string' ? message : null },
+              state: {
+                maintenanceMessage: typeof response?.message === 'string' ? response.message : null,
+              },
             });
           } else {
             toast.show('errors.generic', { translate: true, tone: 'danger' });

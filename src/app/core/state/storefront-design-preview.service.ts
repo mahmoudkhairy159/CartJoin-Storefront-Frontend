@@ -1,9 +1,9 @@
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, effect, inject, signal } from '@angular/core';
 
-import { Banner, StorefrontDesign } from '@domain/models/storefront.model';
-import { environment } from '@env/environment';
+import { Banner, StorefrontDesign, StorefrontHomePreview } from '@domain/models/storefront.model';
 import { StorefrontSettingsStore } from './storefront-settings.store';
+import { storefrontPreviewNonce, storefrontPreviewOrigin } from './storefront-preview-url';
 
 type PreviewState = 'pending' | 'applied' | 'unavailable';
 
@@ -25,28 +25,6 @@ const PREVIEW_PATHS = new Set([
   '/design-preview-not-found',
 ]);
 
-function isLocal(hostname: string): boolean {
-  return hostname === 'localhost' || hostname.endsWith('.localhost') || hostname === '127.0.0.1';
-}
-
-function dashboardOrigin(value: string | null, storefront: URL): string | null {
-  if (!value) {
-    return null;
-  }
-  try {
-    const url = new URL(value);
-    const local =
-      isLocal(storefront.hostname) &&
-      isLocal(url.hostname) &&
-      (url.protocol === 'http:' || url.protocol === 'https:');
-    return url.origin === value && (environment.designPreviewOrigins.includes(value) || local)
-      ? value
-      : null;
-  } catch {
-    return null;
-  }
-}
-
 /** A private preview belongs to this tab and never modifies the published design. */
 @Injectable({ providedIn: 'root' })
 export class StorefrontDesignPreviewService {
@@ -54,23 +32,25 @@ export class StorefrontDesignPreviewService {
   private readonly destroy = inject(DestroyRef);
   private readonly stateSignal = signal<PreviewState | null>(null);
   readonly state = this.stateSignal.asReadonly();
+  readonly homeLayout = new URL(this.document.location.href).searchParams.get('previewArea') === 'home';
 
   constructor() {
     const current = new URL(this.document.location.href);
-    const nonce = current.searchParams.get('designPreview');
-    if (nonce === null) {
+    if (!current.searchParams.has('designPreview')) {
       return;
     }
+    const nonce = storefrontPreviewNonce(current);
 
     const window = this.document.defaultView;
     const opener: Window | null = window?.opener ?? null;
-    const origin = dashboardOrigin(current.searchParams.get('previewOrigin'), current);
+    const origin = storefrontPreviewOrigin(current);
     if (
       !window ||
       !opener ||
+      (this.homeLayout && current.pathname !== '/') ||
       (!PREVIEW_PATHS.has(current.pathname) && !/^\/product\/[\w%-]+$/u.test(current.pathname)) ||
       !origin ||
-      !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(nonce)
+      !nonce
     ) {
       this.stateSignal.set('unavailable');
       return;
@@ -94,21 +74,29 @@ export class StorefrontDesignPreviewService {
         tenantKey?: string;
         design?: StorefrontDesign;
         banners?: Banner[];
+        home?: unknown;
       } | null;
       if (
         message?.type !== 'cartjoin:design-preview:apply' ||
         message.nonce !== nonce ||
-        message.tenantKey !== expectedTenantKey ||
-        !message.design ||
-        typeof message.design !== 'object' ||
-        Array.isArray(message.design) ||
-        (message.banners !== undefined &&
-          (!Array.isArray(message.banners) ||
-            message.banners.some((banner) => !Number.isSafeInteger(banner?.id))))
+        message.tenantKey !== expectedTenantKey
       ) {
         return;
       }
-      settings.previewDesign(message.design, message.banners);
+      if (this.homeLayout) {
+        if (!isHomePreview(message.home)) return;
+        settings.previewHome(message.home);
+      } else {
+        if (
+          !message.design ||
+          typeof message.design !== 'object' ||
+          Array.isArray(message.design) ||
+          (message.banners !== undefined &&
+            (!Array.isArray(message.banners) ||
+              message.banners.some((banner) => !Number.isSafeInteger(banner?.id))))
+        ) return;
+        settings.previewDesign(message.design, message.banners);
+      }
       this.stateSignal.set('applied');
       opener.postMessage(
         { type: 'cartjoin:design-preview:applied', nonce, tenantKey: expectedTenantKey },
@@ -144,4 +132,18 @@ export class StorefrontDesignPreviewService {
       );
     });
   }
+}
+
+function isHomePreview(value: unknown): value is StorefrontHomePreview {
+  if (!value || typeof value !== 'object') return false;
+  const home = value as Partial<StorefrontHomePreview>;
+  return typeof home.uses_custom_layout === 'boolean' && Array.isArray(home.sections) &&
+    home.sections.every((section) => {
+      if (section?.type === 'banner_placement') {
+        return (section.placement === 'homepage_hero' || section.placement === 'homepage_promo') &&
+          (section.banners === undefined || Array.isArray(section.banners));
+      }
+      return (section?.type === 'featured_category' || section?.type === 'featured_products') &&
+        Array.isArray(section.products);
+    });
 }

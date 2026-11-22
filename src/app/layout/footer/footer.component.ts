@@ -275,11 +275,16 @@ export class FooterComponent {
     return url ? this.router.parseUrl(url.pathname + url.search) : null;
   }
   readonly socials = computed<SocialLink[]>(() =>
-    Object.entries(this.settings.settings()?.social_links ?? {})
+    Object.entries(this.footerValue('social_links') ?? {})
       .filter(([, url]) => typeof url === 'string' && /^https?:\/\//i.test(url))
       .map(([key, url]) => ({ key, url, label: key.charAt(0).toUpperCase() + key.slice(1) })),
   );
-  readonly copyrightText = computed(() => this.settings.settings()?.footer_copyright_text || null);
+  readonly copyrightText = computed(() => this.footerValue('footer_copyright_text') || null);
+
+  private footerValue<K extends 'social_links' | 'footer_copyright_text'>(key: K) {
+    const footer = this.settings.design()?.footer;
+    return footer && Object.hasOwn(footer, key) ? footer[key] : this.settings.settings()?.[key];
+  }
   readonly year = new Date().getFullYear();
 
   constructor() {

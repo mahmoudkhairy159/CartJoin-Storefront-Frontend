@@ -38,8 +38,8 @@ export function asArray<T>(value: ListEnvelope<T>): T[] {
 export class StorefrontApi {
   private readonly api = inject(ApiClient);
 
-  settings(): Observable<StorefrontSettings | undefined> {
-    return this.api.get<StorefrontSettings>('storefront/settings');
+  settings(context?: HttpContext): Observable<StorefrontSettings | undefined> {
+    return this.api.get<StorefrontSettings>('storefront/settings', { context });
   }
 
   publishedDesign(): Observable<PublishedStorefrontDesign | undefined> {

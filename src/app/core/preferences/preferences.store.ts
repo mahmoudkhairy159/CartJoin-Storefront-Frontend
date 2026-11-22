@@ -18,9 +18,10 @@ interface StoredPreferences {
 export class PreferencesStore {
   private readonly state = signal<StoredPreferences>(read());
   private readonly tenantLanguage = signal<'en' | 'ar'>('en');
+  private readonly previewLanguage = signal<'en' | 'ar' | null>(null);
 
-  readonly hasLanguageChoice = computed(() => this.state().language !== undefined);
-  readonly language = computed(() => this.state().language ?? this.tenantLanguage());
+  readonly hasLanguageChoice = computed(() => this.previewLanguage() !== null || this.state().language !== undefined);
+  readonly language = computed(() => this.previewLanguage() ?? this.state().language ?? this.tenantLanguage());
   /** The shopper's own theme choice, or null when they never picked one. */
   readonly theme = () => this.state().theme ?? null;
   readonly currencyId = computed(() => this.state().currencyId ?? null);
@@ -47,6 +48,10 @@ export class PreferencesStore {
 
   applyTenantLanguage(language: 'en' | 'ar'): void {
     this.tenantLanguage.set(language);
+  }
+
+  applyPreviewLanguage(language: 'en' | 'ar'): void {
+    this.previewLanguage.set(language);
   }
 }
 

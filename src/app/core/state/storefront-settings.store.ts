@@ -1,12 +1,14 @@
 import { DOCUMENT } from '@angular/common';
+import { HttpContext } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription, catchError, forkJoin, fromEvent, of, switchMap } from 'rxjs';
+import { Subscription, catchError, filter, finalize, forkJoin, fromEvent, merge, of, switchMap } from 'rxjs';
 
 import { StorefrontApi } from '@core/api/storefront.api';
 import { ReferenceApi } from '@core/api/reference.api';
 import { AppLanguage, I18nService } from '@core/i18n/i18n.service';
 import { ThemeService } from '@core/preferences/theme.service';
+import { SILENT_BACKGROUND_REQUEST } from '@core/interceptors/api-request';
 import {
   Banner,
   BannerPlacement,
@@ -14,16 +16,15 @@ import {
   NavigationMenu,
   NavigationMenuItem,
   StorefrontDesign,
+  StorefrontHomePreview,
   StorefrontSectionKey,
   StorefrontSettings,
+  publishedHomeLayoutSignature,
 } from '@domain/models/storefront.model';
 
-/**
- * Tenant-level storefront configuration, fetched once per page load:
- * `storefront/settings` (announcement bar, branding, socials, footer text,
- * cookie flag). CMS menus refresh when the language changes or navigation
- * resumes after the menu refresh interval.
- */
+const SETTINGS_REFRESH_MS = 60_000;
+const SETTINGS_RETRY_MS = 15_000;
+
 @Injectable({ providedIn: 'root' })
 export class StorefrontSettingsStore {
   private readonly api = inject(StorefrontApi);
@@ -42,13 +43,22 @@ export class StorefrontSettingsStore {
   private readonly settingsLoadedSignal = signal(false);
   private readonly draftDesign = signal<StorefrontDesign | null>(null);
   private readonly draftBanners = signal<Banner[] | null>(null);
+  private readonly draftHome = signal<StorefrontHomePreview | null>(null);
   private started = false;
+  private fetchingSettings = false;
+  private refreshSettingsAfter = 0;
+  private refreshTimer?: ReturnType<typeof setTimeout>;
   private menuRequest?: Subscription;
   private menuLanguage: AppLanguage | null = null;
   private nextMenuRetry = 0;
 
   readonly settings = this.settingsSignal.asReadonly();
   readonly design = computed(() => this.draftDesign() ?? this.settings()?.design);
+  readonly publishedHomeLayout = computed(() => {
+    const settings = this.settings();
+    return settings ? publishedHomeLayoutSignature(settings.design) : undefined;
+  });
+  readonly homePreview = this.draftHome.asReadonly();
   /** Tenant store name; empty until the tenant sets one (never the platform brand). */
   readonly siteName = computed(() => this.design()?.site_name || '');
   readonly designLogo = computed(() => this.design()?.logo_url || null);
@@ -71,7 +81,13 @@ export class StorefrontSettingsStore {
   /** The announcement bar when enabled and non-empty, else `null`. */
   readonly announcement = computed(() => {
     const bar = this.settingsSignal()?.announcement_bar;
-    return bar?.enabled && bar.text ? bar : null;
+    if (!bar?.enabled) return null;
+    const draft = this.draftDesign();
+    const text = draft
+      ? draft.announcement_text?.[this.i18n.language()]?.trim() ||
+        ('fallback_text' in bar ? bar.fallback_text : bar.text)
+      : bar.text;
+    return text ? { ...bar, text } : null;
   });
 
   constructor() {
@@ -88,10 +104,18 @@ export class StorefrontSettingsStore {
       untracked(() => this.refreshMenus(language));
     });
     if (this.document.defaultView) {
-      fromEvent(this.document.defaultView, 'focus')
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe(() => this.refreshMenus());
+      merge(
+        fromEvent(this.document.defaultView, 'focus'),
+        fromEvent(this.document, 'visibilitychange'),
+      ).pipe(
+        filter(() => this.document.visibilityState === 'visible'),
+        takeUntilDestroyed(this.destroyRef),
+      ).subscribe(() => {
+        this.refreshSettings();
+        this.refreshMenus();
+      });
     }
+    this.destroyRef.onDestroy(() => clearTimeout(this.refreshTimer));
   }
 
   sectionVisible(key: StorefrontSectionKey): boolean {
@@ -107,6 +131,10 @@ export class StorefrontSettingsStore {
     this.draftBanners.set(banners ?? null);
   }
 
+  previewHome(home: StorefrontHomePreview): void {
+    this.draftHome.set(home);
+  }
+
   previewBanners(placement: BannerPlacement, language: string): Banner[] | undefined {
     return this.draftBanners()
       ?.filter((banner) => banner.placement === placement)
@@ -118,29 +146,52 @@ export class StorefrontSettingsStore {
       });
   }
 
-  /** Idempotent — the first caller triggers the fetch, later calls are no-ops. */
   load(): void {
     if (this.started) {
       return;
     }
     this.started = true;
+    this.fetchSettings();
+  }
+
+  private refreshSettings(): void {
+    if (this.fetchingSettings || Date.now() < this.refreshSettingsAfter) return;
+    this.fetchSettings(new HttpContext().set(SILENT_BACKGROUND_REQUEST, true));
+  }
+
+  private fetchSettings(context?: HttpContext): void {
+    this.fetchingSettings = true;
     this.api
-      .settings()
+      .settings(context)
       .pipe(
         catchError(() => of(undefined)),
-        switchMap((settings) =>
-          settings
+        switchMap((settings) => {
+          this.refreshSettingsAfter = Date.now() + (settings ? SETTINGS_REFRESH_MS : SETTINGS_RETRY_MS);
+          return settings || this.settings()
             ? of(settings)
-            : this.api.publishedDesign().pipe(catchError(() => of(undefined))),
-        ),
+            : this.api.publishedDesign().pipe(catchError(() => of(undefined)));
+        }),
+        finalize(() => { this.fetchingSettings = false; }),
+        takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((settings) => {
-        this.settingsSignal.set(settings ?? null);
-        if (settings && 'default_locale' in settings && (settings.default_locale === 'en' || settings.default_locale === 'ar')) {
-          this.i18n.useTenantDefault(settings.default_locale);
-        }
-        this.settingsLoadedSignal.set(true);
+      .subscribe({
+        next: (settings) => {
+          if (settings) this.settingsSignal.set(settings);
+          if (settings && 'default_locale' in settings) {
+            this.i18n.useTenantDefault(settings.default_locale === 'ar' ? 'ar' : 'en');
+          }
+          this.settingsLoadedSignal.set(true);
+          this.scheduleSettingsRefresh();
+        },
       });
+  }
+
+  private scheduleSettingsRefresh(): void {
+    if (!this.document.defaultView) return;
+    clearTimeout(this.refreshTimer);
+    this.refreshTimer = setTimeout(() => {
+      if (this.document.visibilityState === 'visible') this.refreshSettings();
+    }, Math.max(0, this.refreshSettingsAfter - Date.now()));
   }
 
   refreshMenus(language = this.i18n.language()): void {

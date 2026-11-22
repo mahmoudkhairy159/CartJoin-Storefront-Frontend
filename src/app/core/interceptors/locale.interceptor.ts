@@ -4,6 +4,7 @@ import { inject } from '@angular/core';
 
 import { PreferencesStore } from '@core/preferences/preferences.store';
 import { isCmsEditorPreview } from '@core/state/cms-editor-preview-path';
+import { storefrontPreviewNonce } from '@core/state/storefront-preview-url';
 import { isApiRequest, SKIP_LEGACY_SESSION_ID } from './api-request';
 
 /**
@@ -24,7 +25,8 @@ export const localeInterceptor: HttpInterceptorFn = (request, next) => {
   const currencyId = prefs.currencyId();
   const document = inject(DOCUMENT);
   const editor = isCmsEditorPreview(document.location.pathname);
-  const skipLegacy = editor || request.context.get(SKIP_LEGACY_SESSION_ID);
+  const skipLegacy = editor || !!storefrontPreviewNonce(new URL(document.location.href)) ||
+    request.context.get(SKIP_LEGACY_SESSION_ID);
   const headers = (skipLegacy ? request.headers.delete('X-Session-Id') : request.headers).set(
     'Accept-Language',
     editor && document.documentElement.lang === 'ar' ? 'ar' : editor ? 'en' : prefs.language(),

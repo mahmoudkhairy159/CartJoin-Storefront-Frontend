@@ -5,7 +5,8 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
 
-import { DEFAULT_CUSTOMER_AUTH_CONFIG, ReferenceApi } from '@core/api/reference.api';
+import { UNKNOWN_CUSTOMER_AUTH_CAPABILITIES } from '@core/api/customer-auth-capabilities';
+import { ReferenceApi } from '@core/api/reference.api';
 import { AuthService } from '@core/auth/auth.service';
 import { mapLaravelErrorsToForm } from '@core/forms/laravel-errors';
 import { ToastService } from '@core/notifications/toast.service';
@@ -37,12 +38,14 @@ export class ForgotPasswordComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly authConfig = toSignal(inject(ReferenceApi).customerAuthConfig(), {
-    initialValue: DEFAULT_CUSTOMER_AUTH_CONFIG,
+    initialValue: UNKNOWN_CUSTOMER_AUTH_CAPABILITIES,
   });
   readonly identityMode = computed(() => {
-    const config = this.authConfig();
-    return config.smsOtp ? 'both' : 'email';
+    const channels = this.authConfig().recoveryChannels;
+    if (channels?.includes('sms')) return channels.includes('email') ? 'both' : 'phone';
+    return channels?.includes('email') ? 'email' : 'unknown';
   });
+  readonly deliveryUnavailable = computed(() => this.authConfig().recoveryChannels?.length === 0);
 
   readonly form = this.fb.group({ identity: [this.flow.identity(), [Validators.required]] });
   readonly submitting = signal(false);
@@ -57,7 +60,7 @@ export class ForgotPasswordComponent {
   }
 
   submit(): void {
-    if (this.submitting()) {
+    if (this.submitting() || this.deliveryUnavailable()) {
       return;
     }
     if (this.form.invalid) {

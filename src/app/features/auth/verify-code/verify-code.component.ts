@@ -9,12 +9,14 @@ import {
   signal,
   viewChildren,
 } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
 
-import { DEFAULT_CUSTOMER_AUTH_CONFIG, ReferenceApi } from '@core/api/reference.api';
+import { UNKNOWN_CUSTOMER_AUTH_CAPABILITIES } from '@core/api/customer-auth-capabilities';
+import { ReferenceApi } from '@core/api/reference.api';
 import { AuthService } from '@core/auth/auth.service';
 import { ToastService } from '@core/notifications/toast.service';
 import { RESET_CODE_LENGTH, ResetFlowStore } from '../reset-flow.store';
@@ -39,7 +41,7 @@ export class VerifyCodeComponent implements OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
   private readonly boxes = viewChildren<ElementRef<HTMLInputElement>>('box');
   private readonly authConfig = toSignal(this.reference.customerAuthConfig(), {
-    initialValue: DEFAULT_CUSTOMER_AUTH_CONFIG,
+    initialValue: UNKNOWN_CUSTOMER_AUTH_CAPABILITIES,
   });
   private cooldownTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -156,7 +158,9 @@ export class VerifyCodeComponent implements OnDestroy {
         error: (error: unknown) => {
           const status = (error as { status?: number } | null)?.status;
           this.error.set(status === 429 ? 'auth.tooManyAttempts' : 'auth.codeDeliveryUnavailable');
-          if (status === 429) this.startCooldown();
+          if (error instanceof HttpErrorResponse && status === 429) {
+            this.startCooldown(error.headers.get('Retry-After'));
+          }
         },
       });
   }
@@ -189,9 +193,14 @@ export class VerifyCodeComponent implements OnDestroy {
     box?.nativeElement.select();
   }
 
-  private startCooldown(): void {
+  private startCooldown(retryAfter: string | null = null): void {
     this.stopCooldown();
-    const seconds = this.authConfig().resendCooldownSeconds;
+    const reportedSeconds = retryAfter !== null && /^\d+$/.test(retryAfter)
+      ? Number(retryAfter)
+      : NaN;
+    const seconds = Number.isSafeInteger(reportedSeconds)
+      ? reportedSeconds
+      : this.authConfig().recoveryCooldownSeconds ?? 0;
     this.cooldown.set(seconds);
     if (seconds === 0) {
       return;

@@ -5,21 +5,14 @@
 
   <div class="field">
     <label for="identity">{{
-      (identityMode() === 'both' ? 'auth.identity' : 'auth.identityMode.' + identityMode())
-        | translate
+      ('auth.identityMode.' + identityMode()) | translate
     }}</label>
     <input
       id="identity"
       type="text"
       formControlName="identity"
       autocomplete="username"
-      [attr.inputmode]="identityMode() === 'phone' ? 'tel' : 'email'"
-      [placeholder]="
-        (identityMode() === 'both'
-          ? 'auth.identityPlaceholder'
-          : 'auth.identityMode.' + identityMode() + 'Placeholder'
-        ) | translate
-      "
+      [attr.inputmode]="identityMode() === 'phone' ? 'tel' : null"
       [attr.aria-invalid]="
         form.controls.identity.invalid && form.controls.identity.touched ? 'true' : null
       "

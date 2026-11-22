@@ -91,6 +91,14 @@ export function createRenderer({ apiOrigin, sites, shell, fetcher = fetch, edito
         return finish(200, previewHtml, framing);
       }
       const listing = url.pathname === '/shop' || url.pathname === '/';
+      if ((listing || product) && editorNonce.test(url.searchParams.get('designPreview') ?? '')) {
+        privatePreview = true;
+        const locale = url.searchParams.get('previewLocale') === 'ar' ? 'ar' : 'en';
+        const previewHtml = shell
+          .replace(/<html[^>]*>/i, '<html lang="' + locale + '" dir="' + (locale === 'ar' ? 'rtl' : 'ltr') + '">')
+          .replace('</head>', '<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"></head>');
+        return finish(200, previewHtml);
+      }
       if (!product && !page && !listing && !preview) return finish(404, '');
       if (page && url.pathname.startsWith('/pages/')) {
         return finish(301, '', { Location: '/page/' + page[1] + url.search });
@@ -161,8 +169,9 @@ export function createRenderer({ apiOrigin, sites, shell, fetcher = fetch, edito
         (image ? '<meta data-storefront-seo property="og:image" content="'+htmlEscape(image)+'">' : '')+
         (seo.noindex ? '<meta data-storefront-seo name="robots" content="noindex,follow">' : '')+
         (seo.json_ld ? '<script data-storefront-seo type="application/ld+json">'+JSON.stringify(seo.json_ld).replace(/</g,'\\u003c')+'</script>' : '');
-      const products = home ? (data.sections ?? []).flatMap(section => section.products ?? []) : (data.data ?? []);
-      const links = listing ? products.filter(p => p.slug).map(p => '<li><a href="/product/'+htmlEscape(encodeURIComponent(p.slug))+'?lang='+lang+'">'+htmlEscape(p.name || p.slug)+'</a></li>').join('') : '';
+      const customHome = home && data.uses_custom_layout === true;
+      const links = listing ? productLinks(data.data ?? [], lang) : '';
+      const customSections = customHome ? renderCustomHomeSections(data, design, site.base, lang) : '';
       const introductionMarkup = item && (introduction?.heading || introduction?.description) ?
         '<div data-storefront-copy>' +
           (introduction.heading ? '<p>'+htmlEscape(introduction.heading)+'</p>' : '') +
@@ -170,12 +179,12 @@ export function createRenderer({ apiOrigin, sites, shell, fetcher = fetch, edito
         '</div>' : '';
       const visibleHeading = hero?.heading?.trim() || (!home && !item ? introduction?.heading : null) || name;
       const visibleDescription = hero?.description?.trim() || (!home && !item ? introduction?.description : null) || description;
-      const heroBanners = home && design?.sections?.hero !== false
+      const heroBanners = home && !customHome && design?.sections?.hero !== false
         ? (data.banners?.homepage_hero ?? data.homepage_hero ?? []).filter((banner) =>
             [banner.title, banner.subtitle, banner.description, banner.image_url,
               banner.mobile_image_url, banner.link_url ?? banner.url].some((value) => value?.trim()))
         : [];
-      const placement = home && design?.sections?.promotions !== false
+      const placement = home && !customHome && design?.sections?.promotions !== false
         ? 'homepage_promo'
         : product ? 'product_page_side' : null;
       const secondaryBanners = placement
@@ -193,7 +202,7 @@ export function createRenderer({ apiOrigin, sites, shell, fetcher = fetch, edito
         ).join('');
       const cms = page || preview ? renderCmsPage(data, site.base, lang, Boolean(preview), design) : null;
       const visible = '<main>' + introductionMarkup +
-        (cms?.markup ?? headingMarkup + secondaryBanners + (links ? '<ul>' + links + '</ul>' : '')) + '</main>';
+        (cms?.markup ?? headingMarkup + secondaryBanners + customSections + (links ? '<ul>' + links + '</ul>' : '')) + '</main>';
       const bootstrap = cms ? cmsBootstrap(cms.payload, url.pathname, lang) : '';
       const icon = favicon ? '<link rel="icon" href="'+htmlEscape(favicon)+'">' : '';
       const index = icon ? shell.replace(/<link\b[^>]*\brel=["']icon["'][^>]*>/iu, '') : shell;
@@ -205,6 +214,29 @@ export function createRenderer({ apiOrigin, sites, shell, fetcher = fetch, edito
       finish(503, '');
     }
   };
+}
+
+function productLinks(products, lang) {
+  return products.filter(product => product.slug).map(product =>
+    '<li><a href="/product/'+htmlEscape(encodeURIComponent(product.slug))+'?lang='+lang+'">'+htmlEscape(product.name || product.slug)+'</a></li>',
+  ).join('');
+}
+
+function renderCustomHomeSections(data, design, base, lang) {
+  return (data.sections ?? []).map(section => {
+    if (section.type === 'banner_placement') {
+      const placement = section.placement;
+      if ((placement !== 'homepage_hero' && placement !== 'homepage_promo') ||
+          design?.sections?.[placement === 'homepage_hero' ? 'hero' : 'promotions'] === false) return '';
+      return (section.banners ?? []).map(banner => bannerMarkup(banner, base, 'h2')).join('');
+    }
+    if (design?.sections?.featured === false ||
+        (section.type !== 'featured_products' && section.type !== 'featured_category')) return '';
+    const links = productLinks(section.products ?? [], lang);
+    if (!links) return '';
+    const label = section.label?.trim() || (lang === 'ar' ? 'منتجات مميزة' : 'Featured products');
+    return '<section><h2>'+htmlEscape(label)+'</h2><ul>'+links+'</ul></section>';
+  }).join('');
 }
 
 async function readDesign(fetcher, upstream, headers) {

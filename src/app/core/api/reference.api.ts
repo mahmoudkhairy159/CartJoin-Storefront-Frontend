@@ -1,11 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
+import { HttpContext, HttpErrorResponse } from '@angular/common/http';
 import {
   ReferenceCache,
   type ReferenceCacheDomain,
   type ReferenceCacheParams,
 } from '@cartjoin/dashboard-core/reference-cache';
-import { Observable, catchError, map, of } from 'rxjs';
+import { Observable, catchError, map, of, throwError } from 'rxjs';
 import { offsetPageParams } from '@cartjoin/dashboard-core/pagination';
 
 import { AreaEntry, Currency } from '@domain/models/customer.model';
@@ -13,18 +14,16 @@ import { Paginated } from '@core/models/paginated.model';
 import { Branch } from '@domain/models/storefront.model';
 import { PreferencesStore } from '@core/preferences/preferences.store';
 import { isCmsEditorPreview } from '@core/state/cms-editor-preview-path';
+import { SILENT_BACKGROUND_REQUEST, SKIP_CUSTOMER_TOKEN, SKIP_LEGACY_SESSION_ID } from '@core/interceptors/api-request';
 import { TenantService } from '@core/tenant/tenant.service';
 import { environment } from '@env/environment';
 import { ApiClient } from './api-client.service';
-
-export const DEFAULT_CUSTOMER_AUTH_CONFIG = {
-  phoneLogin: true,
-  dualLogin: true,
-  smsOtp: true,
-  resendCooldownSeconds: 60,
-};
-
-type CustomerAuthConfig = typeof DEFAULT_CUSTOMER_AUTH_CONFIG;
+import {
+  CustomerAuthCapabilities,
+  UNKNOWN_CUSTOMER_AUTH_CAPABILITIES,
+  customerAuthCapabilities,
+  legacyCustomerAuthCapabilities,
+} from './customer-auth-capabilities';
 export type AreaLevel = 'countries' | 'states' | 'cities';
 
 /**
@@ -83,31 +82,22 @@ export class ReferenceApi {
     return this.read('public-branches', params, () => this.api.list<Branch>('tenant-branches', { params }));
   }
 
-  customerAuthConfig(): Observable<CustomerAuthConfig> {
+  customerAuthConfig(): Observable<CustomerAuthCapabilities> {
+    const context = new HttpContext()
+      .set(SILENT_BACKGROUND_REQUEST, true)
+      .set(SKIP_CUSTOMER_TOKEN, true)
+      .set(SKIP_LEGACY_SESSION_ID, true);
     return this.read('configuration', { name: 'customer-auth' }, () =>
-      this.api.get<Record<string, { value: number | string }>>('configs/web'),
-    ).pipe(
-      map((config) => {
-        const defaults = DEFAULT_CUSTOMER_AUTH_CONFIG;
-        const enabled = (key: string, fallback: boolean) =>
-          Number(config?.[key]?.value ?? Number(fallback)) === 1;
-        const cooldown = Number(
-          config?.['auth_user_otp_resend_cooldown_seconds']?.value ??
-            defaults.resendCooldownSeconds,
-        );
-
-        return {
-          phoneLogin: enabled('auth_user_phone_login_enabled', defaults.phoneLogin),
-          dualLogin: enabled('auth_user_dual_login_enabled', defaults.dualLogin),
-          smsOtp: enabled('auth_user_sms_otp_enabled', defaults.smsOtp),
-          resendCooldownSeconds:
-            Number.isSafeInteger(cooldown) && cooldown >= 0
-              ? cooldown
-              : defaults.resendCooldownSeconds,
-        };
-      }),
-      catchError(() => of(DEFAULT_CUSTOMER_AUTH_CONFIG)),
-    );
+      this.api.get<unknown>('customer/auth-capabilities', { context }).pipe(
+        map(customerAuthCapabilities),
+        catchError((error: unknown) =>
+          error instanceof HttpErrorResponse && error.status === 404
+            ? this.api.get<Record<string, { value: number | string }>>('configs/web', { context })
+                .pipe(map(legacyCustomerAuthCapabilities))
+            : throwError(() => error),
+        ),
+      ),
+    ).pipe(catchError(() => of(UNKNOWN_CUSTOMER_AUTH_CAPABILITIES)));
   }
 
 }

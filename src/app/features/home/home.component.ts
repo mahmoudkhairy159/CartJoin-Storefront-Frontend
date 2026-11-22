@@ -22,6 +22,7 @@ import { PreferencesStore } from '@core/preferences/preferences.store';
 import { I18nService } from '@core/i18n/i18n.service';
 import { CatalogApi } from '@core/api/catalog.api';
 import { StorefrontApi } from '@core/api/storefront.api';
+import { StorefrontDesignPreviewService } from '@core/state/storefront-design-preview.service';
 import { SessionStore } from '@core/auth/session.store';
 import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
 import { watchBannerSchedule } from '@core/state/banner-schedule';
@@ -42,6 +43,7 @@ import {
   StorefrontDesign,
   StorefrontSectionKey,
   StorefrontTemplateKey,
+  publishedHomeLayoutSignature,
 } from '@domain/models/storefront.model';
 import {
   EmptyStateComponent,
@@ -165,6 +167,7 @@ function tileProduct(base: Product | undefined, row: TileFallback): Product {
 export class HomeComponent {
   private readonly settings = inject(StorefrontSettingsStore);
   private readonly i18n = inject(I18nService);
+  private readonly designPreview = inject(StorefrontDesignPreviewService);
   readonly hero = computed(() => this.settings.design()?.hero?.[this.i18n.language()]);
 
   readonly heroStatementVisible = computed(() => {
@@ -193,6 +196,11 @@ export class HomeComponent {
 
   /* ---------- data ---------- */
   readonly home = signal<StorefrontHome | null>(null);
+  readonly privateHomePreview = this.settings.homePreview;
+  readonly customLayout = computed(() =>
+    this.privateHomePreview()?.uses_custom_layout ?? this.home()?.uses_custom_layout === true,
+  );
+  readonly homeSections = computed(() => this.privateHomePreview()?.sections ?? this.home()?.sections ?? []);
   readonly homeResolved = signal(false);
   private readonly homeFailed = signal(false);
   readonly departmentsLoading = signal(true);
@@ -261,7 +269,11 @@ export class HomeComponent {
 
   readonly isAuthenticated = this.session.isAuthenticated;
 
-  readonly featured = computed<Product[]>(() => this.home()?.featured_products ?? []);
+  readonly featured = computed<Product[]>(() =>
+    this.customLayout()
+      ? this.homeSections().flatMap((section) => section.type === 'banner_placement' ? [] : section.products)
+      : this.home()?.featured_products ?? [],
+  );
 
   /** Vendors for the vendors list (API, else derived from loaded products). */
   readonly maisons = computed<MaisonRow[]>(() => {
@@ -339,6 +351,7 @@ export class HomeComponent {
     const showsFlash = this.sectionVisible('promotions');
     if (
       !this.homeResolved() || this.home()?.sponsored_products?.length ||
+      (this.customLayout() && showsTrending && this.featured().length > 0) ||
       (showsTrending && (this.trendingLoading() || this.trendingProducts().length)) ||
       (showsFlash && (this.flashLoading() || this.flashProducts().length))
     ) return null;
@@ -373,13 +386,27 @@ export class HomeComponent {
   readonly flashCountdown = signal({ h: '00', m: '00', s: '00' });
 
   constructor() {
+    let lastContext: string | undefined;
+    let lastLayout: string | undefined;
     effect(() => {
-      this.preferences.language();
-      this.preferences.currencyId();
-      this.isAuthenticated();
+      const context = `${this.preferences.language()}:${this.preferences.currencyId()}:${this.isAuthenticated()}`;
+      const layout = this.designPreview.state() === null ? this.settings.publishedHomeLayout() : undefined;
+      const contextChanged = context !== lastContext;
+      if (!contextChanged && layout !== undefined && lastLayout === undefined) {
+        const loaded = this.home();
+        if (loaded) {
+          lastLayout = publishedHomeLayoutSignature(loaded.settings?.design);
+        } else if (this.homeResolved()) {
+          lastLayout = layout;
+        }
+      }
+      const layoutChanged = layout !== undefined && lastLayout !== undefined && layout !== lastLayout;
+      lastContext = context;
+      if (layout !== undefined && (contextChanged || lastLayout !== undefined)) lastLayout = layout;
+      if (!contextChanged && !layoutChanged) return;
       untracked(() => {
         this.reload.next();
-        this.loadHome();
+        this.loadHome(!contextChanged);
       });
     });
 
@@ -521,17 +548,19 @@ export class HomeComponent {
       });
   }
 
-  private loadHome(): void {
+  private loadHome(background: boolean): void {
     this.storefront
-      .home()
+      .home(background ? new HttpContext().set(SILENT_BACKGROUND_REQUEST, true) : undefined)
       .pipe(timeout({ first: 12_000 }), takeUntil(this.reload), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (home) => {
+          if (!home && background) return;
           this.home.set(home ?? null);
           this.homeFailed.set(!home);
           this.homeResolved.set(true);
         },
         error: () => {
+          if (background) return;
           this.homeFailed.set(true);
           this.homeResolved.set(true);
         },

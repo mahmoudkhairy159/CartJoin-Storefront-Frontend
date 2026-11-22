@@ -14,10 +14,19 @@
     "identityMode": {
       "email": "Email",
       "phone": "Phone",
+      "emailOrUsername": "Email or username",
+      "anyIdentity": "Phone, email or username",
+      "unknown": "Account identifier",
       "emailPlaceholder": "you@email.com",
       "phonePlaceholder": "+20 1…"
     },
     "forgotEmailBody": "Enter the email on your account to set or reset your password.",
+    "recoveryHint": {
+      "both": "Enter the email or phone number on your account to set or reset your password.",
+      "email": "Enter the email on your account to set or reset your password.",
+      "phone": "Enter the phone number on your account to set or reset your password.",
+      "unknown": "Enter your account identifier to set or reset your password."
+    },
     "showPassword": "Show password",
     "hidePassword": "Hide password",
     "signingIn": "Signing in…",

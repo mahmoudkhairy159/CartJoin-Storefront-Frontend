@@ -1437,7 +1437,10 @@
       "email": "Email",
       "phone": "Phone",
       "emailPlaceholder": "you@email.com",
-      "phonePlaceholder": "+20 1…"
+      "phonePlaceholder": "+20 1…",
+      "emailOrUsername": "Email or username",
+      "anyIdentity": "Phone, email or username",
+      "unknown": "Account identifier"
     },
     "forgotEmailBody": "Enter the email on your account to set or reset your password.",
     "showPassword": "Show password",
@@ -1483,7 +1486,13 @@
       "strong": "Strong"
     },
     "invalidEmail": "Enter a valid email address, or leave it blank.",
-    "centralCustomerLogin": "Use your CartJoin account at any store. Your cart, purchases and rewards stay private to each store."
+    "centralCustomerLogin": "Use your CartJoin account at any store. Your cart, purchases and rewards stay private to each store.",
+    "recoveryHint": {
+      "both": "Enter the email or phone number on your account to set or reset your password.",
+      "email": "Enter the email on your account to set or reset your password.",
+      "phone": "Enter the phone number on your account to set or reset your password.",
+      "unknown": "Enter your account identifier to set or reset your password."
+    }
   },
   "tracking": {
     "title": "Tracking",
@@ -1800,7 +1809,15 @@
     "orderHours": "Order acceptance hours",
     "ordersPaused": "Orders are paused",
     "deliveryAreas": "Delivery areas",
-    "weekdays": {"1": "Monday", "2": "Tuesday", "3": "Wednesday", "4": "Thursday", "5": "Friday", "6": "Saturday", "7": "Sunday"},
+    "weekdays": {
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday",
+      "7": "Sunday"
+    },
     "title": "Vendors",
     "listTitle1": "Our",
     "listTitle2": "vendors",
