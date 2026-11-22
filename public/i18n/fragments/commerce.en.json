@@ -109,7 +109,9 @@
     "loyaltyUnavailable": "These points could not be applied. Check the amount and try again.",
     "loyaltyCredit": "Loyalty · {{points}} pts",
     "shipping": "Shipping",
-    "secure": "Secure checkout · 1 invoice for {{count}} orders",
+    "secure": "Secure checkout",
+    "secureOneOrder": "Secure checkout · 1 invoice for 1 order",
+    "secureManyOrders": "Secure checkout · 1 invoice for {{count}} orders",
     "emptyBody": "Your cart is saved for this store and expires after a period of inactivity."
   },
   "checkout": {
@@ -156,6 +158,10 @@
     "changeInCart": "Change in your cart",
     "pickPayment": "Choose how you'd like to pay.",
     "reviewAndPlace": "Review and place order",
+    "orderSummary": "Order summary",
+    "oneOrderInvoice": "1 order · 1 invoice",
+    "ordersInvoice": "{{orders}} orders · 1 invoice",
+    "onePaymentOneOrder": "One payment for one order. You can cancel it while it’s still pending.",
     "onePaymentManyOrders": "One payment for {{count}} orders. Each vendor ships separately. You can cancel an order while it’s still pending.",
     "shipsOn": "ships",
     "mustAgree": "Please accept the terms to continue.",

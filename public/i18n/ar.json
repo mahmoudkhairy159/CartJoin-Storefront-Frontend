@@ -743,7 +743,7 @@
     "loyaltyUnavailable": "تعذّر استخدام هذه النقاط. تحقّق من العدد وحاول مجددًا.",
     "loyaltyCredit": "الولاء · {{points}} نقطة",
     "shipping": "الشحن",
-    "secure": "إتمام الطلب بأمان · فاتورة واحدة لعدد {{count}} من الطلبات",
+    "secure": "إتمام الطلب بأمان",
     "emptyBody": "سلتك محفوظة في المتجر ده لفترة. لو ما استخدمتهاش خلال الفترة دي، هتنتهي.",
     "couponPendingShipping": "اختر طريقة التوصيل عند إتمام الطلب لمعرفة خصم الشحن.",
     "couponShippingDiscount": "كوبون خصم على الشحن",
@@ -765,7 +765,9 @@
     "giftCardAmount": "المبلغ المطبق (حتى {{amount}})",
     "giftCardAmountInvalid": "أدخل مبلغًا بين 0.01 و{{amount}}.",
     "giftCardAmountTooMuch": "أقصى ما يمكن تطبيقه هو {{amount}}.",
-    "giftCardUnavailable": "غير متاحة الآن"
+    "giftCardUnavailable": "غير متاحة الآن",
+    "secureOneOrder": "إتمام الطلب بأمان · فاتورة واحدة لطلب واحد",
+    "secureManyOrders": "إتمام الطلب بأمان · فاتورة واحدة لعدد {{count}} من الطلبات"
   },
   "checkout": {
     "proofDeadline": "ارفع إيصال التحويل قبل {{deadline}}.",
@@ -905,7 +907,10 @@
       "retryFailed": "لم نتمكن من بدء الدفع. تحقق من اتصالك وحاول مرة أخرى."
     },
     "noExternalPayment": "لا توجد دفعة إضافية مستحقة.",
-    "walletReapply": "أزِل رصيد المحفظة ثم أعد تطبيقه لاستخدامه مع هذا المبلغ."
+    "walletReapply": "أزِل رصيد المحفظة ثم أعد تطبيقه لاستخدامه مع هذا المبلغ.",
+    "orderSummary": "ملخص الطلب",
+    "oneOrderInvoice": "طلب واحد · فاتورة واحدة",
+    "onePaymentOneOrder": "دفعة واحدة لطلب واحد. تقدر تلغي الطلب طالما لسه قيد الانتظار."
   },
   "account": {
     "title": "الحساب",

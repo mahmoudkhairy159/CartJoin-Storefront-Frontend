@@ -743,7 +743,7 @@
     "loyaltyUnavailable": "These points could not be applied. Check the amount and try again.",
     "loyaltyCredit": "Loyalty · {{points}} pts",
     "shipping": "Shipping",
-    "secure": "Secure checkout · 1 invoice for {{count}} orders",
+    "secure": "Secure checkout",
     "emptyBody": "Your cart is saved for this store and expires after a period of inactivity.",
     "couponPendingShipping": "Choose a delivery method at checkout to see your shipping savings.",
     "couponShippingDiscount": "Shipping discount coupon",
@@ -765,7 +765,9 @@
     "giftCardAmount": "Amount to apply (up to {{amount}})",
     "giftCardAmountInvalid": "Enter an amount between 0.01 and {{amount}}.",
     "giftCardAmountTooMuch": "The most you can apply is {{amount}}.",
-    "giftCardUnavailable": "Currently unavailable"
+    "giftCardUnavailable": "Currently unavailable",
+    "secureOneOrder": "Secure checkout · 1 invoice for 1 order",
+    "secureManyOrders": "Secure checkout · 1 invoice for {{count}} orders"
   },
   "checkout": {
     "proofDeadline": "Upload your transfer proof by {{deadline}}.",
@@ -905,7 +907,10 @@
       "retryFailed": "We couldn't start the payment. Check your connection and try again."
     },
     "noExternalPayment": "No additional payment is due.",
-    "walletReapply": "Remove and reapply your wallet credit to use it with this amount."
+    "walletReapply": "Remove and reapply your wallet credit to use it with this amount.",
+    "orderSummary": "Order summary",
+    "oneOrderInvoice": "1 order · 1 invoice",
+    "onePaymentOneOrder": "One payment for one order. You can cancel it while it’s still pending."
   },
   "account": {
     "title": "Account",

@@ -1,3 +1,5 @@
+@let vendorGroups = store.vendorSplit();
+@let orderCount = vendorGroups.length;
 <div class="wrap">
   <div class="co">
     <div>
@@ -408,12 +410,15 @@
         <h2><span>4</span> {{ 'checkout.reviewAndPlace' | translate }}</h2>
         @if (stateOf(4) === 'active') {
           <div class="body">
-            <p class="review-lede">
-              {{
-                'checkout.onePaymentManyOrders' | translate: { count: store.vendorSplit().length }
-              }}
-            </p>
-            @for (group of store.vendorSplit(); track group.vendorId) {
+            @if (orderCount > 0) {
+              <p class="review-lede">
+                {{
+                  (orderCount === 1 ? 'checkout.onePaymentOneOrder' : 'checkout.onePaymentManyOrders')
+                    | translate: { count: orderCount }
+                }}
+              </p>
+            }
+            @for (group of vendorGroups; track group.vendorId) {
               <div class="ord">
                 <div>
                   <h3>
@@ -512,7 +517,13 @@
 
     <aside class="summary co-side" aria-labelledby="checkout-summary-title">
       <h2 id="checkout-summary-title" class="display">
-        {{ 'checkout.ordersInvoice' | translate: { orders: store.vendorSplit().length } }}
+        {{
+          (orderCount === 0
+            ? 'checkout.orderSummary'
+            : orderCount === 1
+              ? 'checkout.oneOrderInvoice'
+              : 'checkout.ordersInvoice') | translate: { orders: orderCount }
+        }}
       </h2>
       @for (item of cart.items(); track item.id) {
         <div class="mini">
@@ -540,7 +551,7 @@
       <div class="hair"></div>
       <h3 class="eyebrow">{{ 'checkout.splitByVendor' | translate }}</h3>
       <div class="split">
-        @for (group of store.vendorSplit(); track group.vendorId) {
+        @for (group of vendorGroups; track group.vendorId) {
           <div>
             <span>{{ group.vendorName || ('cart.marketplace' | translate) }}</span>
             <span class="amt">{{ group.total | money: currency() }}</span>

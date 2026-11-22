@@ -408,7 +408,17 @@
             <app-icon name="arrow-right" class="arrow icon-directional" />
           </a>
         }
-        <div class="secure"><app-icon name="lock" /> {{ 'cart.secure' | translate }}</div>
+        @let orderCount = groups().length;
+        <div class="secure">
+          <app-icon name="lock" />
+          {{
+            (orderCount === 0
+              ? 'cart.secure'
+              : orderCount === 1
+                ? 'cart.secureOneOrder'
+                : 'cart.secureManyOrders') | translate: { count: orderCount }
+          }}
+        </div>
       </aside>
     </div>
   </div>
