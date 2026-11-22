@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
@@ -10,7 +11,8 @@ import { Branch } from '@domain/models/storefront.model';
 import { BranchesComponent } from './branches.component';
 
 describe('Storefront branch translations', () => {
-  it('refreshes on language change and discards the response for the previous language', () => {
+  it('refreshes on language change and discards the response for the previous language', async () => {
+    const language = signal<'en' | 'ar'>('en');
     const english = new Subject<Paginated<Branch>>();
     const arabic = { id: 1, name: 'فرع القاهرة' } as Branch;
     const pagination = { total: 1, per_page: 12, current_page: 1, last_page: 1, from: 1, to: 1 };
@@ -20,19 +22,21 @@ describe('Storefront branch translations', () => {
         provideRouter([]),
         provideTranslateService(),
         { provide: CatalogApi, useValue: { branches } },
+        { provide: PreferencesStore, useValue: { language } },
       ],
     });
     const fixture = TestBed.createComponent(BranchesComponent);
-    const preferences = TestBed.inject(PreferencesStore);
     fixture.detectChanges();
+    await fixture.whenStable();
+    expect(branches).toHaveBeenCalledTimes(1);
 
-    preferences.patch({ language: 'ar' });
-    fixture.detectChanges();
+    language.set('ar');
+    await fixture.whenStable();
     english.next({ items: [{ id: 1, name: 'Cairo branch' }], pagination });
-    fixture.detectChanges();
+    await fixture.whenStable();
 
     expect(branches).toHaveBeenCalledTimes(2);
     expect(fixture.nativeElement.textContent).toContain('فرع القاهرة');
-    preferences.patch({ language: 'en' });
+    expect(fixture.nativeElement.textContent).not.toContain('Cairo branch');
   });
 });
