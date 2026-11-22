@@ -12,6 +12,10 @@
     <aside class="faq-cats" [attr.aria-busy]="loading()">
       @if (loading() && !categoryPage()) {
         <cj-skeleton class="category-skeleton" kind="table-row" [repeat]="4" [columns]="2" />
+      } @else if (categoriesFailed()) {
+        <app-empty-state [announce]="true" [title]="'faqs.categoriesLoadFailed' | translate">
+          <button class="btn ghost" type="button" (click)="retryCategories()">{{ 'errors.retry' | translate }}</button>
+        </app-empty-state>
       } @else {
         @for (category of categories(); track category.id) {
           <button
@@ -27,9 +31,9 @@
             <app-icon class="icon-directional" name="chevron-right" />
           </button>
         }
+        <app-page-nav [busy]="loading()" [pagination]="categoryPage()?.pagination ?? null"
+          (pageChange)="loadCategories($event)" />
       }
-      <app-page-nav [busy]="loading()" [pagination]="categoryPage()?.pagination ?? null"
-        (pageChange)="loadCategories($event)" />
       <div class="empty still">
         <h2>{{ 'faqs.stillStuck' | translate }}</h2>
         <a class="btn sm" routerLink="/account/support">{{ 'faqs.openTicket' | translate }}</a>
@@ -39,6 +43,10 @@
     <div class="acc" [attr.aria-busy]="faqsLoading()">
       @if (faqsLoading() && !faqPage()) {
         <cj-skeleton class="question-skeleton" kind="table-row" [repeat]="5" [columns]="2" />
+      } @else if (questionsFailed()) {
+        <app-empty-state [announce]="true" [title]="'faqs.questionsLoadFailed' | translate">
+          <button class="btn ghost" type="button" (click)="retryQuestions()">{{ 'errors.retry' | translate }}</button>
+        </app-empty-state>
       } @else if (visible().length === 0) {
         <app-empty-state
           [title]="'faqs.emptyTitle' | translate"
@@ -52,8 +60,10 @@
           </details>
         }
       }
-      <app-page-nav [busy]="faqsLoading()" [pagination]="faqPage()?.pagination ?? null"
-        (pageChange)="loadQuestions($event)" />
+      @if (!questionsFailed()) {
+        <app-page-nav [busy]="faqsLoading()" [pagination]="faqPage()?.pagination ?? null"
+          (pageChange)="loadQuestions($event)" />
+      }
     </div>
   </div>
 </div>

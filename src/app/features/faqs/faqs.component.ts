@@ -36,12 +36,16 @@ export class FaqsComponent {
   private readonly destroyRef = inject(DestroyRef);
   private categoriesRequest?: Subscription;
   private questionsRequest?: Subscription;
+  private requestedCategoriesPage = 1;
+  private requestedQuestionsPage = 1;
 
   readonly categoryPage = signal<Paginated<FaqCategory> | null>(null);
   readonly faqPage = signal<Paginated<Faq> | null>(null);
   readonly activeCategory = signal<number | null>(null);
   readonly loading = signal(false);
   readonly faqsLoading = signal(true);
+  readonly categoriesFailed = signal(false);
+  readonly questionsFailed = signal(false);
   readonly categories = computed(() => this.categoryPage()?.items ?? []);
   readonly visible = computed(() => this.faqPage()?.items ?? []);
 
@@ -49,12 +53,10 @@ export class FaqsComponent {
     effect(() => {
       this.preferences.language();
       untracked(() => {
-        const categories = this.categoryPage();
-        const questions = this.faqPage();
-        const category = this.activeCategory();
-        this.loadCategories(categories?.pagination.current_page ?? 1);
-        if ((categories || questions) && this.activeCategory() === category) {
-          this.loadQuestions(questions?.pagination.current_page ?? 1);
+        const questionsRequest = this.questionsRequest;
+        this.loadCategories(this.requestedCategoriesPage);
+        if (questionsRequest && this.questionsRequest === questionsRequest) {
+          this.loadQuestions(this.requestedQuestionsPage);
         }
       });
     });
@@ -63,7 +65,9 @@ export class FaqsComponent {
   loadCategories(page: number): void {
     this.categoriesRequest?.unsubscribe();
     const initial = this.categoryPage() === null;
+    this.requestedCategoriesPage = page;
     this.loading.set(true);
+    this.categoriesFailed.set(false);
     this.categoriesRequest = this.catalog
       .faqCategories(page)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -76,8 +80,9 @@ export class FaqsComponent {
           }
         },
         error: () => {
+          this.categoriesFailed.set(true);
           this.loading.set(false);
-          if (initial) this.select(null);
+          if (initial && !this.questionsRequest) this.select(null);
         },
       });
   }
@@ -91,7 +96,9 @@ export class FaqsComponent {
 
   loadQuestions(page: number): void {
     this.questionsRequest?.unsubscribe();
+    this.requestedQuestionsPage = page;
     this.faqsLoading.set(true);
+    this.questionsFailed.set(false);
     this.questionsRequest = this.catalog
       .faqs(page, this.activeCategory() ?? undefined)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -101,8 +108,17 @@ export class FaqsComponent {
           this.faqsLoading.set(false);
         },
         error: () => {
+          this.questionsFailed.set(true);
           this.faqsLoading.set(false);
         },
       });
+  }
+
+  retryCategories(): void {
+    this.loadCategories(this.requestedCategoriesPage);
+  }
+
+  retryQuestions(): void {
+    this.loadQuestions(this.requestedQuestionsPage);
   }
 }

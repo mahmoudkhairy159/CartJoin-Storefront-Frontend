@@ -1,8 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { catchError, of, switchMap, tap } from 'rxjs';
 
 import { StorefrontApi } from '@core/api/storefront.api';
 import { I18nService } from '@core/i18n/i18n.service';
@@ -28,20 +26,30 @@ export class JournalComponent {
 
   readonly blocks = signal<ContentBlock[]>([]);
   readonly loading = signal(true);
+  readonly failed = signal(false);
+  private readonly retryCount = signal(0);
 
   constructor() {
-    toObservable(this.language)
-      .pipe(
-        tap(() => {
-          this.loading.set(true);
-          this.blocks.set([]);
-        }),
-        switchMap(() => this.storefront.journalBlocks().pipe(catchError(() => of([])))),
-        takeUntilDestroyed(),
-      )
-      .subscribe((blocks) => {
-        this.blocks.set(blocks);
-        this.loading.set(false);
+    effect((cleanup) => {
+      this.language();
+      this.retryCount();
+      this.loading.set(true);
+      this.failed.set(false);
+      const request = this.storefront.journalBlocks().subscribe({
+        next: (blocks) => {
+          this.blocks.set(blocks);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.failed.set(true);
+          this.loading.set(false);
+        },
       });
+      cleanup(() => request.unsubscribe());
+    });
+  }
+
+  retry(): void {
+    this.retryCount.update((count) => count + 1);
   }
 }

@@ -36,6 +36,10 @@
     <div class="brand-grid" aria-busy="true" style="--storefront-skeleton-ratio: 1 / 1">
       <app-skeleton kind="card" [count]="8" [label]="'common.loading' | translate" />
     </div>
+  } @else if (failed()) {
+    <app-empty-state [announce]="true" [title]="'brands.loadFailed' | translate">
+      <button class="btn ghost" type="button" (click)="retry()">{{ 'errors.retry' | translate }}</button>
+    </app-empty-state>
   } @else if (brands().length === 0) {
     <app-empty-state
       [title]="'brands.emptyTitle' | translate"
@@ -58,5 +62,7 @@
       }
     </ul>
   }
-  <app-page-nav [pagination]="pagination()" [busy]="loading()" (pageChange)="page.set($event)" />
+  @if (!failed()) {
+    <app-page-nav [pagination]="pagination()" [busy]="loading()" (pageChange)="page.set($event)" />
+  }
 </div>

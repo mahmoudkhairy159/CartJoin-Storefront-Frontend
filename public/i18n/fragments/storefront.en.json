@@ -212,6 +212,10 @@
     "signInBody": "Sign in to browse the list of vendors approved by this store.",
     "emptyTitle": "No vendors found",
     "emptyBody": "Try a shorter name, or clear the search.",
+    "listLoadFailed": "Couldn’t load the vendor directory.",
+    "detailLoadFailed": "Couldn’t load this vendor.",
+    "addressesLoadFailed": "Couldn’t load this vendor’s addresses.",
+    "productsLoadFailed": "Couldn’t load this vendor’s products.",
     "approvedVendor": "Approved vendor",
     "since": "vendor since {{year}}",
     "rating": "rating",
@@ -241,6 +245,7 @@
     "signInTitle": "The labels",
     "signInBody": "The brand directory is part of your account. Sign in to browse every brand in this store.",
     "emptyTitle": "No brands here",
+    "loadFailed": "Couldn’t load the brands.",
     "emptyBody": "No labels match that letter yet."
   },
   "flash": {
@@ -305,12 +310,15 @@
     "signInBody": "FAQs are part of your account. Sign in to browse the help centre.",
     "stillStuck": "Still stuck?",
     "openTicket": "Open a ticket",
+    "categoriesLoadFailed": "Couldn’t load the help categories.",
+    "questionsLoadFailed": "Couldn’t load the questions.",
     "emptyTitle": "Nothing here yet",
     "emptyBody": "No questions have been published in this category."
   },
   "journal": {
     "heading1": "News and stories from the store",
     "heading2": "",
+    "loadFailed": "Couldn’t load the journal.",
     "fallback": {
       "glazing": {
         "title": "",

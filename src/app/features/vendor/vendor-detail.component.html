@@ -9,6 +9,13 @@
       </div>
     </div>
   </div>
+} @else if (failed()) {
+  <div class="wrap page">
+    <h1 class="display">{{ 'nav.vendors' | translate }}</h1>
+    <app-empty-state [announce]="true" [title]="'vendor.detailLoadFailed' | translate">
+      <button class="btn ghost" type="button" (click)="retry()">{{ 'errors.retry' | translate }}</button>
+    </app-empty-state>
+  </div>
 } @else if (vendor(); as v) {
   <div class="wrap">
     <nav class="crumbs" [attr.aria-label]="'designCatalog.breadcrumb' | translate">
@@ -52,10 +59,12 @@
               <dd>{{ v.rating }}</dd>
             </div>
           }
-          <div>
-            <dt>{{ 'vendor.products' | translate }}</dt>
-            <dd>{{ productsTotal() }}</dd>
-          </div>
+          @if (!productsFailed() || v.products_count != null) {
+            <div>
+              <dt>{{ 'vendor.products' | translate }}</dt>
+              <dd>{{ productsTotal() }}</dd>
+            </div>
+          }
         </dl>
       </div>
       <div class="actions">
@@ -89,10 +98,18 @@
       </div>
     </div>
 
+    @if (addressesFailed()) {
+      <app-empty-state [announce]="true" [title]="'vendor.addressesLoadFailed' | translate">
+        <button class="btn ghost" type="button" (click)="retryAddresses()">{{ 'errors.retry' | translate }}</button>
+      </app-empty-state>
+    }
+
     <section class="block">
       <div class="toolbar">
         <h2 class="display sec-title">{{ 'vendor.shelf' | translate }}</h2>
-        <span class="muted">{{ productsTotal() }} {{ 'vendor.products' | translate }}</span>
+        @if (!productsFailed() || v.products_count != null) {
+          <span class="muted">{{ productsTotal() }} {{ 'vendor.products' | translate }}</span>
+        }
       </div>
       @if (productsLoading()) {
         <div class="rail">
@@ -100,6 +117,10 @@
             <app-skeleton kind="card" />
           }
         </div>
+      } @else if (productsFailed()) {
+        <app-empty-state [announce]="true" [title]="'vendor.productsLoadFailed' | translate">
+          <button class="btn ghost" type="button" (click)="retryProducts()">{{ 'errors.retry' | translate }}</button>
+        </app-empty-state>
       } @else if (products().length === 0) {
         <app-empty-state
           [title]="'vendor.noProducts' | translate"

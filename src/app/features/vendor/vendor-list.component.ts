@@ -33,16 +33,19 @@ export class VendorListComponent {
   readonly pagination = signal<Pagination | null>(null);
   readonly total = computed(() => this.pagination()?.total ?? 0);
   readonly loading = signal(true);
+  readonly failed = signal(false);
   readonly search = signal('');
   private readonly term = toSignal(toObservable(this.search).pipe(
     map((value) => value.trim()), debounceTime(300), distinctUntilChanged(),
   ), { initialValue: '' });
   readonly page = signal(1);
+  private readonly retryCount = signal(0);
 
   constructor() {
     let previousTerm = '';
     effect((cleanup) => {
       this.preferences.language();
+      this.retryCount();
       const term = this.term();
       const page = this.page();
       if (term !== previousTerm) {
@@ -53,6 +56,7 @@ export class VendorListComponent {
         }
       }
       this.loading.set(true);
+      this.failed.set(false);
       const request = this.catalog.vendors(term || undefined, { page }).subscribe({
         next: (result) => {
           this.vendors.set(result.items);
@@ -60,6 +64,7 @@ export class VendorListComponent {
           this.loading.set(false);
         },
         error: () => {
+          this.failed.set(true);
           this.loading.set(false);
         },
       });
@@ -70,6 +75,10 @@ export class VendorListComponent {
   onSearch(event: Event): void {
     const value = (event.target as HTMLInputElement).value;
     this.search.set(value);
+  }
+
+  retry(): void {
+    this.retryCount.update((count) => count + 1);
   }
 
   logo(vendor: Vendor): string {

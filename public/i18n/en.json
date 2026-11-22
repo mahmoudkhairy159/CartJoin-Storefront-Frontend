@@ -1538,7 +1538,8 @@
     "signInTitle": "The labels",
     "signInBody": "The brand directory is part of your account. Sign in to browse every brand in this store.",
     "emptyTitle": "No brands here",
-    "emptyBody": "No labels match that letter yet."
+    "emptyBody": "No labels match that letter yet.",
+    "loadFailed": "Couldn’t load the brands."
   },
   "flash": {
     "reasons": {
@@ -1607,7 +1608,9 @@
     "stillStuck": "Still stuck?",
     "openTicket": "Open a ticket",
     "emptyTitle": "Nothing here yet",
-    "emptyBody": "No questions have been published in this category."
+    "emptyBody": "No questions have been published in this category.",
+    "categoriesLoadFailed": "Couldn’t load the help categories.",
+    "questionsLoadFailed": "Couldn’t load the questions."
   },
   "journal": {
     "title": "Journal",
@@ -1628,7 +1631,8 @@
       }
     },
     "emptyTitle": "No stories yet",
-    "emptyBody": "News and stories from the store will appear here."
+    "emptyBody": "News and stories from the store will appear here.",
+    "loadFailed": "Couldn’t load the journal."
   },
   "cms": {
     "title": "Page",
@@ -1826,7 +1830,11 @@
     "approvedHereBody": "This store has approved the vendor to list products here.",
     "shelf": "On the shelf",
     "noProducts": "No products yet",
-    "noProductsBody": "This vendor hasn’t published any products in this store yet."
+    "noProductsBody": "This vendor hasn’t published any products in this store yet.",
+    "listLoadFailed": "Couldn’t load the vendor directory.",
+    "detailLoadFailed": "Couldn’t load this vendor.",
+    "addressesLoadFailed": "Couldn’t load this vendor’s addresses.",
+    "productsLoadFailed": "Couldn’t load this vendor’s products."
   },
   "testPayment": {
     "label": "Test payment",

@@ -8,7 +8,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   selector: 'app-empty-state',
   template: `
     <div class="empty">
-      <h3 class="display">{{ title() }}</h3>
+      <h3 class="display"><span [attr.role]="announce() ? 'alert' : null">{{ title() }}</span></h3>
       @if (body(); as b) {
         <p class="muted">{{ b }}</p>
       }
@@ -46,4 +46,5 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 export class EmptyStateComponent {
   readonly title = input.required<string>();
   readonly body = input<string | null | undefined>(null);
+  readonly announce = input(false);
 }

@@ -5,6 +5,10 @@
     <div class="grid" aria-busy="true">
       <app-skeleton kind="card" [count]="3" />
     </div>
+  } @else if (failed()) {
+    <app-empty-state [announce]="true" [title]="'journal.loadFailed' | translate">
+      <button class="btn ghost" type="button" (click)="retry()">{{ 'errors.retry' | translate }}</button>
+    </app-empty-state>
   } @else if (blocks().length) {
     <div class="grid">
       @for (block of blocks(); track block.id ?? block.key) {

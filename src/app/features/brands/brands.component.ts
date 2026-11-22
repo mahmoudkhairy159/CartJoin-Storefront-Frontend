@@ -36,16 +36,20 @@ export class BrandsComponent {
   );
   readonly brands = signal<Brand[]>([]);
   readonly loading = signal(true);
+  readonly failed = signal(false);
   readonly letter = signal<string | null>(null);
   readonly page = signal(1);
   readonly pagination = signal<Pagination | null>(null);
+  private readonly retryCount = signal(0);
 
   constructor() {
     effect((cleanup) => {
+      this.retryCount();
       const letters = this.letters();
       const letter = this.letter();
       const initial = letter && letters.includes(letter) ? letter : undefined;
       this.loading.set(true);
+      this.failed.set(false);
       const request = this.catalog.brands({ page: this.page(), sort: 'name', name_initial: initial }).subscribe({
         next: (result) => {
           this.brands.set(result.items);
@@ -53,6 +57,7 @@ export class BrandsComponent {
           this.loading.set(false);
         },
         error: () => {
+          this.failed.set(true);
           this.loading.set(false);
         },
       });
@@ -63,6 +68,10 @@ export class BrandsComponent {
   pick(letter: string | null): void {
     this.letter.set(this.letter() === letter ? null : letter);
     this.page.set(1);
+  }
+
+  retry(): void {
+    this.retryCount.update((count) => count + 1);
   }
 
   /** The brand's own image only — never a product placeholder. */

@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -67,6 +68,9 @@ export class VendorDetailComponent {
   readonly loading = signal(true);
   readonly productsLoading = signal(false);
   readonly notFound = signal(false);
+  readonly failed = signal(false);
+  readonly addressesFailed = signal(false);
+  readonly productsFailed = signal(false);
 
   readonly logo = computed(() =>
     photoUrl(this.vendor()?.logo_url, 'vendors', this.vendor()?.id ?? 0),
@@ -101,6 +105,20 @@ export class VendorDetailComponent {
       .join(', ');
   }
 
+  retry(): void {
+    this.load(this.params().get('slug'));
+  }
+
+  retryProducts(): void {
+    const vendor = this.vendor();
+    if (vendor && this.request) this.loadProducts(vendor.id, this.request);
+  }
+
+  retryAddresses(): void {
+    const vendor = this.vendor();
+    if (vendor && this.request) this.loadAddresses(vendor.id, this.request);
+  }
+
   private load(slug: string | null): void {
     this.request?.unsubscribe();
     this.vendor.set(null);
@@ -109,6 +127,9 @@ export class VendorDetailComponent {
     this.productsLoading.set(false);
     this.productsTotal.set(0);
     this.notFound.set(false);
+    this.failed.set(false);
+    this.addressesFailed.set(false);
+    this.productsFailed.set(false);
 
     if (!slug) {
       this.loading.set(false);
@@ -129,35 +150,42 @@ export class VendorDetailComponent {
           }
           this.vendor.set(vendor);
           this.addresses.set(vendor.addresses ?? []);
-          this.loadSecondary(vendor, request);
+          this.productsTotal.set(vendor.products_count ?? 0);
+          // Older vendor responses can omit addresses.
+          if (vendor.addresses == null) this.loadAddresses(vendor.id, request);
+          this.loadProducts(vendor.id, request);
         },
-        error: () => {
+        error: (error: unknown) => {
+          const missing = error instanceof HttpErrorResponse && error.status === 404;
+          this.notFound.set(missing);
+          this.failed.set(!missing);
           this.loading.set(false);
-          this.notFound.set(true);
         },
       }));
   }
 
-  private loadSecondary(vendor: Vendor, request: Subscription): void {
+  private loadAddresses(vendorId: number, request: Subscription): void {
+    this.addressesFailed.set(false);
+    request.add(this.catalog.vendorAddresses(vendorId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (addresses) => this.addresses.set(addresses),
+      error: () => this.addressesFailed.set(true),
+    }));
+  }
+
+  private loadProducts(vendorId: number, request: Subscription): void {
     this.productsLoading.set(true);
-    this.productsTotal.set(vendor.products_count ?? 0);
-
-    // The vendor detail normally includes its addresses. Older responses can omit them.
-    if (vendor.addresses == null) {
-      request.add(this.catalog.vendorAddresses(vendor.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: (addresses) => this.addresses.set(addresses),
-        error: () => undefined,
-      }));
-    }
-
-    request.add(this.catalog.products({ vendorId: vendor.id, per_page: 24 })
+    this.productsFailed.set(false);
+    request.add(this.catalog.products({ vendorId, per_page: 24 })
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: (products) => {
           this.products.set(products.items);
           this.productsTotal.set(products.pagination.total);
           this.productsLoading.set(false);
         },
-        error: () => this.productsLoading.set(false),
+        error: () => {
+          this.productsFailed.set(true);
+          this.productsLoading.set(false);
+        },
       }));
   }
 }

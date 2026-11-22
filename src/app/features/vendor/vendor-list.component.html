@@ -9,7 +9,7 @@
       <h1 class="display">
         {{ 'vendor.listTitle1' | translate }} {{ 'vendor.listTitle2' | translate }}
       </h1>
-      @if (!loading() || vendors().length) {
+      @if (!failed() && (!loading() || vendors().length)) {
         <p class="muted count">{{ 'vendor.approvedCount' | translate: { count: total() } }}</p>
       }
     </div>
@@ -28,6 +28,10 @@
 
   @if (loading() && !vendors().length) {
     <app-skeleton kind="table-row" [columns]="3" [count]="5" [label]="'common.loading' | translate" />
+  } @else if (failed()) {
+    <app-empty-state [announce]="true" [title]="'vendor.listLoadFailed' | translate">
+      <button class="btn ghost" type="button" (click)="retry()">{{ 'errors.retry' | translate }}</button>
+    </app-empty-state>
   } @else if (vendors().length === 0) {
     <app-empty-state
       [title]="'vendor.emptyTitle' | translate"
@@ -65,5 +69,7 @@
       }
     </ul>
   }
-  <app-page-nav [pagination]="pagination()" [busy]="loading()" (pageChange)="page.set($event)" />
+  @if (!failed()) {
+    <app-page-nav [pagination]="pagination()" [busy]="loading()" (pageChange)="page.set($event)" />
+  }
 </div>
