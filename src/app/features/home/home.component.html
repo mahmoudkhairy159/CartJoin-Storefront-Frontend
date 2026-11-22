@@ -333,28 +333,55 @@
             <app-icon name="arrow-right" />
           </a>
         </div>
-        <ul class="brands">
-          @for (brand of wallBrands(); track brand.id) {
+        <!-- Desktop: a numbered index of names beside a stage that shows the pointed-at
+             brand's logo at full size. Below 1024px the stage is hidden and every
+             row is its own logo plate. -->
+        <div class="brand-index">
+          <div class="brand-stage" aria-hidden="true">
+            @for (brand of wallBrands(); track brand.id) {
+              @let staged = brand.image_url && !brokenBrandLogos().has(brand.id) ? brand.image_url : null;
+              <span class="brand-stage-item" [class.on]="brand.id === stagedBrandId()" [class.mono]="!staged">
+                @if (staged) {
+                  <img appImage [src]="staged" alt="" width="480" height="360" (error)="markBrokenBrandLogo(brand.id)" />
+                } @else {
+                  <span>{{ initials(brand.name) }}</span>
+                }
+              </span>
+            }
+          </div>
+        <ol class="brands">
+          @for (brand of wallBrands(); track brand.id; let i = $index) {
             <li>
-              <a class="brand card" routerLink="/shop" [queryParams]="{ brandId: brand.id }">
-                <span class="av">
-                  @if (brand.image_url && !brokenBrandLogos().has(brand.id)) {
+              @let logo = brand.image_url && !brokenBrandLogos().has(brand.id) ? brand.image_url : null;
+              <a
+                class="brand"
+                routerLink="/shop"
+                [queryParams]="{ brandId: brand.id }"
+                [class.on]="brand.id === stagedBrandId()"
+                (mouseenter)="stagedBrand.set(brand.id)"
+                (focus)="stagedBrand.set(brand.id)"
+              >
+                <span class="brand-no" aria-hidden="true">{{ i < 9 ? '0' : '' }}{{ i + 1 }}</span>
+                <span class="brand-logo" [class.mono]="!logo">
+                  @if (logo) {
                     <img appImage
-                      [src]="brand.image_url"
+                      [src]="logo"
                       alt=""
-                      width="48"
-                      height="48"
+                      width="192"
+                      height="192"
                       (error)="markBrokenBrandLogo(brand.id)"
                     />
                   } @else {
-                    <span class="media-fallback"><app-icon name="image" /></span>
+                    <span aria-hidden="true">{{ initials(brand.name) }}</span>
                   }
                 </span>
                 <span class="nm"><bdi [attr.title]="brand.name">{{ brand.name }}</bdi></span>
+                <app-icon class="brand-go" name="arrow-right" />
               </a>
             </li>
           }
-        </ul>
+        </ol>
+        </div>
       </section>
     }
 

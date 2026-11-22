@@ -288,6 +288,13 @@ export class HomeComponent {
    */
   readonly wallBrands = signal<Brand[]>([]);
   readonly brokenBrandLogos = signal<ReadonlySet<number>>(new Set());
+  /** The brand whose logo fills the stage: the last one pointed at, else the first. */
+  readonly stagedBrand = signal<number | null>(null);
+  readonly stagedBrandId = computed(() => {
+    const brands = this.wallBrands();
+    const staged = this.stagedBrand();
+    return brands.some((brand) => brand.id === staged) ? staged : (brands[0]?.id ?? null);
+  });
 
   readonly departments = computed<Department[]>(() => {
     // Live catalogue categories only — an empty catalogue hides the section.
@@ -464,6 +471,9 @@ export class HomeComponent {
       this.railAtEnd.set(remaining < 4);
     });
   }
+
+  /** Brands without a usable logo show their initials, like vendors. */
+  protected readonly initials = vendorInitials;
 
   markBrokenBrandLogo(id: number): void {
     this.brokenBrandLogos.update((ids) => new Set(ids).add(id));

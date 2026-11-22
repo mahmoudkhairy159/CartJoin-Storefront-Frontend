@@ -19,7 +19,9 @@
   overflow: hidden;
   background: var(--sunken);
   border: 1px solid var(--frame-edge, var(--border));
-  transition: border-color var(--dur-fast) var(--ease);
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    transform var(--dur-base) var(--ease);
 
   &:has(.quick) {
     --photo-preview-bottom: calc(var(--cj-size-touch) + var(--cj-space-4));
@@ -249,6 +251,18 @@ app-photo {
 @media (hover: hover) and (pointer: fine) {
   .pcard:hover .media {
     border-color: var(--control);
+  }
+
+  /* The frame lifts 2px while its photograph zooms inside it; the heart
+     answers the pointer on its own. */
+  @media (prefers-reduced-motion: no-preference) {
+    .pcard:hover .media {
+      transform: translateY(-2px);
+    }
+
+    .wish:hover:not(:disabled) {
+      transform: scale(1.06);
+    }
   }
 
   .quick {

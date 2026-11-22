@@ -140,20 +140,6 @@ section[data-home-section='departments'] > .sec-head {
   }
 }
 
-/* Section links: the arrow nudges 2px along the reading direction on hover. */
-.more.link app-icon {
-  --nudge: 2px;
-  transition: translate var(--dur-fast) var(--ease);
-}
-
-:host-context(html[dir='rtl']) .more.link app-icon {
-  --nudge: -2px;
-}
-
-.more.link:is(:hover, :focus-visible) app-icon {
-  translate: var(--nudge) 0;
-}
-
 .sec-actions {
   display: flex;
   align-items: center;
@@ -206,8 +192,16 @@ section[data-home-section='departments'] > .sec-head {
   border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--ink);
-  transition: border-color var(--dur-fast) var(--ease);
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    transform var(--dur-base) var(--ease);
   overflow: hidden;
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    &:hover {
+      transform: translateY(-2px);
+    }
+  }
 
   &:not(:has(.department-visual)) {
     justify-content: center;
@@ -397,10 +391,17 @@ section[data-home-section='departments'] > .sec-head {
   color: var(--ink);
   transition:
     background-color var(--dur-fast) var(--ease),
-    border-color var(--dur-fast) var(--ease);
+    border-color var(--dur-fast) var(--ease),
+    transform var(--dur-base) var(--ease);
 
   &:hover {
     background: var(--sunken);
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    &:hover {
+      transform: translateY(-2px);
+    }
   }
   &:focus-visible {
     outline: 2px solid var(--focus);
@@ -461,33 +462,209 @@ section[data-home-section='departments'] > .sec-head {
   font: 600 var(--cj-text-lg) / 1 var(--font-body);
   letter-spacing: 0;
 }
-/* Brand wall: same card + media cell as vendors, compact. */
+/* Brand wall: the Brands page tile. A square logo plate with the name under
+   it; a brand without a usable logo shows its initials like a vendor does. */
 .brands {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--cj-space-3);
+  gap: var(--cj-space-6) var(--cj-space-4);
+}
+.brand-stage,
+.brand-no,
+.brand-go {
+  display: none;
+}
+
+/* Desktop: the names become a numbered index and one large stage shows the
+   logo of the brand being pointed at. */
+@media (min-width: 1024px) {
+  .brand-index {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--cj-space-12);
+    align-items: start;
+  }
+
+  .brand-stage {
+    display: block;
+    position: relative;
+    aspect-ratio: 4 / 3;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    overflow: hidden;
+  }
+
+  .brand-stage-item {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    opacity: 0;
+    transform: scale(0.96);
+    transition:
+      opacity var(--dur-base) var(--ease),
+      transform var(--dur-slow) var(--ease);
+
+    &.on {
+      opacity: 1;
+      transform: none;
+    }
+
+    img {
+      position: absolute;
+      inset: 10%;
+      inline-size: 80%;
+      block-size: 80%;
+      object-fit: contain;
+    }
+
+    &.mono {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font: 500 4.5rem / 1 var(--font-display);
+      letter-spacing: 0;
+    }
+  }
+
+  /* Scoped under .brand-index so these win over the base plate-tile rules. */
+  .brand-index .brands {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0 var(--cj-space-8);
+    border-block-start: 1px solid var(--hairline);
+
+    /* A long list splits into two columns so it stays near the stage's height. */
+    &:has(li:nth-child(7)) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .brand-index .brand {
+    --shift: var(--cj-space-1);
+    flex-direction: row;
+    align-items: center;
+    gap: var(--cj-space-4);
+    min-block-size: 60px;
+    padding-block: var(--cj-space-3);
+    border-block-end: 1px solid var(--hairline);
+    transition: border-color var(--dur-fast) var(--ease);
+
+    .brand-logo {
+      display: none;
+    }
+
+    .brand-no {
+      display: block;
+      flex: none;
+      inline-size: 2ch;
+      font: 400 var(--cj-text-sm) / 1 var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      transition: color var(--dur-fast) var(--ease);
+    }
+
+    .nm {
+      flex: 1 1 0;
+      font: 500 var(--cj-text-xl) / 1.3 var(--font-display);
+      transition:
+        color var(--dur-fast) var(--ease),
+        translate var(--dur-base) var(--ease);
+    }
+
+    .brand-go {
+      display: block;
+      flex: none;
+      color: var(--accent-text);
+      opacity: 0;
+      translate: calc(var(--shift) * -2) 0;
+      transition:
+        opacity var(--dur-fast) var(--ease),
+        translate var(--dur-base) var(--ease);
+    }
+
+    &:is(:hover, :focus-visible, .on) {
+      border-block-end-color: var(--accent-text);
+
+      .brand-no,
+      .nm {
+        color: var(--accent-text);
+      }
+
+      .nm {
+        translate: var(--shift) 0;
+        text-decoration: none;
+      }
+
+      .brand-go {
+        opacity: 1;
+        translate: 0 0;
+      }
+    }
+  }
+
+  :host-context(html[dir='rtl']) .brand-index .brand {
+    --shift: calc(var(--cj-space-1) * -1);
+  }
 }
 .brand {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: var(--cj-space-3);
-  min-height: var(--cj-size-touch);
-  padding: var(--cj-space-3) var(--cj-space-4);
-  height: 100%;
   color: var(--ink);
+  text-decoration: none;
+
+  .nm {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+  }
+
+  &:is(:hover, :focus-visible) {
+    .brand-logo {
+      background: var(--accent-wash);
+      border-color: var(--frame-edge, var(--border));
+    }
+
+    .nm {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    &:hover .brand-logo {
+      transform: translateY(-2px);
+    }
+  }
+}
+.brand-logo {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
   transition:
+    background-color var(--dur-fast) var(--ease),
     border-color var(--dur-fast) var(--ease),
     transform var(--dur-fast) var(--ease);
-  &:hover {
-    border-color: var(--border);
-    transform: translateY(-2px);
-  }
-  .av img {
+
+  img {
+    inline-size: 100%;
+    block-size: 100%;
+    padding: 12%;
     object-fit: contain;
-    background: var(--surface);
+  }
+
+  &.mono {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font: 500 2rem / 1 var(--font-display);
+    letter-spacing: 0;
   }
 }
 .av {
@@ -605,7 +782,7 @@ section[data-home-section='departments'] > .sec-head {
     gap: var(--cj-space-5);
   }
   .brands {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .block:not(.editorial) {
     padding-block-start: var(--cj-space-12);
