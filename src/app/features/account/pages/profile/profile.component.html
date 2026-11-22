@@ -28,13 +28,12 @@
         <label for="pf-phone">{{ 'checkout.phone' | translate }}</label>
         <input
           id="pf-phone"
-          formControlName="phone"
+          readonly
           dir="ltr"
           inputmode="tel"
           autocomplete="tel"
-          [placeholder]="maskPhone(customer()?.phone)"
+          [value]="maskPhone(customer()?.phone)"
         />
-        <app-field-error [control]="details.controls.phone" />
       </div>
       <div class="field">
         <label for="pf-lang">{{ 'nav.language' | translate }}</label>
@@ -158,6 +157,60 @@
   }
 </section>
 
+<!-- Sign-in contact -->
+<section class="co-sec">
+  <h2>{{ 'account.changeContact' | translate }}</h2>
+  <form [formGroup]="contactChange" (ngSubmit)="submitContactChange()" novalidate>
+    <div class="f2">
+      <div class="field">
+        <label for="pf-contact-method">{{ 'account.contactMethod' | translate }}</label>
+        <select #contactMethod id="pf-contact-method" [value]="contactChange.controls.channel.value"
+          [disabled]="!!contactChallenge() || changingContact()"
+          (change)="contactChange.controls.channel.setValue(contactMethod.value === 'email' ? 'email' : 'phone')">
+          <option value="phone">{{ 'checkout.phone' | translate }}</option>
+          <option value="email">{{ 'account.newEmail' | translate }}</option>
+        </select>
+      </div>
+      @if (contactChange.controls.channel.value === 'email') {
+        <div class="field">
+          <label for="pf-new-email">{{ 'account.newEmail' | translate }}</label>
+          <input id="pf-new-email" formControlName="email" type="email" dir="ltr"
+            autocomplete="email" [readOnly]="!!contactChallenge() || changingContact()" />
+          <app-field-error [control]="contactChange.controls.email" />
+        </div>
+      } @else {
+        <div class="field">
+          <label for="pf-new-phone">{{ 'account.newPhone' | translate }}</label>
+          <input id="pf-new-phone" formControlName="phone" type="tel" dir="ltr"
+            autocomplete="tel" [readOnly]="!!contactChallenge() || changingContact()" />
+          <app-field-error [control]="contactChange.controls.phone" />
+        </div>
+      }
+      <div class="field">
+        <label for="pf-phone-password">{{ 'account.currentPassword' | translate }}</label>
+        <input id="pf-phone-password" formControlName="current_password" type="password" autocomplete="current-password" />
+        <app-field-error [control]="contactChange.controls.current_password" />
+      </div>
+      @if (contactChallenge()) {
+        <div class="field">
+          <label for="pf-phone-code">{{ 'account.phoneCode' | translate }}</label>
+          <input id="pf-phone-code" formControlName="code" dir="ltr" inputmode="numeric"
+            autocomplete="one-time-code" maxlength="6" />
+          <app-field-error [control]="contactChange.controls.code" />
+        </div>
+      }
+    </div>
+    <button class="btn ghost sm" type="submit" [disabled]="changingContact()">
+      {{ (contactChallenge() ? 'account.changeContact' : 'account.requestPhoneCode') | translate }}
+    </button>
+    @if (contactChallenge()) {
+      <button class="btn ghost sm" type="button" [disabled]="changingContact()" (click)="resetContactChange()">
+        {{ 'common.cancel' | translate }}
+      </button>
+    }
+  </form>
+</section>
+
 <!-- Password -->
 <section class="co-sec">
   <h2>
@@ -213,22 +266,32 @@
   }
 </section>
 
-<!-- Danger zone -->
+<app-customer-sessions />
+<app-customer-data-export />
+<app-customer-account-links />
 <section class="co-sec danger">
   <h2>
     <span><app-icon name="triangle-alert" /></span> {{ 'account.dangerZone' | translate }}
   </h2>
+  <button type="button" class="btn ghost sm" [disabled]="revokingSessions()" (click)="logoutEverywhere()">
+    {{ 'account.signOutEverywhere' | translate }}
+  </button>
   <p class="muted small">{{ 'account.deleteAccountBody' | translate }}</p>
   <div class="actions">
     @if (confirmingDelete()) {
-      <button type="button" class="btn ghost sm" (click)="confirmingDelete.set(false)">
+      <label class="field">
+        {{ 'account.currentPassword' | translate }}
+        <input type="password" autocomplete="current-password" [value]="closurePassword()"
+          maxlength="128" [disabled]="deleting()" (input)="closurePassword.set($any($event.target).value)" />
+      </label>
+      <button type="button" class="btn ghost sm" [disabled]="deleting()" (click)="cancelClosure()">
         {{ 'common.cancel' | translate }}
       </button>
       <button
         type="button"
         class="btn sm danger"
         (click)="deleteAccount()"
-        [disabled]="deleting()"
+        [disabled]="deleting() || !closurePassword()"
       >
         {{ (deleting() ? 'account.deleting' : 'account.confirmDelete') | translate }}
       </button>

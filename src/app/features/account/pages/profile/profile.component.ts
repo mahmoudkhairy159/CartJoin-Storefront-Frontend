@@ -12,11 +12,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { finalize } from 'rxjs';
+import { finalize, Observable } from 'rxjs';
 
 import { AccountApi } from '@core/api/account.api';
 import { AuthService } from '@core/auth/auth.service';
 import { SessionStore } from '@core/auth/session.store';
+import { CustomerSessionsComponent } from './customer-sessions.component';
+import { CustomerDataExportComponent } from './customer-data-export.component';
+import { CustomerAccountLinksComponent } from './customer-account-links.component';
 import { mapLaravelErrorsToForm } from '@core/forms/laravel-errors';
 import { AppLanguage, I18nService } from '@core/i18n/i18n.service';
 import { ToastService } from '@core/notifications/toast.service';
@@ -43,6 +46,9 @@ import { IconComponent } from '@shared/icons';
 @Component({
   selector: 'app-account-profile',
   imports: [
+    CustomerSessionsComponent,
+    CustomerDataExportComponent,
+    CustomerAccountLinksComponent,
     PhotoComponent,
     MarketingConsentComponent,
     ReactiveFormsModule,
@@ -77,7 +83,6 @@ export class ProfileComponent {
   /* ---------- details ---------- */
   readonly details = this.fb.group({
     name: [this.customer()?.name ?? '', [Validators.required, Validators.minLength(2)]],
-    phone: [this.customer()?.phone ?? ''],
     language: [(this.customer()?.language ?? this.i18n.language()) as AppLanguage],
     currency_id: [this.customer()?.currency_id ?? this.prefs.currencyId() ?? null] as [
       number | null,
@@ -110,10 +115,21 @@ export class ProfileComponent {
     { validators: [passwordsMatch] },
   );
   readonly savingPassword = signal(false);
+  readonly contactChange = this.fb.group({
+    channel: this.fb.control<'phone' | 'email'>('phone'),
+    phone: ['', [Validators.required, Validators.maxLength(30)]],
+    email: ['', [Validators.required, Validators.email, Validators.maxLength(255)]],
+    current_password: ['', [Validators.required, Validators.maxLength(128)]],
+    code: ['', [Validators.pattern(/^\d{6}$/)]],
+  });
+  readonly contactChallenge = signal<string | null>(null);
+  readonly changingContact = signal(false);
 
   /* ---------- delete ---------- */
   readonly confirmingDelete = signal(false);
+  readonly closurePassword = signal('');
   readonly deleting = signal(false);
+  readonly revokingSessions = signal(false);
 
   constructor() {
     this.loadAddresses();
@@ -130,7 +146,7 @@ export class ProfileComponent {
     const value = this.details.getRawValue();
     this.savingDetails.set(true);
     this.api
-      .updateProfile({ name: value.name.trim(), phone: value.phone.trim() || null })
+      .updateProfile({ name: value.name.trim() })
       .pipe(
         finalize(() => this.savingDetails.set(false)),
         takeUntilDestroyed(this.destroyRef),
@@ -319,29 +335,94 @@ export class ProfileComponent {
       });
   }
 
+  submitContactChange(): void {
+    const challenge = this.contactChallenge();
+    const fields = this.contactChange.controls;
+    const channel = fields.channel.value;
+    if (this.changingContact() || fields.current_password.invalid
+      || (challenge ? fields.code.invalid || !fields.code.value : fields[channel].invalid)) {
+      touchAll(this.contactChange);
+      return;
+    }
+    this.changingContact.set(true);
+    const { current_password, code } = this.contactChange.getRawValue();
+    const request: Observable<{ challenge_id: string } | void> = challenge
+      ? this.api.confirmContactChange(channel, challenge, code, current_password)
+      : this.api.requestContactChange(channel, fields[channel].value.trim(), current_password);
+    request.pipe(finalize(() => this.changingContact.set(false)), takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (response) => {
+        if (challenge) {
+          this.contactChange.reset();
+          this.session.clear();
+          this.toast.show('account.contactChanged', { tone: 'success' });
+          void this.router.navigate(['/auth/sign-in']);
+        } else if (response && 'challenge_id' in response) {
+          this.contactChallenge.set(response.challenge_id);
+          fields.current_password.reset();
+          this.toast.show('account.contactCodeRequested');
+        }
+      },
+      error: (error: unknown) => {
+        const unmapped = mapLaravelErrorsToForm(error, this.contactChange);
+        if (unmapped[0]) {
+          this.toast.show(unmapped[0], { translate: false, tone: 'danger' });
+        }
+      },
+    });
+  }
+
+  resetContactChange(): void {
+    this.contactChallenge.set(null);
+    this.contactChange.reset();
+  }
+
   /* ---------- delete account ---------- */
   deleteAccount(): void {
     if (!this.confirmingDelete()) {
       this.confirmingDelete.set(true);
       return;
     }
-    if (this.deleting()) {
+    if (this.deleting() || !this.closurePassword()) {
       return;
     }
     this.deleting.set(true);
     this.api
-      .deleteAccount()
+      .deleteAccount(this.closurePassword())
       .pipe(
         finalize(() => this.deleting.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
         next: () => {
+          this.cancelClosure();
           this.session.clear();
           this.toast.show('account.accountDeleted');
           void this.router.navigate(['/']);
         },
-        error: () => this.confirmingDelete.set(false),
+        error: () => {
+          this.closurePassword.set('');
+          this.toast.show('account.accountCloseFailed', { tone: 'danger' });
+        },
+      });
+  }
+
+  cancelClosure(): void {
+    this.confirmingDelete.set(false);
+    this.closurePassword.set('');
+  }
+
+  logoutEverywhere(): void {
+    if (this.revokingSessions()) return;
+    this.revokingSessions.set(true);
+    this.api.logoutEverywhere()
+      .pipe(finalize(() => this.revokingSessions.set(false)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.session.clear();
+          this.toast.show('account.signedOutEverywhere');
+          void this.router.navigate(['/']);
+        },
+        error: () => this.toast.show('account.signOutEverywhereFailed', { tone: 'danger' }),
       });
   }
 

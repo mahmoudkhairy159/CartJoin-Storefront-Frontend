@@ -127,8 +127,8 @@ export class VerifyCodeComponent implements OnDestroy {
           void this.router.navigate(['/auth/reset']);
         },
         error: (err: unknown) => {
-          const message = (err as { error?: { message?: string } } | null)?.error?.message;
-          this.error.set(message || 'auth.codeInvalid');
+          const response = err as { status?: number; error?: { message?: string } } | null;
+          this.error.set(response?.status === 429 ? 'auth.tooManyAttempts' : response?.error?.message || 'auth.codeInvalid');
           this.digits.set(Array.from({ length: RESET_CODE_LENGTH }, () => ''));
           this.boxes().forEach((box) => (box.nativeElement.value = ''));
           this.focus(0);
@@ -141,6 +141,7 @@ export class VerifyCodeComponent implements OnDestroy {
       return;
     }
     this.resending.set(true);
+    this.error.set(null);
     this.auth
       .resendCode({ identity: this.flow.identity() })
       .pipe(
@@ -152,7 +153,11 @@ export class VerifyCodeComponent implements OnDestroy {
           this.toast.show('auth.codeResent');
           this.startCooldown();
         },
-        error: () => undefined,
+        error: (error: unknown) => {
+          const status = (error as { status?: number } | null)?.status;
+          this.error.set(status === 429 ? 'auth.tooManyAttempts' : 'auth.codeDeliveryUnavailable');
+          if (status === 429) this.startCooldown();
+        },
       });
   }
 

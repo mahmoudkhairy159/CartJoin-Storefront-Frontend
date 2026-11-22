@@ -489,7 +489,7 @@
                 @for (response of review.responses ?? []; track $index) {
                   <div class="resp">
                     <b
-                      ><bdi>{{ response.author_name ?? p.vendor?.name }}</bdi> ·
+                      ><bdi>{{ (response.kind === 'seller' ? 'product.sellerReply' : 'product.storeReply') | translate }}</bdi> ·
                       {{
                         (response.is_official ? 'product.officialResponse' : 'product.response')
                           | translate
@@ -517,6 +517,25 @@
                     }})
                   </button>
                 </div>
+                @if (isAuthenticated()) {
+                  @if (reportedIds().has(review.id)) {
+                    <p class="muted">{{ 'product.reportSent' | translate }}</p>
+                  } @else {
+                    <details>
+                      <summary>{{ 'product.reportReview' | translate }}</summary>
+                      <label>
+                        {{ 'product.reportReason' | translate }}
+                        <select #reportReason>
+                          @for (reason of reportReasons; track reason) {
+                            <option [value]="$index + 1">{{ reason | translate }}</option>
+                          }
+                        </select>
+                      </label>
+                      <button type="button" class="btn sm ghost" [disabled]="reportingId() !== null"
+                        (click)="reportReview(review, reportReason.value)">{{ 'product.reportReview' | translate }}</button>
+                    </details>
+                  }
+                }
               </div>
             </div>
           } @empty {

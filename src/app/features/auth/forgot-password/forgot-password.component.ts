@@ -48,6 +48,14 @@ export class ForgotPasswordComponent {
   readonly submitting = signal(false);
   readonly formError = signal<string | null>(null);
 
+  useExistingCode(): void {
+    const identity = this.form.getRawValue().identity.trim();
+    if (this.submitting() || this.form.invalid || !identity) return;
+
+    this.flow.start(identity);
+    void this.router.navigate(['/auth/verify']);
+  }
+
   submit(): void {
     if (this.submitting()) {
       return;
@@ -72,6 +80,11 @@ export class ForgotPasswordComponent {
           void this.router.navigate(['/auth/verify']);
         },
         error: (error: unknown) => {
+          const status = (error as { status?: number } | null)?.status;
+          if (status === 429 || status === 503) {
+            this.formError.set(status === 429 ? 'auth.tooManyAttempts' : 'auth.codeDeliveryUnavailable');
+            return;
+          }
           const unmapped = mapLaravelErrorsToForm(error, this.form);
           this.formError.set(unmapped[0] ?? null);
         },

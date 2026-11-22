@@ -73,6 +73,10 @@
       }
       <a class="btn ghost" routerLink="/shop">{{ 'cart.continueShopping' | translate }}</a>
     </div>
-    @if (!session.isAuthenticated() && invoice()) { <app-guest-account /> }
+    @if (!session.isAuthenticated()) {
+      @if (invoice(); as guestInvoice) {
+        <app-guest-account [invoiceId]="guestInvoice.id" />
+      }
+    }
   }
 </div>

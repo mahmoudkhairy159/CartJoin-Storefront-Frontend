@@ -1,11 +1,12 @@
-import { Component, ChangeDetectionStrategy, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
-import { ShoppingMeasurementStore } from '@core/measurement/shopping-measurement.store';
-import { ApiClient } from '@core/api/api-client.service';
 import { GuestShoppingAccess } from '@core/api/guest-shopping-access.service';
+import { ShoppingMeasurementStore } from '@core/measurement/shopping-measurement.store';
+import { GuestAccountApi } from './guest-account.api';
 
 @Component({
   selector: 'app-guest-account',
@@ -18,6 +19,9 @@ import { GuestShoppingAccess } from '@core/api/guest-shopping-access.service';
       <p>{{ 'guest.claimExplanation' | translate }}</p>
       @if (done()) {
         <p role="status">{{ 'guest.claimed' | translate }}</p>
+        @if (guestAccessRetained()) {
+          <p>{{ 'guest.receiptsRetained' | translate }}</p>
+        }
         <a class="btn" routerLink="/auth/sign-in">{{ 'guest.signInPhone' | translate }}</a>
       } @else if (!sent()) {
         <button class="btn ghost" type="button" (click)="requestCode()" [disabled]="busy()">{{ 'guest.sendCode' | translate }}</button>
@@ -43,6 +47,7 @@ import { GuestShoppingAccess } from '@core/api/guest-shopping-access.service';
               type="password"
               autocomplete="new-password"
               minlength="10"
+              maxlength="128"
               aria-describedby="guest-claim-password-hint"
               [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
             />
@@ -50,6 +55,9 @@ import { GuestShoppingAccess } from '@core/api/guest-shopping-access.service';
           </div>
           <button class="btn" [disabled]="busy() || form.invalid">{{ 'guest.savePurchases' | translate }}</button>
         </form>
+        <button class="btn ghost" type="button" (click)="requestCode()" [disabled]="busy()">
+          {{ 'guest.resendCode' | translate }}
+        </button>
       }
       @if (error()) { <p class="app-field-error" role="alert">{{ error() }}</p> }
     </section>
@@ -75,33 +83,69 @@ import { GuestShoppingAccess } from '@core/api/guest-shopping-access.service';
   `,
 })
 export class GuestAccountComponent {
-  private readonly api = inject(ApiClient);
+  private readonly api = inject(GuestAccountApi);
   private readonly measurement = inject(ShoppingMeasurementStore);
   private readonly access = inject(GuestShoppingAccess);
+  private readonly translate = inject(TranslateService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly invoiceId = input.required<number>();
   readonly busy = signal(false);
   readonly sent = signal(false);
   readonly done = signal(false);
+  readonly guestAccessRetained = signal(false);
   readonly error = signal('');
   readonly form = new FormGroup({
-    code: new FormControl('', {nonNullable:true, validators:[Validators.required, Validators.pattern(/^\d{6}$/)]}),
-    password: new FormControl('', {nonNullable:true, validators:[Validators.minLength(10)]}),
+    code: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.pattern(/^\d{6}$/)],
+    }),
+    password: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.minLength(10), Validators.maxLength(128)],
+    }),
   });
 
   requestCode(): void {
     if (this.busy()) return;
-    this.busy.set(true); this.error.set('');
-    this.api.post('guest/claim/request', {}).pipe(finalize(() => this.busy.set(false))).subscribe({
-      next: () => this.sent.set(true), error: (error) => this.error.set(error.error?.message || 'Verification unavailable.'),
-    });
+    this.busy.set(true);
+    this.error.set('');
+    this.api.requestCode(this.invoiceId())
+      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.busy.set(false)))
+      .subscribe({
+        next: () => {
+          this.form.controls.code.reset();
+          this.sent.set(true);
+        },
+        error: (error) => this.error.set(error.error?.message || this.translate.instant('guest.codeUnavailable')),
+      });
   }
 
   claim(): void {
     if (this.form.invalid || this.busy()) return;
-    const {code, password} = this.form.getRawValue();
-    this.busy.set(true); this.error.set('');
-    this.api.post('guest/claim', {code, password: password || undefined, password_confirmation: password || undefined}, {headers:this.measurement.headers()}).pipe(finalize(() => this.busy.set(false))).subscribe({
-      next: () => { this.done.set(true); this.measurement.completeClaim(); this.access.clear(); },
-      error: (error) => this.error.set(Object.values(error.error?.errors || {}).flat().join(' ') || error.error?.message || 'Verification failed.'),
-    });
+    const { code, password } = this.form.getRawValue();
+    this.busy.set(true);
+    this.error.set('');
+    this.api.claim(this.invoiceId(), code, password)
+      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.busy.set(false)))
+      .subscribe({
+        next: (result) => {
+          if (result?.claimed !== true) {
+            this.error.set(this.translate.instant('guest.claimFailed'));
+            return;
+          }
+          this.guestAccessRetained.set(result.guest_access_retained === true);
+          this.done.set(true);
+          if (result.guest_access_retained === false) {
+            this.measurement.completeClaim();
+            this.access.clear();
+          }
+        },
+        error: (error) => this.error.set(
+          Object.values(error.error?.errors || {}).flat().join(' ')
+          || error.error?.message
+          || this.translate.instant('guest.claimFailed'),
+        ),
+      });
   }
 }

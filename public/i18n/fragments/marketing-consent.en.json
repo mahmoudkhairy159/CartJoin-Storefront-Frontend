@@ -9,6 +9,7 @@
     "cart_recoveryHelp": "Optional reminders about products you leave in your cart at this store.",
     "email": "Email",
     "sms": "SMS",
+    "in_app": "Storefront inbox",
     "transactional": "You can withdraw permission at any time. Essential messages about orders, payments and account security continue independently. Choosing a channel does not guarantee delivery; reminders are currently being prepared in a test environment.",
     "loading": "Loading your choices…",
     "loadFailed": "We couldn’t load your preferences. Your permissions haven’t changed.",
@@ -17,6 +18,6 @@
     "saved": "Your choice has been saved for this store.",
     "saveFailed": "We couldn’t save your preference. Try again.",
     "purchase_feedback": "Purchase feedback",
-    "purchase_feedbackHelp": "Optional requests to review products you bought from this store. This permission is separate from offers and cart reminders. External reminders currently use a guarded SMS test adapter; choosing email does not activate email delivery."
+    "purchase_feedbackHelp": "Optional requests to review products you bought from this store. Inbox invitations appear in your Storefront notifications when available. This permission is separate from offers and cart reminders."
   }
 }

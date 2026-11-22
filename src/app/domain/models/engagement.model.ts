@@ -3,7 +3,8 @@ import type { ImageSource } from '@cartjoin/dashboard-core/image';
 /* ---------- Reviews & Q&A ---------- */
 export interface ReviewResponse {
   body: string;
-  is_official: boolean;
+  is_official?: boolean;
+  kind?: 'seller' | 'store';
   author_name?: string;
   created_at: string;
 }
@@ -11,12 +12,16 @@ export interface ReviewResponse {
 export interface ReviewImage {
   id?: number;
   url?: string | null;
-  path?: string | null;
   variants?: ImageSource[];
 }
 
 export interface Review {
   id: number;
+  product_id?: number;
+  product_name?: string | null;
+  status_label?: string;
+  status?: number;
+  revision?: number;
   rating: number;
   title?: string | null;
   body: string;
@@ -26,6 +31,12 @@ export interface Review {
   author_name?: string;
   created_at: string;
   responses?: ReviewResponse[];
+}
+
+export interface EligibleReviewItem {
+  id: number;
+  product_id: number;
+  product_name: string;
 }
 
 export interface ReviewPayload {

@@ -1,6 +1,8 @@
 import { isPlatformBrowser } from '@angular/common';
 import {
   Injectable,
+  DestroyRef,
+  DOCUMENT,
   PLATFORM_ID,
   Signal,
   computed,
@@ -19,6 +21,7 @@ import { TenantService } from '@core/tenant/tenant.service';
 import { BuyerDisplayQuote } from '@domain/models/catalog.model';
 
 const MAX_BATCH_SIZE = 50;
+const QUOTE_REFRESH_INTERVAL_MS = 60_000;
 
 interface QuoteWatchOptions {
   quantity?: Signal<number>;
@@ -42,6 +45,7 @@ export class BuyerPriceService {
   private readonly tenant = inject(TenantService);
   private readonly cart = inject(CartStore);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly refresh = signal(0);
   private readonly displayCurrency = computed(() => this.preferences.currencyId());
   private readonly payableCurrency = computed(
     () => this.cart.cart()?.currency_id ?? this.cart.cart()?.currency,
@@ -54,6 +58,31 @@ export class BuyerPriceService {
   }));
   private queued: QueuedQuote[] = [];
 
+  constructor() {
+    const document = inject(DOCUMENT);
+    const destroyRef = inject(DestroyRef);
+    const view = document.defaultView;
+    if (!this.browser || !view) return;
+
+    let refreshedAt = Date.now();
+    const refreshVisibleQuotes = (): void => {
+      const now = Date.now();
+      if (document.visibilityState === 'hidden' || now - refreshedAt < QUOTE_REFRESH_INTERVAL_MS) {
+        return;
+      }
+      refreshedAt = now;
+      this.refresh.update((value) => value + 1);
+    };
+    const interval = view.setInterval(refreshVisibleQuotes, QUOTE_REFRESH_INTERVAL_MS);
+    document.addEventListener('visibilitychange', refreshVisibleQuotes);
+    view.addEventListener('focus', refreshVisibleQuotes);
+    destroyRef.onDestroy(() => {
+      view.clearInterval(interval);
+      document.removeEventListener('visibilitychange', refreshVisibleQuotes);
+      view.removeEventListener('focus', refreshVisibleQuotes);
+    });
+  }
+
   /** Call from the component's injection context so its quote stops when it is destroyed. */
   watch(
     variant: Signal<number | undefined | null>,
@@ -65,6 +94,7 @@ export class BuyerPriceService {
       expiration();
       const variantId = variant();
       if (!this.browser || !variantId) return null;
+      this.refresh();
       return { variantId, quantity: options.quantity?.() ?? 1, scope: this.scope() };
     });
     const result = signal<{
@@ -97,7 +127,7 @@ export class BuyerPriceService {
               const remaining = duration - (performance.now() - startedAt);
               expiryTimer = setTimeout(
                 () => expiration.update((value) => value + 1),
-                Math.min(Math.max(remaining, 500), 60_000),
+                Math.min(Math.max(remaining, 500), QUOTE_REFRESH_INTERVAL_MS),
               );
               if (remaining <= 0) return;
             }

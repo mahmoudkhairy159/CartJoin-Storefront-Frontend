@@ -3,16 +3,6 @@
   <p class="lede">{{ 'auth.signInLede' | translate }}</p>
   <p class="lede" data-testid="central-customer-login">{{ 'auth.centralCustomerLogin' | translate }}</p>
 
-  <div class="social">
-    <button type="button" class="btn ghost" (click)="social('google')" [disabled]="submitting()">
-      {{ 'auth.google' | translate }}
-    </button>
-    <button type="button" class="btn ghost" (click)="social('apple')" [disabled]="submitting()">
-      {{ 'auth.apple' | translate }}
-    </button>
-  </div>
-  <div class="or">{{ 'auth.or' | translate }}</div>
-
   <div class="field">
     <label for="identity">{{
       (identityMode() === 'both' ? 'auth.identity' : 'auth.identityMode.' + identityMode())

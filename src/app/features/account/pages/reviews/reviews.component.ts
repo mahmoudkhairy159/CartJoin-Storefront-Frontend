@@ -1,56 +1,26 @@
-import { DatePipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { finalize } from 'rxjs';
-
+import { Observable, finalize, forkJoin } from 'rxjs';
 import { EngagementApi } from '@core/api/engagement.api';
 import { mapLaravelErrorsToForm } from '@core/forms/laravel-errors';
+import { Paginated } from '@core/models/paginated.model';
 import { ToastService } from '@core/notifications/toast.service';
 import { FeatureAccessStore, REVIEW_CREATE } from '@core/state/feature-access.store';
-import { orderStep } from '@domain/enums/order-status.enum';
-import { InvoiceItem, Order } from '@domain/models/commerce.model';
-import { Review } from '@domain/models/engagement.model';
+import { EligibleReviewItem, Review } from '@domain/models/engagement.model';
 import { PhotoComponent, SkeletonComponent } from '@shared/components';
+import { IconComponent } from '@shared/icons';
 import { FieldErrorComponent } from '../../../commerce-common/field-error.component';
 import { touchAll } from '../../../commerce-common/form.utils';
-import { AccountStore } from '../../account.store';
-import { IconComponent } from '@shared/icons';
 
-interface Awaiting {
-  item: InvoiceItem;
-  order: Order;
-  deliveredAt: string | null;
-}
-
-interface Posted extends Awaiting {
-  review: Review;
-}
-
-/**
- * There is no "my reviews" endpoint: the page lists delivered items awaiting a
- * review and posts to `products/{product}/reviews {order_item_id, rating, …}`.
- */
 @Component({
   selector: 'app-account-reviews',
   imports: [
-    ReactiveFormsModule,
-    RouterLink,
-    DatePipe,
-    TranslatePipe,
-    PhotoComponent,
-    SkeletonComponent,
-    FieldErrorComponent,
-    IconComponent,
+    ReactiveFormsModule, RouterLink, DatePipe, NgTemplateOutlet, TranslatePipe,
+    PhotoComponent, SkeletonComponent, FieldErrorComponent, IconComponent,
   ],
   templateUrl: './reviews.component.html',
   styleUrl: './reviews.component.scss',
@@ -63,51 +33,69 @@ export class ReviewsComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly featureAccess = inject(FeatureAccessStore);
 
-  readonly store = inject(AccountStore);
   readonly stars = [1, 2, 3, 4, 5];
-  readonly posted = signal<Posted[]>([]);
-  readonly reviewedIds = signal<Set<number>>(new Set());
-  readonly active = signal<Awaiting | null>(null);
+  readonly awaiting = signal<Paginated<EligibleReviewItem> | null>(null);
+  readonly posted = signal<Paginated<Review> | null>(null);
+  readonly active = signal<EligibleReviewItem | null>(null);
+  readonly editing = signal<Review | null>(null);
+  readonly confirmingDelete = signal<number | null>(null);
+  readonly loading = signal(false);
+  readonly loadFailed = signal(false);
   readonly submitting = signal(false);
   readonly hover = signal(0);
   readonly reviewRestriction = computed(() => this.featureAccess.messageKey(REVIEW_CREATE));
 
   readonly form = this.fb.group({
     rating: [0, [Validators.required, Validators.min(1), Validators.max(5)]],
-    title: [''],
-    body: ['', [Validators.required, Validators.minLength(10)]],
-  });
-
-  readonly awaiting = computed<Awaiting[]>(() => {
-    const done = this.reviewedIds();
-    return this.store
-      .invoices()
-      .flatMap((invoice) =>
-        // The API sends enum names as strings ('delivered'); orderStep()
-        // normalises both int codes and names.
-        (invoice.orders ?? []).filter((order) => orderStep(order.status) === 4),
-      )
-      .flatMap((order) =>
-        (order.items ?? [])
-          .filter((item) => !item.reviewed && !done.has(item.order_item_id ?? item.id))
-          .map((item) => ({ item, order, deliveredAt: order.delivered_at ?? null })),
-      );
+    title: ['', Validators.maxLength(200)],
+    body: ['', Validators.maxLength(5000)],
   });
 
   constructor() {
-    this.store.loadInvoices();
+    this.load();
   }
 
-  start(entry: Awaiting): void {
-    if (!this.featureAccess.isAvailable(REVIEW_CREATE)) {
-      return;
-    }
-    this.active.set(entry);
+  load(eligiblePage = 1, historyPage = 1): void {
+    if (this.loading()) return;
+    this.loading.set(true);
+    this.loadFailed.set(false);
+    forkJoin({ awaiting: this.api.eligibleReviews(eligiblePage), posted: this.api.myReviews(historyPage) })
+      .pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ awaiting, posted }) => {
+          this.awaiting.set(awaiting);
+          this.posted.set(posted);
+        },
+        error: () => this.loadFailed.set(true),
+      });
+  }
+
+  start(item: EligibleReviewItem): void {
+    if (!this.featureAccess.isAvailable(REVIEW_CREATE)) return;
+    this.cancel();
+    this.active.set(item);
     this.form.reset({ rating: 0, title: '', body: '' });
+  }
+
+  pageTo(history: boolean, page: number): void {
+    this.cancel();
+    this.load(
+      history ? this.awaiting()?.pagination.current_page : page,
+      history ? page : this.posted()?.pagination.current_page,
+    );
+  }
+
+  edit(review: Review): void {
+    this.cancel();
+    this.editing.set(review);
+    this.form.reset({ rating: review.rating, title: review.title ?? '', body: review.body ?? '' });
   }
 
   cancel(): void {
     this.active.set(null);
+    this.editing.set(null);
+    this.confirmingDelete.set(null);
+    this.hover.set(0);
   }
 
   rate(value: number): void {
@@ -116,54 +104,63 @@ export class ReviewsComponent {
   }
 
   submit(): void {
-    const entry = this.active();
-    const scope = this.featureAccess.scope();
-    if (!entry || !scope || this.submitting() || !this.featureAccess.isAvailable(REVIEW_CREATE)) {
-      return;
-    }
+    const item = this.active();
+    const review = this.editing();
     if (this.form.invalid) {
       touchAll(this.form);
       return;
     }
-    const productId = entry.item.product_id;
-    if (!productId) {
-      this.toast.show('account.reviewUnavailable', { tone: 'danger' });
-      return;
+    const { rating, title, body } = this.form.getRawValue();
+    const payload = { rating, title: title.trim(), body: body.trim() };
+    if (review?.product_id) {
+      this.save(this.api.editReview(review.product_id, review.id, {
+        ...payload, expected_revision: review.revision,
+      }), 'account.reviewUpdated');
+    } else if (item && this.featureAccess.isAvailable(REVIEW_CREATE)) {
+      this.save(this.api.postReview(item.product_id, { ...payload, order_item_id: item.id }),
+        'account.reviewPosted', true);
     }
-    const value = this.form.getRawValue();
+  }
+
+  remove(review: Review): void {
+    if (review.product_id && this.confirmingDelete() === review.id) {
+      this.save(this.api.deleteReview(review.product_id, review.id), 'account.reviewDeleted');
+    }
+  }
+
+  upload(review: Review, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (review.product_id && file) {
+      this.save(this.api.uploadReviewPhoto(review.product_id, review.id, file), 'account.reviewPhotoAdded');
+    }
+  }
+
+  removePhoto(review: Review, imageId: number): void {
+    if (review.product_id) {
+      this.save(this.api.removeReviewPhoto(review.product_id, review.id, imageId), 'account.reviewPhotoRemoved');
+    }
+  }
+
+  private save(request: Observable<unknown>, success: string, isCreate = false): void {
+    if (this.submitting() || this.loading()) return;
     this.submitting.set(true);
-    this.api
-      .postReview(productId, {
-        order_item_id: entry.item.order_item_id ?? entry.item.id,
-        rating: value.rating,
-        title: value.title.trim() || undefined,
-        body: value.body.trim(),
-      })
-      .pipe(
-        finalize(() => this.submitting.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
+    const scope = this.featureAccess.scope();
+    request
+      .pipe(finalize(() => this.submitting.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (review) => {
-          if (scope !== this.featureAccess.scope()) {
-            return;
-          }
-          const key = entry.item.order_item_id ?? entry.item.id;
-          this.reviewedIds.update((set) => new Set([...set, key]));
-          if (review) {
-            this.posted.update((list) => [{ ...entry, review }, ...list]);
-          }
-          this.active.set(null);
-          this.toast.show('account.reviewPosted', { tone: 'success' });
+        next: () => {
+          this.cancel();
+          this.load();
+          this.toast.show(success, { tone: 'success' });
         },
         error: (error: unknown) => {
-          if (this.featureAccess.refreshAfterDenial(error, REVIEW_CREATE, scope)) {
-            return;
-          }
+          if (isCreate && scope && this.featureAccess.refreshAfterDenial(error, REVIEW_CREATE, scope)) return;
           const unmapped = mapLaravelErrorsToForm(error, this.form);
-          if (unmapped[0]) {
-            this.toast.show(unmapped[0], { translate: false, tone: 'danger' });
-          }
+          this.toast.show(unmapped[0] ?? 'account.reviewUnavailable', {
+            translate: !unmapped[0], tone: 'danger',
+          });
         },
       });
   }

@@ -7,7 +7,7 @@ import { SkeletonComponent } from '@shared/components/skeleton/skeleton.componen
 
 interface ConsentPreference {
   purpose: 'offers' | 'cart_recovery' | 'purchase_feedback';
-  channel: 'email' | 'sms';
+  channel: 'email' | 'sms' | 'in_app';
   granted: boolean;
 }
 interface ConsentState {

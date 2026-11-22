@@ -423,6 +423,11 @@ export class ProductComponent {
   readonly reviewsLoading = signal(false);
   readonly reviewFilter = signal<ReviewFilter>('all');
   readonly votedIds = signal<Set<number>>(new Set());
+  readonly reportedIds = signal<Set<number>>(new Set());
+  readonly reportingId = signal<number | null>(null);
+  readonly reportReasons = [
+    'product.reportSpam', 'product.reportAbuse', 'product.reportPersonalInfo', 'product.reportOther',
+  ];
   readonly distribution = computed(() => {
     const summary = this.summary();
     const total = summary?.review_count ?? 0;
@@ -646,8 +651,8 @@ export class ProductComponent {
     }
   }
 
-  protected reviewImageUrl({ url, path }: ReviewImage): string | null {
-    return url || (path && /^https?:\/\//i.test(path) ? path : null);
+  protected reviewImageUrl({ url, variants }: ReviewImage): string | null {
+    return url ?? variants?.[0]?.url ?? null;
   }
 
   openImage(url: string): void {
@@ -739,6 +744,24 @@ export class ProductComponent {
 
   hasVoted(review: Review): boolean {
     return this.votedIds().has(review.id);
+  }
+
+  reportReview(review: Review, value: string): void {
+    const product = this.product();
+    const reason = Number(value);
+    if (!product || !this.isAuthenticated() || this.reportingId() !== null
+      || this.reportedIds().has(review.id) || !this.reportReasons[reason - 1]) return;
+
+    this.reportingId.set(review.id);
+    this.catalog.reportReview(product.id, review.id, reason)
+      .pipe(finalize(() => this.reportingId.set(null)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.reportedIds.update((ids) => new Set(ids).add(review.id));
+          this.toast.show('product.reportSent', { tone: 'success' });
+        },
+        error: () => this.toast.show('product.reportFailed', { tone: 'danger' }),
+      });
   }
 
   private refreshPromotions(): void {

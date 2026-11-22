@@ -5,6 +5,7 @@ import { Paginated } from '@core/models/paginated.model';
 import { RecommendationRail, RecommendedProduct } from '@domain/models/catalog.model';
 import {
   AppNotification,
+  EligibleReviewItem,
   NotificationSubscription,
   NotificationTopic,
   PresignedUpload,
@@ -32,6 +33,32 @@ function normalizeNotification(notification: NotificationWire): AppNotification 
 @Injectable({ providedIn: 'root' })
 export class EngagementApi {
   private readonly api = inject(ApiClient);
+
+  eligibleReviews(page: number) {
+    return this.api.list<EligibleReviewItem>('me/reviews/eligible-items', { params: { page } });
+  }
+
+  myReviews(page: number) {
+    return this.api.list<Review>('me/reviews', { params: { page } });
+  }
+
+  editReview(productId: number, reviewId: number, payload: Omit<ReviewPayload, 'order_item_id'> & { expected_revision?: number }) {
+    return this.api.put<Review>('products/' + productId + '/reviews/' + reviewId, payload);
+  }
+
+  deleteReview(productId: number, reviewId: number) {
+    return this.api.delete<void>('products/' + productId + '/reviews/' + reviewId);
+  }
+
+  uploadReviewPhoto(productId: number, reviewId: number, file: File) {
+    const body = new FormData();
+    body.append('image', file);
+    return this.api.post('products/' + productId + '/reviews/' + reviewId + '/images', body);
+  }
+
+  removeReviewPhoto(productId: number, reviewId: number, imageId: number) {
+    return this.api.delete(`products/${productId}/reviews/${reviewId}/images/${imageId}`);
+  }
 
   /* ---------- Notifications (`{ items: [], pagination }`) ---------- */
   notifications(params: QueryParams = {}): Observable<Paginated<AppNotification>> {

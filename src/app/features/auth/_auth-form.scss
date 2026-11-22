@@ -29,28 +29,6 @@
   }
 }
 
-.social {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--cj-space-2);
-}
-
-.or {
-  display: flex;
-  align-items: center;
-  gap: var(--cj-space-4);
-  color: var(--muted);
-  font-size: var(--cj-text-sm);
-
-  &::before,
-  &::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: var(--hairline);
-  }
-}
-
 .field .row-label {
   display: flex;
   justify-content: space-between;

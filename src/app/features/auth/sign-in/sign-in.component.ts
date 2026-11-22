@@ -14,9 +14,7 @@ import { touchAll } from '../../commerce-common/form.utils';
 import { IconComponent } from '@shared/icons';
 
 /**
- * Identity (email or phone) + password. Honours `?returnUrl=` set by
- * `authGuard`. There is no registration screen: accounts are created by the
- * store (see `auth.noRegistration`).
+ * Identity (email or phone) and password. Honours the return URL set by the auth guard.
  */
 @Component({
   selector: 'app-sign-in',
@@ -85,38 +83,24 @@ export class SignInComponent {
       });
   }
 
-  /**
-   * TODO(oauth): wire the Google Identity Services / Sign in with Apple SDKs
-   * and pass the id token they return. Until then the click posts a placeholder
-   * token so the round-trip and error copy can be exercised end to end.
-   */
-  social(provider: 'google' | 'apple'): void {
-    if (this.submitting()) {
+  private handleError(error: unknown): void {
+    const status = (error as { status?: number } | null)?.status;
+    if (status === 428) {
+      this.formError.set('auth.passwordSetupRequired');
       return;
     }
-    this.submitting.set(true);
-    this.formError.set(null);
-    this.auth
-      .socialLogin({ provider, token: `placeholder-${provider}-token` })
-      .pipe(
-        finalize(() => this.submitting.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: () => void this.router.navigateByUrl(this.returnUrl()),
-        error: (error: unknown) => this.handleError(error, 'auth.socialUnavailable'),
-      });
-  }
+    if (status === 429) {
+      this.formError.set('auth.tooManyAttempts');
+      return;
+    }
 
-  private handleError(error: unknown, fallbackKey = 'auth.invalidCredentials'): void {
     const unmapped = mapLaravelErrorsToForm(error, this.form);
     if (unmapped.length) {
       this.formError.set(unmapped[0] ?? null);
       return;
     }
-    const status = (error as { status?: number } | null)?.status;
     if (status === 422 || status === 401 || status === 403) {
-      this.formError.set(fallbackKey);
+      this.formError.set('auth.invalidCredentials');
     }
   }
 }

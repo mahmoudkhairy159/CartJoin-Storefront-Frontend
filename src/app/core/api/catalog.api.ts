@@ -328,6 +328,10 @@ export class CatalogApi {
       is_helpful: helpful ? 1 : 0,
     });
   }
+
+  reportReview(productId: number, reviewId: number, reason: number) {
+    return this.api.post(`products/${productId}/reviews/${reviewId}/reports`, { reason });
+  }
 }
 
 /* ---------- helpers ---------- */
