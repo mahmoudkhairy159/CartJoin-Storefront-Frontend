@@ -27,7 +27,9 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import type { ImageSource } from '@cartjoin/dashboard-core/image';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink, TitleStrategy } from '@angular/router';
+
+import { TranslatedTitleStrategy } from '@core/i18n/translated-title.strategy';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 import { finalize } from 'rxjs/operators';
@@ -136,6 +138,7 @@ export class ProductComponent {
   private readonly preferences = inject(PreferencesStore);
   private readonly storefrontSettings = inject(StorefrontSettingsStore);
   private readonly route = inject(ActivatedRoute);
+  private readonly titleStrategy = inject(TitleStrategy);
   private readonly document = inject(DOCUMENT);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly offerQuery = toSignal(this.route.queryParamMap, {
@@ -480,6 +483,14 @@ export class ProductComponent {
         view?.removeEventListener('focus', renewOffers);
       });
     }
+    // The tab names the product once it has loaded; the route's generic
+    // title shows until then.
+    effect(() => {
+      const name = this.product()?.name;
+      if (name && this.titleStrategy instanceof TranslatedTitleStrategy) {
+        this.titleStrategy.setResolvedTitle(name);
+      }
+    });
     effect(() => {
       const id = this.offerQuery()?.get('variant');
       const product = this.product();
