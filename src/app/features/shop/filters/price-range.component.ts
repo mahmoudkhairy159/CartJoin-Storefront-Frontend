@@ -92,12 +92,12 @@ export interface PriceChange {
     }
     .slider {
       position: relative;
-      block-size: 44px;
+      block-size: var(--cj-size-touch);
     }
     /* Inset by half a thumb so the fill meets the thumb centres. */
     .track {
       position: absolute;
-      inset-inline: 11px;
+      inset-inline: calc(var(--cj-space-6) / 2);
       inset-block-start: 50%;
       block-size: 4px;
       margin-block-start: -2px;
@@ -127,7 +127,7 @@ export interface PriceChange {
 
       &::-webkit-slider-runnable-track {
         background: none;
-        block-size: 44px;
+        block-size: var(--cj-size-touch);
       }
       &::-moz-range-track {
         background: none;
@@ -135,9 +135,10 @@ export interface PriceChange {
       &::-webkit-slider-thumb {
         -webkit-appearance: none;
         pointer-events: auto;
-        inline-size: 22px;
-        block-size: 22px;
-        margin-block-start: 11px;
+        box-sizing: border-box;
+        inline-size: var(--cj-space-6);
+        block-size: var(--cj-space-6);
+        margin-block-start: calc((var(--cj-size-touch) - var(--cj-space-6)) / 2);
         border-radius: 50%;
         background: var(--surface);
         border: 2px solid var(--accent);
@@ -147,8 +148,9 @@ export interface PriceChange {
       }
       &::-moz-range-thumb {
         pointer-events: auto;
-        inline-size: 18px;
-        block-size: 18px;
+        box-sizing: border-box;
+        inline-size: var(--cj-space-6);
+        block-size: var(--cj-space-6);
         border-radius: 50%;
         background: var(--surface);
         border: 2px solid var(--accent);

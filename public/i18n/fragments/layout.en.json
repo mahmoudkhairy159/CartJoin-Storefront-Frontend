@@ -72,7 +72,7 @@
     "hintVendor": "vendor",
     "hintAction": "action",
     "empty": "Nothing for “{{query}}”",
-    "emptyBody": "Try a product or vendor name.",
+    "emptyBody": "Try a product or vendor name",
     "loading": "Searching…",
     "action": {
       "cart": "Go to cart",

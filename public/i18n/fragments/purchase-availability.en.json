@@ -9,7 +9,7 @@
     "reviewBasket": "Review cart"
   },
   "checkout": {
-    "purchasesPaused": "This store has paused new purchases.",
+    "purchasesPaused": "This store has paused new purchases",
     "guestBasketExpired": "Your guest cart session has ended. Open your cart to check its contents."
   }
 }

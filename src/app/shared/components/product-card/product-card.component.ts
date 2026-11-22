@@ -31,7 +31,7 @@ type ProductCardProduct = Omit<Product, 'id'> & { id?: number };
   selector: 'app-product-card',
   imports: [RouterLink, TranslatePipe, MoneyPipe, PhotoComponent, IconComponent],
   template: `
-    <article class="pcard" [class.compact]="compact()" [class.original]="appearance() === 'original'">
+    <article class="pcard" [class.compact]="compact()" [class.row]="layout() === 'row'" [class.original]="appearance() === 'original'">
       <div class="media">
         <app-photo [src]="image()" [sources]="imageSources()" [sizes]="imageSizes()"
           [hoverSrc]="compact() ? null : hoverImage()" [hoverSources]="hoverSources()"
@@ -117,6 +117,8 @@ export class ProductCardComponent {
   readonly rank = input(0);
   /** Smaller rail tile (recently viewed): no wishlist / quick-add overlay. */
   readonly compact = input(false);
+  /** `row` is the catalog list view: a thumbnail beside the name and price. */
+  readonly layout = input<'tile' | 'row'>('tile');
   readonly appearance = input<'standard' | 'original'>('standard');
 
   private readonly wishlist = inject(WishlistStore);
@@ -159,8 +161,8 @@ export class ProductCardComponent {
     const primary = this.primaryImage();
     return primary?.url ? primary.image_variants : this.product().image_variants;
   });
-  readonly imageSizes = computed(() => this.compact()
-    ? '(max-width: 600px) 45vw, 180px'
+  readonly imageSizes = computed(() => this.compact() || this.layout() === 'row'
+    ? '(max-width: 600px) 45vw, 200px'
     : '(max-width: 700px) 50vw, (max-width: 1150px) 30vw, 320px');
   /** The visible name already labels the tile; only a distinct alt text adds information. */
   readonly imageAlt = computed(() => {

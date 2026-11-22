@@ -325,7 +325,7 @@
 
   button {
     inline-size: 44px;
-    block-size: 42px;
+    block-size: var(--cj-size-touch);
     font-size: var(--cj-text-xl);
     color: var(--muted);
     display: grid;
@@ -350,18 +350,31 @@
 }
 
 /* ---------- results ---------- */
+@keyframes results-grid-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes results-list-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
 .rail {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--cj-space-6);
+  /* Two names so switching between grid and list replays the short entrance. */
+  animation: results-grid-in var(--dur-base) var(--ease) both;
 
   &.list {
-    grid-template-columns: 1fr;
-
-    app-product-card {
-      display: block;
-      max-width: 720px;
-    }
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    animation-name: results-list-in;
   }
 }
 

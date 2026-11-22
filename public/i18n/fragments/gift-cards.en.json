@@ -3,28 +3,28 @@
     "giftCardUnavailable": "Currently unavailable"
   },
   "checkout": {
-    "noExternalPayment": "No additional payment is due.",
+    "noExternalPayment": "No additional payment is due",
     "walletReapply": "Remove and reapply your wallet credit to use it with this amount."
   },
   "account": {
     "claimGiftCard": "Claim gift card",
-    "giftCardClaimed": "Gift card added to your account.",
+    "giftCardClaimed": "Gift card added to your account",
     "giftCardAppliedAtCheckout": "Use your claimed gift card at checkout. Your wallet balance stays separate.",
     "giftCardHistory": "Gift card activity",
-    "giftCardNoHistory": "No activity yet.",
+    "giftCardNoHistory": "No activity yet",
     "useGiftCardInCart": "Use in cart",
     "noGiftCardsBody": "Enter a gift card code below to add the card to your account.",
-    "giftCardValid": "{{amount}} available on this card.",
+    "giftCardValid": "{{amount}} available on this card",
     "noLedgerBody": "Refunds, store credits and converted loyalty points will appear here."
   },
   "giftPurchase": {
     "buy": "Buy a gift card",
     "purchase": "Gift card purchase",
     "history": "Gift card purchases",
-    "noPurchases": "You haven’t purchased any gift cards.",
+    "noPurchases": "You haven’t purchased any gift cards",
     "noOffers": "This store has no gift cards for sale right now.",
     "noPayment": "Online payment is currently unavailable for gift cards.",
-    "addressRequired": "Add a billing address to continue.",
+    "addressRequired": "Add a billing address to continue",
     "offer": "Gift card amount",
     "recipientEmail": "Recipient email",
     "recipientName": "Recipient name (optional)",
@@ -34,9 +34,9 @@
     "billing": "Billing address",
     "continueToPayment": "Continue to payment",
     "starting": "Starting purchase…",
-    "futureDelivery": "Choose a delivery time in the future.",
+    "futureDelivery": "Choose a delivery time in the future",
     "startFailed": "We couldn’t start the purchase. Please retry.",
-    "loadFailed": "We couldn’t load this purchase.",
+    "loadFailed": "We couldn’t load this purchase",
     "status": {
       "pending_payment": "Awaiting payment",
       "pending_activation": "Awaiting activation",

@@ -1,4 +1,5 @@
 /// <reference lib="es2023.intl" />
+import { ARABIC_FORMAT_LOCALE } from '@core/i18n/format-locale';
 import { Banner } from '@domain/models/storefront.model';
 
 const HOUR = 3_600_000;
@@ -44,7 +45,7 @@ export function promoTiming(
 
 /** The same locales the money pipe uses, so digits match across the page. */
 export function promoLocale(language: string): string {
-  return language === 'ar' ? 'ar-EG-u-nu-arab' : 'en-GB';
+  return language === 'ar' ? ARABIC_FORMAT_LOCALE : 'en-GB';
 }
 
 /** "30 Nov" / "in 2 days" — the `{{when}}` part of the chip, localized. */

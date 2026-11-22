@@ -1,15 +1,5 @@
 :host {
   display: block;
-  --hero-gradient-angle: 126deg;
-  --hero-gradient: linear-gradient(
-    var(--hero-gradient-angle),
-    var(--surface),
-    var(--palette-surface, color-mix(in oklab, var(--accent) 14%, var(--surface)))
-  );
-}
-
-:host-context(html[dir='rtl']) {
-  --hero-gradient-angle: 234deg;
 }
 
 /* ---------- storefront statement ---------- */
@@ -27,7 +17,7 @@
   padding: clamp(var(--cj-space-6), 5vw, var(--cj-space-16));
   border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
-  background: var(--hero-gradient);
+  background: var(--surface);
   animation: hero-enter var(--dur-slow) var(--ease) both;
   h1 {
     font-size: clamp(var(--cj-text-4xl), 5vw, var(--cj-text-6xl));
@@ -150,6 +140,20 @@ section[data-home-section='departments'] > .sec-head {
   }
 }
 
+/* Section links: the arrow nudges 2px along the reading direction on hover. */
+.more.link app-icon {
+  --nudge: 2px;
+  transition: translate var(--dur-fast) var(--ease);
+}
+
+:host-context(html[dir='rtl']) .more.link app-icon {
+  --nudge: -2px;
+}
+
+.more.link:is(:hover, :focus-visible) app-icon {
+  translate: var(--nudge) 0;
+}
+
 .sec-actions {
   display: flex;
   align-items: center;
@@ -204,6 +208,16 @@ section[data-home-section='departments'] > .sec-head {
   color: var(--ink);
   transition: border-color var(--dur-fast) var(--ease);
   overflow: hidden;
+
+  &:not(:has(.department-visual)) {
+    justify-content: center;
+    min-block-size: 0;
+    block-size: auto;
+
+    .department-copy:not(:has(.department-count)) app-icon {
+      grid-row: 1;
+    }
+  }
 
   &:is(:hover, :focus-visible) {
     border-color: var(--accent-text);

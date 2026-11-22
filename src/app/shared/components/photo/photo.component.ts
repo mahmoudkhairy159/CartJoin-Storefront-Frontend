@@ -21,6 +21,8 @@ import { LightboxService } from '../lightbox/lightbox.service';
           [appImageSources]="sources()"
           [appImageSizes]="sizes()"
           [alt]="alt()"
+          [class.arrived]="arrived()"
+          (load)="arrived.set(true)"
           (appImageFailed)="failed.set(true)"
         />
         @if (hoverSrc() && !hoverFailed()) {
@@ -80,6 +82,16 @@ import { LightboxService } from '../lightbox/lightbox.service';
       transition:
         transform var(--dur-slow) var(--ease),
         opacity var(--dur-base) var(--ease);
+    }
+    /* The photograph fades in once it has loaded. A missed load event only
+       skips the fade; the image itself is never held hidden. */
+    img.arrived {
+      animation: photo-arrive var(--dur-slow) var(--ease);
+    }
+    @keyframes photo-arrive {
+      from {
+        opacity: 0;
+      }
     }
     .contain img {
       object-fit: contain;
@@ -156,6 +168,7 @@ export class PhotoComponent {
 
   readonly failed = linkedSignal({ source: () => [this.src(), this.sources()], computation: () => false });
   readonly hoverFailed = linkedSignal({ source: () => [this.hoverSrc(), this.hoverSources()], computation: () => false });
+  readonly arrived = linkedSignal({ source: () => [this.src(), this.sources()], computation: () => false });
   readonly showImage = computed(() => !!this.src() && !this.failed());
 
   protected openPreview(event: MouseEvent): void {

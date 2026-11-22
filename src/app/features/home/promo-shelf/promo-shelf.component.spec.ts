@@ -145,12 +145,16 @@ describe('Promo shelf', () => {
     expect(timingText({ ends_at: new Date(NOW + 50 * HOUR).toISOString() })).toBe('Ends in 2 days');
     TestBed.resetTestingModule();
     expect(timingText({ ends_at: new Date(NOW + 50 * HOUR).toISOString() }, 'ar')).toBe('ينتهي خلال يومين');
+    TestBed.resetTestingModule();
+    expect(timingText({ ends_at: new Date(NOW + 5 * HOUR).toISOString() }, 'ar')).toBe('ينتهي خلال 5 ساعات');
   });
 
   it('names the end date when it is further out', () => {
     expect(timingText({ ends_at: '2026-11-30T21:59:00Z' })).toBe('Ends 30 Nov');
     TestBed.resetTestingModule();
     expect(timingText({ ends_at: '2027-01-15T12:00:00Z' })).toBe('Ends 15 Jan 2027');
+    TestBed.resetTestingModule();
+    expect(timingText({ ends_at: new Date(2026, 11, 22, 12).toISOString() }, 'ar')).toBe('ينتهي 22 ديسمبر');
   });
 
   it('names a future start date', () => {

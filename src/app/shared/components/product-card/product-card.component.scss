@@ -159,6 +159,33 @@ app-photo {
   font-variant-numeric: tabular-nums;
   text-decoration-thickness: 1px;
 }
+/* Catalog list view: thumbnail beside the details, rows divided by a hairline. */
+.row {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--cj-space-6);
+  padding-block: var(--cj-space-4);
+  border-block-end: 1px solid var(--hairline);
+
+  .media {
+    flex: 0 0 clamp(120px, 28%, 200px);
+  }
+
+  .meta {
+    flex: 1 1 0;
+    gap: var(--cj-space-2);
+
+    h3 {
+      font-size: var(--cj-text-lg);
+      -webkit-line-clamp: 3;
+    }
+  }
+
+  .price {
+    font-size: var(--cj-text-lg);
+  }
+}
+
 .compact {
   gap: var(--cj-space-2);
   .meta h3 {

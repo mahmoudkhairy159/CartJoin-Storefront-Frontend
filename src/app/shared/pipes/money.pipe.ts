@@ -1,6 +1,7 @@
 /// <reference lib="es2023.intl" />
 import { Pipe, PipeTransform, inject } from '@angular/core';
 
+import { ARABIC_FORMAT_LOCALE } from '@core/i18n/format-locale';
 import { I18nService } from '@core/i18n/i18n.service';
 
 /**
@@ -29,7 +30,7 @@ export class MoneyPipe implements PipeTransform {
       return '';
     }
     const arabic = this.i18n.language() === 'ar';
-    const locale = arabic ? 'ar-EG-u-nu-arab' : 'en';
+    const locale = arabic ? ARABIC_FORMAT_LOCALE : 'en';
     const fraction = raw.split('.')[1]?.replace(/0+$/, '') ?? '';
     const hasCode = !!currency && /^[A-Z]{3}$/.test(currency);
     const key = [locale, currency ?? '', showCurrency, fraction.length].join('|');

@@ -123,12 +123,6 @@ export function reviewCountOf(product: Product): number {
   return product.rating_summary?.review_count ?? product.review_count ?? 0;
 }
 
-/** @deprecated Unicode stars are not icons; render `star` / `star-fill` app-icons instead. */
-export function stars(rating: number): string {
-  const full = Math.max(0, Math.min(5, Math.round(rating)));
-  return '★'.repeat(full) + '☆'.repeat(5 - full);
-}
-
 export function initialOf(name: string | null | undefined): string {
   return (name ?? '').trim().charAt(0).toUpperCase();
 }

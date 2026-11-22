@@ -3,28 +3,28 @@
     "giftCardUnavailable": "غير متاحة الآن"
   },
   "checkout": {
-    "noExternalPayment": "لا توجد دفعة إضافية مستحقة.",
+    "noExternalPayment": "لا توجد دفعة إضافية مستحقة",
     "walletReapply": "أزِل رصيد المحفظة ثم أعد تطبيقه لاستخدامه مع هذا المبلغ."
   },
   "account": {
     "claimGiftCard": "أضِف بطاقة الهدية",
-    "giftCardClaimed": "أُضيفت بطاقة الهدية إلى حسابك.",
+    "giftCardClaimed": "أُضيفت بطاقة الهدية إلى حسابك",
     "giftCardAppliedAtCheckout": "يمكنك استخدام بطاقة الهدية عند الدفع. رصيد المحفظة منفصل عنها.",
     "giftCardHistory": "حركات بطاقة الهدية",
-    "giftCardNoHistory": "لا توجد حركات بعد.",
+    "giftCardNoHistory": "لا توجد حركات بعد",
     "useGiftCardInCart": "استخدمها في السلة",
     "noGiftCardsBody": "أدخِل رمز بطاقة الهدية أدناه لإضافة البطاقة إلى حسابك.",
-    "giftCardValid": "الرصيد المتاح في البطاقة {{amount}}.",
+    "giftCardValid": "الرصيد المتاح في البطاقة {{amount}}",
     "noLedgerBody": "تظهر هنا عمليات رد المبالغ وأرصدة المتجر ونقاط الولاء المحوّلة."
   },
   "giftPurchase": {
     "buy": "اشترِ بطاقة هدية",
     "purchase": "شراء بطاقة هدية",
     "history": "مشتريات بطاقات الهدايا",
-    "noPurchases": "لم تشترِ أي بطاقات هدايا بعد.",
+    "noPurchases": "لم تشترِ أي بطاقات هدايا بعد",
     "noOffers": "لا يبيع هذا المتجر بطاقات هدايا حاليًا.",
     "noPayment": "الدفع الإلكتروني لبطاقات الهدايا غير متاح حاليًا.",
-    "addressRequired": "أضِف عنوان الفوترة للمتابعة.",
+    "addressRequired": "أضِف عنوان الفوترة للمتابعة",
     "offer": "قيمة بطاقة الهدية",
     "recipientEmail": "البريد الإلكتروني للمستلم",
     "recipientName": "اسم المستلم (اختياري)",
@@ -34,9 +34,9 @@
     "billing": "عنوان الفوترة",
     "continueToPayment": "تابع إلى الدفع",
     "starting": "جارٍ بدء عملية الشراء…",
-    "futureDelivery": "اختَر وقت إرسال في المستقبل.",
+    "futureDelivery": "اختَر وقت إرسال في المستقبل",
     "startFailed": "تعذّر بدء عملية الشراء. حاول مرة أخرى.",
-    "loadFailed": "تعذّر تحميل بيانات الشراء.",
+    "loadFailed": "تعذّر تحميل بيانات الشراء",
     "status": {
       "pending_payment": "بانتظار الدفع",
       "pending_activation": "بانتظار التفعيل",

@@ -72,7 +72,7 @@
     "hintVendor": "بائع",
     "hintAction": "إجراء",
     "empty": "لا نتائج لـ ”{{query}}“",
-    "emptyBody": "جرّب اسم منتج أو بائع.",
+    "emptyBody": "جرّب اسم منتج أو بائع",
     "loading": "جارٍ البحث…",
     "action": {
       "cart": "الذهاب إلى السلة",

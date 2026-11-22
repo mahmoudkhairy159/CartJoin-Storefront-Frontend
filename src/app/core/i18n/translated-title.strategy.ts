@@ -17,6 +17,18 @@ export class TranslatedTitleStrategy extends TitleStrategy {
   private readonly routeTitle = signal({ seo: '', key: '' });
   private started = false;
 
+  /** Most routes carry their title key in `data.title`; the deepest one wins. */
+  private dataTitle(snapshot: RouterStateSnapshot): string {
+    let key = '';
+    for (let route = snapshot.root.firstChild; route; route = route.firstChild) {
+      const title: unknown = route.routeConfig?.data?.['title'];
+      if (typeof title === 'string' && title) {
+        key = title;
+      }
+    }
+    return key;
+  }
+
   setResolvedTitle(title: string): void {
     this.routeTitle.update((current) => ({ ...current, seo: title }));
   }
@@ -37,7 +49,7 @@ export class TranslatedTitleStrategy extends TitleStrategy {
     if (!seo) {
       tags.forEach((node) => node.remove());
     }
-    this.routeTitle.set({ seo, key: this.buildTitle(snapshot) ?? '' });
+    this.routeTitle.set({ seo, key: this.buildTitle(snapshot) ?? this.dataTitle(snapshot) });
     if (this.started) {
       return;
     }
