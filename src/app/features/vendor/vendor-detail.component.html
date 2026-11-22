@@ -32,6 +32,18 @@
         @if (v.description) {
           <p>{{ v.description }}</p>
         }
+        @if (v.fulfillment?.hours; as hours) {
+          <p>{{ 'vendor.orderHours' | translate }} · {{ v.fulfillment.timezone }}</p>
+          @for (window of hours; track $index) {
+            <p>{{ ('vendor.weekdays.' + window.day) | translate }} · {{ window.opens }}–{{ window.closes }}</p>
+          } @empty { <p>{{ 'vendor.ordersPaused' | translate }}</p> }
+        }
+        @if (v.fulfillment?.delivery_areas?.length) {
+          <p>{{ 'vendor.deliveryAreas' | translate }}</p>
+          @for (area of v.fulfillment.delivery_areas; track $index) {
+            <p>{{ area.country }} {{ area.city ?? '' }}</p>
+          }
+        }
         <!-- Facts from the vendor record only; dispatch/return times are not invented. -->
         <dl class="facts">
           @if (v.rating !== undefined && v.rating !== null) {

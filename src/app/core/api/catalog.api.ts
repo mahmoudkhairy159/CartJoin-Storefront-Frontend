@@ -1,7 +1,7 @@
 import { HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { offsetPageParams } from '@cartjoin/dashboard-core/pagination';
-import { Observable, catchError, forkJoin, map, of, shareReplay, switchMap } from 'rxjs';
+import { EMPTY, Observable, catchError, expand, map, of, reduce } from 'rxjs';
 
 import { SILENT_BACKGROUND_REQUEST, SKIP_LEGACY_SESSION_ID } from '@core/interceptors/api-request';
 import { Paginated, RawPaginated, normalizePaginated } from '@core/models/paginated.model';
@@ -44,10 +44,7 @@ export interface ReviewListFilters {
 
 /**
  * Catalog surface of the `user-api` guard: storefront products, PDP data,
- * recommendations, reviews/Q&A and the auth-gated directories (categories,
- * brands, vendors, FAQs). Callers own the auth branch: the gated endpoints
- * answer 401 for guests, so components check `SessionStore.isAuthenticated()`
- * before calling them and show a sign-in nudge otherwise.
+ * recommendations, reviews, questions and customer-facing directories.
  */
 @Injectable({ providedIn: 'root' })
 export class CatalogApi {
@@ -217,7 +214,7 @@ export class CatalogApi {
     return this.reference.currencies();
   }
 
-  /* ---------- auth required ---------- */
+  /* ---------- directories ---------- */
 
   categoriesTree(parentId?: number, page = 1, perPage = 20): Observable<Paginated<Category>> {
     const params = { parent_id: parentId, ...offsetPageParams(page, perPage) };
@@ -232,75 +229,57 @@ export class CatalogApi {
     );
   }
 
-  /**
-   * The whole active category tree, expanded. `category/categories/tree` returns
-   * nested `children`; a level that only reports `children_count` is fetched by
-   * `parent_id` until the leaves. Every call is served from the reference cache.
-   */
-  categoryTreeAll(maxDepth = 4): Observable<Category[]> {
-    const level = (parentId: number | undefined, depth: number): Observable<Category[]> =>
-      this.categoryTreeLevel(parentId).pipe(
-        switchMap((items) => {
-          // The tree endpoint may already nest `children`; only fetch branches it left unexpanded.
-          const branches =
-            depth < maxDepth ? items.filter((item) => (item.children_count ?? 0) > 0 && !item.children?.length) : [];
-          if (!branches.length) return of(items.map((item) => ({ ...item, children: item.children ?? [] })));
-          return forkJoin(branches.map((item) => level(item.id, depth + 1).pipe(catchError(() => of([] as Category[]))))).pipe(
-            map((childLists) => {
-              const byId = new Map(branches.map((item, i) => [item.id, childLists[i]]));
-              return items.map((item) => ({ ...item, children: byId.get(item.id) ?? item.children ?? [] }));
-            }),
-          );
-        }),
+  /** Read active category pages and assemble their parent relationships in one pass. */
+  categoryTreeAll(): Observable<Category[]> {
+    return collectPages((page) => {
+      const params = offsetPageParams(page, 100);
+      return this.reference.read('catalog-categories', { representation: 'flat', ...params }, () =>
+        this.api.list<Category>('category/categories', { params }),
       );
-    return level(undefined, 1);
-  }
-
-  /** One tree level; the endpoint answers a bare (nested) array or a paginated envelope. */
-  private categoryTreeLevel(parentId?: number): Observable<Category[]> {
-    const params = { parent_id: parentId, ...offsetPageParams(1, 100) };
-    return this.reference.read('catalog-categories', { representation: 'tree-all', ...params }, () =>
-      this.api.get<Category[] | RawPaginated<Category>>('category/categories/tree', { params }).pipe(map(toArray)),
-    );
-  }
-
-  /**
-   * Every active brand on the tenant, fetched once per locale (brand names are
-   * translated) and replayed for the session.
-   */
-  allBrands(locale: string): Observable<Brand[]> {
-    let list = this.brandLists.get(locale);
-    if (!list) {
-      list = this.brands({ per_page: 100, sort: 'name' }).pipe(
-        map((page) => page.items),
-        catchError(() => {
-          this.brandLists.delete(locale);
-          return of([] as Brand[]);
-        }),
-        shareReplay({ bufferSize: 1, refCount: false }),
+    }).pipe(map((items) => {
+      const nodes = new Map<number, Category & { children: Category[] }>();
+      const roots: Category[] = [];
+      for (const category of items) {
+        nodes.set(category.id, { ...category, children: [] });
+      }
+      const sorted = [...nodes.values()].sort(
+        (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.id - b.id,
       );
-      this.brandLists.set(locale, list);
-    }
-    return list;
+      for (const category of sorted) {
+        if (category.parent_id == null) {
+          roots.push(category);
+        } else {
+          nodes.get(category.parent_id)?.children.push(category);
+        }
+      }
+      return roots;
+    }));
   }
-  private readonly brandLists = new Map<string, Observable<Brand[]>>();
 
-  /** `GET brands` (auth) */
+  allBrands(): Observable<Brand[]> {
+    return collectPages((page) => this.brands({ ...offsetPageParams(page, 100), sort: 'name' }));
+  }
+
+  /** `GET brands` */
   brands(params: QueryParams = {}): Observable<Paginated<Brand>> {
     return this.api.list<Brand>('brands', { params: { per_page: 24, ...params } });
   }
 
-  /** `GET vendors?search=` (auth): vendors approved on this tenant. */
+  /** `GET vendors?search=`: vendors approved on this tenant. */
   vendors(search?: string, params: QueryParams = {}): Observable<Paginated<Vendor>> {
     return this.api.list<Vendor>('vendors', { params: { search, per_page: 20, ...params } });
   }
 
-  /** `GET vendors/slug/{slug}` (auth) */
+  allVendors(): Observable<Vendor[]> {
+    return collectPages((page) => this.vendors(undefined, offsetPageParams(page, 100)));
+  }
+
+  /** `GET vendors/slug/{slug}` */
   vendorBySlug(slug: string): Observable<Vendor | undefined> {
     return this.api.get<Vendor>(`vendors/slug/${encodeURIComponent(slug)}`);
   }
 
-  /** `GET vendor-addresses?vendor_id=` (auth) */
+  /** `GET vendor-addresses?vendor_id=` */
   vendorAddresses(vendorId: number): Observable<VendorAddress[]> {
     return this.api
       .get<VendorAddress[] | RawPaginated<VendorAddress>>('vendor-addresses', { params: { vendor_id: vendorId } })
@@ -335,6 +314,18 @@ export class CatalogApi {
 }
 
 /* ---------- helpers ---------- */
+
+function collectPages<T>(load: (page: number) => Observable<Paginated<T>>): Observable<T[]> {
+  return load(1).pipe(
+    expand(({ pagination }) => pagination.current_page < pagination.last_page
+      ? load(pagination.current_page + 1)
+      : EMPTY),
+    reduce((items, page) => {
+      items.push(...page.items);
+      return items;
+    }, [] as T[]),
+  );
+}
 
 function productParams(filters: ProductListFilters): QueryParams {
   return {

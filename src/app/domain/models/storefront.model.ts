@@ -172,6 +172,7 @@ export interface BannerSchedule {
 
 /** `GET storefront/home` */
 export interface StorefrontHome {
+  sponsored_products?: readonly { id: number; name: string; slug: string }[];
   banners?: Partial<Record<'homepage_hero' | 'homepage_promo', Banner[]>>;
   banner_schedule?: BannerSchedule;
   /** Legacy flat home response. */

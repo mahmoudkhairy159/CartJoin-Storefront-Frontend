@@ -28,7 +28,6 @@ import {
 } from 'rxjs';
 
 import { SearchApi } from '@core/api/search.api';
-import { SessionStore } from '@core/auth/session.store';
 import { I18nService } from '@core/i18n/i18n.service';
 import { ToastService } from '@core/notifications/toast.service';
 import { photoUrl } from '@core/placeholders';
@@ -73,7 +72,7 @@ interface SearchResults {
 
 /**
  * `<app-palette>` — the ⌘K bar. Products from `search/products`, trending
- * rail when the query is empty, vendors for signed-in customers, plus
+ * rail when the query is empty, vendors, plus
  * actions (cart, invoices, returns, loyalty, saved, theme, language).
  * ↑/↓ move, ↵ opens, ⌘↵ / ctrl+↵ adds a product's first variant to the cart.
  * Shortcuts: ⌘K / ctrl+K toggles, `/` opens (outside inputs), Esc closes.
@@ -345,7 +344,6 @@ interface SearchResults {
 export class PaletteComponent {
   readonly palette = inject(PaletteService);
   private readonly search = inject(SearchApi);
-  private readonly session = inject(SessionStore);
   private readonly cart = inject(CartStore);
   private readonly toast = inject(ToastService);
   private readonly theme = inject(ThemeService);
@@ -535,12 +533,10 @@ export class PaletteComponent {
         map((page) => page.items),
         catchError(() => of([] as Product[])),
       ),
-      vendors: this.session.isAuthenticated()
-        ? this.search.vendors(q).pipe(
-            map((page) => page.items),
-            catchError(() => of([] as VendorSummary[])),
-          )
-        : of([] as VendorSummary[]),
+      vendors: this.search.vendors(q).pipe(
+        map((page) => page.items),
+        catchError(() => of([] as VendorSummary[])),
+      ),
     }).pipe(map(({ products, vendors }): SearchResults => ({ products, vendors, trending: [] })));
   }
 

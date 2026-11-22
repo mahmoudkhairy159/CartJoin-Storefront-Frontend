@@ -11,9 +11,7 @@ import {
 import { ApiClient } from './api-client.service';
 
 /**
- * Search surface used by the ⌘K palette and the shop search box.
- * `search/products` and `recommendations/trending` are public; `vendors`
- * sits behind `auth:user-api`, so callers skip it for guests.
+ * Public product, trending and vendor search used by the ⌘K palette.
  */
 @Injectable({ providedIn: 'root' })
 export class SearchApi {
@@ -31,7 +29,7 @@ export class SearchApi {
       .pipe(map((rail) => (Array.isArray(rail) ? rail : (rail?.products ?? []))));
   }
 
-  /** `GET vendors?search=` — session required. */
+  /** `GET vendors?search=` */
   vendors(q: string, perPage = 4): Observable<Paginated<VendorSummary>> {
     return this.api.list<VendorSummary>('vendors', { params: { search: q, per_page: perPage } });
   }

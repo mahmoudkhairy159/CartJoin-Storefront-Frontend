@@ -52,6 +52,7 @@ export interface Category {
   name: string;
   slug: string;
   parent_id?: number | null;
+  sort_order?: number;
   image_url?: string | null;
   products_count?: number;
   children?: Category[];
@@ -101,6 +102,11 @@ export interface VendorSummary {
 
 /** `GET vendors/{id}` / `vendors/slug/{slug}` */
 export interface Vendor extends VendorSummary {
+  fulfillment?: {
+    timezone?: string;
+    hours?: { day: number; opens: string; closes: string }[] | null;
+    delivery_areas?: { country: string; city?: string }[];
+  };
   description?: string | null;
   website?: string | null;
   rating?: number;

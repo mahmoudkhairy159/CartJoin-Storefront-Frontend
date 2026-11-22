@@ -1,4 +1,10 @@
 <div class="wrap">
+  @for (offer of home()?.sponsored_products ?? []; track offer.id) {
+    <section class="sponsored-offer">
+      <span>{{ 'home.sponsored' | translate }}</span>
+      <a [routerLink]="['/product', offer.slug]">{{ offer.name }}</a>
+    </section>
+  }
   @if (sectionVisible('hero') && !homeResolved() && !heroBanners().length) {
     <section class="hero hero-loading" data-home-section="hero" aria-busy="true">
       <app-skeleton kind="text" [count]="2" [label]="'common.loading' | translate" />

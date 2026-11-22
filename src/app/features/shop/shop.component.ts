@@ -250,9 +250,9 @@ export class ShopComponent {
       cleanup(() => sub.unsubscribe());
     });
 
-    // Directories: full category tree, all brands (cached per locale) and vendors.
+    // Refresh localized filter options when the shopper changes language.
     effect((cleanup) => {
-      const locale = this.preferences.language();
+      this.preferences.language();
       this.loadingCategories.set(true);
       const subs = [
         this.catalog.categoryTreeAll().subscribe({
@@ -265,9 +265,12 @@ export class ShopComponent {
             this.loadingCategories.set(false);
           },
         }),
-        this.catalog.allBrands(locale).subscribe((brands) => this.brands.set(brands)),
-        this.catalog.vendors(undefined, { per_page: 100 }).subscribe({
-          next: (page) => this.vendorList.set(page.items),
+        this.catalog.allBrands().subscribe({
+          next: (brands) => this.brands.set(brands),
+          error: () => this.brands.set([]),
+        }),
+        this.catalog.allVendors().subscribe({
+          next: (vendors) => this.vendorList.set(vendors),
           error: () => this.vendorList.set([]),
         }),
       ];
