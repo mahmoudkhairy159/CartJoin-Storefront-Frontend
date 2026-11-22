@@ -1506,14 +1506,16 @@
     "pickUp": "Pick up in person",
     "title1": "Pick up",
     "title2": "in person",
-    "intro": "Choose “Pick up from branch” at checkout and we hold your parcels here for 7 days. Bring the order QR from your invoice.",
+    "intro": "Find the store’s locations and contact details.",
     "branchN": "Branch {{n}}",
     "pickupPoint": "pick-up point",
     "directions": "Directions",
     "pickupEnabled": "Pick-up enabled",
     "showroom": "Showroom",
     "emptyTitle": "No branches listed",
-    "emptyBody": "There are no pick-up points yet."
+    "emptyBody": "The store has no published branches.",
+    "loadFailed": "Couldn’t load the store’s branches.",
+    "hours": "Opening hours"
   },
   "faqs": {
     "title": "Help centre",

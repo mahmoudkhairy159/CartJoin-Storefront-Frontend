@@ -4,15 +4,17 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { Subject, of } from 'rxjs';
 
 import { CatalogApi } from '@core/api/catalog.api';
+import { Paginated } from '@core/models/paginated.model';
 import { PreferencesStore } from '@core/preferences/preferences.store';
 import { Branch } from '@domain/models/storefront.model';
 import { BranchesComponent } from './branches.component';
 
 describe('Storefront branch translations', () => {
   it('refreshes on language change and discards the response for the previous language', () => {
-    const english = new Subject<Branch[]>();
+    const english = new Subject<Paginated<Branch>>();
     const arabic = { id: 1, name: 'فرع القاهرة' } as Branch;
-    const branches = vi.fn().mockReturnValueOnce(english).mockReturnValueOnce(of([arabic]));
+    const pagination = { total: 1, per_page: 12, current_page: 1, last_page: 1, from: 1, to: 1 };
+    const branches = vi.fn().mockReturnValueOnce(english).mockReturnValueOnce(of({ items: [arabic], pagination }));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -26,7 +28,7 @@ describe('Storefront branch translations', () => {
 
     preferences.patch({ language: 'ar' });
     fixture.detectChanges();
-    english.next([{ id: 1, name: 'Cairo branch' } as Branch]);
+    english.next({ items: [{ id: 1, name: 'Cairo branch' }], pagination });
     fixture.detectChanges();
 
     expect(branches).toHaveBeenCalledTimes(2);

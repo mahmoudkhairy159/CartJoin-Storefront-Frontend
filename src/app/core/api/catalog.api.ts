@@ -208,8 +208,8 @@ export class CatalogApi {
   }
 
   /** `GET tenant-branches` */
-  branches(): Observable<Branch[]> {
-    return this.reference.branches();
+  branches(page: number): Observable<Paginated<Branch>> {
+    return this.reference.branches(page);
   }
 
   /** `GET currencies` */

@@ -71,7 +71,9 @@ export function createRenderer({ apiOrigin, sites, shell, fetcher = fetch, edito
     try {
       const url = new URL(request.url, site.base);
       if (url.origin !== site.base.origin) return finish(404, '');
-      const lang = url.searchParams.get('lang') === 'ar' ? 'ar' : 'en';
+      const requestedLocale = url.searchParams.get('lang');
+      const hasExplicitLocale = requestedLocale === 'en' || requestedLocale === 'ar';
+      let lang = requestedLocale === 'ar' ? 'ar' : 'en';
       const product = url.pathname.match(/^\/product\/([^/]+)\/?$/u);
       const page = url.pathname.match(/^\/pages?\/([^/]+)\/?$/u);
       const preview = url.pathname.match(/^\/preview\/cms\/([a-zA-Z0-9_-]+)\/?$/u);
@@ -107,10 +109,13 @@ export function createRenderer({ apiOrigin, sites, shell, fetcher = fetch, edito
           if (url.searchParams.has(key)) endpoint.searchParams.set(key, url.searchParams.get(key));
         }
       }
-      const headers = { Accept: 'application/json', 'Accept-Language': lang, 'X-Tenant-ID': String(site.tenantId) };
+      const headers = { Accept: 'application/json', 'X-Tenant-ID': String(site.tenantId) };
+      if (hasExplicitLocale || preview) headers['Accept-Language'] = lang;
       const apiRequest = fetcher(endpoint, { redirect: 'error', signal: AbortSignal.timeout(6000), headers });
       const pagePresentation = home ? null : readDesign(fetcher, site.upstream, headers);
       const api = await apiRequest;
+      const contentLocale = api.headers?.get('Content-Language');
+      if (!hasExplicitLocale && !preview && (contentLocale === 'en' || contentLocale === 'ar')) lang = contentLocale;
       if (api.status === 404 && page) {
         const redirect = await readCmsRedirect(fetcher, endpoint, headers, site.base);
         if (redirect && redirect.path !== url.pathname + url.search) {

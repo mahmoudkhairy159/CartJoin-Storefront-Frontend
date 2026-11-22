@@ -136,6 +136,9 @@ export class StorefrontSettingsStore {
       )
       .subscribe((settings) => {
         this.settingsSignal.set(settings ?? null);
+        if (settings && 'default_locale' in settings && (settings.default_locale === 'en' || settings.default_locale === 'ar')) {
+          this.i18n.useTenantDefault(settings.default_locale);
+        }
         this.settingsLoadedSignal.set(true);
       });
   }

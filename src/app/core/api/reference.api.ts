@@ -16,7 +16,6 @@ import { isCmsEditorPreview } from '@core/state/cms-editor-preview-path';
 import { TenantService } from '@core/tenant/tenant.service';
 import { environment } from '@env/environment';
 import { ApiClient } from './api-client.service';
-import { ListEnvelope, asArray } from './storefront.api';
 
 export const DEFAULT_CUSTOMER_AUTH_CONFIG = {
   phoneLogin: true,
@@ -79,9 +78,9 @@ export class ReferenceApi {
     );
   }
 
-  branches(): Observable<Branch[]> {
-    return this.read('public-branches', {}, () => this.api.get<ListEnvelope<Branch>>('tenant-branches'))
-      .pipe(map(asArray));
+  branches(page: number): Observable<Paginated<Branch>> {
+    const params = offsetPageParams(page, 12);
+    return this.read('public-branches', params, () => this.api.list<Branch>('tenant-branches', { params }));
   }
 
   customerAuthConfig(): Observable<CustomerAuthConfig> {

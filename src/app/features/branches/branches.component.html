@@ -4,9 +4,7 @@
     <span class="sep" aria-hidden="true">/</span>
     <span aria-current="page">{{ 'nav.branches' | translate }}</span>
   </nav>
-  <h1 class="display">
-    {{ 'branches.title1' | translate }} {{ 'branches.title2' | translate }}
-  </h1>
+  <h1 class="display">{{ 'nav.branches' | translate }}</h1>
   <p class="muted intro">{{ 'branches.intro' | translate }}</p>
 
   @if (loading()) {
@@ -19,6 +17,11 @@
           </div>
         </div>
       }
+    </div>
+  } @else if (failed()) {
+    <div role="alert">
+      <p>{{ 'branches.loadFailed' | translate }}</p>
+      <button class="btn ghost" type="button" (click)="retry()">{{ 'common.retry' | translate }}</button>
     </div>
   } @else if (branches().length === 0) {
     <app-empty-state
@@ -36,11 +39,18 @@
             <h2 class="nm">
               <bdi>{{ branch.name }}</bdi>
             </h2>
-            @if (branch.address) {
-              <p>{{ branch.address }}</p>
+            @if (branch.address?.address; as address) {
+              <p>{{ address }}</p>
             }
-            @if (branch.opening_hours) {
-              <small><app-icon name="clock" /> <span>{{ branch.opening_hours }}</span></small>
+            @if (branch.working_hours?.length) {
+              <details>
+                <summary>{{ 'branches.hours' | translate }}</summary>
+                <ul>
+                  @for (hour of branch.working_hours; track hour.day) {
+                    <li>{{ weekday(hour.day) }} <bdi>{{ hour.opens_at }}–{{ hour.closes_at }}</bdi></li>
+                  }
+                </ul>
+              </details>
             }
             @if (branch.phone) {
               <small
@@ -55,13 +65,14 @@
               </a>
               @if (branch.is_pickup_point) {
                 <app-status-badge tone="ok" [label]="'branches.pickupEnabled' | translate" />
-              } @else {
-                <app-status-badge tone="info" [label]="'branches.showroom' | translate" />
               }
             </div>
           </div>
         </article>
       }
     </div>
+  }
+  @if (!failed()) {
+    <app-page-nav [pagination]="pagination()" [busy]="loading()" (pageChange)="page.set($event)" />
   }
 </div>

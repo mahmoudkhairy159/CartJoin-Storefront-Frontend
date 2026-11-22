@@ -14,6 +14,7 @@ export interface AnnouncementBar {
 }
 
 export interface StorefrontSettings {
+  default_locale?: 'en' | 'ar' | null;
   guest_checkout_enabled?: boolean;
   announcement_bar?: AnnouncementBar | null;
   branding?: StorefrontBranding | null;
@@ -249,13 +250,15 @@ export interface NavigationMenu {
 export interface Branch {
   id: number;
   name: string;
-  address?: string | null;
+  address?: {
+    address: string | null;
+    latitude: string | number | null;
+    longitude: string | number | null;
+  } | null;
   phone?: string | null;
-  opening_hours?: string | null;
   image_url?: string | null;
-  is_pickup_point?: boolean;
-  latitude?: string | null;
-  longitude?: string | null;
+  is_pickup_point?: boolean | 0 | 1;
+  working_hours?: { day: number; opens_at: string; closes_at: string }[];
 }
 
 /** `GET faq-categories`, `GET faqs` */

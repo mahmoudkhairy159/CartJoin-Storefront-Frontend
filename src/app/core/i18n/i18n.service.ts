@@ -90,7 +90,7 @@ export class I18nService {
    * superseded / failed). `persist = false` changes the visible language only
    * (design preview) and leaves the stored preference and URL untouched.
    */
-  use(language: AppLanguage, persist = true): Promise<void> {
+  use(language: AppLanguage, persist: boolean | 'tenant-default' = true): Promise<void> {
     if (language === this.languageSignal() && !this.switchingSignal()) {
       return Promise.resolve();
     }
@@ -128,10 +128,20 @@ export class I18nService {
     return this.use(this.other());
   }
 
+  useTenantDefault(language: AppLanguage): void {
+    if (!this.preferences.hasLanguageChoice() && !this.switching()) {
+      void this.use(language, 'tenant-default');
+    }
+  }
+
   /** The synchronous flip: signal, document, preference and URL together. */
-  private flip(language: AppLanguage, persist: boolean): void {
+  private flip(language: AppLanguage, persist: boolean | 'tenant-default'): void {
     this.languageSignal.set(language);
     this.applyDocument(language);
+    if (persist === 'tenant-default') {
+      this.preferences.applyTenantLanguage(language);
+      return;
+    }
     if (!persist) {
       return;
     }

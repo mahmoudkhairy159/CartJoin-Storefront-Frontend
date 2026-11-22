@@ -17,8 +17,10 @@ interface StoredPreferences {
 @Injectable({ providedIn: 'root' })
 export class PreferencesStore {
   private readonly state = signal<StoredPreferences>(read());
+  private readonly tenantLanguage = signal<'en' | 'ar'>('en');
 
-  readonly language = computed(() => this.state().language ?? 'en');
+  readonly hasLanguageChoice = computed(() => this.state().language !== undefined);
+  readonly language = computed(() => this.state().language ?? this.tenantLanguage());
   /** The shopper's own theme choice, or null when they never picked one. */
   readonly theme = () => this.state().theme ?? null;
   readonly currencyId = computed(() => this.state().currencyId ?? null);
@@ -41,6 +43,10 @@ export class PreferencesStore {
     } catch {
       /* storage may be unavailable (private mode); preferences stay in memory */
     }
+  }
+
+  applyTenantLanguage(language: 'en' | 'ar'): void {
+    this.tenantLanguage.set(language);
   }
 }
 
