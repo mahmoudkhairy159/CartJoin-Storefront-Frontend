@@ -4,13 +4,15 @@
 }
 
 .page {
-  padding-block: var(--cj-space-16) var(--cj-space-24);
+  padding-block: clamp(var(--cj-space-8), 6vw, var(--cj-space-16)) var(--cj-space-24);
   max-inline-size: 51.25rem;
 }
 
 h1 {
   font-size: clamp(var(--cj-text-3xl), 5vw, var(--cj-text-5xl));
-  margin: var(--cj-space-3) 0;
+  margin-block: var(--cj-space-3) var(--cj-space-5);
+  padding-block-end: var(--cj-space-4);
+  border-block-end: 1px solid var(--frame-edge);
   text-wrap: balance;
 }
 
@@ -34,7 +36,7 @@ h1 {
       font-weight: 500;
       font-size: var(--cj-text-3xl);
       color: var(--ink);
-      line-height: var(--cj-leading-tight);
+      line-height: var(--disp-lh);
       margin-block-start: var(--cj-space-4);
       text-wrap: balance;
     }
@@ -60,6 +62,11 @@ h1 {
       color: var(--accent-text);
       text-decoration: underline;
       text-underline-offset: 3px;
+      text-decoration-color: var(--frame-edge);
+
+      &:is(:hover, :focus-visible) {
+        text-decoration-color: currentColor;
+      }
     }
 
     ul,
@@ -118,6 +125,16 @@ app-cms-block,
 
   &:disabled {
     cursor: default;
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    img {
+      transition: filter var(--dur-fast) var(--ease);
+    }
+
+    &:not(:disabled):hover img {
+      filter: brightness(0.97);
+    }
   }
 }
 

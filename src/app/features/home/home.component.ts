@@ -1,4 +1,5 @@
 import { AppImageComponent } from '@cartjoin/dashboard-core/image';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -7,6 +8,7 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   untracked,
   signal,
   viewChild,
@@ -42,8 +44,10 @@ import {
   StorefrontTemplateKey,
 } from '@domain/models/storefront.model';
 import {
+  EmptyStateComponent,
   ProductCardComponent,
   SkeletonComponent,
+  storefrontBannerUrl,
 } from '@shared/components';
 import { vendorsFromProducts } from '../catalog-common/product-view';
 import { IconComponent } from '@shared/icons';
@@ -54,6 +58,8 @@ interface Department {
   id: number;
   name: string;
   count: number | null;
+  image: string | null;
+  icon: string | null;
 }
 
 interface MaisonRow {
@@ -71,6 +77,14 @@ interface MaisonRow {
 
 /** Page size of the new-arrivals rail (`GET storefront/products?sort=newest`). */
 const NEWEST_PAGE_SIZE = 8;
+
+function hasCampaignContent(banner: Banner): boolean {
+  return !!(
+    banner.title?.trim() || banner.subtitle?.trim() || banner.description?.trim() ||
+    storefrontBannerUrl(banner.image_url) || storefrontBannerUrl(banner.mobile_image_url) ||
+    storefrontBannerUrl(banner.link_url ?? banner.url)
+  );
+}
 
 /** Up to two initials from a vendor name ("Nile Supplies" → "NS"). */
 export function vendorInitials(name: string): string {
@@ -127,7 +141,7 @@ function tileProduct(base: Product | undefined, row: TileFallback): Product {
 }
 
 /**
- * Home: tenant banners (or a plain hero), categories, product rails (new,
+ * Home: tenant statement and campaigns, categories, product rails (new,
  * flash, popular) on the shared product tile, vendors, then any editorial
  * blocks the tenant wrote. Nothing renders from invented content.
  */
@@ -135,12 +149,14 @@ function tileProduct(base: Product | undefined, row: TileFallback): Product {
   selector: 'app-home',
   imports: [
     AppImageComponent,
+    NgTemplateOutlet,
     RouterLink,
     TranslatePipe,
     ProductCardComponent,
     SkeletonComponent,
     IconComponent,
     PromoShelfComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
@@ -150,6 +166,15 @@ export class HomeComponent {
   private readonly settings = inject(StorefrontSettingsStore);
   private readonly i18n = inject(I18nService);
   readonly hero = computed(() => this.settings.design()?.hero?.[this.i18n.language()]);
+
+  readonly heroStatementVisible = computed(() => {
+    if (!this.sectionVisible('hero') || !this.homeResolved()) return false;
+    const copy = this.hero();
+    return !this.heroBanners()[0]?.title?.trim() || !!(
+      copy?.heading?.trim() || copy?.description?.trim() ||
+      copy?.primary_label?.trim() || copy?.secondary_label?.trim()
+    );
+  });
 
   sectionVisible(key: StorefrontSectionKey): boolean {
     return this.settings.sectionVisible(key);
@@ -169,6 +194,7 @@ export class HomeComponent {
   /* ---------- data ---------- */
   readonly home = signal<StorefrontHome | null>(null);
   readonly homeResolved = signal(false);
+  private readonly homeFailed = signal(false);
   readonly departmentsLoading = signal(true);
   private readonly publishedHero = computed(
     () => this.home()?.banners?.homepage_hero ?? this.home()?.homepage_hero ?? [],
@@ -183,29 +209,35 @@ export class HomeComponent {
   );
   readonly heroBanners = computed(
     () =>
-      this.settings.previewBanners('homepage_hero', this.i18n.language()) ??
-      this.inSchedule(this.publishedHero()),
+      (this.settings.previewBanners('homepage_hero', this.i18n.language()) ??
+        this.inSchedule(this.publishedHero())).filter(hasCampaignContent),
   );
   readonly promoBanners = computed(
     () =>
-      this.settings.previewBanners('homepage_promo', this.i18n.language()) ??
-      this.inSchedule(this.publishedPromo()),
+      (this.settings.previewBanners('homepage_promo', this.i18n.language()) ??
+        this.inSchedule(this.publishedPromo())).filter(hasCampaignContent),
   );
   /**
-   * Every visible home campaign, hero first, so one shelf lays them out together
-   * (1 hero + 1 promotion reads as a pair, not two full-width cards). Each banner
-   * keeps its own `placement`, so measurement stays per slot.
+   * Every visible home campaign, hero first. Each banner keeps its placement
+   * so measurement stays associated with the original slot.
    */
   readonly campaigns = computed<Banner[]>(() => [
     ...(this.sectionVisible('hero') ? this.heroBanners() : []),
     ...(this.sectionVisible('promotions') ? this.promoBanners() : []),
   ]);
-  /** The lead tile carries the page h1 when it is a hero campaign. */
+  readonly leadCampaigns = computed(() => this.campaigns().slice(0, 1));
+  readonly remainingCampaigns = computed(() => this.campaigns().slice(1));
+  /** The first eligible campaign belongs to the hero placement. */
   readonly campaignLeadIsHero = computed(
     () => this.sectionVisible('hero') && this.heroBanners().length > 0,
   );
   readonly newest = signal<Product[]>([]);
   readonly newestLoading = signal(true);
+  private readonly newestFailed = signal(false);
+  private readonly trendingLoading = signal(false);
+  private readonly flashLoading = signal(false);
+  private readonly trendingFailed = signal(false);
+  private readonly flashFailed = signal(false);
   /** Next page of the new-arrivals rail is being fetched (skeleton tiles at the end). */
   readonly newestLoadingMore = signal(false);
   private readonly newestPage = signal(1);
@@ -222,6 +254,10 @@ export class HomeComponent {
   readonly trending = signal<RecommendedProduct[]>([]);
   readonly apiVendors = signal<MaisonRow[] | null>(null);
   readonly apiCategories = signal<Category[] | null>(null);
+  readonly brokenDepartmentImages = linkedSignal({
+    source: this.apiCategories,
+    computation: () => new Set<string>(),
+  });
 
   readonly isAuthenticated = this.session.isAuthenticated;
 
@@ -248,9 +284,7 @@ export class HomeComponent {
   readonly brokenLogos = signal<ReadonlySet<number>>(new Set());
 
   /**
-   * Brand wall (`design.sections.brand_wall`): the tenant's real brands from
-   * `GET brands` only. That endpoint needs a session, so guests (and stores
-   * without brands) simply don't see the section. Never a static list.
+   * Brand wall from the same public, tenant-scoped catalogue as the Brands directory.
    */
   readonly wallBrands = signal<Brand[]>([]);
   readonly brokenBrandLogos = signal<ReadonlySet<number>>(new Set());
@@ -261,10 +295,12 @@ export class HomeComponent {
     if (!categories || !categories.length) {
       return [];
     }
-    return categories.slice(0, 8).map((c) => ({
+    return categories.filter((category) => !!category.name?.trim()).slice(0, 8).map((c) => ({
       id: c.id,
       name: c.name,
       count: c.products_count ?? null,
+      image: c.image_url?.trim() || null,
+      icon: c.icon_url?.trim() || null,
     }));
   });
 
@@ -287,6 +323,22 @@ export class HomeComponent {
           currency: item.currency ?? sale.currency,
         }),
       );
+  });
+
+  readonly catalogMessage = computed(() => {
+    if (this.newestLoading() || this.newest().length) return null;
+    if (this.newestFailed()) return 'error';
+    const showsTrending = this.sectionVisible('featured');
+    const showsFlash = this.sectionVisible('promotions');
+    if (
+      !this.homeResolved() || this.home()?.sponsored_products?.length ||
+      (showsTrending && (this.trendingLoading() || this.trendingProducts().length)) ||
+      (showsFlash && (this.flashLoading() || this.flashProducts().length))
+    ) return null;
+    if (this.homeFailed() || (showsTrending && this.trendingFailed()) || (showsFlash && this.flashFailed())) {
+      return 'incomplete';
+    }
+    return 'empty';
   });
 
   /** Trending rows as shared product tiles, reusing a loaded product when we have one. */
@@ -417,8 +469,16 @@ export class HomeComponent {
     this.brokenBrandLogos.update((ids) => new Set(ids).add(id));
   }
 
+  markBrokenDepartmentImage(url: string): void {
+    this.brokenDepartmentImages.update((urls) => new Set(urls).add(url));
+  }
+
   markBrokenLogo(id: number): void {
     this.brokenLogos.update((ids) => new Set(ids).add(id));
+  }
+
+  retryNewest(): void {
+    if (this.newestFailed() && !this.newestLoading()) this.loadNewest();
   }
 
   /* ---------- helpers ---------- */
@@ -458,33 +518,23 @@ export class HomeComponent {
       .subscribe({
         next: (home) => {
           this.home.set(home ?? null);
+          this.homeFailed.set(!home);
           this.homeResolved.set(true);
         },
-        error: () => this.homeResolved.set(true),
+        error: () => {
+          this.homeFailed.set(true);
+          this.homeResolved.set(true);
+        },
       });
   }
 
   private loadSections(sections: StorefrontDesign['sections']): void {
     const visible = (section: StorefrontSectionKey) => sections?.[section] !== false;
+    this.trendingLoading.set(visible('featured'));
+    this.flashLoading.set(visible('promotions'));
 
     if (visible('newest') || visible('featured') || visible('makers')) {
-      this.newestLoading.set(true);
-      this.newestLoadingMore.set(false);
-      this.newestPage.set(1);
-      this.newestLastPage.set(1);
-      this.catalog
-        .products({ sort: 'newest', per_page: NEWEST_PAGE_SIZE, page: 1 })
-        .pipe(takeUntil(this.reloadSections), takeUntilDestroyed(this.destroyRef))
-        .subscribe({
-          next: (page) => {
-            this.newest.set(page.items);
-            this.newestPage.set(page.pagination.current_page || 1);
-            this.newestLastPage.set(page.pagination.last_page || 1);
-            this.newestLoading.set(false);
-            this.syncRailSoon();
-          },
-          error: () => this.newestLoading.set(false),
-        });
+      this.loadNewest();
     } else {
       this.newestLoading.set(false);
     }
@@ -496,8 +546,16 @@ export class HomeComponent {
         .trending()
         .pipe(takeUntil(this.reloadSections), takeUntilDestroyed(this.destroyRef))
         .subscribe({
-          next: (items) => this.trending.set(items.slice(0, 4)),
-          error: () => this.trending.set([]),
+          next: (items) => {
+            this.trending.set(items.slice(0, 4));
+            this.trendingFailed.set(false);
+            this.trendingLoading.set(false);
+          },
+          error: () => {
+            this.trending.set([]);
+            this.trendingFailed.set(true);
+            this.trendingLoading.set(false);
+          },
         });
     }
 
@@ -508,7 +566,7 @@ export class HomeComponent {
         .subscribe({
           next: (page) =>
             this.apiVendors.set(
-              page.items.slice(0, 6).map((vendor) => ({
+              page.items.filter((vendor) => !!vendor.name?.trim()).slice(0, 6).map((vendor) => ({
                 id: vendor.id,
                 name: vendor.name,
                 initials: vendorInitials(vendor.name),
@@ -545,8 +603,32 @@ export class HomeComponent {
     }
   }
 
+  private loadNewest(): void {
+    this.newestLoading.set(true);
+    this.newestFailed.set(false);
+    this.newestLoadingMore.set(false);
+    this.newestPage.set(1);
+    this.newestLastPage.set(1);
+    this.catalog
+      .products({ sort: 'newest', per_page: NEWEST_PAGE_SIZE, page: 1 })
+      .pipe(takeUntil(this.reloadSections), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (page) => {
+          this.newest.set(page.items);
+          this.newestPage.set(page.pagination.current_page || 1);
+          this.newestLastPage.set(page.pagination.last_page || 1);
+          this.newestLoading.set(false);
+          this.syncRailSoon();
+        },
+        error: () => {
+          this.newestFailed.set(true);
+          this.newestLoading.set(false);
+        },
+      });
+  }
+
   private loadBrands(): void {
-    if (!this.sectionVisible('brand_wall') || !this.isAuthenticated()) {
+    if (!this.sectionVisible('brand_wall')) {
       this.wallBrands.set([]);
       return;
     }
@@ -588,9 +670,15 @@ export class HomeComponent {
           const serverTime = Date.parse(sale?.server_time ?? '');
           this.flashClockOffset = Number.isFinite(serverTime) ? serverTime - Date.now() : 0;
           this.flash.set(sale && sale.products?.length ? sale : null);
+          this.flashFailed.set(false);
+          this.flashLoading.set(false);
           this.tickCountdown();
         },
-        error: () => this.flash.set(null),
+        error: () => {
+          this.flash.set(null);
+          this.flashFailed.set(true);
+          this.flashLoading.set(false);
+        },
       });
   }
 

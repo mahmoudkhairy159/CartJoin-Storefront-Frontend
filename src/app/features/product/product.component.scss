@@ -43,7 +43,7 @@
 
 .pdp {
   display: grid;
-  grid-template-columns: 1.15fr 1fr;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   gap: var(--gutter);
   padding-block: 32px 64px;
 }
@@ -157,13 +157,18 @@
     display: flex;
     align-items: baseline;
     flex-wrap: wrap;
-    gap: 12px;
-    margin: 16px 0;
+    gap: var(--cj-space-3);
+    margin-block: var(--cj-space-4);
+
+    &:empty {
+      display: none;
+    }
 
     .price {
       font: 600 var(--cj-text-3xl) var(--font-body);
       color: var(--ink);
       font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
     }
 
     .strike {
@@ -295,7 +300,7 @@
       &.on {
         background: var(--accent-soft);
         color: var(--accent-text);
-        border-color: var(--accent);
+        border-color: var(--accent-text);
       }
 
       &.out {
@@ -311,19 +316,20 @@
 .qty {
   display: inline-flex;
   align-items: center;
-  border: 1px solid var(--control);
+  flex: none;
+  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  height: 48px;
+  background: var(--surface);
+  min-block-size: var(--cj-size-control-lg);
 
   button {
-    width: 48px;
-    height: 100%;
-    display: grid;
-    place-items: center;
+    inline-size: var(--cj-size-control-lg);
+    min-block-size: var(--cj-size-touch);
+    color: var(--ink);
   }
 
   span {
-    min-width: 36px;
+    min-inline-size: 36px;
     text-align: center;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
@@ -332,17 +338,21 @@
 
 .buyrow {
   display: flex;
-  gap: 12px;
+  gap: var(--cj-space-3);
   margin-block-start: 28px;
 
   .btn {
     flex: 1;
+    min-inline-size: 0;
+    text-align: center;
+    overflow-wrap: anywhere;
   }
 
   .wish {
-    width: 48px;
-    height: 48px;
+    inline-size: var(--cj-size-control-lg);
+    block-size: var(--cj-size-control-lg);
     flex: none;
+    border-color: var(--border);
 
     &:disabled {
       opacity: 0.55;
@@ -351,7 +361,8 @@
 
     &.on {
       color: var(--accent-text);
-      border-color: var(--accent);
+      border-color: var(--accent-text);
+      background: var(--accent-soft);
     }
   }
 }
@@ -368,9 +379,9 @@
   margin-block-start: 24px;
 }
 .pdp-notes {
-  margin-block-start: 20px;
+  margin-block-start: var(--cj-space-5);
   display: flex;
-  gap: 8px;
+  gap: var(--cj-space-2);
   align-items: center;
   flex-wrap: wrap;
   font-size: var(--cj-text-md);
@@ -857,6 +868,7 @@ section.block {
 @media (max-width: 767.98px) {
   .buyrow {
     flex-wrap: wrap;
+
     .btn {
       flex: 1 1 100%;
     }

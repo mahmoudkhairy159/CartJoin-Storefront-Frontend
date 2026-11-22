@@ -80,10 +80,8 @@ import { IconComponent } from '@shared/icons';
       &.open {
         visibility: visible;
         transform: none;
-        /* Enter: ease-out over the sheet duration. */
-        transition:
-          transform var(--dur-slow) var(--ease),
-          visibility 0s;
+        /* Reveal immediately so the focus trap can focus the close button. */
+        transition: transform var(--dur-slow) var(--ease);
       }
 
       &:focus {

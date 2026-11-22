@@ -49,30 +49,30 @@ html[data-theme='noir'] {
 /* ---------- derived steps: light (Ivory) ---------- */
 :root,
 html[data-theme='ivory'] {
-  --surface: color-mix(in oklab, var(--paper), white 70%);
+  --surface: var(--palette-surface, color-mix(in oklab, var(--paper), white 70%));
   --elevated: var(--surface);
-  --sunken: color-mix(in oklab, var(--paper), var(--ink) 4%);
+  --sunken: var(--palette-surface, color-mix(in oklab, var(--paper), var(--ink) 4%));
   --hairline: color-mix(in oklab, var(--paper), var(--ink) 6%);
   --border: color-mix(in oklab, var(--paper), var(--ink) 11%);
   --control: color-mix(in oklab, var(--paper), var(--ink) 55%);
-  --text: color-mix(in oklab, var(--ink), var(--paper) 20%);
-  --muted: color-mix(in oklab, var(--ink), var(--paper) 30%);
-  --accent-hover: color-mix(in oklab, var(--accent), var(--ink) 18%);
-  --accent-soft: color-mix(in oklab, var(--paper), var(--accent) 10%);
+  --text: var(--palette-text, color-mix(in oklab, var(--ink), var(--paper) 20%));
+  --muted: var(--palette-text, color-mix(in oklab, var(--ink), var(--paper) 30%));
+  --accent-hover: color-mix(in oklab, var(--accent), var(--accent-hover-tone, black) 12%);
+  --accent-soft: var(--palette-surface, color-mix(in oklab, var(--paper), var(--accent) 10%));
 }
 
 /* ---------- derived steps: dark (Noir) ---------- */
 @mixin noir-steps {
-  --surface: color-mix(in oklab, var(--paper), var(--ink) 5%);
-  --elevated: color-mix(in oklab, var(--paper), var(--ink) 8%);
-  --sunken: color-mix(in oklab, var(--paper), var(--ink) 2%);
+  --surface: var(--palette-surface, color-mix(in oklab, var(--paper), var(--ink) 5%));
+  --elevated: var(--palette-surface, color-mix(in oklab, var(--paper), var(--ink) 8%));
+  --sunken: var(--palette-surface, color-mix(in oklab, var(--paper), var(--ink) 2%));
   --hairline: color-mix(in oklab, var(--paper), var(--ink) 9%);
   --border: color-mix(in oklab, var(--paper), var(--ink) 14%);
   --control: color-mix(in oklab, var(--paper), var(--ink) 47%);
-  --text: color-mix(in oklab, var(--ink), var(--paper) 11%);
-  --muted: color-mix(in oklab, var(--ink), var(--paper) 25%);
-  --accent-hover: color-mix(in oklab, var(--accent), var(--ink) 25%);
-  --accent-soft: color-mix(in oklab, var(--paper), var(--accent) 14%);
+  --text: var(--palette-text, color-mix(in oklab, var(--ink), var(--paper) 11%));
+  --muted: var(--palette-text, color-mix(in oklab, var(--ink), var(--paper) 25%));
+  --accent-hover: color-mix(in oklab, var(--accent), var(--accent-hover-tone, white) 12%);
+  --accent-soft: var(--palette-surface, color-mix(in oklab, var(--paper), var(--accent) 14%));
 }
 
 html[data-theme='noir'] {
@@ -92,6 +92,8 @@ html[data-theme='noir'] {
   --ink-2: var(--muted);
   --ink-3: var(--control);
   --line: var(--border);
+  --frame-edge: color-mix(in oklab, var(--paper), var(--ink) 24%);
+  --accent-wash: var(--palette-surface, color-mix(in oklab, var(--surface), var(--accent) 5%));
 
   --accent-2: var(--cj-success);
   --success: var(--cj-success);

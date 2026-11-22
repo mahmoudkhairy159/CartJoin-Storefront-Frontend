@@ -95,6 +95,40 @@
   }
 }
 
+.lead-window {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(var(--cj-space-4), 4vw, var(--cj-space-12));
+  padding: clamp(var(--cj-space-5), 4vw, var(--cj-space-10));
+  background: var(--hero-gradient, var(--surface));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+
+  &:has(> .slot[hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset-block-start: var(--cj-space-3);
+    inset-inline-start: var(--cj-space-3);
+    inline-size: var(--cj-space-4);
+    block-size: var(--cj-space-4);
+    border-block-start: 1px solid var(--accent-text);
+    border-inline-start: 1px solid var(--accent-text);
+    opacity: 0.55;
+    pointer-events: none;
+  }
+}
+
+.shelf.window {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* ---------- phones: one swipeable rail for every count ---------- */
 @media (max-width: 767.98px) {
   .shelf[data-layout] {
@@ -128,5 +162,18 @@
 
   .rail-nav {
     display: none;
+  }
+
+  .shelf.window[data-layout] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: visible;
+    padding: 0;
+    margin: 0;
+  }
+
+  .lead-window {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--cj-space-4);
   }
 }

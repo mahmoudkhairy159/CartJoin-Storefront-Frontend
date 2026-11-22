@@ -54,6 +54,7 @@ export interface Category {
   parent_id?: number | null;
   sort_order?: number;
   image_url?: string | null;
+  icon_url?: string | null;
   products_count?: number;
   children?: Category[];
   children_count?: number;

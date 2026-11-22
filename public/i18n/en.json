@@ -581,7 +581,8 @@
     "railLoadingMore": "Loading more products",
     "newestRail": "New arrivals, scroll horizontally",
     "visitStore": "Visit store",
-    "productsCount": "{{count}} products"
+    "productsCount": "{{count}} products",
+    "heroShop": "Shop products"
   },
   "shop": {
     "title": "Shop",

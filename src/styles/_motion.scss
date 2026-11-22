@@ -28,6 +28,17 @@
     opacity: 0.6;
   }
 }
+
+@keyframes page-enter {
+  from {
+    opacity: 0.9;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 .skel {
   background: var(--paper-2);
   animation: loading 1.2s var(--ease) infinite;
@@ -40,6 +51,45 @@
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  // Travel between browse and editorial pages without moving the header or
+  // replaying an entrance on checkout and account tasks.
+  main.page:has(
+      > :is(
+        app-home,
+        app-shop,
+        app-product,
+        app-vendor-detail,
+        app-vendor-list,
+        app-brands,
+        app-flash,
+        app-journal,
+        app-cms-page,
+        app-faqs,
+        app-branches
+      )
+    ) {
+    view-transition-name: storefront-content;
+  }
+
+  ::view-transition {
+    pointer-events: none;
+  }
+
+  ::view-transition-group(storefront-content) {
+    animation-duration: var(--dur-base);
+  }
+
+  ::view-transition-old(storefront-content) {
+    animation: none;
+    opacity: 0;
+  }
+
+  ::view-transition-new(storefront-content) {
+    animation: page-enter var(--dur-base) var(--ease) both;
+  }
 }
 /* Language switch: the page content dims while the new catalogue and the
    backend content arrive (I18nService); the header stays live so the busy

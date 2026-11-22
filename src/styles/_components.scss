@@ -27,7 +27,7 @@ $colour:
   text-decoration: none;
   cursor: pointer;
   transition: $colour, $press;
-  &:hover {
+  &:is(:hover, :focus-visible) {
     background: var(--accent-hover);
     border-color: var(--accent-hover);
   }
@@ -43,8 +43,8 @@ $colour:
     background: var(--surface);
     border-color: var(--border);
     color: var(--ink);
-    &:hover {
-      background: var(--surface);
+    &:is(:hover, :focus-visible) {
+      background: var(--sunken);
       border-color: var(--control);
     }
   }
@@ -52,7 +52,7 @@ $colour:
     background: transparent;
     border-color: transparent;
     color: var(--text);
-    &:hover {
+    &:is(:hover, :focus-visible) {
       background: var(--sunken);
       color: var(--ink);
     }
@@ -88,7 +88,7 @@ $colour:
   position: relative;
   transition: $colour, $press;
 
-  &:hover {
+  &:is(:hover, :focus-visible) {
     background: var(--sunken);
   }
   &:active {
@@ -112,7 +112,7 @@ $colour:
   text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
   text-underline-offset: 3px;
   transition: text-decoration-color var(--dur-fast) var(--ease);
-  &:hover {
+  &:is(:hover, :focus-visible) {
     text-decoration-color: currentColor;
   }
 }
@@ -133,7 +133,7 @@ $colour:
   transition: $colour;
   cursor: pointer;
 
-  &:hover {
+  &:is(:hover, :focus-visible) {
     border-color: var(--control);
     color: var(--ink);
   }
@@ -141,7 +141,7 @@ $colour:
   &[aria-pressed='true'],
   &[aria-selected='true'] {
     background: var(--accent-soft);
-    border-color: var(--accent);
+    border-color: var(--accent-text);
     color: var(--ink);
   }
 }
@@ -242,7 +242,8 @@ $colour:
       border-color: var(--ink-2);
     }
     &:focus {
-      border-color: var(--accent);
+      border-color: var(--focus);
+      background: var(--accent-wash);
     }
     &[aria-invalid='true'],
     &.ng-invalid.ng-touched {
@@ -384,16 +385,31 @@ html[dir='rtl'] .toggle {
 }
 
 .empty {
+  position: relative;
   padding: var(--cj-space-12) var(--cj-space-6);
   text-align: center;
-  border: 1px dashed var(--border);
+  border: 1px solid var(--border);
+  background: var(--sunken);
   border-radius: var(--radius-md);
+
+  &::before {
+    position: absolute;
+    content: '';
+    inset-block-start: var(--cj-space-3);
+    inset-inline-start: var(--cj-space-3);
+    inline-size: var(--cj-space-4);
+    block-size: var(--cj-space-4);
+    border-block-start: 1px solid var(--frame-edge);
+    border-inline-start: 1px solid var(--frame-edge);
+    pointer-events: none;
+  }
 
   h3 {
     font-family: var(--font-display);
     font-weight: var(--disp-weight);
     font-size: var(--cj-text-2xl);
     margin-block-end: var(--cj-space-2);
+    text-wrap: balance;
   }
 
   @include cj.cj-up(md) {

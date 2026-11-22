@@ -52,6 +52,11 @@ h1 {
   overflow: hidden;
   background: var(--surface);
   box-shadow: var(--shadow-1);
+  transition: border-color var(--dur-fast) var(--ease);
+
+  &:focus-within {
+    border-color: var(--focus);
+  }
 
   .ph {
     display: block;
@@ -85,8 +90,10 @@ h1 {
     font-size: var(--cj-text-sm);
     margin-block-start: 4px;
 
-    a:hover {
-      color: var(--ink);
+    a:is(:hover, :focus-visible) {
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-underline-offset: 3px;
     }
   }
 

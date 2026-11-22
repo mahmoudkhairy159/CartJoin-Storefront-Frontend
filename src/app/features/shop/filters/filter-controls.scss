@@ -13,7 +13,7 @@
   display: flex;
   align-items: center;
   gap: var(--cj-space-3);
-  min-block-size: 40px;
+  min-block-size: var(--cj-space-10);
   padding-inline: var(--cj-space-1);
   margin-inline: calc(var(--cj-space-1) * -1);
   border-radius: var(--radius-xs);
@@ -25,6 +25,11 @@
 
   &:hover {
     background: var(--sunken);
+    color: var(--ink);
+  }
+
+  &:has(.cb:checked) {
+    background: var(--accent-soft);
     color: var(--ink);
   }
 

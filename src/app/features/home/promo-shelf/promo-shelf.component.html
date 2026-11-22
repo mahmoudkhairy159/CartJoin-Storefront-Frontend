@@ -2,33 +2,46 @@
   <section
     #shelf
     class="shelf"
+    [class.window]="!!statement()"
     [attr.data-banner-placement]="placement()"
     [attr.data-layout]="layout()"
-    [attr.aria-label]="'promoShelf.label' | translate"
+    [attr.aria-label]="statement() ? null : ('promoShelf.label' | translate)"
     [attr.tabindex]="shelfScrolls() ? 0 : null"
     (scroll)="measure()"
   >
-    <app-promo-tile
-      class="slot"
-      [banner]="first"
-      [appMeasuredBanner]="first"
-      [kind]="leadKind()"
-      [headingLevel]="pageHeading() ? 1 : 2"
-      [priority]="true"
-      [now]="now()"
-    />
+    <ng-template #leadTile>
+      <app-promo-tile
+        class="slot"
+        [banner]="first"
+        [appMeasuredBanner]="first"
+        [kind]="leadKind()"
+        [compact]="compactPair()"
+        [headingLevel]="pageHeading() ? 1 : 2"
+        [priority]="prioritizeLead()"
+        [now]="now()"
+      />
+    </ng-template>
+    @if (statement(); as copy) {
+      <div class="lead-window">
+        <ng-container [ngTemplateOutlet]="copy" />
+        <ng-container [ngTemplateOutlet]="leadTile" />
+      </div>
+    } @else {
+      <ng-container [ngTemplateOutlet]="leadTile" />
+    }
     @if (rest().length) {
       <div
         #rail
         id="home-promo-rail"
         class="rest"
-        [attr.role]="layout() === 'rail' ? 'region' : null"
-        [attr.aria-label]="layout() === 'rail' ? ('promoShelf.rail' | translate) : null"
+        [attr.role]="layout() === 'rail' || railScrolls() ? 'region' : null"
+        [attr.aria-label]="layout() === 'rail' || railScrolls() ? ('promoShelf.rail' | translate) : null"
         [attr.tabindex]="railScrolls() ? 0 : null"
         (scroll)="measure()"
       >
         @for (banner of rest(); track banner.id) {
-          <app-promo-tile class="slot" [banner]="banner" [appMeasuredBanner]="banner" [now]="now()" />
+          <app-promo-tile class="slot" [banner]="banner" [appMeasuredBanner]="banner" [now]="now()"
+            [compact]="compactPair()" />
         }
       </div>
     }

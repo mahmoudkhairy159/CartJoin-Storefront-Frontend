@@ -1,4 +1,5 @@
 import { AppImageComponent } from '@cartjoin/dashboard-core/image';
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -17,11 +18,22 @@ import { ThemeService } from '@core/preferences/theme.service';
 import { CartStore } from '@core/state/cart.store';
 import { StorefrontSettingsStore, menuItems } from '@core/state/storefront-settings.store';
 import { WishlistStore } from '@core/state/wishlist.store';
+import { NavigationMenuItem } from '@domain/models/storefront.model';
+import { storefrontPath } from '@features/cms/cms-paths';
 import { CmsMenuComponent } from '../cms-menu/cms-menu.component';
 import { CartBumpDirective } from '@shared/effects/cart-bump.directive';
 import { PaletteService } from '../palette/palette.service';
 import { IconComponent } from '@shared/icons';
 import { LanguageSwitchComponent } from '@shared/components/language-switch/language-switch.component';
+
+function includesBrandsLink(items: readonly NavigationMenuItem[], origin: string): boolean {
+  return items.some((item) => {
+    const url = storefrontPath(item.href === undefined ? item.url : item.href, origin);
+    const isBrands = url && /^\/brands\/?$/u.test(url.pathname) && !url.hash &&
+      [...url.searchParams.keys()].every((key) => key === 'lang');
+    return !!isBrands || includesBrandsLink(item.children ?? [], origin);
+  });
+}
 
 /** Storefront navigation, tenant logo, search, account, language, theme and cart. */
 @Component({
@@ -44,6 +56,14 @@ import { LanguageSwitchComponent } from '@shared/components/language-switch/lang
           >
             {{ 'nav.shop' | translate }}
           </a>
+          <a
+            class="nav-link"
+            [class.mobile-brands-duplicate]="mobileHasBrands()"
+            routerLink="/brands"
+            routerLinkActive="active"
+            (mouseenter)="closeMega()"
+            >{{ 'nav.brands' | translate }}</a
+          >
           <a
             class="nav-link"
             routerLink="/vendor"
@@ -390,7 +410,7 @@ import { LanguageSwitchComponent } from '@shared/components/language-switch/lang
         gap: var(--cj-space-4);
       }
     }
-    @media (max-width: 1023.98px) {
+    @media (max-width: 959.98px) {
       .nav {
         flex-wrap: wrap;
         gap: var(--cj-space-2);
@@ -426,6 +446,9 @@ import { LanguageSwitchComponent } from '@shared/components/language-switch/lang
         gap: 0;
         border-block-start: 1px solid var(--hairline);
         padding-block: var(--cj-space-2);
+      }
+      .menu-open .mobile-brands-duplicate {
+        display: none;
       }
       .menu-open .mobile-cms {
         display: block;
@@ -485,6 +508,7 @@ export class HeaderComponent {
   private readonly settings = inject(StorefrontSettingsStore);
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly origin = inject(DOCUMENT).location.origin;
 
   readonly mobileOpen = signal(false);
   readonly toggle = (value: boolean): boolean => !value;
@@ -498,6 +522,7 @@ export class HeaderComponent {
   readonly previewLocation = this.settings.cmsPreviewLocation;
   readonly menuItems = computed(() => menuItems(this.settings.headerMenu()));
   readonly mobileItems = computed(() => menuItems(this.settings.mobileMenu()));
+  readonly mobileHasBrands = computed(() => includesBrandsLink(this.mobileItems(), this.origin));
   /* the palette binds metaKey || ctrlKey, so the hint follows the platform */
   readonly searchKbd = /Mac|iPhone|iPad|iPod/.test(navigator.platform) ? '⌘K' : 'Ctrl K';
 

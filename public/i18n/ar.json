@@ -581,7 +581,8 @@
     "railLoadingMore": "جارٍ تحميل المزيد من المنتجات",
     "newestRail": "وصل حديثًا، مرّر أفقيًا",
     "visitStore": "زيارة المتجر",
-    "productsCount": "{{count}} منتج"
+    "productsCount": "{{count}} منتج",
+    "heroShop": "تسوّق المنتجات"
   },
   "shop": {
     "title": "المتجر",

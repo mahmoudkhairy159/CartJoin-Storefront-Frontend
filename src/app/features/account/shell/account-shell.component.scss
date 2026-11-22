@@ -14,24 +14,25 @@
   position: sticky;
   inset-block-start: 100px;
   align-self: start;
+  min-inline-size: 0;
 
   .who {
     display: flex;
     gap: var(--cj-space-3);
     align-items: center;
     padding-block-end: var(--cj-space-5);
-    border-block-end: 1px solid var(--hairline);
+    border-block-end: 1px solid var(--border);
     margin-block-end: var(--cj-space-3);
-    min-width: 0;
+    min-inline-size: 0;
 
     > div {
-      min-width: 0;
+      min-inline-size: 0;
     }
 
     /* Person: circle; initials on accent-soft. */
     .av {
-      width: 40px;
-      height: 40px;
+      inline-size: var(--cj-space-10);
+      block-size: var(--cj-space-10);
       border-radius: var(--radius-full);
       background: var(--accent-soft);
       color: var(--accent-text);
@@ -55,6 +56,7 @@
     small {
       color: var(--muted);
       font-size: var(--cj-text-sm);
+      overflow-wrap: anywhere;
     }
   }
 
@@ -69,14 +71,14 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    min-height: var(--cj-size-touch);
+    min-block-size: var(--cj-size-touch);
     padding-inline: var(--cj-space-3);
     border-radius: var(--radius-sm);
     font-size: var(--cj-text-md);
     font-weight: 500;
     color: var(--text);
     text-align: start;
-    width: 100%;
+    inline-size: 100%;
     transition:
       color var(--dur-fast) var(--ease),
       background-color var(--dur-fast) var(--ease);
@@ -85,6 +87,8 @@
       display: inline-flex;
       align-items: center;
       gap: var(--cj-space-2);
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
     }
 
     app-icon {
@@ -96,13 +100,13 @@
       color: var(--ink);
     }
 
-    /* Active: accent-soft ground, accent text. */
     &.on {
       background: var(--accent-soft);
-      color: var(--accent-text);
+      color: var(--ink);
+      box-shadow: inset 0 0 0 1px var(--frame-edge, var(--border));
 
       app-icon {
-        color: currentColor;
+        color: var(--accent-text);
       }
     }
 
@@ -111,7 +115,7 @@
       font-variant-numeric: tabular-nums;
       background: var(--accent);
       color: var(--accent-ink);
-      min-width: 20px;
+      min-inline-size: var(--cj-space-5);
       padding: 0 var(--cj-space-2);
       line-height: 20px;
       border-radius: var(--radius-full);
@@ -133,7 +137,7 @@
 }
 
 .acct-main {
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 @media (max-width: 1023.98px) {
@@ -145,6 +149,7 @@
     position: static;
   }
 }
+
 .who-skeleton {
   display: grid;
   gap: var(--cj-space-2);

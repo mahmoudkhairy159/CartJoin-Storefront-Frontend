@@ -67,6 +67,8 @@
     overflow: hidden;
     background: var(--surface);
     transition:
+      background-color var(--dur-fast) var(--ease),
+      border-color var(--dur-fast) var(--ease),
       transform var(--dur-fast) var(--ease),
       box-shadow var(--dur-fast) var(--ease);
   }
@@ -92,9 +94,16 @@
     font-variant-numeric: tabular-nums;
   }
 
-  &:hover .nm {
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  &:is(:hover, :focus-visible) {
+    .logo {
+      background: var(--accent-wash);
+      border-color: var(--frame-edge);
+    }
+
+    .nm {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
   }
 
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
@@ -130,8 +139,8 @@
       border-color: var(--border);
       cursor: pointer;
 
-      &:hover {
-        border-color: var(--ink);
+      &:is(:hover, :focus-visible) {
+        border-color: var(--focus);
       }
     }
 

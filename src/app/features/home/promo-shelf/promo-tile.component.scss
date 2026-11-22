@@ -9,6 +9,10 @@
   container-type: inline-size;
 }
 
+:host([hidden]) {
+  display: none;
+}
+
 .tile {
   display: flex;
   flex-direction: column;
@@ -187,6 +191,100 @@ a.tile:hover .cta {
   }
 }
 
+:host(.window) {
+  .tile {
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+  }
+
+  .media {
+    padding: 0;
+  }
+
+  img {
+    aspect-ratio: 16 / 10;
+    background: var(--cj-stone-50);
+    object-fit: contain;
+  }
+
+  .frame {
+    border-radius: var(--radius-md);
+  }
+
+  .body {
+    padding: var(--cj-space-3) 0 var(--cj-space-1);
+  }
+
+  .cta {
+    min-block-size: var(--cj-size-touch);
+    margin-block-start: 0;
+    padding-block-start: 0;
+  }
+
+  .title {
+    font-size: var(--cj-text-xl);
+  }
+
+  .title,
+  .timing,
+  .subtitle,
+  .description {
+    color: var(--ink);
+  }
+}
+
+.window-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--cj-space-1) var(--cj-space-3);
+  padding-block-start: var(--cj-space-3);
+
+  .caption-copy {
+    flex: 1 1 8rem;
+    min-inline-size: 0;
+  }
+
+  .title {
+    display: block;
+    max-inline-size: none;
+    font: 600 var(--cj-text-lg) / var(--cj-leading-snug) var(--font-body);
+    letter-spacing: normal;
+    text-wrap: wrap;
+  }
+
+  .subtitle {
+    display: block;
+    margin-block-start: var(--cj-space-1);
+    overflow-wrap: anywhere;
+  }
+
+  .cta {
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+    font-size: var(--cj-text-base);
+    font-weight: 600;
+    color: var(--ink);
+  }
+}
+
+@media (max-width: 767.98px) {
+  :host(.window) img {
+    aspect-ratio: 16 / 7;
+  }
+
+  .window-caption {
+    padding-block-start: var(--cj-space-1);
+  }
+}
+
+:host(.window:not(.has-media)) .body {
+  justify-content: center;
+  padding: var(--cj-space-4);
+}
+
 /* ---------- lead (first of three or more): artwork fills the extra height ---------- */
 :host(.lead.has-media) {
   .media {
@@ -208,7 +306,7 @@ a.tile:hover .cta {
 
 /* ---------- a normal tile wide enough: artwork beside the copy ---------- */
 @container (min-width: 30rem) {
-  :host(:not(.lead):not(.band).has-media) {
+  :host(:not(.lead):not(.band):not(.window).has-media) {
     .tile {
       display: grid;
       grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
@@ -221,6 +319,48 @@ a.tile:hover .cta {
       block-size: 100%;
       min-block-size: 10rem;
     }
+  }
+}
+
+@container (min-width: 16rem) {
+  :host(.supporting.has-media) {
+    .tile {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      align-items: center;
+    }
+
+    .media {
+      padding: var(--tile-pad);
+      padding-inline-end: 0;
+    }
+
+    img {
+      aspect-ratio: 4 / 3;
+      min-block-size: 0;
+      block-size: auto;
+      object-fit: contain;
+      background: var(--cj-stone-50);
+    }
+
+    .body {
+      padding: var(--cj-space-4);
+    }
+
+    .subtitle {
+      -webkit-line-clamp: 2;
+    }
+
+    .cta {
+      padding-block-start: var(--cj-space-1);
+      font-size: var(--cj-text-base);
+    }
+  }
+}
+
+@container (max-width: 20rem) {
+  :host(.supporting) .title {
+    font-size: var(--cj-text-xl);
   }
 }
 

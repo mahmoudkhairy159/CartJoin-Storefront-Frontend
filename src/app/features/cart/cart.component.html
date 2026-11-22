@@ -155,8 +155,8 @@
         >
       </div>
 
-      <aside class="summary">
-        <h2 class="display">{{ 'cart.summary' | translate }}</h2>
+      <aside class="summary" aria-labelledby="cart-summary-title">
+        <h2 id="cart-summary-title" class="display">{{ 'cart.summary' | translate }}</h2>
 
         @if (!session.isAuthenticated()) { <p>{{ 'guest.benefits' | translate }}</p> }
         @if (session.isAuthenticated()) {

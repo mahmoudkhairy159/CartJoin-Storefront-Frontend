@@ -31,7 +31,7 @@ type ProductCardProduct = Omit<Product, 'id'> & { id?: number };
   selector: 'app-product-card',
   imports: [RouterLink, TranslatePipe, MoneyPipe, PhotoComponent, IconComponent],
   template: `
-    <article class="pcard" [class.compact]="compact()">
+    <article class="pcard" [class.compact]="compact()" [class.original]="appearance() === 'original'">
       <div class="media">
         <app-photo [src]="image()" [sources]="imageSources()" [sizes]="imageSizes()"
           [hoverSrc]="compact() ? null : hoverImage()" [hoverSources]="hoverSources()"
@@ -44,7 +44,7 @@ type ProductCardProduct = Omit<Product, 'id'> & { id?: number };
           aria-hidden="true"
         ></a>
         @if (isSale()) {
-          <span class="stamp sale">{{ 'card.sale' | translate }}</span>
+          <span class="stamp sale" [class.accent]="appearance() !== 'original'">{{ 'card.sale' | translate }}</span>
         }
         @if (!compact()) {
           <button
@@ -86,9 +86,9 @@ type ProductCardProduct = Omit<Product, 'id'> & { id?: number };
             @if (qualifierKey(); as key) {
               <small class="qualifier">{{ key | translate }}</small>
             }
-            <b class="price">{{ p | money: priceCurrency() }}</b>
+            <b class="price"><bdi>{{ p | money: priceCurrency() }}</bdi></b>
             @if (compare(); as c) {
-              <s class="compare">{{ c | money: priceCurrency() }}</s>
+              <s class="compare"><bdi>{{ c | money: priceCurrency() }}</bdi></s>
             }
           </span>
         }
@@ -117,6 +117,7 @@ export class ProductCardComponent {
   readonly rank = input(0);
   /** Smaller rail tile (recently viewed): no wishlist / quick-add overlay. */
   readonly compact = input(false);
+  readonly appearance = input<'standard' | 'original'>('standard');
 
   private readonly wishlist = inject(WishlistStore);
   private readonly cart = inject(CartStore);

@@ -63,9 +63,7 @@
         </h2>
         @if (stateOf(1) === 'done' && store.shippingAddress(); as address) {
           <div class="sum">
-            <b
-              ><bdi>{{ address.first_name }}</bdi> <bdi>{{ address.last_name }}</bdi></b
-            >
+            <b><bdi>{{ address.first_name + ' ' + address.last_name }}</bdi></b>
             — {{ addressLine(address) }} · {{ address.phone }}
           </div>
         } @else if (stateOf(1) === 'active') {
@@ -94,7 +92,7 @@
                           ('account.addressTypes.home' | translate)
                       }}
                       @if (address.first_name) {
-                        · <bdi>{{ address.first_name }}</bdi> <bdi>{{ address.last_name }}</bdi>
+                        · <bdi>{{ address.first_name + ' ' + (address.last_name ?? '') }}</bdi>
                       }
                     </b>
                     {{ addressLine(address) }}<br /><bdi dir="ltr">{{ address.phone }}</bdi>
@@ -343,7 +341,7 @@
                     <div>
                       <b>{{ method.label }} @if (method.is_test_adapter) { · {{ 'testPayment.label' | translate }} }</b>
                       @if (method.hosted_methods?.length) {
-                        <small>{{ method.hosted_methods?.join(' · ') }}</small>
+                        <small>{{ method.hosted_methods.join(' · ') }}</small>
                       }
                       <small>{{ paymentHintKey(method.provider) | translate }}</small>
                     </div>
@@ -512,8 +510,8 @@
       </div>
     </div>
 
-    <aside class="summary co-side">
-      <h2 class="display">
+    <aside class="summary co-side" aria-labelledby="checkout-summary-title">
+      <h2 id="checkout-summary-title" class="display">
         {{ 'checkout.ordersInvoice' | translate: { orders: store.vendorSplit().length } }}
       </h2>
       @for (item of cart.items(); track item.id) {

@@ -1,41 +1,92 @@
-/* Home — banners or a plain hero, categories, product rails on the shared
-   tile, vendors, then tenant-written editorial blocks. Hairline structure,
-   Fraunces on section headings only, one hero enter. */
 :host {
   display: block;
+  --hero-gradient-angle: 126deg;
+  --hero-gradient: linear-gradient(
+    var(--hero-gradient-angle),
+    var(--surface),
+    var(--palette-surface, color-mix(in oklab, var(--accent) 14%, var(--surface)))
+  );
 }
 
-/* ---------- hero (no tenant banner) ---------- */
-.hero {
-  padding-block: var(--cj-space-16) var(--cj-space-12);
-  border-block-end: 1px solid var(--hairline);
-  animation: hero-enter var(--dur-slow) var(--ease) both;
+:host-context(html[dir='rtl']) {
+  --hero-gradient-angle: 234deg;
+}
 
+/* ---------- storefront statement ---------- */
+.hero {
+  padding-block: var(--cj-space-6);
+  border-block-end: 1px solid var(--hairline);
+}
+
+.hero-statement {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-inline-size: 0;
+  min-block-size: clamp(14rem, 27vw, 24rem);
+  padding: clamp(var(--cj-space-6), 5vw, var(--cj-space-16));
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--hero-gradient);
+  animation: hero-enter var(--dur-slow) var(--ease) both;
   h1 {
     font-size: clamp(var(--cj-text-4xl), 5vw, var(--cj-text-6xl));
-    max-width: 16ch;
+    max-inline-size: 17ch;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
   }
   .lede {
     margin-block-start: var(--cj-space-5);
-    max-width: 52ch;
+    max-inline-size: 65ch;
     font-size: var(--cj-text-lg);
     line-height: var(--cj-leading-relaxed);
-    color: var(--text);
+    color: var(--ink);
+    overflow-wrap: anywhere;
   }
   .cta {
     display: flex;
     flex-wrap: wrap;
     gap: var(--cj-space-3);
     margin-block-start: var(--cj-space-8);
+
+    .btn {
+      min-inline-size: 0;
+      max-inline-size: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &.with-campaign {
+    min-block-size: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+
+    h1 {
+      max-inline-size: 13ch;
+      font-size: clamp(var(--cj-text-4xl), 6vw, var(--cj-text-6xl));
+    }
+
+    .lede {
+      max-inline-size: 36ch;
+      margin-block-start: var(--cj-space-4);
+    }
+
+    .cta {
+      margin-block-start: var(--cj-space-6);
+    }
   }
 }
 
 .hero-loading {
-  min-block-size: clamp(14rem, 25vw, 19rem);
+  min-block-size: clamp(14rem, 27vw, 24rem);
   display: grid;
   grid-template-columns: minmax(0, 32rem);
   align-content: center;
   gap: var(--cj-space-4);
+  padding-inline: clamp(var(--cj-space-6), 5vw, var(--cj-space-16));
 
   .cta {
     display: block;
@@ -46,6 +97,10 @@
 /* ---------- sections ---------- */
 .block {
   padding-block: var(--cj-space-16) 0;
+}
+
+.campaign-continuation app-promo-shelf {
+  padding-block: 0;
 }
 
 .sec-head {
@@ -66,18 +121,39 @@
   }
 }
 
+section[data-home-section='departments'] > .sec-head {
+  align-items: baseline;
+
+  h2 {
+    font-size: clamp(var(--cj-text-2xl), 3.65vw, var(--cj-text-4xl));
+  }
+}
+
+.category-all {
+  color: var(--muted);
+  font-size: var(--cj-text-sm);
+
+  &:is(:hover, :focus-visible) {
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+:where([data-home-section='departments'], [data-home-section='newest'], [data-home-section='promotions'], [data-home-section='makers']) > .sec-head {
+  gap: var(--cj-space-6);
+  padding-block-end: 0;
+  border-block-end: 0;
+
+  .more {
+    text-decoration-color: currentColor;
+  }
+}
+
 .sec-actions {
   display: flex;
   align-items: center;
   gap: var(--cj-space-3);
-}
-
-/* "View all": the same gold `.more.link` on every home section header; only the touch height is added here. */
-.view-all {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--cj-size-touch);
-  white-space: nowrap;
 }
 
 .rail-nav {
@@ -98,55 +174,112 @@
 
 /* ---------- categories ---------- */
 .catlist {
+  --department-min-size: clamp(6rem, 12vw, 9rem);
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: var(--cj-space-8);
-  border-block-start: 1px solid var(--hairline);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--cj-space-4);
 
-  a {
-    display: flex;
-    align-items: center;
-    gap: var(--cj-space-4);
-    min-height: 64px;
-    padding-block: var(--cj-space-3);
-    border-block-end: 1px solid var(--hairline);
-    color: var(--ink);
-    transition: color var(--dur-fast) var(--ease);
-
-    app-icon {
-      color: var(--muted);
-      transition:
-        color var(--dur-fast) var(--ease),
-        transform var(--dur-fast) var(--ease);
-    }
-    &:hover {
-      color: var(--accent-text);
-      app-icon {
-        color: var(--accent-text);
-        transform: translateX(2px);
-      }
-    }
-  }
-  .nm {
-    flex: 1;
-    min-width: 0;
-    font-size: var(--cj-text-lg);
-    font-weight: 500;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .ct {
-    font-size: var(--cj-text-sm);
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
+  li:only-child {
+    grid-column: span 2;
   }
 }
-:host-context(html[dir='rtl']) .catlist a:hover app-icon {
-  transform: scaleX(-1) translateX(2px);
+
+.department-loading {
+  --storefront-skeleton-ratio: 3 / 2;
+  min-block-size: var(--department-min-size);
+}
+
+.department-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-block-size: var(--department-min-size);
+  block-size: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  transition: border-color var(--dur-fast) var(--ease);
+  overflow: hidden;
+
+  &:is(:hover, :focus-visible) {
+    border-color: var(--accent-text);
+
+    .department-name,
+    app-icon {
+      color: var(--accent-text);
+    }
+
+    .department-photo {
+      transform: scale(1.025);
+    }
+  }
+}
+
+.department-visual {
+  display: block;
+}
+
+.department-visual:not(.department-art):has(.department-icon) {
+  margin-block-start: var(--cj-space-4);
+  margin-inline: var(--cj-space-4);
+}
+
+.department-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 17 / 8;
+  background: var(--sunken);
+}
+
+.department-photo {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  transition: transform var(--dur-slow) var(--ease);
+}
+
+.department-icon {
+  display: block;
+  inline-size: var(--cj-space-8);
+  block-size: var(--cj-space-8);
+  object-fit: contain;
+}
+
+.department-copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--cj-space-1) var(--cj-space-3);
+  align-items: center;
+  min-block-size: var(--cj-size-touch);
+  padding: var(--cj-space-3);
+
+  app-icon {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    color: var(--muted);
+  }
+}
+
+.department-name {
+  font-size: var(--cj-text-base);
+  font-weight: 500;
+  line-height: var(--cj-leading-snug);
+  overflow-wrap: anywhere;
+}
+
+.department-count {
+  grid-column: 1;
+  font-size: var(--cj-text-sm);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- product rails ---------- */
@@ -194,7 +327,7 @@
   display: flex;
   gap: var(--cj-space-2);
   div {
-    min-width: 56px;
+    min-inline-size: 56px;
     padding: var(--cj-space-2);
     border: 1px solid var(--hairline);
     border-radius: var(--radius-sm);
@@ -396,17 +529,33 @@
 
 /* ---------- tenant editorial ---------- */
 .editorial {
-  max-width: 64ch;
+  margin-block-start: var(--cj-space-12);
+  padding: clamp(var(--cj-space-6), 5vw, var(--cj-space-12));
+  border-block-start: 1px solid var(--border);
+  border-block-end: 1px solid var(--hairline);
+
+  &[data-home-section='story'],
+  &[data-home-section='quote'] {
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    background: var(--sunken);
+  }
+
   h2,
   blockquote {
     font-size: clamp(var(--cj-text-3xl), 3.5vw, var(--cj-text-5xl));
     margin: 0;
+    max-inline-size: 24ch;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
   }
   p {
     margin-block-start: var(--cj-space-4);
+    max-inline-size: 65ch;
     font-size: var(--cj-text-lg);
     line-height: var(--cj-leading-relaxed);
     color: var(--text);
+    overflow-wrap: anywhere;
   }
   figure {
     margin: 0;
@@ -414,6 +563,8 @@
   figcaption {
     margin-block-start: var(--cj-space-4);
     color: var(--muted);
+    max-inline-size: 65ch;
+    overflow-wrap: anywhere;
   }
   .btn {
     margin-block-start: var(--cj-space-6);
@@ -436,26 +587,54 @@
     gap: var(--cj-space-4);
   }
   .hrail {
-    grid-auto-columns: minmax(200px, calc((100% - var(--cj-space-4)) / 2));
-    gap: var(--cj-space-4);
+    grid-auto-columns: max(192px, 30%);
+    gap: var(--cj-space-5);
   }
   .brands {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .block {
+  .block:not(.editorial) {
     padding-block-start: var(--cj-space-12);
   }
 }
 
 @media (max-width: 767.98px) {
-  .hero {
-    padding-block: var(--cj-space-10) var(--cj-space-8);
-    .cta .btn {
+  .hero-statement {
+    h1,
+    &.with-campaign h1 {
+      font-size: clamp(var(--cj-text-3xl), 8.6vw, var(--cj-text-4xl));
+      max-inline-size: 18ch;
+    }
+    &:not(.with-campaign) .cta .btn {
       flex: 1 1 100%;
+    }
+    &.with-campaign {
+      .lede {
+        margin-block-start: var(--cj-space-2);
+        font-size: var(--cj-text-md);
+      }
+      .cta {
+        margin-block-start: var(--cj-space-3);
+      }
     }
   }
   .catlist {
-    grid-template-columns: minmax(0, 1fr);
+    gap: var(--cj-space-2);
+  }
+  .department-art {
+    aspect-ratio: 4 / 3;
+  }
+  .department-copy {
+    min-block-size: 52px;
+    gap: var(--cj-space-1);
+    padding: var(--cj-space-2);
+
+    app-icon {
+      font-size: var(--cj-text-sm);
+    }
+  }
+  .department-name {
+    font-size: var(--cj-text-sm);
   }
   .vendors[data-layout='single'] .vendor {
     grid-template-columns: auto minmax(0, 1fr);
@@ -478,5 +657,11 @@
   .sec-head {
     flex-wrap: wrap;
     align-items: start;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .catlist {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

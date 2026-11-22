@@ -1,6 +1,7 @@
 import { PLATFORM_ID, Signal, computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 
 import { ApiClient } from '@core/api/api-client.service';
@@ -55,6 +56,7 @@ describe('ProductComponent quantity pricing', () => {
     const emptyPage = { items: [], pagination: { current_page: 1, last_page: 1, total: 0 } };
     const fixture = TestBed.configureTestingModule({
       providers: [
+        provideTranslateService(),
         { provide: PLATFORM_ID, useValue: 'server' },
         {
           provide: ActivatedRoute,

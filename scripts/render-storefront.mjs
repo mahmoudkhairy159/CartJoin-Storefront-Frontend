@@ -131,7 +131,7 @@ export function createRenderer({ apiOrigin, sites, shell, fetcher = fetch, edito
       const item = product ? data.product : (page || preview) ? data : null;
       const seo = data.seo ?? {};
       const design = data.settings?.design ?? await pagePresentation;
-      const hero = design?.sections?.hero === false ? null : design?.hero?.[lang];
+      const hero = home && design?.sections?.hero !== false ? design?.hero?.[lang] : null;
       const introduction = home ? null : design?.templates?.[product ? 'product' : page ? 'page' : 'shop']?.[lang];
       const siteName = design?.site_name;
       const name = plain(seo.title || item?.meta_title || item?.title || item?.name || (home ? siteName || site.base.hostname : introduction?.heading) || (lang === 'ar' ? 'تسوق المنتجات' : 'Shop products'));
@@ -168,20 +168,29 @@ export function createRenderer({ apiOrigin, sites, shell, fetcher = fetch, edito
           (introduction.heading ? '<p>'+htmlEscape(introduction.heading)+'</p>' : '') +
           (introduction.description ? '<p>'+htmlEscape(introduction.description)+'</p>' : '') +
         '</div>' : '';
-      const visibleHeading = hero?.heading || (!home && !item ? introduction?.heading : null) || name;
-      const visibleDescription = hero?.description || (!home && !item ? introduction?.description : null) || description;
+      const visibleHeading = hero?.heading?.trim() || (!home && !item ? introduction?.heading : null) || name;
+      const visibleDescription = hero?.description?.trim() || (!home && !item ? introduction?.description : null) || description;
       const heroBanners = home && design?.sections?.hero !== false
-        ? (data.banners?.homepage_hero ?? []).filter((banner) => banner.title?.trim())
+        ? (data.banners?.homepage_hero ?? data.homepage_hero ?? []).filter((banner) =>
+            [banner.title, banner.subtitle, banner.description, banner.image_url,
+              banner.mobile_image_url, banner.link_url ?? banner.url].some((value) => value?.trim()))
         : [];
       const placement = home && design?.sections?.promotions !== false
         ? 'homepage_promo'
         : product ? 'product_page_side' : null;
       const secondaryBanners = placement
-        ? (data.banners?.[placement] ?? []).map((banner) => bannerMarkup(banner, site.base, 'h2')).join('')
+        ? (data.banners?.[placement] ?? (home ? data.homepage_promo : null) ?? [])
+          .map((banner) => bannerMarkup(banner, site.base, 'h2')).join('')
         : '';
-      const headingMarkup = heroBanners.length
-        ? heroBanners.map((banner, i) => bannerMarkup(banner, site.base, i === 0 ? 'h1' : 'h2')).join('')
-        : '<h1>'+htmlEscape(visibleHeading)+'</h1><p>'+htmlEscape(visibleDescription)+'</p>';
+      const hasStatement = [hero?.heading, hero?.description, hero?.primary_label, hero?.secondary_label]
+        .some((copy) => copy?.trim());
+      const campaignOwnsHeading = Boolean(heroBanners[0]?.title?.trim()) && !hasStatement;
+      const headingMarkup = (campaignOwnsHeading
+        ? ''
+        : '<h1>'+htmlEscape(visibleHeading)+'</h1><p>'+htmlEscape(visibleDescription)+'</p>') +
+        heroBanners.map((banner, i) =>
+          bannerMarkup(banner, site.base, campaignOwnsHeading && i === 0 ? 'h1' : 'h2'),
+        ).join('');
       const cms = page || preview ? renderCmsPage(data, site.base, lang, Boolean(preview), design) : null;
       const visible = '<main>' + introductionMarkup +
         (cms?.markup ?? headingMarkup + secondaryBanners + (links ? '<ul>' + links + '</ul>' : '')) + '</main>';

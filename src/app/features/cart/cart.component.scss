@@ -118,7 +118,7 @@
   .ph {
     display: block;
     border-radius: var(--radius-sm);
-    border: 1px solid var(--hairline);
+    border: 1px solid var(--frame-edge, var(--border));
     overflow: hidden;
     align-self: start;
   }
@@ -175,13 +175,14 @@
 .qty {
   display: inline-flex;
   align-items: center;
-  border: 1px solid var(--control);
+  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  min-height: var(--cj-size-touch);
+  background: var(--surface);
+  min-block-size: var(--cj-size-touch);
 
   button {
-    min-width: var(--cj-size-touch);
-    min-height: var(--cj-size-touch);
+    min-inline-size: var(--cj-size-touch);
+    min-block-size: var(--cj-size-touch);
     display: grid;
     place-items: center;
     color: var(--ink);
@@ -190,11 +191,11 @@
       background-color var(--dur-fast) var(--ease),
       transform var(--dur-fast) var(--ease);
 
-    &:hover {
+    &:hover:not(:disabled) {
       background: var(--sunken);
     }
-    &:active {
-      transform: scale(0.96);
+    &:active:not(:disabled) {
+      transform: scale(0.98);
     }
     &:disabled {
       color: var(--muted);
@@ -203,7 +204,7 @@
   }
 
   span {
-    min-width: 32px;
+    min-inline-size: var(--cj-space-8);
     text-align: center;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
@@ -220,7 +221,7 @@
   inset-block-start: 100px;
   align-self: start;
   background: var(--surface);
-  border: 1px solid var(--hairline);
+  border: 1px solid var(--frame-edge, var(--border));
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-1);
   padding: var(--cj-space-6);
@@ -237,6 +238,7 @@
   .row {
     display: flex;
     justify-content: space-between;
+    align-items: baseline;
     font-size: var(--cj-text-md);
     gap: var(--cj-space-3);
 
@@ -244,13 +246,18 @@
       font-size: var(--cj-text-xl);
       font-weight: 600;
       color: var(--ink);
-      border-block-start: 1px solid var(--hairline);
+      border-block-start: 1px solid var(--border);
       padding-block-start: var(--cj-space-4);
       margin-block-start: var(--cj-space-2);
+
     }
 
     &.good {
       color: var(--success);
+    }
+
+    > :last-child {
+      text-align: end;
     }
   }
 
@@ -319,6 +326,16 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .qty button {
+    transition: none;
+
+    &:active:not(:disabled) {
+      transform: none;
+    }
+  }
+}
+
 @media (max-width: 1023.98px) {
   .cart {
     grid-template-columns: minmax(0, 1fr);
@@ -359,6 +376,10 @@
     .applied > span,
     .credit > div {
       min-width: 0;
+    }
+
+    .amt {
+      white-space: normal;
     }
   }
 }

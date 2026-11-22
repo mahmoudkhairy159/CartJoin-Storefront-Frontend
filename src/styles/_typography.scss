@@ -6,6 +6,7 @@
   letter-spacing: var(--disp-track);
   line-height: var(--disp-lh);
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 .display em,
 h1 em,
@@ -47,8 +48,11 @@ h2 em,
   display: flex;
   align-items: end;
   justify-content: space-between;
-  gap: var(--cj-space-6);
+  flex-wrap: wrap;
+  gap: var(--cj-space-2) var(--cj-space-6);
   margin-block-end: var(--cj-space-8);
+  padding-block-end: var(--cj-space-3);
+  border-block-end: 1px solid var(--hairline);
   h2 {
     font-size: clamp(var(--cj-text-3xl), 4vw, var(--cj-text-5xl));
   }
@@ -60,6 +64,11 @@ h2 em,
     gap: 8px;
     align-items: center;
     text-decoration: underline;
+    text-decoration-color: var(--frame-edge);
     text-underline-offset: 4px;
+
+    &:is(:hover, :focus-visible) {
+      text-decoration-color: currentColor;
+    }
   }
 }

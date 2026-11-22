@@ -38,7 +38,7 @@ Cart item changes reload the server cart so header counts and totals stay in syn
 
 Guests can browse everything public; cart/checkout/wishlist activate on sign-in — mirroring the backend's guard model.
 
-The homepage and product detail fetch scheduled banners with the normal storefront requests. Open pages refresh at the next published start returned by the API and remove expired banners automatically. Banner artwork adapts to the screen size when a mobile image is available. The homepage uses its editorial hero when the published design shows the section and there is no eligible hero banner.
+The homepage and product detail fetch scheduled banners with the normal storefront requests. Open pages refresh at the next published start returned by the API and remove expired banners automatically. Banner artwork adapts to the screen size when a mobile image is available. Authored store copy shares the homepage hero with the lead eligible campaign. Without authored copy, an active hero banner supplies the headline. The other eligible banners follow before the category grid. The enabled Brand Wall shows active tenant brands to all shoppers. Empty optional sections collapse, and New Arrivals distinguishes a confirmed empty catalogue from unavailable data.
 
 ## Engineering notes
 

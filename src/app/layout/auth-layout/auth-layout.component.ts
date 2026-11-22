@@ -87,6 +87,7 @@ import { LanguageSwitchComponent } from '@shared/components/language-switch/lang
     }
 
     .side {
+      --focus: var(--paper);
       background: var(--ink);
       color: var(--paper);
       padding: var(--gutter);
@@ -97,7 +98,7 @@ import { LanguageSwitchComponent } from '@shared/components/language-switch/lang
       gap: var(--cj-space-10);
 
       .eyebrow {
-        color: color-mix(in oklab, var(--paper) 72%, var(--ink));
+        color: var(--paper);
       }
 
       h2 {
@@ -108,9 +109,23 @@ import { LanguageSwitchComponent } from '@shared/components/language-switch/lang
       }
 
       p {
-        color: color-mix(in oklab, var(--paper) 80%, var(--ink));
+        color: var(--paper);
         margin-block-start: var(--cj-space-4);
         max-width: 40ch;
+      }
+    }
+
+    .copy {
+      position: relative;
+
+      &::before {
+        position: absolute;
+        content: '';
+        inset-block-start: calc(-1 * var(--cj-space-3));
+        inset-inline-start: 0;
+        inline-size: var(--cj-space-5);
+        border-block-start: 1px solid currentColor;
+        pointer-events: none;
       }
     }
 
@@ -121,6 +136,7 @@ import { LanguageSwitchComponent } from '@shared/components/language-switch/lang
       min-height: var(--cj-size-touch);
       font: 600 var(--cj-text-xl) / 1.2 var(--font-body);
       color: var(--paper);
+      overflow-wrap: anywhere;
 
       img {
         block-size: 32px;

@@ -72,7 +72,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(
       routes,
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),
-      // Old page lifts out, new page rises in (see `_motion.scss` ::view-transition rules).
+      // Browse surfaces opt into a short transition in _motion.scss.
       withViewTransitions({ skipInitialTransition: true }),
     ),
     { provide: TitleStrategy, useClass: TranslatedTitleStrategy },

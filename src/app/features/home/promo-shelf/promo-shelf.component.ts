@@ -1,10 +1,11 @@
-import { isPlatformBrowser } from '@angular/common';
+import { isPlatformBrowser, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ElementRef,
   PLATFORM_ID,
+  TemplateRef,
   effect,
   computed,
   inject,
@@ -35,7 +36,13 @@ const CLOCK_TICK_MS = 60_000;
  */
 @Component({
   selector: 'app-promo-shelf',
-  imports: [TranslatePipe, IconComponent, MeasuredBannerDirective, PromoTileComponent],
+  imports: [
+    NgTemplateOutlet,
+    TranslatePipe,
+    IconComponent,
+    MeasuredBannerDirective,
+    PromoTileComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './promo-shelf.component.html',
   styleUrl: './promo-shelf.component.scss',
@@ -48,13 +55,19 @@ export class PromoShelfComponent {
   readonly placement = input<'homepage_promo' | 'homepage_hero'>('homepage_promo');
   /** The lead campaign's title is the page h1 (hero campaigns lead the home page). */
   readonly pageHeading = input(false);
+  readonly statement = input<TemplateRef<unknown> | null>(null);
+  readonly prioritizeLead = input(true);
+  readonly supporting = input(false);
 
   readonly layout = computed(() => promoShelfLayout(this.banners().length));
+  readonly compactPair = computed(() => this.supporting() && this.layout() === 'pair');
   readonly lead = computed(() => this.banners()[0]);
   readonly rest = computed(() => this.banners().slice(1));
-  readonly leadKind = computed(() =>
-    this.layout() === 'single' ? 'band' : this.layout() === 'pair' ? 'tile' : 'lead',
-  );
+  readonly leadKind = computed(() => {
+    if (this.statement()) return 'window';
+    if (this.layout() === 'single') return 'band';
+    return this.layout() === 'pair' ? 'tile' : 'lead';
+  });
 
   private readonly offset = computed(() => {
     const server = Date.parse(this.serverTime() ?? '');
@@ -81,6 +94,7 @@ export class PromoShelfComponent {
     // Re-measure whenever the containers or the campaigns change, and on resize.
     effect((cleanup) => {
       this.banners();
+      this.statement();
       const shelf = this.shelfRef()?.nativeElement;
       const rail = this.railRef()?.nativeElement;
       if (typeof ResizeObserver === 'undefined') return;

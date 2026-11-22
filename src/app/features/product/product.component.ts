@@ -28,7 +28,7 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import type { ImageSource } from '@cartjoin/dashboard-core/image';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 
@@ -152,6 +152,7 @@ export class ProductComponent {
   private readonly featureAccess = inject(FeatureAccessStore);
   private readonly guestSheet = inject(GuestSheetService);
   private readonly drawer = inject(DrawerService);
+  private readonly translate = inject(TranslateService);
   private readonly lightbox = inject(LightboxService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
@@ -647,7 +648,7 @@ export class ProductComponent {
   openSizeGuide(): void {
     const tpl = this.sizeGuideTpl();
     if (tpl) {
-      this.drawer.open(tpl);
+      this.drawer.open(tpl, undefined, this.translate.instant('product.sizeGuide'));
     }
   }
 

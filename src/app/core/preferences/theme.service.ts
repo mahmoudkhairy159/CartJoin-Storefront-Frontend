@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { Injectable, inject, signal } from '@angular/core';
 
 import { StorefrontColors, StorefrontDesign } from '@domain/models/storefront.model';
-import { contrastRatio } from './contrast';
+import { contrastRatio, luminance } from './contrast';
 import { PreferencesStore } from './preferences.store';
 
 export type Theme = 'noir' | 'ivory';
@@ -14,6 +14,15 @@ const DEFAULTS: Record<Theme, Required<Record<keyof StorefrontColors, string>>> 
 };
 
 const HEX = /^#[0-9a-f]{6}$/i;
+const BLACK = '#000000';
+const WHITE = '#ffffff';
+
+function readableForeground(background: string, ...candidates: string[]): string {
+  return (
+    candidates.find((color) => contrastRatio(background, color) >= 4.5) ??
+    (contrastRatio(background, BLACK) > contrastRatio(background, WHITE) ? BLACK : WHITE)
+  );
+}
 
 /**
  * Noir (dark) / Ivory (light) via `html[data-theme]`.
@@ -24,9 +33,8 @@ const HEX = /^#[0-9a-f]{6}$/i;
  *
  * Tenant colours: only four inputs are accepted (`--paper`, `--ink`,
  * `--accent`, `--accent-ink`); `_tokens.scss` derives every other step from
- * them. Accent pairs are contrast-guarded: text on the accent falls back to
- * ink/paper below 4.5:1, accent-as-text falls back to ink below 4.5:1, and the
- * focus ring falls back to ink below 3:1.
+ * them. Guard the foreground pairs at runtime as published designs may predate
+ * validation. Low-contrast accents remain available for non-text decoration.
  */
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
@@ -96,37 +104,46 @@ export class ThemeService {
     const paper = pick('background');
     const ink = pick('text');
     const accent = pick('accent');
-    let accentInk = pick('accent_text');
-    set('--paper', paper);
-    set('--ink', ink);
-    set('--accent', accent);
-
     const defaults = DEFAULTS[theme];
     const effPaper = paper ?? defaults.background;
-    const effInk = ink ?? defaults.text;
+    const effInk = readableForeground(effPaper, ink ?? defaults.text);
     const effAccent = accent ?? defaults.accent;
+    const accentInk = pick('accent_text');
+    const effAccentInk = readableForeground(
+      effAccent,
+      accentInk ?? defaults.accent_text,
+      effInk,
+      effPaper,
+    );
+    const customCanvas = !!(paper || ink);
+    const compactPalette =
+      customCanvas &&
+      (contrastRatio(effPaper, effInk) < 9 ||
+        (theme === 'ivory' && contrastRatio(WHITE, effInk) < 7));
+    // Keep neutral surface steps inside the accessible pair when a tenant uses
+    // a dark canvas in Ivory or supplies a foreground near the minimum ratio.
+    set('--paper', paper);
+    set('--ink', ink || effInk !== defaults.text ? effInk : null);
+    set('--accent', accent);
+    set('--accent-ink', accent || accentInk ? effAccentInk : null);
+    const hoverTone = luminance(effAccent) >= luminance(effAccentInk) ? WHITE : BLACK;
+    set('--accent-hover-tone', accent || accentInk ? hoverTone : null);
+    set('--palette-surface', compactPalette ? 'var(--paper)' : null);
+    set('--palette-text', compactPalette ? 'var(--ink)' : null);
 
-    if (accent || accentInk) {
-      const candidate = accentInk ?? defaults.accent_text;
-      if (contrastRatio(effAccent, candidate) < 4.5) {
-        // Fall back to whichever of ink / paper reads on the accent.
-        accentInk =
-          contrastRatio(effAccent, effInk) >= contrastRatio(effAccent, effPaper)
-            ? effInk
-            : effPaper;
-      }
-    }
-    set('--accent-ink', accentInk);
-
-    const guarded = !!(accent || paper);
+    const guarded = !!(accent || customCanvas);
+    // The accent also appears on tinted badge and raised panel backgrounds.
+    const accentOnCanvas = contrastRatio(effAccent, effPaper);
     set(
       '--accent-text',
-      guarded && contrastRatio(effAccent, effPaper) < 4.5 ? 'var(--ink)' : null,
+      guarded &&
+        (accentOnCanvas < 7 ||
+          (theme === 'ivory' && !compactPalette && contrastRatio(effAccent, WHITE) < 4.5))
+        ? 'var(--ink)'
+        : null,
     );
-    set('--focus', guarded && contrastRatio(effAccent, effPaper) < 3 ? 'var(--ink)' : null);
+    set('--focus', guarded ? 'var(--accent-text)' : null);
 
-    this.document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', effPaper);
+    this.document.querySelector('meta[name="theme-color"]')?.setAttribute('content', effPaper);
   }
 }

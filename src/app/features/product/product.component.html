@@ -119,10 +119,10 @@
 
         <div class="pr">
           @if (price(); as amount) {
-            <span class="price">{{ amount | money:priceCurrency() }}</span>
+            <span class="price"><bdi>{{ amount | money:priceCurrency() }}</bdi></span>
           }
           @if (compare(); as compare) {
-            <span class="strike">{{ compare | money:priceCurrency() }}</span>
+            <s class="strike"><bdi>{{ compare | money:priceCurrency() }}</bdi></s>
           }
           @if (savePct(); as pct) {
             <span class="save">{{ 'product.save' | translate: { percent: pct } }}</span>
@@ -219,9 +219,10 @@
           <p><a routerLink="/auth/sign-in" [queryParams]="{ returnUrl: flashReturnUrl() }">{{ 'flash.signInForOffer' | translate }}</a></p>
         }
         <div class="buyrow" appStickyCta (stickyChange)="stickyVisible.set($event)">
-          <div class="qty">
+          <div class="qty" role="group" [attr.aria-label]="'cart.quantity' | translate">
             <button
               type="button"
+              class="icon-btn"
               (click)="step(-1)"
               [attr.aria-label]="'product.decrease' | translate"
             >
@@ -230,6 +231,7 @@
             <span class="tabular" aria-live="polite">{{ quantity() }}</span>
             <button
               type="button"
+              class="icon-btn"
               (click)="step(1)"
               [attr.aria-label]="'product.increase' | translate"
             >

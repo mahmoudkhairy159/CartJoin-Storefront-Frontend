@@ -10,6 +10,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-block-start: calc(var(--cj-size-control-lg) + var(--cj-space-8));
 }
 
 body {
@@ -59,6 +60,7 @@ select,
 textarea {
   font: inherit;
   color: inherit;
+  caret-color: var(--accent-text);
 }
 
 ::selection {

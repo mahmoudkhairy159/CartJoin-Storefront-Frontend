@@ -1,4 +1,7 @@
 <div class="wrap">
+  @if (!sectionVisible('hero')) {
+    <h1 class="sr-only">{{ 'home.hero1' | translate }}</h1>
+  }
   @for (offer of home()?.sponsored_products ?? []; track offer.id) {
     <section class="sponsored-offer">
       <span>{{ 'home.sponsored' | translate }}</span>
@@ -11,31 +14,58 @@
       <div class="cta"><app-skeleton kind="form" [columns]="2" /></div>
     </section>
   }
-  @if (sectionVisible('hero') && homeResolved() && !heroBanners().length) {
-    <section class="hero" data-home-section="hero">
-      <h1 class="display">{{ hero()?.heading || ('home.hero1' | translate) }}</h1>
-      <p class="lede">{{ hero()?.description || ('home.lede' | translate) }}</p>
+  <ng-template #statement>
+    @let withCampaign = leadCampaigns().length > 0;
+    @let vendorLabel = hero()?.secondary_label?.trim();
+    <div class="hero-statement" [class.with-campaign]="withCampaign">
+      <h1 class="display" id="home-statement-title" dir="auto">
+        {{ hero()?.heading?.trim() || ('home.hero1' | translate) }}
+      </h1>
+      @if (hero()?.description?.trim() || ('home.lede' | translate); as description) {
+        <p class="lede" dir="auto">{{ description }}</p>
+      }
       <div class="cta">
         <a class="btn" routerLink="/shop">
-          {{ hero()?.primary_label || ('home.shopEdit' | translate) }}
+          <bdi>{{ hero()?.primary_label?.trim() || ((withCampaign ? 'home.heroShop' : 'home.shopEdit') | translate) }}</bdi>
           <app-icon name="arrow-right" />
         </a>
-        <a class="btn ghost" routerLink="/vendor">{{
-          hero()?.secondary_label || ('home.meetMakers' | translate)
-        }}</a>
+        @if (vendorLabel || !withCampaign) {
+          <a class="btn ghost" routerLink="/vendor">
+            <bdi>{{ vendorLabel || ('home.meetMakers' | translate) }}</bdi>
+          </a>
+        }
       </div>
-    </section>
-  }
+    </div>
+  </ng-template>
 
-  <!-- Every campaign (hero first, then promotions) goes through one shelf, so
-       1 hero + 1 promotion is a side-by-side pair and a lone campaign is one
-       compact band, never stacked full-width cards with dead space. -->
-  @if (campaigns().length) {
-    <section [attr.data-home-section]="campaignLeadIsHero() ? 'hero' : 'promotions'">
+  @if (leadCampaigns().length) {
+    <section
+      [attr.data-home-section]="heroStatementVisible() || campaignLeadIsHero() ? 'hero' : 'promotions'"
+      [attr.aria-labelledby]="heroStatementVisible() ? 'home-statement-title' : null"
+    >
       <app-promo-shelf
         [placement]="campaignLeadIsHero() ? 'homepage_hero' : 'homepage_promo'"
-        [pageHeading]="campaignLeadIsHero()"
-        [banners]="campaigns()"
+        [pageHeading]="!heroStatementVisible() && campaignLeadIsHero()"
+        [statement]="heroStatementVisible() ? statement : null"
+        [banners]="leadCampaigns()"
+        [serverTime]="home()?.banner_schedule?.server_time"
+      />
+    </section>
+  } @else if (heroStatementVisible()) {
+    <section class="hero" data-home-section="hero" aria-labelledby="home-statement-title">
+      <ng-container [ngTemplateOutlet]="statement" />
+    </section>
+  }
+  @if (remainingCampaigns()[0]; as first) {
+    <section
+      class="campaign-continuation"
+      [attr.data-home-section]="first.placement === 'homepage_hero' ? 'hero' : 'promotions'"
+    >
+      <app-promo-shelf
+        [placement]="first.placement === 'homepage_hero' ? 'homepage_hero' : 'homepage_promo'"
+        [prioritizeLead]="false"
+        [supporting]="true"
+        [banners]="remainingCampaigns()"
         [serverTime]="home()?.banner_schedule?.server_time"
       />
     </section>
@@ -46,25 +76,53 @@
       <section class="block" data-home-section="departments" aria-labelledby="home-departments">
         <div class="sec-head">
           <h2 id="home-departments" class="display">{{ 'home.deptTitle1' | translate }}</h2>
-          <a class="more link" routerLink="/shop">
-            {{ 'common.viewAll' | translate }}
-            <app-icon name="arrow-right" />
-          </a>
+          <a class="more category-all" routerLink="/shop">{{ 'shop.allProducts' | translate }}</a>
         </div>
         <ul class="catlist" [attr.aria-busy]="departmentsLoading()">
           @if (departmentsLoading() && !departments().length) {
             @for (entry of [0, 1, 2, 3]; track entry) {
-              <li><app-skeleton kind="table-row" [columns]="2" /></li>
+              <li class="department-loading"><app-skeleton kind="card" /></li>
             }
           }
           @for (dept of departments(); track dept.id) {
+            @let image = dept.image && !brokenDepartmentImages().has(dept.image) ? dept.image : null;
+            @let icon = dept.icon && !brokenDepartmentImages().has(dept.icon) ? dept.icon : null;
             <li>
-              <a routerLink="/shop" [queryParams]="{ categoryId: dept.id }">
-                <span class="nm"><bdi>{{ dept.name }}</bdi></span>
-                @if (dept.count !== null) {
-                  <span class="ct">{{ dept.count }} {{ 'common.pieces' | translate }}</span>
+              <a class="department-tile" routerLink="/shop" [queryParams]="{ categoryId: dept.id }">
+                @if (image || icon) {
+                  <span class="department-visual" [class.department-art]="!!dept.image" aria-hidden="true">
+                    @if (image) {
+                      <img
+                        appImage
+                        class="department-photo"
+                        [src]="image"
+                        alt=""
+                        width="384"
+                        height="256"
+                        (appImageFailed)="markBrokenDepartmentImage(image)"
+                      />
+                    } @else if (icon) {
+                      <img
+                        appImage
+                        class="department-icon"
+                        [src]="icon"
+                        alt=""
+                        width="32"
+                        height="32"
+                        (appImageFailed)="markBrokenDepartmentImage(icon)"
+                      />
+                    }
+                  </span>
                 }
-                <app-icon name="arrow-right" />
+                <span class="department-copy">
+                  <span class="department-name"><bdi>{{ dept.name }}</bdi></span>
+                  @if (dept.count !== null) {
+                    <span class="department-count" [class.sr-only]="!!image">
+                      <bdi>{{ dept.count }}</bdi> {{ 'common.pieces' | translate }}
+                    </span>
+                  }
+                  <app-icon name="arrow-right" />
+                </span>
               </a>
             </li>
           }
@@ -72,72 +130,83 @@
       </section>
     }
 
-    @if (sectionVisible('newest') && (newestLoading() || newest().length)) {
+    @if (sectionVisible('newest') && (newestLoading() || newest().length || catalogMessage())) {
       <section class="block" data-home-section="newest" aria-labelledby="home-newest">
         <div class="sec-head">
           <h2 id="home-newest" class="display">{{ 'home.freshTitle1' | translate }}</h2>
-          <!-- Rail arrows sit before "View all" so the gold link ends on the same inline-end line as every other section header. -->
-          <div class="sec-actions">
-            <div class="rail-nav">
-              <button
-                type="button"
-                class="icon-btn"
-                (click)="scrollRail(-1)"
-                [disabled]="railAtStart()"
-                aria-controls="home-newest-rail"
-                [attr.aria-label]="'home.railPrevious' | translate"
-              >
-                <app-icon name="arrow-left" />
-              </button>
-              <button
-                type="button"
-                class="icon-btn"
-                (click)="scrollRail(1)"
-                [disabled]="railNextDisabled()"
-                aria-controls="home-newest-rail"
-                [attr.aria-label]="'home.railNext' | translate"
-              >
+          @if (newest().length) {
+            <div class="sec-actions">
+              <div class="rail-nav">
+                <button
+                  type="button"
+                  class="icon-btn"
+                  (click)="scrollRail(-1)"
+                  [disabled]="railAtStart()"
+                  aria-controls="home-newest-rail"
+                  [attr.aria-label]="'home.railPrevious' | translate"
+                >
+                  <app-icon name="arrow-left" />
+                </button>
+                <button
+                  type="button"
+                  class="icon-btn"
+                  (click)="scrollRail(1)"
+                  [disabled]="railNextDisabled()"
+                  aria-controls="home-newest-rail"
+                  [attr.aria-label]="'home.railNext' | translate"
+                >
+                  <app-icon name="arrow-right" />
+                </button>
+              </div>
+            <a class="more link" routerLink="/shop" [queryParams]="{ sort: 'newest' }">
+                {{ 'common.viewAll' | translate }}
                 <app-icon name="arrow-right" />
-              </button>
+              </a>
             </div>
-            <a class="more link view-all" routerLink="/shop" [queryParams]="{ sort: 'newest' }">
-              {{ 'common.viewAll' | translate }}
-              <app-icon name="arrow-right" />
-            </a>
-          </div>
-        </div>
-        <div
-          #hrail
-          id="home-newest-rail"
-          class="hrail"
-          role="region"
-          tabindex="0"
-          [attr.aria-label]="'home.newestRail' | translate"
-          [attr.aria-busy]="newestLoading() || newestLoadingMore()"
-          (scroll)="onRailScroll()"
-        >
-          @if (newestLoading() && !newest().length) {
-            <app-skeleton kind="card" [count]="4" [label]="'common.loading' | translate" />
-          } @else {
-            @for (product of newest(); track product.id) {
-              <app-product-card [product]="product" />
-            }
-            @if (newestLoadingMore()) {
-              <app-skeleton kind="card" [count]="2" [label]="'home.railLoadingMore' | translate" />
-            }
           }
         </div>
+        @if (catalogMessage(); as message) {
+          <app-empty-state [title]="(message === 'empty' ? 'vendor.noProducts' : 'errors.generic') | translate">
+            @if (message === 'error') {
+              <button type="button" class="btn sm ghost" (click)="retryNewest()">
+                {{ 'flash.retry' | translate }}
+              </button>
+            }
+          </app-empty-state>
+        } @else {
+          <div
+            #hrail
+            id="home-newest-rail"
+            class="hrail"
+            role="region"
+            tabindex="0"
+            [attr.aria-label]="'home.newestRail' | translate"
+            [attr.aria-busy]="newestLoading() || newestLoadingMore()"
+            (scroll)="onRailScroll()"
+          >
+            @if (newestLoading() && !newest().length) {
+              <app-skeleton kind="card" [count]="4" [label]="'common.loading' | translate" />
+            } @else {
+              @for (product of newest(); track product.id) {
+                <app-product-card appearance="original" [product]="product" />
+              }
+              @if (newestLoadingMore()) {
+                <app-skeleton kind="card" [count]="2" [label]="'home.railLoadingMore' | translate" />
+              }
+            }
+          </div>
+        }
       </section>
     }
 
-    @if (sectionVisible('promotions') && flash(); as sale) {
+    @if (sectionVisible('promotions') && flashProducts().length > 0 && flash(); as sale) {
       <section class="block" data-home-section="promotions" aria-labelledby="home-flash">
         <div class="sec-head">
           <div>
             <span class="badge accent">{{ 'home.flashLive' | translate }}</span>
-            <h2 id="home-flash" class="display">{{ sale.name }}</h2>
+            <h2 id="home-flash" class="display" dir="auto">{{ sale.name }}</h2>
             @if (sale.description) {
-              <p class="sec-lede">{{ sale.description }}</p>
+              <p class="sec-lede" dir="auto">{{ sale.description }}</p>
             }
           </div>
           <div class="flash-side">
@@ -160,7 +229,7 @@
         </div>
         <div class="grid">
           @for (product of flashProducts(); track product.id) {
-            <app-product-card [product]="product" />
+            <app-product-card appearance="original" [product]="product" />
           }
         </div>
       </section>
@@ -187,7 +256,7 @@
       <section class="block" data-home-section="makers" aria-labelledby="home-vendors">
         <div class="sec-head">
           <h2 id="home-vendors" class="display">{{ 'home.maisonsTitle1' | translate }}</h2>
-          <a class="more link view-all" routerLink="/vendor">
+          <a class="more link" routerLink="/vendor">
             {{ 'home.meetThem' | translate }}
             <app-icon name="arrow-right" />
           </a>
@@ -248,9 +317,17 @@
 
     <!-- Brand wall: the tenant's real brands only (toggle on + brands returned). -->
     @if (sectionVisible('brand_wall') && wallBrands().length) {
+      @let brandCopy = editorialCopy('home_brand_wall');
       <section class="block" data-home-section="brand_wall" aria-labelledby="home-brands">
         <div class="sec-head">
-          <h2 id="home-brands" class="display">{{ 'brands.title' | translate }}</h2>
+          <div>
+            <h2 id="home-brands" class="display" dir="auto">
+              {{ brandCopy?.heading?.trim() || ('brands.title' | translate) }}
+            </h2>
+            @if (brandCopy?.description?.trim(); as description) {
+              <p class="sec-lede" dir="auto">{{ description }}</p>
+            }
+          </div>
           <a class="more link" routerLink="/brands">
             {{ 'common.viewAll' | translate }}
             <app-icon name="arrow-right" />

@@ -11,6 +11,7 @@ h1 {
   font-size: clamp(var(--cj-text-4xl), 5vw, var(--cj-text-5xl));
   max-width: 20ch;
   margin-block-end: var(--cj-space-10);
+  text-wrap: balance;
 }
 
 .grid {
@@ -22,6 +23,16 @@ h1 {
 .entry {
   min-inline-size: 0;
   padding: var(--cj-space-6);
+  overflow-wrap: anywhere;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+
+  &:focus-within,
+  &:has(:is(a, button):hover) {
+    background: var(--accent-wash);
+    border-color: var(--frame-edge);
+  }
 }
 
 @media (max-width: 1023.98px) {
