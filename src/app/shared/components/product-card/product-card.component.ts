@@ -5,6 +5,7 @@ import {
   computed,
   inject,
   input,
+  output,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -39,6 +40,7 @@ type ProductCardProduct = Omit<Product, 'id'> & { id?: number };
         <a
           class="product-link"
           [routerLink]="['/product', product().slug]"
+          (click)="productOpened.emit()"
           [queryParams]="displayedVariant()"
           tabindex="-1"
           aria-hidden="true"
@@ -76,7 +78,7 @@ type ProductCardProduct = Omit<Product, 'id'> & { id?: number };
           }
         }
       </div>
-      <a class="meta" [routerLink]="['/product', product().slug]" [queryParams]="displayedVariant()">
+      <a class="meta" (click)="productOpened.emit()" [routerLink]="['/product', product().slug]" [queryParams]="displayedVariant()">
         <h3 [attr.title]="product().name"><bdi>{{ product().name }}</bdi></h3>
         @if (product().vendor?.name; as vendor) {
           <span class="vendor"><bdi>{{ vendor }}</bdi></span>
@@ -115,6 +117,7 @@ export class ProductCardComponent {
   readonly flashOffer = input<FlashSaleItem & { canQuickAdd: boolean; requiresSignIn: boolean }>();
   /** @deprecated Unused (reveal stagger removed); kept so existing `[rank]` bindings compile. */
   readonly rank = input(0);
+  readonly productOpened = output<void>();
   /** Smaller rail tile (recently viewed): no wishlist / quick-add overlay. */
   readonly compact = input(false);
   /** `row` is the catalog list view: a thumbnail beside the name and price. */

@@ -19,7 +19,7 @@ export class SearchApi {
 
   /** `GET search/products?q=` — `q` is required by the backend (1–255 chars). */
   products(q: string, perPage = 6): Observable<Paginated<Product>> {
-    return this.api.list<Product>('search/products', { params: { q, per_page: perPage } });
+    return this.api.list<Product>('search/products', { params: { q, per_page: perPage, preview: 1 } });
   }
 
   /** `GET recommendations/trending` → the trending rail's products. */

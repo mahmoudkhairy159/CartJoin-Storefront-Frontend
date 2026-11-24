@@ -224,6 +224,13 @@ export class ShoppingMeasurementStore {
       return { 'X-Shopping-Journey': r.token };
     return {};
   }
+  trackSearchClick(proof: string, productId: number): void {
+    const token = this.headers()['X-Shopping-Journey'];
+    if (token) {
+      this.api.searchClick(proof, productId, token).subscribe({ error: () => {} });
+    }
+  }
+
   trackBanner(
     id: number,
     placement: BannerPlacement,

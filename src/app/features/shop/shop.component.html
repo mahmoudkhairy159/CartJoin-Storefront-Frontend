@@ -286,7 +286,8 @@
       } @else {
         <div class="rail wide" [class.list]="view() === 'list'">
           @for (product of items(); track product.id) {
-            <app-product-card [product]="product" [layout]="view() === 'list' ? 'row' : 'tile'" />
+            <app-product-card [product]="product" [layout]="view() === 'list' ? 'row' : 'tile'"
+              (productOpened)="trackSearchClick(product.id)" />
           }
           @if (loadingMore()) {
             @for (i of [0, 1, 2]; track i) {

@@ -61,10 +61,15 @@ export class CatalogApi {
   }
 
   /** `GET storefront/products` (tenant-scoped, filterable, max 48 per page). */
-  products(filters: ProductListFilters = {}): Observable<Paginated<Product> & { seo?: SeoMetadata }> {
-    return this.api.get<RawPaginated<Product> & { seo?: SeoMetadata }>('storefront/products', {
+  products(filters: ProductListFilters = {}, measurementHeaders?: Record<string, string>): Observable<Paginated<Product> & { seo?: SeoMetadata; searchClickProof?: string }> {
+    return this.api.get<RawPaginated<Product> & { seo?: SeoMetadata; search_click_proof?: string }>('storefront/products', {
       params: productParams(filters),
-    }).pipe(map((payload) => ({ ...normalizePaginated(payload), seo: payload?.seo })));
+      headers: measurementHeaders,
+    }).pipe(map((payload) => ({
+      ...normalizePaginated(payload),
+      seo: payload?.seo,
+      searchClickProof: payload?.search_click_proof,
+    })));
   }
 
   /**

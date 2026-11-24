@@ -19,6 +19,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Subscription, debounceTime, distinctUntilChanged, map, of, switchMap, catchError } from 'rxjs';
 
 import { CatalogApi } from '@core/api/catalog.api';
+import { ShoppingMeasurementStore } from '@core/measurement/shopping-measurement.store';
 import { SessionStore } from '@core/auth/session.store';
 import { PreferencesStore } from '@core/preferences/preferences.store';
 import { StorefrontMetadataService } from '@core/seo/storefront-metadata.service';
@@ -125,6 +126,16 @@ export class ShopComponent {
   private request: Subscription | null = null;
 
   readonly hasMore = computed(() => this.loadedPage() < this.lastPage());
+  readonly searchClickProofs = signal<ReadonlyMap<number, string>>(new Map());
+  private readonly measurement = inject(ShoppingMeasurementStore, { optional: true });
+
+  trackSearchClick(productId: number): void {
+    const proof = this.searchClickProofs().get(productId);
+    if (proof) {
+      this.measurement?.trackSearchClick(proof, productId);
+    }
+  }
+
   readonly shownCount = computed(() => this.items().length);
   readonly progress = computed(() =>
     this.total() ? Math.min(100, (this.shownCount() / this.total()) * 100) : 0,
@@ -479,11 +490,18 @@ export class ShopComponent {
       this.loadingMore.set(false);
     }
     this.request = this.catalog
-      .products(filtersToRequest(filters, page))
+      .products(filtersToRequest(filters, page), this.measurement?.headers())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
           if (!append) this.metadata.apply({ kind: 'shop', seo: result.seo });
+          const proofs = append ? new Map(this.searchClickProofs()) : new Map<number, string>();
+          if (result.searchClickProof) {
+            for (const item of result.items) {
+              proofs.set(item.id, result.searchClickProof);
+            }
+          }
+          this.searchClickProofs.set(proofs);
           this.items.set(append ? [...this.items(), ...result.items] : result.items);
           this.total.set(result.pagination.total);
           this.lastPage.set(result.pagination.last_page);

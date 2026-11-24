@@ -66,6 +66,14 @@ export class ShoppingMeasurementApi {
       .pipe(map((r) => r.data));
   }
 
+  searchClick(proof: string, productId: number, token: string) {
+    return this.http.post(
+      this.base + '/search-clicks',
+      { proof, product_id: productId },
+      { ...this.options(token), keepalive: true },
+    );
+  }
+
   bannerEvent(banner: number, placement: BannerPlacement, viewId: string, event: 'impression' | 'click', token: string) {
     return this.http.post(
       this.base + '/banner-events/' + banner,
