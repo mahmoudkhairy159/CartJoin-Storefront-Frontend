@@ -2,9 +2,42 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
-import { cmsBootstrap, cmsPageUrl, htmlEscape, renderCmsPage, safeUrl } from './cms-markup.mjs';
+import { cmsBootstrap, htmlEscape, renderCmsPage, safeUrl } from './cms-markup.mjs';
+import {
+  SHOP_PAGE_SIZE, presentStorefrontSeo, privateStorefrontPath, redirectLocation, shopQueryKeys, storefrontRouteKey,
+} from '../src/app/core/seo/storefront-seo.mjs';
 
-const plain = (value) => String(value ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+const spaPublicPath = /^(?:\/(?:brands|branches|journal)|\/(?:faqs|vendor|flash)(?:\/[^/]+)?)\/?$/u;
+const supportedRedirectStatus = [301, 302];
+
+function documentAttributes(url, lang, { productMiss = false, requestLanguage = lang } = {}) {
+  const key = htmlEscape(storefrontRouteKey(url));
+  const missing = productMiss ? ' data-storefront-redirect-checked="' + key +
+    '" data-storefront-guest-product-miss="' + htmlEscape(url.pathname) + '"' : '';
+  const requested = requestLanguage !== lang ? ' data-storefront-request-lang="' + requestLanguage + '"' : '';
+  return '<html data-storefront-url="' + key + '"' + missing + requested +
+    ' lang="' + lang + '" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '">';
+}
+
+function markupTags(tags) {
+  return tags.map(({ tag, attributes, content }) => {
+    const attrs = Object.entries(attributes)
+      .map(([key, value]) => ' ' + key + '="' + htmlEscape(value) + '"').join('');
+    return '<' + tag + ' data-storefront-seo' + attrs + '>' +
+      (tag === 'script' ? content + '</script>' : '');
+  }).join('');
+}
+
+function publicError(status, lang) {
+  const message = status === 503
+    ? (lang === 'ar' ? 'المتجر غير متاح مؤقتًا' : 'The store is temporarily unavailable')
+    : status === 410
+      ? (lang === 'ar' ? 'هذه الصفحة لم تعد متاحة' : 'This page is no longer available')
+      : (lang === 'ar' ? 'الصفحة غير موجودة' : 'Page not found');
+  return '<!doctype html><html lang="' + lang + '" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') +
+    '"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>' + message +
+    '</title></head><body><main><h1>' + message + '</h1></main></body></html>';
+}
 
 function bannerMarkup(banner, base, headingTag) {
   const title = String(banner.title ?? '').trim();
@@ -59,6 +92,7 @@ export function createRenderer({ apiOrigin, sites, shell, fetcher = fetch, edito
   return async (request, response) => {
     const site = tenants.get(request.headers.host?.toLowerCase());
     let privatePreview = false;
+    let lang = 'en';
     const finish = (status, body, extra = {}) => {
       const previewHeaders = privatePreview
         ? { 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex, nofollow' } : {};
@@ -67,13 +101,13 @@ export function createRenderer({ apiOrigin, sites, shell, fetcher = fetch, edito
       response.end(request.method === 'HEAD' ? '' : body);
     };
     if (!site) return finish(404, '');
-    if (!['HEAD', 'GET'].includes(request.method)) return finish(405, '');
+    if (!['HEAD', 'GET'].includes(request.method)) return finish(405, '', { Allow: 'GET, HEAD' });
     try {
       const url = new URL(request.url, site.base);
       if (url.origin !== site.base.origin) return finish(404, '');
       const requestedLocale = url.searchParams.get('lang');
       const hasExplicitLocale = requestedLocale === 'en' || requestedLocale === 'ar';
-      let lang = requestedLocale === 'ar' ? 'ar' : 'en';
+      lang = requestedLocale === 'ar' ? 'ar' : 'en';
       const product = url.pathname.match(/^\/product\/([^/]+)\/?$/u);
       const page = url.pathname.match(/^\/pages?\/([^/]+)\/?$/u);
       const preview = url.pathname.match(/^\/preview\/cms\/([a-zA-Z0-9_-]+)\/?$/u);
@@ -86,89 +120,93 @@ export function createRenderer({ apiOrigin, sites, shell, fetcher = fetch, edito
         if (!valid) return finish(404, '', framing);
 
         const previewHtml = shell
-          .replace(/<html[^>]*>/i, '<html lang="' + lang + '" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '">')
-          .replace('</head>', '<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"></head>');
+          .replace(/<html[^>]*>/i, documentAttributes(url, lang))
+          .replace('</head>', '<meta data-storefront-seo name="robots" content="noindex,nofollow"><meta data-storefront-seo name="referrer" content="no-referrer"></head>');
         return finish(200, previewHtml, framing);
       }
-      const listing = url.pathname === '/shop' || url.pathname === '/';
-      if ((listing || product) && editorNonce.test(url.searchParams.get('designPreview') ?? '')) {
+      const listing = ['/shop', '/shop/', '/'].includes(url.pathname);
+      const designPreview = editorNonce.test(url.searchParams.get('designPreview') ?? '');
+      if (designPreview && (listing || product || spaPublicPath.test(url.pathname) ||
+          url.pathname === '/design-preview-not-found')) {
         privatePreview = true;
         const locale = url.searchParams.get('previewLocale') === 'ar' ? 'ar' : 'en';
         const previewHtml = shell
-          .replace(/<html[^>]*>/i, '<html lang="' + locale + '" dir="' + (locale === 'ar' ? 'rtl' : 'ltr') + '">')
-          .replace('</head>', '<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"></head>');
+          .replace(/<html[^>]*>/i, documentAttributes(url, locale))
+          .replace('</head>', '<meta data-storefront-seo name="robots" content="noindex,nofollow"><meta data-storefront-seo name="referrer" content="no-referrer"></head>');
         return finish(200, previewHtml);
-      }
-      if (!product && !page && !listing && !preview) return finish(404, '');
-      if (page && url.pathname.startsWith('/pages/')) {
-        return finish(301, '', { Location: '/page/' + page[1] + url.search });
-      }
-      const publicUrl = new URL(url.pathname, site.base);
-      for (const key of ['lang', 'categoryId', 'brandId', 'vendorId', 'minPrice', 'maxPrice', 'inStock', 'sort', 'search', 'page', 'minRating', 'attributeValueId']) {
-        if (url.searchParams.has(key)) publicUrl.searchParams.set(key, url.searchParams.get(key));
-      }
-      const home = url.pathname === '/';
-      const endpoint = new URL('/api/user/v1/' + (product ? 'storefront/products/' + encodeURIComponent(decodeURIComponent(product[1]))
-        : page ? 'cms/pages/' + encodeURIComponent(decodeURIComponent(page[1]))
-        : preview ? 'cms/preview/' + preview[1]
-        : home ? 'storefront/home' : 'storefront/products'), site.upstream);
-      if (listing) {
-        for (const key of ['categoryId','brandId','vendorId','minPrice','maxPrice','inStock','sort','search','page','minRating','attributeValueId']) {
-          if (url.searchParams.has(key)) endpoint.searchParams.set(key, url.searchParams.get(key));
-        }
       }
       const headers = { Accept: 'application/json', 'X-Tenant-ID': String(site.tenantId) };
       if (hasExplicitLocale || preview) headers['Accept-Language'] = lang;
+      if ((!product && !page && !listing && !preview) || url.pathname.startsWith('/pages/')) {
+        if (privateStorefrontPath(url.pathname) || designPreview) return finish(404, publicError(404, lang));
+        if (spaPublicPath.test(url.pathname)) return finish(200, shell);
+        const redirect = await readRedirect(fetcher, url, site, headers, true);
+        return redirect.location
+          ? finish(redirect.status, '', { Location: redirect.location })
+          : finish(redirect.status, publicError(redirect.status, lang));
+      }
+      const home = url.pathname === '/';
+      const slug = product?.[1] ?? page?.[1];
+      let encodedSlug;
+      try {
+        encodedSlug = slug && encodeURIComponent(decodeURIComponent(slug));
+      } catch {
+        return finish(404, publicError(404, lang));
+      }
+      const endpoint = new URL('/api/user/v1/' + (product ? 'storefront/products/' + encodedSlug
+        : page ? 'cms/pages/' + encodedSlug
+        : preview ? 'cms/preview/' + preview[1]
+        : home ? 'storefront/home' : 'storefront/products'), site.upstream);
+      if (listing && !home) {
+        endpoint.searchParams.set('per_page', String(SHOP_PAGE_SIZE));
+        for (const key of shopQueryKeys) {
+          const ids = ['categoryId', 'brandId', 'vendorId', 'attributeValueId'].includes(key);
+          if (ids) {
+            const values = [...url.searchParams.getAll(key), ...url.searchParams.getAll(key + '[]')];
+            if (values.length === 1) endpoint.searchParams.set(key, values[0]);
+            else for (const value of values) endpoint.searchParams.append(key + '[]', value);
+          } else if (url.searchParams.has(key)) {
+            endpoint.searchParams.set(key, url.searchParams.get(key));
+          }
+        }
+      }
       const apiRequest = fetcher(endpoint, { redirect: 'error', signal: AbortSignal.timeout(6000), headers });
       const pagePresentation = home ? null : readDesign(fetcher, site.upstream, headers);
       const api = await apiRequest;
       const contentLocale = api.headers?.get('Content-Language');
       if (!hasExplicitLocale && !preview && (contentLocale === 'en' || contentLocale === 'ar')) lang = contentLocale;
-      if (api.status === 404 && page) {
-        const redirect = await readCmsRedirect(fetcher, endpoint, headers, site.base);
-        if (redirect && redirect.path !== url.pathname + url.search) {
-          return finish(redirect.status, '', { Location: redirect.path });
+      if (api.status === 404 && (page || product)) {
+        const redirect = await readRedirect(fetcher, url, site, headers, !(product && site.channel));
+        if (redirect.location) return finish(redirect.status, '', { Location: redirect.location });
+        if (redirect.status !== 404) return finish(redirect.status, publicError(redirect.status, lang));
+        if (product && site.channel) {
+          // A public miss and a product visible only after sign-in share a guest 404.
+          const handoff = shell
+            .replace(/<html[^>]*>/i, documentAttributes(url, lang, { productMiss: true }))
+            .replace('</head>', '<meta data-storefront-seo name="robots" content="noindex,follow"></head>');
+          return finish(404, handoff);
         }
+        return finish(404, publicError(404, lang));
       }
-      if (api.status === 404 && product && site.channel) {
-        // Let the authenticated application check restricted products.
-        return finish(200, shell.replace('</head>', '<meta name="robots" content="noindex,follow"></head>'));
+      if (!api.ok) {
+        const status = [404, 410].includes(api.status) ? api.status : 503;
+        return finish(status, publicError(status, lang));
       }
-      if (!api.ok) return finish(api.status === 404 ? 404 : 503, '');
       const { data } = await api.json();
       const item = product ? data.product : (page || preview) ? data : null;
       const seo = data.seo ?? {};
+      const contentLanguage = seo.content_locale ?? item?.content_locale;
+      const headLanguage = ['en', 'ar'].includes(contentLanguage) ? contentLanguage : lang;
       const design = data.settings?.design ?? await pagePresentation;
       const hero = home && design?.sections?.hero !== false ? design?.hero?.[lang] : null;
       const introduction = home ? null : design?.templates?.[product ? 'product' : page ? 'page' : 'shop']?.[lang];
-      const siteName = design?.site_name;
-      const name = plain(seo.title || item?.meta_title || item?.title || item?.name || (home ? siteName || site.base.hostname : introduction?.heading) || (lang === 'ar' ? 'تسوق المنتجات' : 'Shop products'));
-      const description = plain(seo.description || item?.meta_description || item?.short_description || item?.description || item?.content || (home ? hero?.description : introduction?.description));
-      const canonical = new URL(safeUrl(seo.canonical_url, site.base, true) ||
-        (page && (cmsPageUrl(data.canonical_path, site.base)?.href || cmsPageUrl(data.localized_paths?.[lang], site.base)?.href)) || publicUrl.href);
-      if (!page) {
-        canonical.searchParams.delete('lang');
-        if (lang === 'ar') canonical.searchParams.set('lang', 'ar');
-      }
-      const alternates = ['en', 'ar'].map(locale => {
-        const translated = page ? cmsPageUrl(data.localized_paths?.[locale], site.base) : new URL(canonical);
-        if (!translated) return '';
-        if (!page) translated.searchParams.set('lang', locale);
-        return '<link data-storefront-seo rel="alternate" hreflang="'+locale+'" href="'+htmlEscape(translated.href)+'">';
-      }).join('');
-      const image = safeUrl(seo.og_image || item?.image_url, site.base) || safeUrl(design?.chrome?.share_image_url, site.base);
+      const presentation = presentStorefrontSeo({
+        kind: home ? 'home' : product ? 'product' : page || preview ? 'page' : 'shop',
+        url, locale: headLanguage, seo, content: item ?? undefined, design, preview: Boolean(preview),
+      });
+      const { title: name, description } = presentation;
       const favicon = safeUrl(design?.chrome?.favicon_url, site.base);
-      const head = preview
-        ? '<meta data-storefront-seo name="robots" content="noindex,nofollow"><meta data-storefront-seo name="referrer" content="no-referrer">'
-        : '<link data-storefront-seo rel="canonical" href="'+htmlEscape(canonical.href)+'">'+alternates+
-        '<meta data-storefront-seo property="og:type" content="'+(product ? 'product' : 'website')+'">'+
-        '<meta data-storefront-seo property="og:title" content="'+htmlEscape(name)+'">'+
-        (siteName ? '<meta data-storefront-seo property="og:site_name" content="'+htmlEscape(siteName)+'">' : '')+
-        '<meta data-storefront-seo property="og:url" content="'+htmlEscape(canonical.href)+'">'+
-        (description ? '<meta data-storefront-seo name="description" content="'+htmlEscape(description)+'"><meta data-storefront-seo property="og:description" content="'+htmlEscape(description)+'">' : '')+
-        (image ? '<meta data-storefront-seo property="og:image" content="'+htmlEscape(image)+'">' : '')+
-        (seo.noindex ? '<meta data-storefront-seo name="robots" content="noindex,follow">' : '')+
-        (seo.json_ld ? '<script data-storefront-seo type="application/ld+json">'+JSON.stringify(seo.json_ld).replace(/</g,'\\u003c')+'</script>' : '');
+      const head = markupTags(presentation.tags);
       const customHome = home && data.uses_custom_layout === true;
       const links = listing ? productLinks(data.data ?? [], lang) : '';
       const customSections = customHome ? renderCustomHomeSections(data, design, site.base, lang) : '';
@@ -206,12 +244,12 @@ export function createRenderer({ apiOrigin, sites, shell, fetcher = fetch, edito
       const bootstrap = cms ? cmsBootstrap(cms.payload, url.pathname, lang) : '';
       const icon = favicon ? '<link rel="icon" href="'+htmlEscape(favicon)+'">' : '';
       const index = icon ? shell.replace(/<link\b[^>]*\brel=["']icon["'][^>]*>/iu, '') : shell;
-      finish(200, index.replace(/<html[^>]*>/i, '<html data-storefront-url="'+htmlEscape(publicUrl.pathname+publicUrl.search)+'" lang="'+lang+'" dir="'+(lang==='ar'?'rtl':'ltr')+'">')
+      finish(200, index.replace(/<html[^>]*>/i, documentAttributes(url, headLanguage, { requestLanguage: lang }))
         .replace(/<title>.*?<\/title>/is, () => '<title>'+htmlEscape(name)+'</title>')
         .replace('</head>', () => icon+head+'</head>')
         .replace('<app-root></app-root>', () => bootstrap+'<app-root>'+visible+'</app-root>'));
     } catch {
-      finish(503, '');
+      finish(503, publicError(503, lang));
     }
   };
 }
@@ -250,16 +288,17 @@ async function readDesign(fetcher, upstream, headers) {
   }
 }
 
-async function readCmsRedirect(fetcher, pageEndpoint, headers, base) {
-  const outcome = await fetcher(new URL(pageEndpoint.href + '/redirect'), {
-    redirect: 'error', signal: AbortSignal.timeout(1500), headers,
-  });
-  if (!outcome.ok) return null;
+async function readRedirect(fetcher, source, site, headers, recordMiss) {
+  const endpoint = new URL('/api/user/v1/seo/redirects/resolve', site.upstream);
+  endpoint.searchParams.set('path', source.pathname + source.search);
+  if (recordMiss) endpoint.searchParams.set('record_miss', '1');
+  const outcome = await fetcher(endpoint, { redirect: 'error', signal: AbortSignal.timeout(2500), headers });
+  if (outcome.status === 410) return { status: 410 };
+  if (outcome.status === 404 || outcome.status === 422) return { status: 404 };
+  if (!outcome.ok) return { status: 503 };
   const { data } = await outcome.json();
-  if (![301, 302].includes(data?.status) || typeof data?.to !== 'string' ||
-      !data.to.startsWith('/') || data.to.startsWith('//')) return null;
-  const destination = cmsPageUrl(data.to, base);
-  return destination ? { path: destination.pathname + destination.search, status: data.status } : null;
+  const location = supportedRedirectStatus.includes(data?.status) && redirectLocation(data.to, source);
+  return location ? { status: data.status, location } : { status: 404 };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

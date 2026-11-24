@@ -20,6 +20,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Subject, takeUntil, timeout } from 'rxjs';
 import { PreferencesStore } from '@core/preferences/preferences.store';
 import { I18nService } from '@core/i18n/i18n.service';
+import { StorefrontMetadataService } from '@core/seo/storefront-metadata.service';
 import { CatalogApi } from '@core/api/catalog.api';
 import { StorefrontApi } from '@core/api/storefront.api';
 import { StorefrontDesignPreviewService } from '@core/state/storefront-design-preview.service';
@@ -166,6 +167,7 @@ function tileProduct(base: Product | undefined, row: TileFallback): Product {
 })
 export class HomeComponent {
   private readonly settings = inject(StorefrontSettingsStore);
+  private readonly metadata = inject(StorefrontMetadataService);
   private readonly i18n = inject(I18nService);
   private readonly designPreview = inject(StorefrontDesignPreviewService);
   readonly hero = computed(() => this.settings.design()?.hero?.[this.i18n.language()]);
@@ -556,6 +558,7 @@ export class HomeComponent {
         next: (home) => {
           if (!home && background) return;
           this.home.set(home ?? null);
+          if (home) this.metadata.apply({ kind: 'home', seo: home.seo, design: home.settings?.design });
           this.homeFailed.set(!home);
           this.homeResolved.set(true);
         },

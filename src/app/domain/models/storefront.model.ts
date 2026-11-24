@@ -1,4 +1,5 @@
 import type { ImageSource } from '@cartjoin/dashboard-core/image';
+import type { SeoMetadata } from '@core/seo/storefront-seo.mjs';
 import { Product } from './catalog.model';
 
 /** `GET storefront/settings` */
@@ -189,6 +190,7 @@ export interface StorefrontHomePreview {
 }
 
 export interface StorefrontHome {
+  seo?: SeoMetadata;
   settings?: Pick<StorefrontSettings, 'design'>;
   sponsored_products?: readonly { id: number; name: string; slug: string }[];
   banners?: Partial<Record<'homepage_hero' | 'homepage_promo', Banner[]>>;
@@ -223,13 +225,7 @@ export interface CmsPage {
   media?: CmsPageMedia[];
   meta_title?: string | null;
   meta_description?: string | null;
-  seo?: {
-    title?: string | null;
-    description?: string | null;
-    canonical_url?: string | null;
-    og_image?: string | null;
-    noindex?: boolean;
-  };
+  seo?: SeoMetadata;
   updated_at?: string;
 }
 

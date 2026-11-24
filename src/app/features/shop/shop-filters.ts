@@ -1,5 +1,6 @@
 import { ParamMap, Params } from '@angular/router';
 
+import { SHOP_PAGE_SIZE } from '@core/seo/storefront-seo.mjs';
 import { ProductListFilters } from '@domain/models/catalog.model';
 
 export type ShopSort = NonNullable<ProductListFilters['sort']>;
@@ -15,7 +16,7 @@ export const SHOP_SORTS: readonly { value: ShopSort; labelKey: string }[] = [
 /** Minimum-rating options offered by the rating radio group (`null` = any). */
 export const SHOP_RATINGS: readonly (number | null)[] = [null, 4, 3, 2];
 
-export const SHOP_PAGE_SIZE = 24;
+export { SHOP_PAGE_SIZE };
 
 /** Multi-value filters: OR inside a filter, AND across filters. */
 export type ShopIdKey = 'categoryIds' | 'brandIds' | 'vendorIds' | 'attributeValueIds';
@@ -121,7 +122,7 @@ export function filtersToRequest(filters: ShopFilters, page = filters.page): Pro
     minPrice: filters.minPrice ?? undefined,
     maxPrice: filters.maxPrice ?? undefined,
     inStock: filters.inStock ? true : undefined,
-    sort: filters.sort,
+    sort: filters.sort === 'relevance' ? undefined : filters.sort,
     page,
     per_page: SHOP_PAGE_SIZE,
   };

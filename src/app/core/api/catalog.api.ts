@@ -5,6 +5,7 @@ import { EMPTY, Observable, catchError, expand, map, of, reduce } from 'rxjs';
 
 import { SILENT_BACKGROUND_REQUEST, SKIP_LEGACY_SESSION_ID } from '@core/interceptors/api-request';
 import { Paginated, RawPaginated, normalizePaginated } from '@core/models/paginated.model';
+import type { SeoMetadata } from '@core/seo/storefront-seo.mjs';
 import {
   Brand,
   BuyerDisplayQuote,
@@ -59,8 +60,10 @@ export class CatalogApi {
   }
 
   /** `GET storefront/products` (tenant-scoped, filterable, max 48 per page). */
-  products(filters: ProductListFilters = {}): Observable<Paginated<Product>> {
-    return this.api.list<Product>('storefront/products', { params: productParams(filters) });
+  products(filters: ProductListFilters = {}): Observable<Paginated<Product> & { seo?: SeoMetadata }> {
+    return this.api.get<RawPaginated<Product> & { seo?: SeoMetadata }>('storefront/products', {
+      params: productParams(filters),
+    }).pipe(map((payload) => ({ ...normalizePaginated(payload), seo: payload?.seo })));
   }
 
   /**
@@ -70,15 +73,15 @@ export class CatalogApi {
    */
   product(slug: string, context?: HttpContext): Observable<StorefrontProduct | undefined> {
     return this.api
-      .get<StorefrontProduct | ({ product: Product | null } & Pick<StorefrontProduct, 'banners' | 'banner_schedule'>)>(
+      .get<StorefrontProduct | ({ product: Product | null } & Pick<StorefrontProduct, 'seo' | 'banners' | 'banner_schedule'>)>(
         `storefront/products/${encodeURIComponent(slug)}`,
         { context },
       )
       .pipe(
         map((payload) => {
           if (!payload || !('product' in payload)) return payload;
-          const { product, banners, banner_schedule } = payload;
-          return product ? { ...product, banners, banner_schedule } : undefined;
+          const { product, seo, banners, banner_schedule } = payload;
+          return product ? { ...product, seo: seo ?? product.seo, banners, banner_schedule } : undefined;
         }),
       );
   }

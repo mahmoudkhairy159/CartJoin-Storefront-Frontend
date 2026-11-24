@@ -27,9 +27,10 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import type { ImageSource } from '@cartjoin/dashboard-core/image';
-import { ActivatedRoute, RouterLink, TitleStrategy } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 
-import { TranslatedTitleStrategy } from '@core/i18n/translated-title.strategy';
+import { StorefrontMetadataService } from '@core/seo/storefront-metadata.service';
+import { StorefrontRedirectService } from '@core/seo/storefront-redirect.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 import { finalize } from 'rxjs/operators';
@@ -138,7 +139,8 @@ export class ProductComponent {
   private readonly preferences = inject(PreferencesStore);
   private readonly storefrontSettings = inject(StorefrontSettingsStore);
   private readonly route = inject(ActivatedRoute);
-  private readonly titleStrategy = inject(TitleStrategy);
+  private readonly metadata = inject(StorefrontMetadataService);
+  private readonly redirects = inject(StorefrontRedirectService);
   private readonly document = inject(DOCUMENT);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly offerQuery = toSignal(this.route.queryParamMap, {
@@ -483,13 +485,9 @@ export class ProductComponent {
         view?.removeEventListener('focus', renewOffers);
       });
     }
-    // The tab names the product once it has loaded; the route's generic
-    // title shows until then.
     effect(() => {
-      const name = this.product()?.name;
-      if (name && this.titleStrategy instanceof TranslatedTitleStrategy) {
-        this.titleStrategy.setResolvedTitle(name);
-      }
+      const product = this.product();
+      if (product) this.metadata.apply({ kind: 'product', content: product, seo: product.seo });
     });
     effect(() => {
       const id = this.offerQuery()?.get('variant');
@@ -865,7 +863,7 @@ export class ProductComponent {
             this.loading.set(false);
             if (!product) {
               this.product.set(null);
-              this.notFound.set(true);
+              this.checkRedirect(request);
               return;
             }
             this.syncOfferClock(product);
@@ -876,13 +874,29 @@ export class ProductComponent {
           },
           error: (error: { status?: number; statusCode?: number } | null) => {
             this.loading.set(false);
-            if (!retain || [401, 403, 404].includes(error?.statusCode ?? error?.status ?? 0)) {
+            const status = error?.statusCode ?? error?.status ?? 0;
+            if (!retain || [401, 403, 404].includes(status)) {
               this.product.set(null);
-              this.notFound.set(true);
+              if (status === 404) this.checkRedirect(request);
+              else {
+                if (status === 401 || status === 403 || status === 410) this.metadata.keepOutOfSearch();
+                this.notFound.set(true);
+              }
             }
           },
         }),
     );
+  }
+
+  private checkRedirect(request: Subscription): void {
+    this.metadata.keepOutOfSearch();
+    this.loading.set(true);
+    request.add(this.redirects.follow().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((result) => {
+      if (result !== 'redirected') {
+        this.loading.set(false);
+        this.notFound.set(true);
+      }
+    }));
   }
 
   private loadSecondary(product: Product, request: Subscription): void {

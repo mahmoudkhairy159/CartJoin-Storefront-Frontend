@@ -36,7 +36,7 @@ test('returns a private unindexed shell for the home preview without fetching st
   assert.equal(response.code, 200);
   assert.equal(response.headers['Cache-Control'], 'private, no-store');
   assert.equal(response.headers['X-Robots-Tag'], 'noindex, nofollow');
-  assert.match(response.body, /<html lang="ar" dir="rtl">/);
+  assert.match(response.body, /lang="ar" dir="rtl">/);
   assert.match(response.body, /<app-root><\/app-root>/);
 });
 test('a configured channel uses its trusted upstream and hands private product URLs to the signed-in app', async () => {
@@ -45,15 +45,18 @@ test('a configured channel uses its trusted upstream and hands private product U
     sites: [{ origin: 'https://trade.test', tenantId: 41, apiOrigin: 'https://trade-api.test' }],
     shell: '<html><head><title>Trade</title></head><body><app-root></app-root></body></html>',
     fetcher: async (url, { headers }) => {
-      assert.equal(url.href, 'https://trade-api.test/api/user/v1/storefront/products/restricted');
       assert.deepEqual(headers, { Accept: 'application/json', 'X-Tenant-ID': '41' });
+      if (url.pathname === '/api/user/v1/seo/redirects/resolve') {
+        assert.equal(url.searchParams.get('path'), '/product/restricted');
+      }
       return new Response('Private product details', { status: 404 });
     },
   });
   const response = { writeHead(code) { this.code = code; }, end(body) { this.body = body; } };
   await handler({ url: '/product/restricted', method: 'GET', headers: { host: 'trade.test', authorization: 'private' } }, response);
-  assert.equal(response.code, 200);
+  assert.equal(response.code, 404);
   assert.match(response.body, /noindex,follow/);
+  assert.match(response.body, /data-storefront-redirect-checked="\/product\/restricted"/);
   assert.ok(!response.body.includes('Private product details'));
 });
 test('home uses the published design for the configured tenant and requested locale', async () => {
@@ -147,7 +150,7 @@ test('CMS renders the authored body, placed blocks and actual localized URLs in 
       content: '<h2>عن منتجاتنا</h2><p>Public page copy with <em>formatting</em></p>' +
         '<img src="/editorial.webp" alt="Shop" width="400" height="250"><script>discarded</script>',
       canonical_path: '/page/عن-المتجر?lang=ar',
-      localized_paths: { en: '/page/about', ar: '/page/عن-المتجر?lang=ar' },
+      localized_paths: { en: '/page/about?lang=en', ar: '/page/عن-المتجر?lang=ar' },
       seo: { title: 'SEO title', description: 'SEO description', og_image: '/page.png', noindex: true },
       media: [{ id: 1, url: '/photo.jpg', alt_text: 'Shop photo', mime_type: 'image/jpeg', width: 1000, height: 600,
         variants: [{ width: 480, url: '/photo-480.jpg' }] }],
@@ -179,8 +182,7 @@ test('CMS renders the authored body, placed blocks and actual localized URLs in 
   assert.match(response.body, /src="https:\/\/b\.test\/featured\.jpg" alt="" srcset="https:\/\/b\.test\/featured-320\.webp 320w"[^>]+aspect-ratio:1 \/ 1/);
   assert.match(response.body, /<a href="https:\/\/b\.test\/shop" rel="noopener noreferrer">Open shop<\/a>/);
   assert.match(response.body, /<a href="https:\/\/b\.test\/product\/visible\?lang=ar">Visible product<\/a>/);
-  assert.match(response.body, /hreflang="en" href="https:\/\/b\.test\/page\/about"/);
-  assert.match(response.body, /hreflang="ar" href="https:\/\/b\.test\/page\/%D8/);
+  assert.doesNotMatch(response.body, /hreflang=/);
   assert.match(response.body, /property="og:image" content="https:\/\/b\.test\/page\.png"/);
   assert.match(response.body, /content="noindex,follow"/);
   assert.doesNotMatch(response.body, /discarded|<p>SEO description<\/p>/);
@@ -207,20 +209,34 @@ test('CMS eagerly loads the first image CTA when it leads the article content', 
   assert.equal((response.body.match(/fetchpriority="high"/g) ?? []).length, 1);
 });
 
-test('CMS follows a local retired slug and preserves public 404 for unknown or invalid redirects', async () => {
-  for (const [to, expected] of [['/page/new?lang=ar', 301], ['https://outside.test/page/new', 404], [null, 404]]) {
+test('CMS uses the public redirect resolver and preserves missing, retired and unavailable statuses', async () => {
+  for (const [to, outcome, expected] of [
+    ['/page/new?lang=ar', 200, 301],
+    ['https://outside.test/page/new', 200, 301],
+    ['//outside.test/page/new', 200, 404],
+    [null, 404, 404],
+    [null, 410, 410],
+    [null, 500, 503],
+  ]) {
     const response = await render('b.test', '/page/old', (url) => {
-      if (url.pathname.endsWith('/redirect') && to) {
-        return Response.json({ data: { to, status: 301 } });
+      if (url.pathname.endsWith('/seo/redirects/resolve')) {
+        assert.equal(url.searchParams.get('path'), '/page/old');
+        return outcome === 200
+          ? Response.json({ data: { to, status: 301 } })
+          : new Response(null, { status: outcome });
       }
       return new Response(null, { status: 404 });
     });
     assert.equal(response.code, expected);
     assert.equal(response.headers.Location, expected === 301 ? to : undefined);
   }
-  const alias = await render('b.test', '/pages/old?lang=ar', () => assert.fail('unexpected read'));
+  const alias = await render('b.test', '/pages/old?lang=ar', (url) => {
+    assert.equal(url.pathname, '/api/user/v1/seo/redirects/resolve');
+    assert.equal(url.searchParams.get('path'), '/pages/old?lang=ar');
+    return Response.json({ data: { to: '/page/new?lang=ar', status: 301 } });
+  });
   assert.equal(alias.code, 301);
-  assert.equal(alias.headers.Location, '/page/old?lang=ar');
+  assert.equal(alias.headers.Location, '/page/new?lang=ar');
 });
 
 test('signed CMS preview is private and missing preview never retries a public endpoint', async () => {

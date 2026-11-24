@@ -1,4 +1,5 @@
 import type { ImageSource } from '@cartjoin/dashboard-core/image';
+import type { SeoMetadata } from '@core/seo/storefront-seo.mjs';
 
 /**
  * Catalog resources as returned on the `user-api` surface. Money is always a
@@ -91,7 +92,7 @@ export interface Product {
   avg_rating?: number;
   review_count?: number;
   related_products?: Product[];
-  seo?: { canonical_url?: string; og_image?: string; json_ld?: unknown };
+  seo?: SeoMetadata;
 }
 
 export interface VendorSummary {

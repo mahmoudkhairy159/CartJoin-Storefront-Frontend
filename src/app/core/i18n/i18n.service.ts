@@ -60,22 +60,26 @@ export class I18nService {
 
   constructor() {
     this.translate.addLangs([...APP_LANGUAGES]);
-    // A ?lang= query parameter is an explicit share/override signal: it wins
-    // over the stored preference and is persisted, so the choice survives a
-    // reload. Without it the stored preference decides (old behaviour).
+    // A shared ?lang= URL takes precedence. A rendered default applies to this
+    // page without replacing the shopper's stored language choice.
     const url = new URL(this.document.location.href);
     const previewLocale = storefrontPreviewLocale(url);
-    const requested = previewLocale ?? url.searchParams.get('lang') ??
-      this.document.getElementById('storefront-cms-page')?.dataset['language'];
+    const root = this.document.documentElement;
+    const requested = previewLocale ?? url.searchParams.get('lang');
+    const rendered = root.dataset['storefrontUrl']
+      ? root.dataset['storefrontRequestLang'] ?? root.lang
+      : this.document.getElementById('storefront-cms-page')?.dataset['language'];
     const stored = this.preferences.language();
-    const language: AppLanguage = APP_LANGUAGES.includes(requested as AppLanguage)
-      ? (requested as AppLanguage)
-      : stored;
+    const explicit = requested === 'en' || requested === 'ar' ? requested : null;
+    const inferred = rendered === 'en' || rendered === 'ar' ? rendered : null;
+    const language: AppLanguage = explicit ?? inferred ?? stored;
 
     if (previewLocale) {
       this.preferences.applyPreviewLanguage(previewLocale);
-    } else if (language !== stored) {
+    } else if (explicit && language !== stored) {
       this.preferences.patch({ language });
+    } else if (!explicit && inferred) {
+      this.preferences.applyRequestLanguage(inferred);
     }
     this.languageSignal.set(language);
     // First paint: nothing is on screen yet, so apply immediately.

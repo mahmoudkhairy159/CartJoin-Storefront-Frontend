@@ -4,6 +4,7 @@ import { Routes } from '@angular/router';
 
 import { authGuard } from '@core/guards/auth.guard';
 import { guestGuard } from '@core/guards/guest.guard';
+import { followStorefrontRedirect } from '@core/seo/storefront-redirect.service';
 
 /**
  * Route map — one entry per screen of the design prototype
@@ -92,13 +93,16 @@ export const routes: Routes = [
       },
       {
         path: 'pages/:slug',
-        redirectTo: 'page/:slug',
+        canActivate: [followStorefrontRedirect],
+        loadComponent: () =>
+          import('@features/not-found/not-found.component').then((m) => m.NotFoundComponent),
         pathMatch: 'full',
       },
       {
         path: 'preview/cms-editor',
         loadComponent: () =>
           import('@features/cms/cms-page.component').then((m) => m.CmsPageComponent),
+        data: { title: 'notFound.title', storefrontTemplate: 'not_found' },
         data: { cmsEditor: true, storefrontTemplate: 'page' },
       },
       {
@@ -160,5 +164,6 @@ export const routes: Routes = [
         data: { title: 'notFound.title', storefrontTemplate: 'not_found' },
       },
     ],
+        canActivate: [followStorefrontRedirect],
   },
 ];

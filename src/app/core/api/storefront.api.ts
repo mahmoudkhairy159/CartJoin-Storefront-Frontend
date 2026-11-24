@@ -68,9 +68,13 @@ export class StorefrontApi {
     return this.api.get<CmsPage>(`cms/pages/${encodeURIComponent(slug)}`);
   }
 
-  pageRedirect(slug: string): Observable<{ to: string; status: 301 | 302 } | undefined> {
-    return this.api.get(`cms/pages/${encodeURIComponent(slug)}/redirect`, {
-      context: new HttpContext().set(SILENT_BACKGROUND_REQUEST, true),
+  resolveRedirect(path: string): Observable<{ to: string; status: 301 | 302 } | undefined> {
+    return this.api.get('seo/redirects/resolve', {
+      params: { path },
+      context: new HttpContext()
+        .set(SKIP_CUSTOMER_TOKEN, true)
+        .set(SKIP_LEGACY_SESSION_ID, true)
+        .set(SILENT_BACKGROUND_REQUEST, true),
     });
   }
 

@@ -21,7 +21,3 @@ export function cmsPagePath(value: string | null | undefined, origin: string): U
   const url = storefrontPath(value, origin);
   return url && /^\/page\/[^/]+\/?$/u.test(url.pathname) ? url : null;
 }
-
-export function cmsRedirectPath(value: string | null | undefined, origin: string): URL | null {
-  return value?.startsWith('/') && !value.startsWith('//') ? cmsPagePath(value, origin) : null;
-}

@@ -6,6 +6,8 @@ import { RouterStateSnapshot, TitleStrategy } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { map } from 'rxjs';
 
+import { privateStorefrontPath, storefrontSeoRouteKey } from '@core/seo/storefront-seo.mjs';
+import { storefrontPreviewNonce } from '@core/state/storefront-preview-url';
 import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
 
 /** Route `title` values are translation keys; the tenant name is appended. */
@@ -16,6 +18,7 @@ export class TranslatedTitleStrategy extends TitleStrategy {
   private readonly injector = inject(Injector);
   private readonly routeTitle = signal({ seo: '', key: '' });
   private started = false;
+  private activeUrl = '';
 
   /** Most routes carry their title key in `data.title`; the deepest one wins. */
   private dataTitle(snapshot: RouterStateSnapshot): string {
@@ -38,18 +41,29 @@ export class TranslatedTitleStrategy extends TitleStrategy {
    * during router construction would re-enter it through the HTTP interceptors.
    */
   override updateTitle(snapshot: RouterStateSnapshot): void {
+    const origin = this.document.location.origin;
     const initialUrl = this.document.documentElement.dataset['storefrontUrl'];
-    const tags = this.document.querySelectorAll('[data-storefront-seo]');
-    const seo =
-      tags.length && initialUrl === snapshot.url
-        ? this.document
-            .querySelector('meta[data-storefront-seo][property="og:title"]')
-            ?.getAttribute('content') || ''
-        : '';
-    if (!seo) {
-      tags.forEach((node) => node.remove());
+    const url = new URL(snapshot.url, origin);
+    const key = storefrontSeoRouteKey(url);
+    if (key !== this.activeUrl) {
+      const serverTags = !this.started && initialUrl && storefrontSeoRouteKey(new URL(initialUrl, origin)) === key;
+      if (!serverTags) {
+        this.document.head.querySelectorAll('[data-storefront-seo]').forEach((node) => node.remove());
+        if (privateStorefrontPath(url.pathname) || storefrontPreviewNonce(url) ||
+            this.dataTitle(snapshot) === 'notFound.title') {
+          const robots = this.document.createElement('meta');
+          robots.dataset['storefrontSeo'] = '';
+          robots.name = 'robots';
+          robots.content = 'noindex,nofollow';
+          this.document.head.append(robots);
+        }
+      }
+      this.activeUrl = key;
+      this.routeTitle.set({
+        seo: serverTags ? this.title.getTitle() : '',
+        key: this.buildTitle(snapshot) ?? this.dataTitle(snapshot),
+      });
     }
-    this.routeTitle.set({ seo, key: this.buildTitle(snapshot) ?? this.dataTitle(snapshot) });
     if (this.started) {
       return;
     }
@@ -64,15 +78,13 @@ export class TranslatedTitleStrategy extends TitleStrategy {
         translationRefresh();
         const { seo, key } = this.routeTitle();
         const siteName = settings.siteName();
-        const page = seo || (key && translator.instant(key));
+        const page = key && translator.instant(key);
         this.title.setTitle(
-          seo && !siteName
-            ? seo
-            : !siteName
+          seo || (!siteName
               ? page || ''
               : page && page !== siteName && !page.endsWith(` · ${siteName}`)
                 ? `${page} · ${siteName}`
-                : siteName,
+                : siteName),
         );
       },
       { injector: this.injector },

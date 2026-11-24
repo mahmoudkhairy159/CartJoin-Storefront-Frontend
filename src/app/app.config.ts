@@ -9,9 +9,11 @@ import {
   provideBrowserGlobalErrorListeners,
   provideZonelessChangeDetection,
 } from '@angular/core';
-import { toObservable } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import {
   TitleStrategy,
+  NavigationEnd,
+  Router,
   provideRouter,
   withInMemoryScrolling,
   withViewTransitions,
@@ -41,6 +43,10 @@ const storedLanguage = (): 'en' | 'ar' => {
   try {
     const requested = new URL(location.href).searchParams.get('lang');
     if (requested === 'ar' || requested === 'en') return requested;
+    const root = document.documentElement;
+    if (root.dataset['storefrontUrl']) {
+      return (root.dataset['storefrontRequestLang'] ?? root.lang) === 'ar' ? 'ar' : 'en';
+    }
     const prefs = JSON.parse(localStorage.getItem('noor.storefront.prefs') ?? '{}') as {
       language?: 'en' | 'ar';
     };
@@ -78,11 +84,19 @@ export const appConfig: ApplicationConfig = {
     { provide: TitleStrategy, useClass: TranslatedTitleStrategy },
     provideAppInitializer(() => {
       // Eager so <html lang/dir data-theme> are right on the very first paint.
-      inject(I18nService);
+      const i18n = inject(I18nService);
       inject(ThemeService);
-      if (isCmsEditorPreview(inject(DOCUMENT).location.pathname)) {
+      const document = inject(DOCUMENT);
+      if (isCmsEditorPreview(document.location.pathname)) {
         return;
       }
+      inject(Router).events.pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      ).subscribe((event) => {
+        const locale = new URL(event.urlAfterRedirects, document.location.origin).searchParams.get('lang');
+        if (locale === 'en' || locale === 'ar') void i18n.use(locale);
+      });
       const auth = inject(AuthService).restore();
       const settings = inject(StorefrontSettingsStore);
       // Announcements and navigation can change the height of the storefront shell.

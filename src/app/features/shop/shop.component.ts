@@ -21,6 +21,7 @@ import { Subscription, debounceTime, distinctUntilChanged, map, of, switchMap, c
 import { CatalogApi } from '@core/api/catalog.api';
 import { SessionStore } from '@core/auth/session.store';
 import { PreferencesStore } from '@core/preferences/preferences.store';
+import { StorefrontMetadataService } from '@core/seo/storefront-metadata.service';
 import { Brand, Category, Product, ProductFacets, RecommendedProduct, Vendor } from '@domain/models/catalog.model';
 import { EmptyStateComponent, ProductCardComponent, SkeletonComponent } from '@shared/components';
 import { FocusTrapDirective } from '@shared/effects';
@@ -80,6 +81,7 @@ export class ShopComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly catalog = inject(CatalogApi);
+  private readonly metadata = inject(StorefrontMetadataService);
   private readonly session = inject(SessionStore);
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
@@ -203,13 +205,13 @@ export class ShopComponent {
   readonly recentProducts = computed(() => this.recentlyViewed().map(recommendedToProduct));
 
   constructor() {
-    // Any filter change (except page) restarts the list from page 1.
+    // The URL can link directly to a page of results as well as to its filters.
     let lastKey = '';
     let lastViewer = '';
     effect(() => {
       const filters = this.filters();
       const viewer = JSON.stringify([this.isAuthenticated(), this.session.customer()?.id]);
-      const key = JSON.stringify([filterKey(filters), this.preferences.language(), this.preferences.currencyId(), viewer]);
+      const key = JSON.stringify([filterKey(filters), filters.page, this.preferences.language(), this.preferences.currencyId(), viewer]);
       untracked(() => {
         this.productSearch.set(filters.search ?? '');
         if (key !== lastKey) {
@@ -220,7 +222,7 @@ export class ShopComponent {
             this.lastPage.set(1);
             lastViewer = viewer;
           }
-          this.loadPage(filters, 1, false);
+          this.loadPage(filters, filters.page, false);
         }
       });
     });
@@ -455,7 +457,8 @@ export class ShopComponent {
   }
 
   retry(): void {
-    this.loadPage(this.filters(), 1, false);
+    const filters = this.filters();
+    this.loadPage(filters, filters.page, false);
   }
 
   private navigate(next: ShopFilters): void {
@@ -480,6 +483,7 @@ export class ShopComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
+          if (!append) this.metadata.apply({ kind: 'shop', seo: result.seo });
           this.items.set(append ? [...this.items(), ...result.items] : result.items);
           this.total.set(result.pagination.total);
           this.lastPage.set(result.pagination.last_page);

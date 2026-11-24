@@ -56,13 +56,6 @@ export function safeUrl(value, base, sameOrigin = false) {
   }
 }
 
-export function cmsPageUrl(value, base) {
-  const href = safeUrl(value, base, true);
-  if (!href) return null;
-  const url = new URL(href);
-  return /^\/page\/[^/]+\/?$/u.test(url.pathname) ? url : null;
-}
-
 function sanitizeContent(value) {
   return typeof value === 'string' ? sanitizeHtml(value, editorialMarkup) : '';
 }

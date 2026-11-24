@@ -105,7 +105,7 @@ describe('ProductComponent quantity pricing', () => {
         { provide: SessionStore, useValue: { isAuthenticated: signal(true), customer: signal({ id: 7, name: 'Buyer' }) } },
         { provide: CartStore, useValue: { purchasesPaused: signal(false) } },
         { provide: FeatureAccessStore, useValue: { scope: () => null } },
-        { provide: StorefrontSettingsStore, useValue: { previewBanners: () => undefined } },
+        { provide: StorefrontSettingsStore, useValue: { design: () => undefined, previewBanners: () => undefined } },
         { provide: WishlistStore, useValue: {} },
         { provide: ApiClient, useValue: {} },
         { provide: ToastService, useValue: {} },
