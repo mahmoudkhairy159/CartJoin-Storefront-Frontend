@@ -27,7 +27,6 @@
     "@fontsource/ibm-plex-sans-arabic": "^5.3.0",
     "@fontsource/noto-naskh-arabic": "^5.3.0",
     "@ngx-translate/core": "^18.0.0",
-    "@ngx-translate/http-loader": "^18.0.0",
     "markdown-it": "^15.0.3",
     "remixicon": "^4.9.1",
     "rxjs": "~7.8.0",

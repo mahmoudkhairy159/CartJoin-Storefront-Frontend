@@ -44,7 +44,7 @@
   <app-skeleton kind="line" [count]="4" />
 } @else if (listError()) {
   <p role="alert">{{ 'account.notificationLoadFailed' | translate }}</p>
-  <button type="button" class="btn ghost sm" (click)="retryList()">{{ 'common.retry' | translate }}</button>
+  <button type="button" class="btn ghost sm" (click)="retryList()">{{ 'account.retry' | translate }}</button>
 } @else if (!items().length) {
   <app-empty-state
     [title]="'account.noNotificationsTitle' | translate"
@@ -91,7 +91,7 @@
   <app-skeleton kind="line" [count]="3" />
 } @else if (topicsError()) {
   <p role="alert">{{ 'account.notificationTopicsLoadFailed' | translate }}</p>
-  <button type="button" class="btn ghost sm" (click)="retryTopics()">{{ 'common.retry' | translate }}</button>
+  <button type="button" class="btn ghost sm" (click)="retryTopics()">{{ 'account.retry' | translate }}</button>
 } @else if (!topics().length) {
   <p class="muted">{{ 'account.noTopics' | translate }}</p>
 } @else {

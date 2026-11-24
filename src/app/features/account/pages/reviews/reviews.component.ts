@@ -16,6 +16,9 @@ import { IconComponent } from '@shared/icons';
 import { FieldErrorComponent } from '../../../commerce-common/field-error.component';
 import { touchAll } from '../../../commerce-common/form.utils';
 
+const REVIEW_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_REVIEW_PHOTO_BYTES = 5 * 1024 * 1024;
+
 @Component({
   selector: 'app-account-reviews',
   imports: [
@@ -43,6 +46,8 @@ export class ReviewsComponent {
   readonly loadFailed = signal(false);
   readonly submitting = signal(false);
   readonly hover = signal(0);
+  readonly draggingReviewId = signal<number | null>(null);
+  readonly photoAccept = REVIEW_PHOTO_TYPES.join(',');
   readonly reviewRestriction = computed(() => this.featureAccess.messageKey(REVIEW_CREATE));
 
   readonly form = this.fb.group({
@@ -96,6 +101,7 @@ export class ReviewsComponent {
     this.editing.set(null);
     this.confirmingDelete.set(null);
     this.hover.set(0);
+    this.draggingReviewId.set(null);
   }
 
   rate(value: number): void {
@@ -130,17 +136,51 @@ export class ReviewsComponent {
 
   upload(review: Review, event: Event): void {
     const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
+    this.uploadPhoto(review, input.files);
     input.value = '';
-    if (review.product_id && file) {
-      this.save(this.api.uploadReviewPhoto(review.product_id, review.id, file), 'account.reviewPhotoAdded');
+  }
+
+  dragPhotoOver(reviewId: number, event: DragEvent): void {
+    const transfer = event.dataTransfer;
+    if (!transfer?.types.includes('Files')) return;
+
+    event.preventDefault();
+    const disabled = this.submitting() || this.loading();
+    transfer.dropEffect = disabled ? 'none' : 'copy';
+    this.draggingReviewId.set(disabled ? null : reviewId);
+  }
+
+  dragPhotoLeave(reviewId: number): void {
+    if (this.draggingReviewId() === reviewId) {
+      this.draggingReviewId.set(null);
     }
+  }
+
+  dropPhoto(review: Review, event: DragEvent): void {
+    event.preventDefault();
+    this.dragPhotoLeave(review.id);
+    this.uploadPhoto(review, event.dataTransfer?.files);
   }
 
   removePhoto(review: Review, imageId: number): void {
     if (review.product_id) {
       this.save(this.api.removeReviewPhoto(review.product_id, review.id, imageId), 'account.reviewPhotoRemoved');
     }
+  }
+
+  private uploadPhoto(review: Review, files: FileList | null | undefined): void {
+    const file = files?.[0];
+    if (!review.product_id || !file || this.submitting() || this.loading()) return;
+
+    const supportedType = file.type
+      ? REVIEW_PHOTO_TYPES.includes(file.type)
+      : /\.(jpe?g|png|webp)$/i.test(file.name);
+    if (files.length !== 1 || !supportedType || !file.size || file.size > MAX_REVIEW_PHOTO_BYTES) {
+      this.toast.show('account.invalidReviewPhoto', { tone: 'danger' });
+      return;
+    }
+
+    this.save(this.api.uploadReviewPhoto(review.product_id, review.id, file), 'account.reviewPhotoAdded');
   }
 
   private save(request: Observable<unknown>, success: string, isCreate = false): void {

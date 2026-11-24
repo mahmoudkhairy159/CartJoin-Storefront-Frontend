@@ -13,9 +13,7 @@ const API_ROOT = toAbsolute(environment.apiBaseUrl.replace(/\/$/, ''));
 
 /**
  * True only for calls to this application's own `user-api` root. Every
- * interceptor is gated on this so that (1) the i18n catalogue fetched from
- * `/i18n/*.json` never enters the chain and (2) the bearer token is never
- * stamped onto a third-party origin (Unsplash placeholders, Paymob redirect).
+ * interceptor is gated on this to keep API headers off unrelated requests.
  */
 export function isApiRequest(request: HttpRequest<unknown>): boolean {
   const target = toAbsolute(request.url);

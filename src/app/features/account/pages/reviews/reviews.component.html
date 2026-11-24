@@ -91,10 +91,23 @@
                 </button>
                 <button type="button" class="btn sm ghost" (click)="cancel(); confirmingDelete.set(review.id)"
                   [disabled]="submitting() || loading()">{{ 'account.deleteReview' | translate }}</button>
-                <label class="field">
-                  {{ 'account.addReviewPhoto' | translate }}
-                  <input type="file" accept="image/jpeg,image/png,image/webp" (change)="upload(review, $event)"
-                    [disabled]="submitting() || loading()" />
+                <label
+                  class="photo-drop"
+                  [class.over]="draggingReviewId() === review.id"
+                  (dragover)="dragPhotoOver(review.id, $event)"
+                  (dragleave)="dragPhotoLeave(review.id)"
+                  (drop)="dropPhoto(review, $event)"
+                >
+                  <app-icon name="image-up" />
+                  <span>{{ 'account.addReviewPhoto' | translate }}</span>
+                  <small>{{ 'account.reviewPhotoRequirements' | translate }}</small>
+                  <input
+                    class="sr-only"
+                    type="file"
+                    [accept]="photoAccept"
+                    [disabled]="submitting() || loading()"
+                    (change)="upload(review, $event)"
+                  />
                 </label>
               }
             }
