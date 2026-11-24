@@ -9,7 +9,7 @@
       type="button"
       class="chip"
       [attr.aria-pressed]="filter() === 'all'"
-      (click)="filter.set('all')"
+      (click)="selectFilter('all')"
     >
       {{ 'account.filters.all' | translate }}
     </button>
@@ -17,38 +17,41 @@
       type="button"
       class="chip"
       [attr.aria-pressed]="filter() === 'unread'"
-      (click)="filter.set('unread')"
+      (click)="selectFilter('unread')"
     >
       {{ 'account.unread' | translate }}
       @if (unreadCount()) {
         · {{ unreadCount() }}
       }
     </button>
-    @for (category of categories(); track category) {
+    @for (category of categories; track category) {
       <button
         type="button"
         class="chip"
         [attr.aria-pressed]="filter() === category"
-        (click)="filter.set(category)"
+        (click)="selectFilter(category)"
       >
-        {{ category }}
+        {{ 'account.notificationCategories.' + category | translate }}
       </button>
     }
   </div>
-  <button type="button" class="btn ghost sm" (click)="markAll()" [disabled]="!unreadCount()">
+  <button type="button" class="btn ghost sm" (click)="markAll()" [disabled]="!unreadCount() || busy() || loading()">
     {{ 'account.markAllRead' | translate }}
   </button>
 </div>
 
 @if (loading()) {
   <app-skeleton kind="line" [count]="4" />
-} @else if (!visible().length) {
+} @else if (listError()) {
+  <p role="alert">{{ 'account.notificationLoadFailed' | translate }}</p>
+  <button type="button" class="btn ghost sm" (click)="retryList()">{{ 'common.retry' | translate }}</button>
+} @else if (!items().length) {
   <app-empty-state
     [title]="'account.noNotificationsTitle' | translate"
     [body]="'account.noNotificationsBody' | translate"
   />
 } @else {
-  @for (item of visible(); track item.id) {
+  @for (item of items(); track item.id) {
     <article class="notif" [class.read]="item.read_at">
       <i aria-hidden="true"></i>
       @if (!item.read_at) {
@@ -56,7 +59,7 @@
       }
       <div>
         @if (item.category) {
-          <div class="cat">{{ item.category }}</div>
+          <div class="cat">{{ 'account.notificationCategories.' + item.category | translate }}</div>
         }
         <h2>{{ item.title }}</h2>
         @if (item.body) {
@@ -64,16 +67,16 @@
         }
         <div class="act">
           @if (actionUrl(item)) {
-            <button type="button" class="btn sm ghost" (click)="open(item)">
+            <button type="button" class="btn sm ghost" (click)="open(item)" [disabled]="busy()">
               {{ 'account.open' | translate }}
             </button>
           }
           @if (!item.read_at) {
-            <button type="button" class="btn quiet sm" (click)="markRead(item)">
+            <button type="button" class="btn quiet sm" (click)="markRead(item)" [disabled]="busy()">
               {{ 'account.markRead' | translate }}
             </button>
           }
-          <button type="button" class="btn quiet sm" (click)="dismiss(item)">{{ 'account.dismiss' | translate }}</button>
+          <button type="button" class="btn quiet sm" (click)="dismiss(item)" [disabled]="busy()">{{ 'account.dismiss' | translate }}</button>
         </div>
       </div>
       <small>{{ item.created_at | date: 'd MMM · HH:mm' }}</small>
@@ -81,9 +84,14 @@
   }
 }
 
+<app-page-nav [pagination]="pagination()" [busy]="loading() || busy() || listError()" (pageChange)="page.set($event)" />
+
 <h2 class="display topics-head">{{ 'account.topics' | translate }}</h2>
 @if (topicsLoading()) {
   <app-skeleton kind="line" [count]="3" />
+} @else if (topicsError()) {
+  <p role="alert">{{ 'account.notificationTopicsLoadFailed' | translate }}</p>
+  <button type="button" class="btn ghost sm" (click)="retryTopics()">{{ 'common.retry' | translate }}</button>
 } @else if (!topics().length) {
   <p class="muted">{{ 'account.noTopics' | translate }}</p>
 } @else {
@@ -103,7 +111,7 @@
           [attr.aria-checked]="topic.subscribed"
           [attr.aria-label]="topic.label"
           (click)="toggleTopic(topic)"
-          [disabled]="busyTopic() === topic.key"
+          [disabled]="busyTopic() !== null"
         ></button>
       </div>
     }

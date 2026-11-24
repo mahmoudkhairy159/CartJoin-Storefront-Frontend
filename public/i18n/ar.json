@@ -950,6 +950,16 @@
     "onePaymentOneOrder": "دفعة واحدة لطلب واحد. تقدر تلغي الطلب طالما لسه قيد الانتظار."
   },
   "account": {
+    "notificationLoadFailed": "تعذّر تحميل الإشعارات.",
+    "notificationTopicsLoadFailed": "تعذّر تحميل تفضيلات الإشعارات.",
+    "notificationCategories": {
+      "orders": "الطلبات",
+      "billing": "الفوترة",
+      "reviews": "التقييمات",
+      "promotions": "العروض",
+      "account": "الحساب",
+      "system": "النظام"
+    },
     "title": "الحساب",
     "overview": "نظرة عامة",
     "orders": "الفواتير والطلبات",

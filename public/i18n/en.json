@@ -950,6 +950,16 @@
     "onePaymentOneOrder": "One payment for one order. You can cancel it while it’s still pending."
   },
   "account": {
+    "notificationLoadFailed": "Could not load notifications.",
+    "notificationTopicsLoadFailed": "Could not load notification preferences.",
+    "notificationCategories": {
+      "orders": "Orders",
+      "billing": "Billing",
+      "reviews": "Reviews",
+      "promotions": "Promotions",
+      "account": "Account",
+      "system": "System"
+    },
     "title": "Account",
     "overview": "Overview",
     "orders": "Invoices & orders",

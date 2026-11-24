@@ -1,12 +1,13 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
-import { Paginated } from '@core/models/paginated.model';
+import { Paginated, RawPaginated, normalizePaginated } from '@core/models/paginated.model';
 import { RecommendationRail, RecommendedProduct } from '@domain/models/catalog.model';
 import {
   AppNotification,
   EligibleReviewItem,
   NotificationSubscription,
+  NotificationUnreadCount,
   NotificationTopic,
   PresignedUpload,
   PresignedUploadRequest,
@@ -20,9 +21,12 @@ import { ApiClient, QueryParams } from './api-client.service';
 /** Shared NotificationResource emits `message`; older storefront payloads used `body`. */
 type NotificationWire = AppNotification & { message?: string | null };
 
-function normalizeNotification(notification: NotificationWire): AppNotification {
+type NotificationPage = Paginated<AppNotification> & Partial<NotificationUnreadCount>;
+
+function normalizeNotification<T extends NotificationWire>(notification: T): T {
   return {
     ...notification,
+    id: String(notification.id),
     body: typeof notification.body === 'string'
       ? notification.body
       : typeof notification.message === 'string' ? notification.message : null,
@@ -61,10 +65,16 @@ export class EngagementApi {
   }
 
   /* ---------- Notifications (`{ items: [], pagination }`) ---------- */
-  notifications(params: QueryParams = {}): Observable<Paginated<AppNotification>> {
-    return this.api.list<NotificationWire>('notifications', { params }).pipe(
-      map((page) => ({ ...page, items: page.items.map(normalizeNotification) })),
-    );
+  notifications(params: QueryParams = {}): Observable<NotificationPage> {
+    return this.api.get<RawPaginated<NotificationWire> & Partial<NotificationUnreadCount>>('notifications', { params })
+      .pipe(map((result) => {
+        const page = normalizePaginated(result);
+        return {
+          ...page,
+          items: page.items.map(normalizeNotification),
+          unread_count: result?.unread_count,
+        };
+      }));
   }
 
   notification(id: string): Observable<AppNotification | undefined> {
@@ -73,40 +83,47 @@ export class EngagementApi {
     );
   }
 
-  markRead(id: string): Observable<AppNotification | undefined> {
-    return this.api.post<NotificationWire>(`notifications/${id}/mark-as-read`).pipe(
+  markRead(id: string): Observable<(AppNotification & Partial<NotificationUnreadCount>) | undefined> {
+    return this.api.post<NotificationWire & Partial<NotificationUnreadCount>>(`notifications/${id}/mark-as-read`).pipe(
       map((notification) => notification ? normalizeNotification(notification) : undefined),
     );
   }
 
-  markAllRead(): Observable<void> {
-    return this.api.post<void>('notifications/mark-all-as-read').pipe(map(() => undefined));
+  markAllRead(): Observable<NotificationUnreadCount | undefined> {
+    return this.api.post<NotificationUnreadCount>('notifications/mark-all-as-read');
+  }
+
+  notificationUnreadCount(): Observable<NotificationUnreadCount | undefined> {
+    return this.api.get<NotificationUnreadCount>('notifications/unread-count');
+  }
+
+  dismissNotification(id: string): Observable<NotificationUnreadCount | undefined> {
+    return this.api.post<NotificationUnreadCount>(`notifications/${id}/dismiss`);
   }
 
   topics(): Observable<NotificationTopic[]> {
-    return this.api
-      .get<NotificationTopic[] | { data: NotificationTopic[] }>('notifications/topics')
-      .pipe(map((result) => (Array.isArray(result) ? result : (result?.data ?? []))));
+    type Topic = Omit<NotificationTopic, 'label' | 'subscribed'> & { name: string };
+    return this.api.get<{ items: Topic[] }>('notifications/topics').pipe(
+      map((result) => (result?.items ?? []).map((topic) => ({
+        ...topic,
+        label: topic.name || topic.key,
+        subscribed: false,
+      }))),
+    );
   }
 
-  /** Subscribed topic keys, whatever shape the resource uses. */
   subscriptions(): Observable<string[]> {
-    return this.api
-      .get<NotificationSubscription[] | { data: NotificationSubscription[] }>('notifications/subscriptions')
-      .pipe(
-        map((result) => (Array.isArray(result) ? result : (result?.data ?? []))),
-        map((entries) =>
-          entries.map((entry) => (typeof entry === 'string' ? entry : 'topic' in entry ? entry.topic : entry.key)),
-        ),
-      );
+    return this.api.get<{ items: NotificationSubscription[] }>('notifications/subscriptions').pipe(
+      map((result) => (result?.items ?? []).map((entry) => entry.topic_key)),
+    );
   }
 
   subscribe(topic: string): Observable<void> {
-    return this.api.post<void>('notifications/topics/subscribe', { topic }).pipe(map(() => undefined));
+    return this.api.post<void>('notifications/topics/subscribe', { topic_key: topic }).pipe(map(() => undefined));
   }
 
   unsubscribe(topic: string): Observable<void> {
-    return this.api.post<void>('notifications/topics/unsubscribe', { topic }).pipe(map(() => undefined));
+    return this.api.post<void>('notifications/topics/unsubscribe', { topic_key: topic }).pipe(map(() => undefined));
   }
 
   /* ---------- Support ---------- */

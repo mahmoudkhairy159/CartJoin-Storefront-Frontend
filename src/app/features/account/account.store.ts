@@ -38,6 +38,7 @@ export class AccountStore {
   private readonly orders = inject(OrdersApi);
   private readonly money = inject(MoneyApi);
   private readonly engagement = inject(EngagementApi);
+  private unreadRevision = 0;
 
   private readonly session = inject(SessionStore);
   private readonly tenant = inject(TenantService);
@@ -132,12 +133,22 @@ export class AccountStore {
   }
 
   loadUnread(force = false): void {
-    this.load('unread', this.engagement.notifications({ per_page: 1, unread: 1 }),
-      (page) => page.pagination.total, force);
+    const revision = this.unreadRevision;
+    this.load(
+      'unread',
+      this.engagement.notificationUnreadCount(),
+      (result) => this.unreadRevision === revision
+        ? (result?.unread_count ?? this.unreadNotifications())
+        : this.unreadNotifications(),
+      force,
+    );
   }
 
   setUnread(count: number): void {
-    if (this.scope() !== null) this.patch('unread', { value: Math.max(0, count) });
+    if (this.scope() === null) return;
+
+    this.unreadRevision++;
+    this.patch('unread', { value: Math.max(0, count), loaded: true });
   }
 
   private load<Key extends keyof AccountData, Result>(
@@ -158,7 +169,7 @@ export class AccountStore {
       .subscribe({
         next: (result) => this.patch(key, { value: select(result), loaded: true }),
         error: () => {
-          if (scope === this.scope()) this.patch(key, { loaded: key !== 'wallet' });
+          if (scope === this.scope()) this.patch(key, { loaded: key !== 'wallet' && key !== 'unread' });
         },
       });
   }

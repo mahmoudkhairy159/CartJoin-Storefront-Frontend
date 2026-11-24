@@ -55,12 +55,19 @@ export interface ProductQuestion {
 }
 
 /* ---------- Notifications ---------- */
+export const NOTIFICATION_CATEGORIES = ['orders', 'billing', 'reviews', 'promotions', 'account', 'system'] as const;
+export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
+
+export interface NotificationUnreadCount {
+  unread_count: number;
+}
+
 export interface AppNotification {
   id: string;
   title: string;
   body?: string | null;
   channel?: string;
-  category?: string | null;
+  category?: NotificationCategory | null;
   status?: string;
   read_at?: string | null;
   action_url?: string | null;
@@ -75,8 +82,9 @@ export interface NotificationTopic {
   subscribed: boolean;
 }
 
-/** `GET notifications/subscriptions` — either topic keys or topic objects. */
-export type NotificationSubscription = string | { topic: string } | NotificationTopic;
+export interface NotificationSubscription {
+  topic_key: string;
+}
 
 /* ---------- Support ---------- */
 export const SUPPORT_TICKET_STATUS = {

@@ -12,7 +12,7 @@ import { Paginated } from '@core/models/paginated.model';
 import { ToastService } from '@core/notifications/toast.service';
 import { FeatureAccessStore } from '@core/state/feature-access.store';
 import { TenantService } from '@core/tenant/tenant.service';
-import { AppNotification } from '@domain/models/engagement.model';
+import { AppNotification, NotificationUnreadCount } from '@domain/models/engagement.model';
 import { AccountStore } from '../../account.store';
 import { NotificationsComponent } from './notifications.component';
 
@@ -26,7 +26,7 @@ describe('Storefront account inbox', () => {
     const second = new Subject<Paginated<AppNotification>>();
     const read = new Subject<AppNotification>();
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    const { fixture, component, notifications, markRead, markAllRead, scopeChanged, toast, account } = render(first, second, read);
+    const { fixture, component, notifications, markRead, markAllRead, dismissNotification, scopeChanged, toast, account } = render(first, second, read);
     const previous = notice('shared-id', 'Old private draft');
     const previousUnread = notice('old-unread', 'Read before scope changes');
     first.next(page([previous, previousUnread]));
@@ -35,20 +35,20 @@ describe('Storefront account inbox', () => {
 
     component.dismiss(previous);
     component.markRead(previousUnread);
-    expect(markRead.mock.calls).toEqual([['shared-id'], ['old-unread']]);
-    expect(component.dismissed().has(previous.id)).toBe(true);
+    expect(dismissNotification.mock.calls).toEqual([['shared-id']]);
+    expect(markRead.mock.calls).toEqual([['old-unread']]);
+    expect(component.items()).toContain(previous);
     component.filter.set('unread');
 
     scopeChanged[changed].update((value) => value + 1);
     expect(component.items()).toEqual([]);
-    expect(component.dismissed().size).toBe(0);
     expect(component.filter()).toBe('all');
     component.open(previous);
     component.markRead(previousUnread);
     component.dismiss(previous);
     component.markAll();
     expect(open).not.toHaveBeenCalled();
-    expect(markRead).toHaveBeenCalledTimes(2);
+    expect(markRead).toHaveBeenCalledTimes(1);
     expect(markAllRead).not.toHaveBeenCalled();
 
     first.next(page([notice('late-id', 'Late old private draft')]));
@@ -65,7 +65,7 @@ describe('Storefront account inbox', () => {
     expect(account.unreadNotifications()).toBe(1);
     component.open(previous);
     expect(open).not.toHaveBeenCalled();
-    expect(markRead).toHaveBeenCalledTimes(2);
+    expect(markRead).toHaveBeenCalledTimes(1);
   });
 
   it('opens the trusted draft action with its selected locale and no referrer', () => {
@@ -101,6 +101,7 @@ function render(
   const notifications = vi.fn().mockReturnValueOnce(first).mockReturnValue(second);
   const markRead = vi.fn((_id: string) => read);
   const markAllRead = vi.fn(() => of(undefined));
+  const dismissNotification = vi.fn((_id: string) => of({ unread_count: 1 }));
   const toast = { show: vi.fn() };
   TestBed.configureTestingModule({
     imports: [NotificationsComponent],
@@ -113,7 +114,7 @@ function render(
       { provide: TenantService, useValue: { tenantId: store } },
       { provide: FeatureAccessStore, useValue: { messageKey: () => null } },
       { provide: ToastService, useValue: toast },
-      { provide: EngagementApi, useValue: { notifications, markRead, markAllRead, topics: () => of([]), subscriptions: () => of([]) } },
+      { provide: EngagementApi, useValue: { notifications, markRead, markAllRead, dismissNotification, topics: () => of([]), subscriptions: () => of([]) } },
     ],
   });
   const fixture = TestBed.createComponent(NotificationsComponent);
@@ -126,6 +127,7 @@ function render(
     notifications,
     markRead,
     markAllRead,
+    dismissNotification,
     scopeChanged: { store, buyer },
     toast,
   };
@@ -135,6 +137,6 @@ function notice(id: string, title: string, url = draftUrl): AppNotification {
   return { id, title, action_url: url, data: { type: 'order_draft_reminder' }, created_at: '2026-11-20T00:00:00Z' };
 }
 
-function page(items: AppNotification[]): Paginated<AppNotification> {
-  return { items, pagination: { current_page: 1, last_page: 1, per_page: 30, from: 1, to: items.length, total: items.length } };
+function page(items: AppNotification[]): Paginated<AppNotification> & NotificationUnreadCount {
+  return { items, unread_count: items.filter((item) => !item.read_at).length, pagination: { current_page: 1, last_page: 1, per_page: 30, from: 1, to: items.length, total: items.length } };
 }
