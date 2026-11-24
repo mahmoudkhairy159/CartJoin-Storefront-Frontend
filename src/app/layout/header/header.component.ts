@@ -71,13 +71,11 @@ function includesBrandsLink(items: readonly NavigationMenuItem[], origin: string
             (mouseenter)="closeMega()"
             >{{ 'nav.vendors' | translate }}</a
           >
-          <a
-            class="nav-link flash"
-            routerLink="/flash"
-            routerLinkActive="active"
-            (mouseenter)="closeMega()"
-            >{{ 'nav.flash' | translate }}</a
-          >
+          @if (flashSalesAvailable()) {
+            <a class="nav-link flash" routerLink="/flash" routerLinkActive="active" (mouseenter)="closeMega()">
+              {{ 'nav.flash' | translate }}
+            </a>
+          }
           <a
             class="nav-link"
             routerLink="/journal"
@@ -206,9 +204,9 @@ function includesBrandsLink(items: readonly NavigationMenuItem[], origin: string
               <a routerLink="/brands" (click)="closeMega()">{{
                 'header.mega.brandsAz' | translate
               }}</a>
-              <a routerLink="/flash" (click)="closeMega()">{{
-                'header.mega.flash' | translate
-              }}</a>
+              @if (flashSalesAvailable()) {
+                <a routerLink="/flash" (click)="closeMega()">{{ 'header.mega.flash' | translate }}</a>
+              }
               <a routerLink="/branches" (click)="closeMega()">{{
                 'header.mega.branches' | translate
               }}</a>
@@ -514,6 +512,7 @@ export class HeaderComponent {
   readonly toggle = (value: boolean): boolean => !value;
   readonly megaOpen = signal(false);
   readonly logoUrl = this.settings.logoUrl;
+  readonly flashSalesAvailable = this.settings.flashSalesAvailable;
   readonly siteName = this.settings.siteName;
   readonly customName = computed(() => this.settings.design()?.site_name);
   readonly accountLink = computed(() =>

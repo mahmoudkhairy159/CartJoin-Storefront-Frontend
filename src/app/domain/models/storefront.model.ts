@@ -19,6 +19,7 @@ export interface StorefrontSettings {
   default_locale?: 'en' | 'ar' | null;
   canonical_origin?: string | null;
   guest_checkout_enabled?: boolean;
+  buyer_capabilities?: { flash_sales: boolean; catalog_quick_filters?: boolean };
   announcement_bar?: AnnouncementBar | null;
   branding?: StorefrontBranding | null;
   social_links?: Record<string, string> | null;

@@ -199,6 +199,14 @@
           }
         </p>
         <div class="tools">
+          @if (quickFilters()) {
+            <button
+              type="button"
+              class="btn ghost sm"
+              [attr.aria-pressed]="filters().inStock"
+              (click)="toggleInStock()"
+            >{{ 'shopFilters.inStockOnly' | translate }}</button>
+          }
           <button
             type="button"
             class="btn ghost sm filters-btn"

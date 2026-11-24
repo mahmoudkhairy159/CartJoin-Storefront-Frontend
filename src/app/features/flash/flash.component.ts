@@ -5,12 +5,13 @@ import { ChangeDetectionStrategy, Component, DestroyRef, PLATFORM_ID, computed, 
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Observable, catchError, finalize, forkJoin, of } from 'rxjs';
+import { Observable, catchError, finalize, forkJoin, of, timeout } from 'rxjs';
 
 import { CatalogApi } from '@core/api/catalog.api';
 import { StorefrontMetadataService } from '@core/seo/storefront-metadata.service';
 import { SessionStore } from '@core/auth/session.store';
 import { PreferencesStore } from '@core/preferences/preferences.store';
+import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
 import { FlashSale } from '@domain/models/catalog.model';
 import { Paginated } from '@core/models/paginated.model';
 import { EmptyStateComponent, SkeletonComponent } from '@shared/components';
@@ -29,6 +30,7 @@ export class FlashComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly preferences = inject(PreferencesStore);
   private readonly session = inject(SessionStore);
+  private readonly settings = inject(StorefrontSettingsStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
@@ -84,6 +86,14 @@ export class FlashComponent {
       this.refresh();
       this.preferences.language();
       this.preferences.currencyId();
+      if (this.settings.flashSalesAvailable() === false) {
+        this.sale.set(null);
+        this.active.set(null);
+        this.upcoming.set(null);
+        this.loading.set(false);
+        this.failed.set(false);
+        return;
+      }
       this.loading.set(true);
       const request: Observable<FlashSale | { active: Paginated<FlashSale>; upcoming: Paginated<FlashSale> } | undefined> = slug
         ? this.catalog.flashCampaign(slug, page)
@@ -91,7 +101,7 @@ export class FlashComponent {
             active: this.catalog.flashSales('active', page),
             upcoming: this.catalog.flashSales('upcoming', upcomingPage),
           });
-      const subscription = request.pipe(finalize(() => this.loading.set(false))).subscribe({
+      const subscription = request.pipe(timeout({ first: 10_000 }), finalize(() => this.loading.set(false))).subscribe({
         next: (result) => {
           this.failed.set(false);
           if (result && 'active' in result) {
@@ -107,6 +117,8 @@ export class FlashComponent {
         error: (error: unknown) => {
           this.failed.set(!(slug && error instanceof HttpErrorResponse && error.status === 404));
           this.sale.set(null);
+          this.active.set(null);
+          this.upcoming.set(null);
         },
       });
       cleanup(() => subscription.unsubscribe());

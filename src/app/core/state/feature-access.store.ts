@@ -1,8 +1,8 @@
 import { DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { fromEvent } from 'rxjs';
+import { filter, fromEvent, merge, timer, timeout } from 'rxjs';
 
 import { ApiClient } from '@core/api/api-client.service';
 import { SessionStore } from '@core/auth/session.store';
@@ -71,8 +71,13 @@ export class FeatureAccessStore {
       if (!scope) {
         return;
       }
+      if (this.document.defaultView?.navigator.onLine === false) {
+        this.snapshot.set({ scope, state: 'error', features: untracked(() => this.knownDenials()) });
+        return;
+      }
 
-      const request = this.api.get<FeatureAccessResponse>('feature-access').subscribe({
+      const request = this.api.get<FeatureAccessResponse>('feature-access')
+        .pipe(timeout({ first: 10_000 })).subscribe({
         next: (data) => {
           if (scope !== this.scope() || revision !== this.revision()) {
             return;
@@ -99,8 +104,13 @@ export class FeatureAccessStore {
     });
 
     if (this.document.defaultView) {
-      fromEvent(this.document.defaultView, 'focus')
-        .pipe(takeUntilDestroyed())
+      merge(
+        fromEvent(this.document.defaultView, 'focus'),
+        fromEvent(this.document.defaultView, 'online'),
+        fromEvent(this.document.defaultView, 'offline'),
+        fromEvent(this.document, 'visibilitychange'),
+        timer(60_000, 60_000),
+      ).pipe(filter(() => this.document.visibilityState === 'visible'), takeUntilDestroyed())
         .subscribe(() => this.refresh());
     }
   }

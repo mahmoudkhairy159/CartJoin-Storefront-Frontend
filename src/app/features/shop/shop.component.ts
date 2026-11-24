@@ -23,6 +23,7 @@ import { ShoppingMeasurementStore } from '@core/measurement/shopping-measurement
 import { SessionStore } from '@core/auth/session.store';
 import { PreferencesStore } from '@core/preferences/preferences.store';
 import { StorefrontMetadataService } from '@core/seo/storefront-metadata.service';
+import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
 import { Brand, Category, Product, ProductFacets, RecommendedProduct, Vendor } from '@domain/models/catalog.model';
 import { EmptyStateComponent, ProductCardComponent, SkeletonComponent } from '@shared/components';
 import { FocusTrapDirective } from '@shared/effects';
@@ -99,6 +100,7 @@ export class ShopComponent {
   readonly starSlots = [1, 2, 3, 4, 5] as const;
   readonly isAuthenticated = this.session.isAuthenticated;
   readonly pageSize = SHOP_PAGE_SIZE;
+  readonly quickFilters = inject(StorefrontSettingsStore).catalogQuickFiltersAvailable;
 
   /* ---------- url state ---------- */
   private readonly queryParams = toSignal(this.route.queryParamMap, {

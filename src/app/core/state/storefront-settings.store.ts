@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { HttpContext } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription, catchError, filter, finalize, forkJoin, fromEvent, merge, of, switchMap } from 'rxjs';
+import { Subscription, catchError, filter, finalize, forkJoin, fromEvent, merge, of, switchMap, timeout } from 'rxjs';
 
 import { StorefrontApi } from '@core/api/storefront.api';
 import { ReferenceApi } from '@core/api/reference.api';
@@ -34,6 +34,7 @@ export class StorefrontSettingsStore {
   private readonly i18n = inject(I18nService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly settingsSignal = signal<StorefrontSettings | null>(null);
+  private readonly buyerCapabilities = signal<StorefrontSettings['buyer_capabilities']>(undefined);
   private readonly headerMenuSignal = signal<NavigationMenu | null>(null);
   private readonly footerMenuSignal = signal<NavigationMenu | null>(null);
   private readonly mobileMenuSignal = signal<NavigationMenu | null>(null);
@@ -53,6 +54,10 @@ export class StorefrontSettingsStore {
   private nextMenuRetry = 0;
 
   readonly settings = this.settingsSignal.asReadonly();
+  readonly flashSalesAvailable = computed(() => this.buyerCapabilities()?.flash_sales ?? null);
+  readonly catalogQuickFiltersAvailable = computed(
+    () => this.buyerCapabilities()?.catalog_quick_filters === true,
+  );
   readonly design = computed(() => this.draftDesign() ?? this.settings()?.design);
   readonly publishedHomeLayout = computed(() => {
     const settings = this.settings();
@@ -106,6 +111,7 @@ export class StorefrontSettingsStore {
     if (this.document.defaultView) {
       merge(
         fromEvent(this.document.defaultView, 'focus'),
+        fromEvent(this.document.defaultView, 'online'),
         fromEvent(this.document, 'visibilitychange'),
       ).pipe(
         filter(() => this.document.visibilityState === 'visible'),
@@ -114,6 +120,12 @@ export class StorefrontSettingsStore {
         this.refreshSettings();
         this.refreshMenus();
       });
+      fromEvent(this.document.defaultView, 'offline')
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => {
+          this.buyerCapabilities.set(undefined);
+          this.refreshSettingsAfter = 0;
+        });
     }
     this.destroyRef.onDestroy(() => clearTimeout(this.refreshTimer));
   }
@@ -164,12 +176,19 @@ export class StorefrontSettingsStore {
     this.api
       .settings(context)
       .pipe(
+        timeout({ first: 10_000 }),
         catchError(() => of(undefined)),
         switchMap((settings) => {
+          const capabilities = settings?.buyer_capabilities;
+          this.buyerCapabilities.set(
+            this.document.defaultView?.navigator.onLine !== false && typeof capabilities?.flash_sales === 'boolean'
+              ? capabilities
+              : undefined,
+          );
           this.refreshSettingsAfter = Date.now() + (settings ? SETTINGS_REFRESH_MS : SETTINGS_RETRY_MS);
           return settings || this.settings()
             ? of(settings)
-            : this.api.publishedDesign().pipe(catchError(() => of(undefined)));
+            : this.api.publishedDesign().pipe(timeout({ first: 10_000 }), catchError(() => of(undefined)));
         }),
         finalize(() => { this.fetchingSettings = false; }),
         takeUntilDestroyed(this.destroyRef),

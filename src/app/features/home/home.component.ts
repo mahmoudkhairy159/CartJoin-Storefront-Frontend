@@ -424,6 +424,15 @@ export class HomeComponent {
       });
     });
 
+    effect(() => {
+      this.preferences.language();
+      this.preferences.currencyId();
+      this.isAuthenticated();
+      this.settings.flashSalesAvailable();
+      this.settings.design()?.sections?.promotions;
+      untracked(() => this.loadFlash());
+    });
+
     let ticks = 0;
     const timer = setInterval(() => {
       this.tickCountdown();
@@ -573,15 +582,12 @@ export class HomeComponent {
   private loadSections(sections: StorefrontDesign['sections']): void {
     const visible = (section: StorefrontSectionKey) => sections?.[section] !== false;
     this.trendingLoading.set(visible('featured'));
-    this.flashLoading.set(visible('promotions'));
 
     if (visible('newest') || visible('featured') || visible('makers')) {
       this.loadNewest();
     } else {
       this.newestLoading.set(false);
     }
-
-    this.loadFlash();
 
     if (visible('featured')) {
       this.catalog
@@ -698,13 +704,18 @@ export class HomeComponent {
   }
 
   private loadFlash(): void {
-    if (!this.sectionVisible('promotions')) return;
     this.refreshFlash.next();
+    if (!this.sectionVisible('promotions') || this.settings.flashSalesAvailable() !== true) {
+      this.flash.set(null);
+      this.flashFailed.set(false);
+      this.flashLoading.set(false);
+      return;
+    }
+    this.flashLoading.set(!this.flash());
     this.catalog
       .flashSale()
       .pipe(
         takeUntil(this.refreshFlash),
-        takeUntil(this.reloadSections),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({

@@ -59,7 +59,9 @@ interface SocialLink {
               <a routerLink="/shop">{{ 'footer.allProducts' | translate }}</a>
               <a routerLink="/brands">{{ 'nav.brands' | translate }}</a>
               <a routerLink="/vendor">{{ 'nav.vendors' | translate }}</a>
-              <a routerLink="/flash">{{ 'nav.flash' | translate }}</a>
+              @if (flashSalesAvailable()) {
+                <a routerLink="/flash">{{ 'nav.flash' | translate }}</a>
+              }
               <a routerLink="/journal">{{ 'nav.journal' | translate }}</a>
             }
           </nav>
@@ -255,6 +257,7 @@ export class FooterComponent {
   private readonly settings = inject(StorefrontSettingsStore);
   readonly siteName = this.settings.siteName;
   readonly logoUrl = this.settings.logoUrl;
+  readonly flashSalesAvailable = this.settings.flashSalesAvailable;
   private readonly reference = inject(ReferenceApi);
   private readonly prefs = inject(PreferencesStore);
 

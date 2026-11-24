@@ -318,6 +318,7 @@ export class ProductComponent {
     ProductVariant['flash_sale']
   > | null>(null);
   private readonly advertisedFlashOffer = computed(() => {
+    if (this.storefrontSettings.flashSalesAvailable() !== true) return null;
     const variant = this.variant();
     if (!variant) return null;
     const offers = this.promotionOffers();
@@ -468,6 +469,10 @@ export class ProductComponent {
 
   constructor() {
     this.destroyRef.onDestroy(() => clearTimeout(this.addedTimer));
+    effect(() => {
+      this.storefrontSettings.flashSalesAvailable();
+      untracked(() => this.refreshPromotions());
+    });
     if (this.browser) {
       const view = this.document.defaultView;
       const renewOffers = (): void => this.refreshPromotions();
@@ -792,7 +797,7 @@ export class ProductComponent {
           this.setBanners(updated);
           this.syncOfferClock(updated);
         },
-        error: () => undefined,
+        error: () => this.promotionOffers.set(new Map()),
       });
   }
 
