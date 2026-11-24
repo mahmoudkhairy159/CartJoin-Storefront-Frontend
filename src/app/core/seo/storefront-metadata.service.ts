@@ -5,7 +5,9 @@ import { TranslatedTitleStrategy } from '@core/i18n/translated-title.strategy';
 import { PreferencesStore } from '@core/preferences/preferences.store';
 import { storefrontPreviewNonce } from '@core/state/storefront-preview-url';
 import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
-import { SeoPage, presentStorefrontSeo } from './storefront-seo.mjs';
+import {
+  SeoPage, presentStorefrontSeo, replaceStorefrontHead, storefrontDirectoryPresentation, storefrontDirectoryRoute,
+} from './storefront-seo.mjs';
 
 @Injectable({ providedIn: 'root' })
 export class StorefrontMetadataService {
@@ -40,6 +42,15 @@ export class StorefrontMetadataService {
     ]);
   }
 
+  applyDirectory(content: NonNullable<SeoPage['content']>, noindex = false): void {
+    const route = storefrontDirectoryRoute(this.document.location.pathname);
+    if (!route?.segment) return;
+    this.apply(storefrontDirectoryPresentation(route, this.preferences.language(), content, {
+      canonical_origin: this.settings.settings()?.canonical_origin,
+      noindex,
+    }));
+  }
+
   keepOutOfSearch(): void {
     this.replace([{ tag: 'meta', attributes: { name: 'robots', content: 'noindex,follow' } }]);
   }
@@ -49,13 +60,6 @@ export class StorefrontMetadataService {
   }
 
   private replace(tags: ReturnType<typeof presentStorefrontSeo>['tags']): void {
-    this.clear();
-    for (const { tag, attributes, content } of tags) {
-      const element = this.document.createElement(tag);
-      element.dataset['storefrontSeo'] = '';
-      for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
-      if (content) element.textContent = content;
-      this.document.head.append(element);
-    }
+    replaceStorefrontHead(this.document, tags);
   }
 }

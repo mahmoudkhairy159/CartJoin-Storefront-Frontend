@@ -13,7 +13,8 @@ export interface SeoMetadata {
 }
 
 type SeoLanguage = 'en' | 'ar';
-export type SeoPageKind = 'home' | 'shop' | 'product' | 'page';
+export type SeoPageKind = 'home' | 'shop' | 'product' | 'page' | 'brands' | 'branches' |
+  'journal' | 'faqs' | 'vendor' | 'vendors' | 'flash';
 
 interface SeoContent {
   meta_title?: string | null;
@@ -38,6 +39,14 @@ export interface SeoPage {
   content?: SeoContent;
   design?: StorefrontDesign | null;
   preview?: boolean;
+  fallbackTitle?: string;
+}
+
+export interface StorefrontDirectoryRoute {
+  section: string;
+  kind: SeoPageKind;
+  segment?: string;
+  titles: Record<SeoLanguage, string>;
 }
 
 export const shopQueryKeys: readonly string[];
@@ -46,6 +55,11 @@ export function storefrontRouteKey(url: URL): string;
 export function storefrontSeoRouteKey(url: URL): string;
 export function redirectLocation(value: unknown, source: URL): string | null;
 export function privateStorefrontPath(path: string): boolean;
+export function storefrontDirectoryRoute(path: string): StorefrontDirectoryRoute | null;
+export function storefrontDirectoryPresentation(
+  route: StorefrontDirectoryRoute, locale: SeoLanguage, content?: SeoContent, seo?: SeoMetadata,
+): Omit<SeoPage, 'locale' | 'url'>;
+export function replaceStorefrontHead(document: Document, tags: ReturnType<typeof presentStorefrontSeo>['tags']): void;
 export function presentStorefrontSeo(input: SeoPage): {
   title: string;
   description: string;

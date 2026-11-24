@@ -4,6 +4,39 @@ export const shopQueryKeys = [
 ];
 export const SHOP_PAGE_SIZE = 24;
 
+const directoryPages = {
+  brands: ['brands', 'Brands', 'العلامات التجارية'],
+  branches: ['branches', 'Branches', 'الفروع'],
+  journal: ['journal', 'Journal', 'المجلة'],
+  faqs: ['faqs', 'Frequently asked questions', 'الأسئلة الشائعة'],
+  vendor: ['vendors', 'Vendors', 'البائعون'],
+  flash: ['flash', 'Flash sales', 'العروض السريعة'],
+};
+
+export function storefrontDirectoryRoute(pathname) {
+  const match = pathname.match(/^\/(brands|branches|journal|faqs|vendor|flash)(?:\/([^/]+))?\/?$/u);
+  if (!match) return null;
+  const [, section, segment] = match;
+  const [template, en, ar] = directoryPages[section];
+  if (segment && !['vendor', 'flash', 'faqs'].includes(section)) return null;
+  return { section, kind: section === 'vendor' && segment ? 'vendor' : template, segment, titles: { en, ar } };
+}
+
+export function storefrontDirectoryPresentation(route, locale, content, seo = {}) {
+  return { kind: route.kind, seo, content, fallbackTitle: route.titles[locale] };
+}
+
+export function replaceStorefrontHead(document, tags) {
+  document.head.querySelectorAll('[data-storefront-seo]').forEach((node) => node.remove());
+  for (const { tag, attributes, content } of tags) {
+    const node = document.createElement(tag);
+    node.dataset.storefrontSeo = '';
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+    if (content) node.textContent = content;
+    document.head.append(node);
+  }
+}
+
 export function storefrontRouteKey(url) {
   const query = new URLSearchParams(url.search);
   query.sort();
@@ -15,8 +48,11 @@ export function storefrontSeoRouteKey(url) {
   const relevant = new URL(url.origin);
   relevant.pathname = url.pathname.replace(/\/$/u, '') || '/';
   const fields = ['lang', 'designPreview', 'previewLocale', 'previewNonce', 'previewOrigin'];
+  const directory = storefrontDirectoryRoute(url.pathname);
   if (/^\/shop\/?$/u.test(url.pathname)) {
     fields.push(...shopQueryKeys, ...shopQueryKeys.map((key) => key + '[]'));
+  } else if (directory) {
+    fields.push('search', 'page', 'categoryId', 'letter', 'products_page');
   }
   for (const key of fields) {
     for (const value of url.searchParams.getAll(key)) relevant.searchParams.append(key, value);
@@ -64,12 +100,12 @@ function listedCanonical(url) {
   return { canonical, nonIndexable };
 }
 
-export function presentStorefrontSeo({ kind, url, locale, seo = {}, content = {}, design, preview }) {
+export function presentStorefrontSeo({ kind, url, locale, seo = {}, content = {}, design, preview, fallbackTitle }) {
   const hero = kind === 'home' && design?.sections?.hero !== false ? design?.hero?.[locale] : null;
   const template = kind === 'home' ? null : design?.templates?.[kind]?.[locale];
   const siteName = plain(design?.site_name);
   const title = [seo.title, content.meta_title, content.title, content.name,
-    kind === 'home' ? siteName || url.hostname : template?.heading]
+    kind === 'home' ? siteName || url.hostname : template?.heading, fallbackTitle]
     .map(plain).find(Boolean) || (locale === 'ar' ? 'تسوق المنتجات' : 'Shop products');
   const description = [seo.description, content.meta_description, content.short_description,
     content.description, content.rendered_html ?? content.content,
@@ -92,6 +128,9 @@ export function presentStorefrontSeo({ kind, url, locale, seo = {}, content = {}
   }
 
   const listing = kind === 'shop' ? listedCanonical(url) : null;
+  const directory = storefrontDirectoryRoute(url.pathname);
+  const directoryFiltered = directory && ['search', 'page', 'categoryId', 'letter', 'products_page']
+    .some((key) => url.searchParams.has(key) && !(['page', 'products_page'].includes(key) && url.searchParams.get(key) === '1'));
   const fallback = listing?.canonical ?? new URL(url.pathname.replace(/\/$/u, '') || '/', url);
   const fallbackUrl = new URL(fallback.pathname + fallback.search, primary);
   fallbackUrl.searchParams.set('lang', locale);
@@ -100,11 +139,11 @@ export function presentStorefrontSeo({ kind, url, locale, seo = {}, content = {}
   const tags = [link('canonical', canonical.href)];
   for (const language of ['en', 'ar']) {
     let proposed = canonicalUrl(alternatePaths?.[language]);
-    if (!alternatePaths && (kind === 'home' || kind === 'shop')) {
+    if (!alternatePaths && (kind === 'home' || kind === 'shop' || directory)) {
       proposed = new URL(fallbackUrl);
       proposed.searchParams.set('lang', language);
     }
-    if (proposed && !listing?.nonIndexable && !seo.noindex) {
+    if (proposed && !listing?.nonIndexable && !directoryFiltered && !seo.noindex) {
       tags.push(link('alternate', proposed.href, { hreflang: language }));
     }
   }
@@ -119,7 +158,7 @@ export function presentStorefrontSeo({ kind, url, locale, seo = {}, content = {}
   const image = [seo.og_image, content.image_url, design?.chrome?.share_image_url]
     .map((value) => webUrl(value, url.origin)).find(Boolean);
   if (image) tags.push(property('og:image', image.href));
-  if (seo.noindex || listing?.nonIndexable) tags.push(meta('robots', 'noindex,follow'));
+  if (seo.noindex || listing?.nonIndexable || directoryFiltered) tags.push(meta('robots', 'noindex,follow'));
   if (seo.json_ld) {
     tags.push({
       tag: 'script',

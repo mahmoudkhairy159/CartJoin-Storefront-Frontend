@@ -12,6 +12,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SkeletonComponent } from '@cartjoin/dashboard-core/skeleton';
 import { TranslatePipe } from '@ngx-translate/core';
+import { StorefrontMetadataService } from '@core/seo/storefront-metadata.service';
 import { Subscription, finalize, map } from 'rxjs';
 
 import { CatalogApi } from '@core/api/catalog.api';
@@ -38,6 +39,7 @@ import { IconComponent } from '@shared/icons';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FaqsComponent {
+  private readonly metadata = inject(StorefrontMetadataService);
   private readonly catalog = inject(CatalogApi);
   private readonly preferences = inject(PreferencesStore);
   private readonly route = inject(ActivatedRoute);
@@ -70,6 +72,12 @@ export class FaqsComponent {
   readonly visible = computed(() => this.faqPage()?.items ?? []);
 
   constructor() {
+    effect(() => {
+      const article = this.article();
+      if (article && this.articleId() === String(article.id) && !this.articleLoading()) {
+        this.metadata.applyDirectory({ title: article.question, description: article.answer });
+      }
+    });
     effect(() => {
       this.preferences.language();
       const articleId = this.articleId();

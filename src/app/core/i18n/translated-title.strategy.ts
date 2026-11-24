@@ -6,7 +6,11 @@ import { RouterStateSnapshot, TitleStrategy } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { map } from 'rxjs';
 
-import { privateStorefrontPath, storefrontSeoRouteKey } from '@core/seo/storefront-seo.mjs';
+import {
+  presentStorefrontSeo, privateStorefrontPath, replaceStorefrontHead,
+  storefrontDirectoryPresentation, storefrontDirectoryRoute, storefrontSeoRouteKey,
+} from '@core/seo/storefront-seo.mjs';
+import { PreferencesStore } from '@core/preferences/preferences.store';
 import { storefrontPreviewNonce } from '@core/state/storefront-preview-url';
 import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
 
@@ -17,6 +21,7 @@ export class TranslatedTitleStrategy extends TitleStrategy {
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   private readonly routeTitle = signal({ seo: '', key: '' });
+  private readonly directoryUrl = signal<URL | null>(null);
   private started = false;
   private activeUrl = '';
 
@@ -47,6 +52,7 @@ export class TranslatedTitleStrategy extends TitleStrategy {
     const key = storefrontSeoRouteKey(url);
     if (key !== this.activeUrl) {
       const serverTags = !this.started && initialUrl && storefrontSeoRouteKey(new URL(initialUrl, origin)) === key;
+      this.directoryUrl.set(!serverTags && storefrontDirectoryRoute(url.pathname) ? url : null);
       if (!serverTags) {
         this.document.head.querySelectorAll('[data-storefront-seo]').forEach((node) => node.remove());
         if (privateStorefrontPath(url.pathname) || storefrontPreviewNonce(url) ||
@@ -70,6 +76,7 @@ export class TranslatedTitleStrategy extends TitleStrategy {
     this.started = true;
     const translator = this.injector.get(TranslateService);
     const settings = this.injector.get(StorefrontSettingsStore);
+    const preferences = this.injector.get(PreferencesStore);
     const translationRefresh = toSignal(translator.onTranslationRefresh.pipe(map(() => ({}))), {
       injector: this.injector,
     });
@@ -77,6 +84,21 @@ export class TranslatedTitleStrategy extends TitleStrategy {
       () => {
         translationRefresh();
         const { seo, key } = this.routeTitle();
+        const url = this.directoryUrl();
+        const directory = url && storefrontDirectoryRoute(url.pathname);
+        if (url && directory && !seo) {
+          const locale = preferences.language();
+          const input = storefrontDirectoryPresentation(directory, locale, undefined, {
+            canonical_origin: settings.settings()?.canonical_origin,
+            noindex: Boolean(directory.segment),
+          });
+          const result = presentStorefrontSeo({
+            ...input, url, locale, design: settings.design(), preview: Boolean(storefrontPreviewNonce(url)),
+          });
+          replaceStorefrontHead(this.document, result.tags);
+          this.title.setTitle(result.title);
+          return;
+        }
         const siteName = settings.siteName();
         const page = key && translator.instant(key);
         this.title.setTitle(

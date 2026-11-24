@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { StorefrontMetadataService } from '@core/seo/storefront-metadata.service';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 
@@ -51,6 +52,7 @@ const ADDRESS_ICONS: Record<string, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VendorDetailComponent {
+  private readonly metadata = inject(StorefrontMetadataService);
   private readonly route = inject(ActivatedRoute);
   private readonly catalog = inject(CatalogApi);
   private readonly preferences = inject(PreferencesStore);
@@ -81,6 +83,12 @@ export class VendorDetailComponent {
   });
 
   constructor() {
+    effect(() => {
+      const vendor = this.vendor();
+      if (vendor && !this.loading()) this.metadata.applyDirectory({
+        name: vendor.name, description: vendor.description, image_url: vendor.logo_url,
+      });
+    });
     effect(() => {
       const slug = this.params().get('slug');
       this.preferences.language();

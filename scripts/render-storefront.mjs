@@ -4,11 +4,51 @@ import { pathToFileURL } from 'node:url';
 
 import { cmsBootstrap, htmlEscape, renderCmsPage, safeUrl } from './cms-markup.mjs';
 import {
-  SHOP_PAGE_SIZE, presentStorefrontSeo, privateStorefrontPath, redirectLocation, shopQueryKeys, storefrontRouteKey,
+  SHOP_PAGE_SIZE, presentStorefrontSeo, privateStorefrontPath, redirectLocation, shopQueryKeys,
+  storefrontDirectoryPresentation, storefrontDirectoryRoute, storefrontRouteKey,
 } from '../src/app/core/seo/storefront-seo.mjs';
 
-const spaPublicPath = /^(?:\/(?:brands|branches|journal)|\/(?:faqs|vendor|flash)(?:\/[^/]+)?)\/?$/u;
 const supportedRedirectStatus = [301, 302];
+const directoryEndpoints = {
+  brands: 'brands', branches: 'tenant-branches', journal: 'cms/content-blocks?placement=journal',
+  faqs: 'faqs', vendor: 'vendors', flash: 'flash-sales/active',
+};
+
+function directoryEndpoint(directory) {
+  const { section, segment } = directory;
+  if (!segment) return directoryEndpoints[section];
+  const slug = decodeURIComponent(segment);
+  if (!slug || /[\s/\\]/u.test(slug) || slug === '.' || slug === '..') return null;
+  if (section === 'faqs' && !/^[1-9]\d*$/u.test(slug)) return null;
+  if (section === 'flash' && ['active', 'upcoming'].includes(slug)) return null;
+  return (section === 'vendor' ? 'vendors/slug/' : section === 'flash' ? 'flash-sales/' : 'faqs/')
+    + encodeURIComponent(slug);
+}
+
+function directoryContent(record) {
+  return {
+    title: record?.title ?? record?.name ?? record?.question,
+    description: record?.description ?? record?.answer,
+    image_url: record?.image_url ?? record?.logo_url,
+  };
+}
+
+function directoryList(directory, payload, lang) {
+  const rows = Array.isArray(payload) ? payload : payload?.data ?? payload?.items;
+  if (!Array.isArray(rows) || !rows.length) return '';
+  const links = rows.slice(0, 20).map((row) => {
+    const title = directoryContent(row).title;
+    if (typeof title !== 'string' || !title.trim()) return '';
+    const target = directory.section === 'faqs' ? row.id
+      : ['flash', 'vendor'].includes(directory.section) ? row.slug : null;
+    const text = htmlEscape(title);
+    const validTarget = target && !/[\s/\\]/u.test(String(target)) && !['.', '..'].includes(String(target));
+    return '<li>' + (validTarget
+      ? '<a href="/' + directory.section + '/' + htmlEscape(encodeURIComponent(target)) + '?lang=' + lang + '">' + text + '</a>'
+      : text) + '</li>';
+  }).join('');
+  return links ? '<ul>' + links + '</ul>' : '';
+}
 
 function documentAttributes(url, lang, { productMiss = false, requestLanguage = lang } = {}) {
   const key = htmlEscape(storefrontRouteKey(url));
@@ -125,8 +165,9 @@ export function createRenderer({ apiOrigin, sites, shell, fetcher = fetch, edito
         return finish(200, previewHtml, framing);
       }
       const listing = ['/shop', '/shop/', '/'].includes(url.pathname);
+      const directory = storefrontDirectoryRoute(url.pathname);
       const designPreview = editorNonce.test(url.searchParams.get('designPreview') ?? '');
-      if (designPreview && (listing || product || spaPublicPath.test(url.pathname) ||
+      if (designPreview && (listing || product || directory ||
           url.pathname === '/design-preview-not-found')) {
         privatePreview = true;
         const locale = url.searchParams.get('previewLocale') === 'ar' ? 'ar' : 'en';
@@ -139,7 +180,36 @@ export function createRenderer({ apiOrigin, sites, shell, fetcher = fetch, edito
       if (hasExplicitLocale || preview) headers['Accept-Language'] = lang;
       if ((!product && !page && !listing && !preview) || url.pathname.startsWith('/pages/')) {
         if (privateStorefrontPath(url.pathname) || designPreview) return finish(404, publicError(404, lang));
-        if (spaPublicPath.test(url.pathname)) return finish(200, shell);
+        if (directory) {
+          let path;
+          try { path = directoryEndpoint(directory); } catch { path = null; }
+          if (!path) return finish(404, publicError(404, lang));
+          const read = (apiPath) => fetcher(new URL('/api/user/v1/' + apiPath, site.upstream), {
+            redirect: 'error', signal: AbortSignal.timeout(6000), headers,
+          });
+          const [result, settings] = await Promise.all([read(path), read('storefront/settings')]);
+          if (result.status === 404 || result.status === 410) return finish(result.status, publicError(result.status, lang));
+          if (!result.ok || !settings.ok) return finish(503, publicError(503, lang));
+          const { data } = await result.json();
+          const { data: storefront } = await settings.json();
+          if (!hasExplicitLocale) {
+            const resolved = result.headers.get('Content-Language') ?? storefront?.default_locale;
+            if (resolved === 'ar' || resolved === 'en') lang = resolved;
+          }
+          if (directory.segment && !data) return finish(404, publicError(404, lang));
+          const input = storefrontDirectoryPresentation(directory, lang, directory.segment ? directoryContent(data) : {}, {
+            canonical_origin: storefront?.canonical_origin,
+            noindex: ['ended', 'cancelled'].includes(data?.phase),
+          });
+          const head = presentStorefrontSeo({ ...input, url, locale: lang, design: storefront?.design });
+          const visible = '<main><h1>' + htmlEscape(head.title) + '</h1>' +
+            (head.description ? '<p>' + htmlEscape(head.description) + '</p>' : '') +
+            (directory.segment ? '' : directoryList(directory, data, lang)) + '</main>';
+          return finish(200, shell.replace(/<html[^>]*>/i, documentAttributes(url, lang))
+            .replace(/<title>.*?<\/title>/is, () => '<title>' + htmlEscape(head.title) + '</title>')
+            .replace('</head>', () => markupTags(head.tags) + '</head>')
+            .replace('<app-root></app-root>', () => '<app-root>' + visible + '</app-root>'));
+        }
         const redirect = await readRedirect(fetcher, url, site, headers, true);
         return redirect.location
           ? finish(redirect.status, '', { Location: redirect.location })

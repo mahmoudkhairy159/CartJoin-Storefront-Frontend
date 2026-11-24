@@ -27,6 +27,38 @@ test('rejects unknown tenants and private routes without making any backend requ
   assert.equal((await render('a.test','/account',noFetch)).code,404);
   assert.equal((await render('a.test','/order-drafts/ae18ea50-5d10-4bff-b188-d037e91f3d12?lang=ar',noFetch)).code,404);
 });
+
+test('public directories render localized head tags and links on the primary storefront', async () => {
+  const response = await render('b.test', '/vendor?utm_source=example', async (url, { headers }) => {
+    assert.equal(headers['X-Tenant-ID'], '2');
+    if (url.pathname.endsWith('/storefront/settings')) {
+      return Response.json({ data: { default_locale: 'ar', canonical_origin: 'https://store.test' } });
+    }
+    assert.equal(url.pathname, '/api/user/v1/vendors');
+    return Response.json({ data: { data: [{ name: 'بائع', slug: 'seller' }] } });
+  });
+  assert.equal(response.code, 200);
+  assert.match(response.body, /lang="ar" dir="rtl"/);
+  assert.match(response.body, /<title>البائعون<\/title>/);
+  assert.match(response.body, /rel="canonical" href="https:\/\/store.test\/vendor\?lang=ar"/);
+  assert.match(response.body, /href="\/vendor\/seller\?lang=ar"/);
+});
+
+test('public directory detail uses guest visibility and preserves upstream failures', async () => {
+  const request = (status) => render('a.test', '/faqs/22?lang=en', async (url, { headers }) => {
+    assert.equal(headers['Accept-Language'], 'en');
+    if (url.pathname.endsWith('/storefront/settings')) return Response.json({ data: {} });
+    assert.equal(url.pathname, '/api/user/v1/faqs/22');
+    return status === 200
+      ? Response.json({ data: { question: 'Where is my order?', answer: '<p>Open your orders.</p>' } })
+      : new Response(null, { status });
+  });
+  const page = await request(200);
+  assert.match(page.body, /<title>Where is my order\?<\/title>/);
+  assert.match(page.body, /name="description" content="Open your orders\."/);
+  assert.equal((await request(404)).code, 404);
+  assert.equal((await request(500)).code, 503);
+});
 test('returns a private unindexed shell for the home preview without fetching storefront content', async () => {
   const response = await render(
     'b.test',

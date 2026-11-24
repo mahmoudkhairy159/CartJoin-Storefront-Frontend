@@ -8,6 +8,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Observable, catchError, finalize, forkJoin, of } from 'rxjs';
 
 import { CatalogApi } from '@core/api/catalog.api';
+import { StorefrontMetadataService } from '@core/seo/storefront-metadata.service';
 import { SessionStore } from '@core/auth/session.store';
 import { PreferencesStore } from '@core/preferences/preferences.store';
 import { FlashSale } from '@domain/models/catalog.model';
@@ -23,6 +24,7 @@ import { FlashOfferComponent } from './flash-offer.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FlashComponent {
+  private readonly metadata = inject(StorefrontMetadataService);
   private readonly catalog = inject(CatalogApi);
   private readonly destroyRef = inject(DestroyRef);
   private readonly preferences = inject(PreferencesStore);
@@ -69,6 +71,12 @@ export class FlashComponent {
   });
 
   constructor() {
+    effect(() => {
+      const sale = this.sale();
+      if (this.slug() && sale && !this.loading()) {
+        this.metadata.applyDirectory(sale, sale.phase === 'ended' || sale.phase === 'cancelled');
+      }
+    });
     effect((cleanup) => {
       const slug = this.slug();
       const page = this.page();

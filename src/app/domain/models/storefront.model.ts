@@ -17,6 +17,7 @@ export interface AnnouncementBar {
 
 export interface StorefrontSettings {
   default_locale?: 'en' | 'ar' | null;
+  canonical_origin?: string | null;
   guest_checkout_enabled?: boolean;
   announcement_bar?: AnnouncementBar | null;
   branding?: StorefrontBranding | null;
