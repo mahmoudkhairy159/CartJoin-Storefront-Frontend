@@ -74,8 +74,6 @@ export class PurchaseAvailabilityStore {
     });
 
     effect((cleanup) => {
-      if (!this.paused()) return;
-
       const checks = interval(60_000).subscribe(() => {
         if (this.document.visibilityState === 'visible') this.refresh();
       });
