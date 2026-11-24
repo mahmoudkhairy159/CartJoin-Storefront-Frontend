@@ -6,6 +6,9 @@
       <span><app-icon name="plus" /></span> {{ 'account.newTicket' | translate }}
     </h2>
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (orderId(); as id) {
+        <p>{{ 'account.ticketOrder' | translate: { id } }}</p>
+      }
       <div class="field">
         <label for="tk-subject">{{ 'account.subject' | translate }}</label>
         <input
@@ -24,15 +27,40 @@
         </select>
       </div>
       <div class="field gap">
+        <label for="tk-topic">{{ 'account.ticketTopic' | translate }}</label>
+        <select id="tk-topic" formControlName="topic">
+          @for (topic of topics; track topic.value) {
+            <option [ngValue]="topic.value">{{ topic.label | translate }}</option>
+          }
+        </select>
+      </div>
+      <div class="field gap">
         <label for="tk-desc">{{ 'account.description' | translate }}</label>
         <textarea id="tk-desc" rows="4" formControlName="description"></textarea>
         <app-field-error [control]="form.controls.description" />
       </div>
       <label class="btn ghost sm attach">
         <app-icon name="paperclip" />
-        <span class="name">{{ attachment()?.name ?? ('account.attachImage' | translate) }}</span>
-        <input type="file" accept="image/*" class="sr-only" (change)="onAttach($event)" />
+        <span class="name">{{ 'account.ticketAttachFiles' | translate }}</span>
+        <input
+          type="file"
+          accept=".jpg,.jpeg,.png,.webp,.pdf"
+          multiple
+          class="sr-only"
+          [disabled]="submitting()"
+          (change)="onAttach($event)"
+        />
       </label>
+      @for (file of attachments(); track $index; let i = $index) {
+        <button
+          type="button"
+          class="btn ghost sm"
+          [disabled]="submitting()"
+          (click)="removeAttachment(i)"
+        >
+          {{ 'account.ticketRemoveFile' | translate: { name: file.name } }}
+        </button>
+      }
       <button type="submit" class="btn block submit" [disabled]="submitting()">
         {{ (submitting() ? 'account.submitting' : 'account.submitTicket') | translate }}
       </button>
@@ -40,78 +68,258 @@
   </section>
 
   <div>
-    @if (loading()) {
+    <button
+      type="button"
+      class="btn ghost sm"
+      [disabled]="loading() || selectedLoading() || acting()"
+      (click)="refresh()"
+    >
+      {{ 'account.ticketRefresh' | translate }}
+    </button>
+    @if (orderId(); as id) {
+      <button
+        type="button"
+        class="btn ghost sm"
+        [disabled]="loading() || acting()"
+        [attr.aria-pressed]="showOrderOnly()"
+        (click)="filterOrder(!showOrderOnly())"
+      >
+        {{
+          (showOrderOnly() ? 'account.ticketAllOrders' : 'account.ticketPreviousForOrder')
+            | translate: { id }
+        }}
+      </button>
+      @if (showOrderOnly()) {
+        <h2>{{ 'account.ticketPreviousForOrder' | translate: { id } }}</h2>
+      }
+    }
+    @if (listFailed()) {
+      <p role="alert">{{ 'account.ticketListFailed' | translate }}</p>
+    } @else if (loading() && !tickets().length) {
       <app-skeleton kind="block" [count]="2" />
-    } @else if (!tickets().length) {
+    } @else if (!tickets().length && selectedId() === null) {
       <app-empty-state
         [title]="'account.noTicketsTitle' | translate"
         [body]="'account.noTicketsBody' | translate"
       />
+    }
+
+    @if (detailFailed()) {
+      <p role="alert">{{ 'account.ticketDetailFailed' | translate }}</p>
+    }
+    @if (selectedLoading() && !selected()) {
+      <app-skeleton kind="block" [count]="1" />
     } @else {
       @if (selected(); as ticket) {
         <article class="ticket block">
           <div class="head">
             <div>
-              <h3>{{ ticket.subject }}</h3>
+              <h3 dir="auto">{{ ticket.subject }}</h3>
               <small>
-                #{{ ticket.id }} · {{ ticket.priority_label }}
+                #{{ ticket.id }} · {{ priorityLabel(ticket) | translate }}
                 {{ 'account.priorityWord' | translate }}
-                @if (ticket.order_number) {
-                  · {{ ticket.order_number }}
+                · {{ topicLabel(ticket) | translate }}
+                @if (ticket.order_id; as orderId) {
+                  · {{ 'account.ticketOrder' | translate: { id: orderId } }}
                 }
-                · {{ ticket.created_at | date: 'd MMM · HH:mm' }}
+                @if (ticket.parent_ticket_id; as id) {
+                  ·
+                  <button
+                    type="button"
+                    class="btn ghost sm"
+                    [disabled]="acting()"
+                    (click)="loadTicket(id)"
+                  >
+                    {{ 'account.ticketPrevious' | translate: { id } }}
+                  </button>
+                }
+                · {{ ticket.created_at | date: 'd MMM · HH:mm' : undefined : language() }}
               </small>
             </div>
-            <app-status-badge [tone]="tone(ticket)" [label]="ticket.status_label" />
+            <app-status-badge [tone]="tone(ticket)" [label]="label(ticket) | translate" />
           </div>
-          @if (isOpen()) {
-            <div class="sla"><i></i> {{ 'account.slaLine' | translate }}</div>
+          @if (!ticket.first_responded_at && ticket.first_response_due_at && canReply()) {
+            <div class="sla">
+              {{ 'account.ticketResponseTarget' | translate }}
+              {{ ticket.first_response_due_at | date: 'medium' : undefined : language() }}
+            </div>
           }
           <div class="thread" [attr.aria-busy]="selectedLoading()">
             <div class="msg me">
-              {{ ticket.description }}
+              <p dir="auto">{{ ticket.description }}</p>
               @if (ticket.image_url) {
-                <button type="button" class="attachment" (click)="openImage(ticket.image_url)">
-                  <img appImage [appImagePlaceholder]="true" [src]="ticket.image_url" [alt]="'account.attachment' | translate" />
+                <button
+                  type="button"
+                  class="btn ghost sm"
+                  [disabled]="acting()"
+                  (click)="downloadImage()"
+                >
+                  <app-icon name="paperclip" /> {{ 'account.attachment' | translate }}
                 </button>
+              }
+              @for (attachment of ticket.attachments ?? []; track attachment.id) {
+                @if (attachment.visibility === 1) {
+                  <button
+                    type="button"
+                    class="btn ghost sm"
+                    [disabled]="acting()"
+                    (click)="download(attachment)"
+                  >
+                    <app-icon name="paperclip" /> {{ attachment.file_name }}
+                  </button>
+                }
               }
               <small
                 >{{ 'account.you' | translate }} ·
-                {{ ticket.created_at | date: 'd MMM · HH:mm' }}</small
+                {{ ticket.created_at | date: 'd MMM · HH:mm' : undefined : language() }}</small
               >
             </div>
-            @if (ticket.response) {
-              <div class="msg them">
-                <span class="official"
-                  >{{ 'app.name' | translate }} · {{ 'account.supportTeam' | translate }}</span
-                ><br />
-                {{ ticket.response }}
-                <small>{{
-                  ticket.responded_at ?? ticket.updated_at | date: 'd MMM · HH:mm'
-                }}</small>
+            @for (message of visibleMessages(); track message.id) {
+              <div
+                class="msg"
+                [class.me]="message.author?.type === 'user'"
+                [class.them]="message.author?.type !== 'user'"
+              >
+                <span class="official">{{
+                  (message.author?.type === 'user' ? 'account.you' : 'account.supportTeam')
+                    | translate
+                }}</span>
+                <p dir="auto">{{ message.body }}</p>
+                @for (attachment of message.attachments ?? []; track attachment.id) {
+                  @if (attachment.visibility === 1) {
+                    <button
+                      type="button"
+                      class="btn ghost sm"
+                      [disabled]="acting()"
+                      (click)="download(attachment)"
+                    >
+                      <app-icon name="paperclip" /> {{ attachment.file_name }}
+                    </button>
+                  }
+                }
+                <small>{{ message.created_at | date: 'd MMM · HH:mm' : undefined : language() }}</small>
               </div>
-            } @else {
-              <div class="msg them pending">{{ 'account.awaitingReply' | translate }}</div>
+            } @empty {
+              @if (ticket.response) {
+                <div class="msg them">
+                  <span class="official"
+                    >{{ 'app.name' | translate }} · {{ 'account.supportTeam' | translate }}</span
+                  ><br />
+                  {{ ticket.response }}
+                  <small>{{ ticket.reviewed_at | date: 'd MMM · HH:mm' : undefined : language() }}</small>
+                </div>
+              } @else if (canReply()) {
+                <div class="msg them pending">{{ 'account.awaitingReply' | translate }}</div>
+              }
             }
           </div>
-          <!-- TODO(backend): a reply endpoint does not exist yet; the thread is description + response. -->
+
+          @if (canReply() || ticket.status === statuses.closed) {
+            <form [formGroup]="replyForm" (ngSubmit)="reply()" novalidate>
+              <div class="field">
+                <label for="tk-reply">{{
+                  (ticket.status === statuses.closed
+                    ? 'account.ticketFollowUp'
+                    : 'account.ticketReply'
+                  ) | translate
+                }}</label>
+                <textarea id="tk-reply" formControlName="body" rows="3"></textarea>
+                <app-field-error [control]="replyForm.controls.body" />
+              </div>
+              <label class="btn ghost sm attach">
+                <app-icon name="paperclip" /> {{ 'account.ticketAttachFiles' | translate }}
+                <input
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.webp,.pdf"
+                  multiple
+                  class="sr-only"
+                  [disabled]="acting()"
+                  (change)="onAttach($event, true)"
+                />
+              </label>
+              @for (file of replyAttachments(); track $index; let i = $index) {
+                <button
+                  type="button"
+                  class="btn ghost sm"
+                  [disabled]="acting()"
+                  (click)="removeAttachment(i, true)"
+                >
+                  {{ 'account.ticketRemoveFile' | translate: { name: file.name } }}
+                </button>
+              }
+              <button type="submit" class="btn sm" [disabled]="acting() || selectedLoading()">
+                {{
+                  (ticket.status === statuses.closed
+                    ? 'account.ticketFollowUp'
+                    : 'account.ticketSendReply'
+                  ) | translate
+                }}
+              </button>
+            </form>
+          }
+          @if (ticket.allowed_statuses?.includes(statuses.reviewing)) {
+            <button
+              type="button"
+              class="btn ghost sm"
+              [disabled]="acting() || selectedLoading()"
+              (click)="transition(statuses.reviewing)"
+            >
+              {{ 'account.ticketReopen' | translate }}
+            </button>
+          }
+          @if (ticket.allowed_statuses?.includes(statuses.closed)) {
+            @if (confirmingClose()) {
+              <p>{{ 'account.ticketClosePrompt' | translate }}</p>
+              <button
+                type="button"
+                class="btn sm"
+                [disabled]="acting() || selectedLoading()"
+                (click)="transition(statuses.closed)"
+              >
+                {{ 'account.ticketClose' | translate }}
+              </button>
+              <button
+                type="button"
+                class="btn ghost sm"
+                [disabled]="acting()"
+                (click)="confirmingClose.set(false)"
+              >
+                {{ 'account.ticketKeepOpen' | translate }}
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="btn ghost sm"
+                [disabled]="acting() || selectedLoading()"
+                (click)="confirmingClose.set(true)"
+              >
+                {{ 'account.ticketClose' | translate }}
+              </button>
+            }
+          }
         </article>
       }
-
-      @for (ticket of others(); track ticket.id) {
-        <button type="button" class="ticket pick" (click)="select(ticket)">
-          <div>
-            <span class="t">{{ ticket.subject }}</span>
-            <small
-              ><span class="ref">#{{ ticket.id }}</span> · {{ ticket.priority_label }}
-              {{ 'account.priorityWord' | translate }} ·
-              {{ ticket.created_at | date: 'd MMM' }}</small
-            >
-          </div>
-          <app-status-badge [tone]="tone(ticket)" [label]="ticket.status_label" />
-        </button>
-      }
     }
+
+    @for (ticket of others(); track ticket.id) {
+      <button
+        type="button"
+        class="ticket pick"
+        [disabled]="acting()"
+        (click)="loadTicket(ticket.id)"
+      >
+        <div>
+          <span class="t">{{ ticket.subject }}</span>
+          <small
+            ><span class="ref">#{{ ticket.id }}</span> · {{ priorityLabel(ticket) | translate }}
+            {{ 'account.priorityWord' | translate }} ·
+            {{ ticket.created_at | date: 'd MMM' : undefined : language() }}</small
+          >
+        </div>
+        <app-status-badge [tone]="tone(ticket)" [label]="label(ticket) | translate" />
+      </button>
+    }
+    <app-page-nav [busy]="loading()" [pagination]="pagination()" (pageChange)="loadPage($event)" />
 
     <div class="empty quick">
       <h2>{{ 'account.quickAnswer' | translate }}</h2>

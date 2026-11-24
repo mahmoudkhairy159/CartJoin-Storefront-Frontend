@@ -28,6 +28,7 @@ import {
   Branch,
   Faq,
   FaqCategory,
+  FaqHelpfulness,
   StorefrontProduct,
 } from '@domain/models/storefront.model';
 import { ApiClient, QueryParams } from './api-client.service';
@@ -293,10 +294,18 @@ export class CatalogApi {
     return this.api.list<FaqCategory>('faq-categories', { params: offsetPageParams(page, 12) });
   }
 
-  faqs(page: number, categoryId?: number): Observable<Paginated<Faq>> {
+  faqs(page: number, categoryId?: number, search?: string): Observable<Paginated<Faq>> {
     return this.api.list<Faq>('faqs', {
-      params: { ...offsetPageParams(page, 12), category_id: categoryId },
+      params: { ...offsetPageParams(page, 12), category_id: categoryId, search },
     });
+  }
+
+  faq(id: number): Observable<Faq | undefined> {
+    return this.api.get<Faq>(`faqs/${id}`);
+  }
+
+  voteOnFaq(id: number, helpful: 0 | 1): Observable<FaqHelpfulness | undefined> {
+    return this.api.put<FaqHelpfulness>(`faqs/${id}/helpfulness`, { helpful });
   }
 
   /** `POST products/{product}/questions` (auth) */

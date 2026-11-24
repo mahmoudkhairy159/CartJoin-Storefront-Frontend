@@ -290,4 +290,14 @@ export interface Faq {
   question: string;
   answer: string;
   category_id?: number;
+  faq_category_id?: number | null;
+  helpful_count?: number;
+  not_helpful_count?: number;
+  viewer_vote?: 0 | 1 | null;
+}
+
+export interface FaqHelpfulness {
+  helpful_count: number;
+  not_helpful_count: number;
+  viewer_vote: 0 | 1 | null;
 }

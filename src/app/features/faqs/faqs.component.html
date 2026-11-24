@@ -2,68 +2,159 @@
   <nav class="crumbs" [attr.aria-label]="'designCatalog.breadcrumb' | translate">
     <a routerLink="/">{{ 'nav.home' | translate }}</a>
     <span class="sep" aria-hidden="true">/</span>
-    <span aria-current="page">{{ 'faqs.title' | translate }}</span>
+    @if (articleId() !== null) {
+      <a routerLink="/faqs">{{ 'faqs.title' | translate }}</a>
+      <span class="sep" aria-hidden="true">/</span>
+      <span aria-current="page">{{ article()?.question || ('faqs.article' | translate) }}</span>
+    } @else {
+      <span aria-current="page">{{ 'faqs.title' | translate }}</span>
+    }
   </nav>
-  <h1 class="display">
-    {{ 'faqs.heading1' | translate }} {{ 'faqs.heading2' | translate }}
-  </h1>
-
-  <div class="faq">
-    <aside class="faq-cats" [attr.aria-busy]="loading()">
-      @if (loading() && !categoryPage()) {
-        <cj-skeleton class="category-skeleton" kind="table-row" [repeat]="4" [columns]="2" />
-      } @else if (categoriesFailed()) {
-        <app-empty-state [announce]="true" [title]="'faqs.categoriesLoadFailed' | translate">
-          <button class="btn ghost" type="button" (click)="retryCategories()">{{ 'errors.retry' | translate }}</button>
-        </app-empty-state>
-      } @else {
-        @for (category of categories(); track category.id) {
-          <button
-            type="button"
-            [class.on]="activeCategory() === category.id"
-            [attr.aria-pressed]="activeCategory() === category.id"
-            (click)="select(category.id)"
-          >
-            {{ category.name }}
-            @if (category.faqs_count !== undefined) {
-              <small class="muted">{{ category.faqs_count }}</small>
+  @if (articleId() !== null) {
+    @if (articleLoading()) {
+      <cj-skeleton class="question-skeleton" kind="table-row" [repeat]="3" [columns]="2" />
+    } @else if (articleMissing()) {
+      <app-empty-state [title]="'faqs.articleMissing' | translate">
+        <a class="btn ghost" routerLink="/faqs">{{ 'faqs.allQuestions' | translate }}</a>
+      </app-empty-state>
+    } @else if (articleFailed()) {
+      <app-empty-state [announce]="true" [title]="'faqs.questionsLoadFailed' | translate">
+        <button class="btn ghost" type="button" (click)="loadArticle()">
+          {{ 'errors.retry' | translate }}
+        </button>
+      </app-empty-state>
+    } @else if (article(); as faq) {
+      <article class="article">
+        <h1 class="display" dir="auto">{{ faq.question }}</h1>
+        <div class="answer" dir="auto" [innerHTML]="faq.answer"></div>
+        <section class="feedback" [attr.aria-label]="'faqs.helpfulPrompt' | translate">
+          <h2>{{ 'faqs.helpfulPrompt' | translate }}</h2>
+          <div class="feedback-actions">
+            <button
+              class="btn ghost sm"
+              type="button"
+              [disabled]="voting()"
+              [attr.aria-pressed]="faq.viewer_vote === 1"
+              (click)="vote(1)"
+            >
+              {{ 'faqs.helpfulYes' | translate }}
+            </button>
+            <button
+              class="btn ghost sm"
+              type="button"
+              [disabled]="voting()"
+              [attr.aria-pressed]="faq.viewer_vote === 0"
+              (click)="vote(0)"
+            >
+              {{ 'faqs.helpfulNo' | translate }}
+            </button>
+          </div>
+          <p class="muted" role="status">
+            @if (voteFailed()) {
+              {{ 'faqs.voteFailed' | translate }}
+            } @else if (faq.viewer_vote === 0 || faq.viewer_vote === 1) {
+              {{ 'faqs.voteRecorded' | translate }}
             }
-            <app-icon class="icon-directional" name="chevron-right" />
-          </button>
-        }
-        <app-page-nav [busy]="loading()" [pagination]="categoryPage()?.pagination ?? null"
-          (pageChange)="loadCategories($event)" />
-      }
-      <div class="empty still">
-        <h2>{{ 'faqs.stillStuck' | translate }}</h2>
-        <a class="btn sm" routerLink="/account/support">{{ 'faqs.openTicket' | translate }}</a>
-      </div>
-    </aside>
+          </p>
+        </section>
+        <a class="btn ghost sm" routerLink="/account/support">{{
+          'faqs.openTicket' | translate
+        }}</a>
+      </article>
+    }
+  } @else {
+    <h1 class="display">{{ 'faqs.heading1' | translate }} {{ 'faqs.heading2' | translate }}</h1>
 
-    <div class="acc" [attr.aria-busy]="faqsLoading()">
-      @if (faqsLoading() && !faqPage()) {
-        <cj-skeleton class="question-skeleton" kind="table-row" [repeat]="5" [columns]="2" />
-      } @else if (questionsFailed()) {
-        <app-empty-state [announce]="true" [title]="'faqs.questionsLoadFailed' | translate">
-          <button class="btn ghost" type="button" (click)="retryQuestions()">{{ 'errors.retry' | translate }}</button>
-        </app-empty-state>
-      } @else if (visible().length === 0) {
-        <app-empty-state
-          [title]="'faqs.emptyTitle' | translate"
-          [body]="'faqs.emptyBody' | translate"
-        />
-      } @else {
-        @for (faq of visible(); track faq.id; let first = $first) {
-          <details [open]="first">
-            <summary>{{ faq.question }} <app-icon name="chevron-down" /></summary>
-            <p>{{ faq.answer }}</p>
-          </details>
+    <div class="faq">
+      <aside class="faq-cats" [attr.aria-busy]="loading()">
+        <button
+          type="button"
+          [class.on]="activeCategory() === null"
+          [attr.aria-pressed]="activeCategory() === null"
+          (click)="select(null)"
+        >
+          {{ 'faqs.allQuestions' | translate }}
+          <app-icon class="icon-directional" name="chevron-right" />
+        </button>
+        @if (loading() && !categoryPage()) {
+          <cj-skeleton class="category-skeleton" kind="table-row" [repeat]="4" [columns]="2" />
+        } @else if (categoriesFailed()) {
+          <app-empty-state [announce]="true" [title]="'faqs.categoriesLoadFailed' | translate">
+            <button class="btn ghost" type="button" (click)="retryCategories()">
+              {{ 'errors.retry' | translate }}
+            </button>
+          </app-empty-state>
+        } @else {
+          @for (category of categories(); track category.id) {
+            <button
+              type="button"
+              [class.on]="activeCategory() === category.id"
+              [attr.aria-pressed]="activeCategory() === category.id"
+              (click)="select(category.id)"
+            >
+              {{ category.name }}
+              @if (category.faqs_count !== undefined) {
+                <small class="muted">{{ category.faqs_count }}</small>
+              }
+              <app-icon class="icon-directional" name="chevron-right" />
+            </button>
+          }
+          <app-page-nav
+            [busy]="loading()"
+            [pagination]="categoryPage()?.pagination ?? null"
+            (pageChange)="loadCategories($event)"
+          />
         }
-      }
-      @if (!questionsFailed()) {
-        <app-page-nav [busy]="faqsLoading()" [pagination]="faqPage()?.pagination ?? null"
-          (pageChange)="loadQuestions($event)" />
-      }
+        <div class="empty still">
+          <h2>{{ 'faqs.stillStuck' | translate }}</h2>
+          <a routerLink="/track">{{ 'faqs.trackOrder' | translate }}</a>
+          <a routerLink="/account/returns">{{ 'faqs.checkReturns' | translate }}</a>
+          <a class="btn sm" routerLink="/account/support">{{ 'faqs.openTicket' | translate }}</a>
+        </div>
+      </aside>
+
+      <div>
+        <form class="faq-search" role="search" (submit)="applySearch($event, searchInput.value)">
+          <label for="faq-search">{{ 'faqs.search' | translate }}</label>
+          <div>
+            <input #searchInput id="faq-search" type="search" maxlength="120" [value]="search()" />
+            <button class="btn ghost sm" type="submit">{{ 'faqs.search' | translate }}</button>
+          </div>
+        </form>
+        <div class="acc" [attr.aria-busy]="faqsLoading()">
+          @if (faqsLoading() && !faqPage()) {
+            <cj-skeleton class="question-skeleton" kind="table-row" [repeat]="5" [columns]="2" />
+          } @else if (questionsFailed()) {
+            <app-empty-state [announce]="true" [title]="'faqs.questionsLoadFailed' | translate">
+              <button class="btn ghost" type="button" (click)="retryQuestions()">
+                {{ 'errors.retry' | translate }}
+              </button>
+            </app-empty-state>
+          } @else if (visible().length === 0) {
+            <app-empty-state
+              [title]="'faqs.emptyTitle' | translate"
+              [body]="(search() ? 'faqs.searchEmpty' : 'faqs.emptyBody') | translate"
+            />
+          } @else {
+            @for (faq of visible(); track faq.id; let first = $first) {
+              <details [open]="first">
+                <summary>{{ faq.question }} <app-icon name="chevron-down" /></summary>
+                <div class="answer" dir="auto" [innerHTML]="faq.answer"></div>
+                <a class="article-link" [routerLink]="['/faqs', faq.id]">{{
+                  'faqs.openArticle' | translate
+                }}</a>
+              </details>
+            }
+          }
+          @if (!questionsFailed()) {
+            <app-page-nav
+              [busy]="faqsLoading()"
+              [pagination]="faqPage()?.pagination ?? null"
+              (pageChange)="loadQuestions($event)"
+            />
+          }
+        </div>
+      </div>
     </div>
-  </div>
+  }
 </div>

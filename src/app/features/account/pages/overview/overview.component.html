@@ -101,7 +101,7 @@
         <a
           class="btn sm ghost"
           routerLink="/account/support"
-          [queryParams]="{ order: hit.order.order_number }"
+          [queryParams]="{ order_id: hit.order.id }"
           >{{ 'tracking.reportProblem' | translate }}</a
         >
       </div>

@@ -1,0 +1,17 @@
+{
+  "faqs": {
+    "searchEmpty": "لا توجد أسئلة تطابق البحث.",
+    "trackOrder": "تتبّع طلبًا",
+    "checkReturns": "تحقّق من طلب إرجاع",
+    "allQuestions": "كل الأسئلة",
+    "search": "ابحث في مركز المساعدة",
+    "article": "مقال مساعدة",
+    "openArticle": "افتح المقال",
+    "articleMissing": "هذا المقال غير متاح",
+    "helpfulPrompt": "هل كانت هذه الإجابة مفيدة؟",
+    "helpfulYes": "نعم",
+    "helpfulNo": "لا",
+    "voteRecorded": "تم حفظ ملاحظاتك.",
+    "voteFailed": "تعذّر حفظ ملاحظاتك. حاول مرة أخرى."
+  }
+}

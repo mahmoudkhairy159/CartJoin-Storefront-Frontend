@@ -114,19 +114,53 @@ export class EngagementApi {
     return this.api.list<SupportTicket>('support-tickets', { params });
   }
 
-  createSupportTicket(payload: SupportTicketPayload): Observable<SupportTicket | undefined> {
+  createSupportTicket(payload: SupportTicketPayload, idempotencyKey: string): Observable<SupportTicket | undefined> {
     const body = new FormData();
     body.append('subject', payload.subject);
     body.append('description', payload.description);
     body.append('priority', String(payload.priority));
-    if (payload.image) {
-      body.append('image', payload.image);
+    body.append('topic', String(payload.topic));
+    if (payload.order_id != null) {
+      body.append('order_id', String(payload.order_id));
     }
-    return this.api.post<SupportTicket>('support-tickets', body);
+    for (const file of payload.attachments ?? []) {
+      body.append('attachments[]', file);
+    }
+    return this.api.post<SupportTicket>('support-tickets', body, {
+      headers: { 'Idempotency-Key': idempotencyKey },
+    });
   }
 
   supportTicket(id: number | string): Observable<SupportTicket | undefined> {
     return this.api.get<SupportTicket>(`support-tickets/${id}`);
+  }
+
+  replyToSupportTicket(
+    id: number, text: string, attachments: readonly File[], version?: number, followUpKey?: string,
+  ) {
+    const body = new FormData();
+    body.append('body', text);
+    if (version !== undefined) body.append('version', String(version));
+    for (const file of attachments) {
+      body.append('attachments[]', file);
+    }
+    const operation = followUpKey ? 'follow-ups' : 'messages';
+    const headers = followUpKey ? { 'Idempotency-Key': followUpKey } : undefined;
+    return this.api.post<SupportTicket>(`support-tickets/${id}/${operation}`, body, { headers });
+  }
+
+  changeSupportTicketStatus(id: number, status: number, version?: number) {
+    return this.api.request<SupportTicket>('PATCH', `support-tickets/${id}/status`, {
+      body: { status, version },
+    });
+  }
+
+  downloadSupportTicketAttachment(ticketId: number, attachmentId: number) {
+    return this.api.getBlob(`support-tickets/${ticketId}/attachments/${attachmentId}`);
+  }
+
+  downloadSupportTicketImage(ticketId: number) {
+    return this.api.getBlob(`support-tickets/${ticketId}/image`);
   }
 
   /* ---------- Uploads ---------- */

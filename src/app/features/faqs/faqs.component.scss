@@ -140,13 +140,63 @@ h1 {
       transform: rotate(180deg);
     }
   }
+}
 
-  p {
-    padding-block-end: 16px;
-    max-inline-size: 70ch;
-    color: var(--text);
+.answer {
+  padding-block-end: 16px;
+  max-inline-size: 70ch;
+  color: var(--text);
+  font-size: var(--cj-text-md);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.article-link {
+  display: inline-block;
+  margin-block-end: 16px;
+}
+
+.faq-search {
+  display: grid;
+  gap: 8px;
+  margin-block-end: 16px;
+
+  > div {
+    display: flex;
+    gap: 8px;
+  }
+
+  input {
+    min-inline-size: 0;
+    flex: 1;
+    padding: 8px 12px;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-sm);
+    color: var(--ink);
+    background: var(--surface);
+  }
+}
+
+.article {
+  max-inline-size: 75ch;
+}
+
+.feedback {
+  margin-block: 16px;
+
+  h2 {
     font-size: var(--cj-text-md);
-    white-space: pre-line;
+    margin-block-end: 8px;
+  }
+}
+
+.feedback-actions {
+  display: flex;
+  gap: 8px;
+
+  [aria-pressed='true'] {
+    background: var(--accent-soft);
+    color: var(--accent-text);
   }
 }
 

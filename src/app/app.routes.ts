@@ -81,6 +81,11 @@ export const routes: Routes = [
         data: { title: 'branches.title', storefrontTemplate: 'branches' },
       },
       {
+        path: 'faqs/:id',
+        loadComponent: () => import('@features/faqs/faqs.component').then((m) => m.FaqsComponent),
+        data: { title: 'faqs.title', storefrontTemplate: 'faqs' },
+      },
+      {
         path: 'faqs',
         loadComponent: () => import('@features/faqs/faqs.component').then((m) => m.FaqsComponent),
         data: { title: 'faqs.title', storefrontTemplate: 'faqs' },
@@ -97,12 +102,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('@features/not-found/not-found.component').then((m) => m.NotFoundComponent),
         pathMatch: 'full',
+        data: { title: 'notFound.title', storefrontTemplate: 'not_found' },
       },
       {
         path: 'preview/cms-editor',
         loadComponent: () =>
           import('@features/cms/cms-page.component').then((m) => m.CmsPageComponent),
-        data: { title: 'notFound.title', storefrontTemplate: 'not_found' },
         data: { cmsEditor: true, storefrontTemplate: 'page' },
       },
       {
@@ -159,11 +164,11 @@ export const routes: Routes = [
       },
       {
         path: '**',
+        canActivate: [followStorefrontRedirect],
         loadComponent: () =>
           import('@features/not-found/not-found.component').then((m) => m.NotFoundComponent),
         data: { title: 'notFound.title', storefrontTemplate: 'not_found' },
       },
     ],
-        canActivate: [followStorefrontRedirect],
   },
 ];

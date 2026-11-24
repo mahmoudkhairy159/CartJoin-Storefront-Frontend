@@ -79,6 +79,33 @@ export interface NotificationTopic {
 export type NotificationSubscription = string | { topic: string } | NotificationTopic;
 
 /* ---------- Support ---------- */
+export const SUPPORT_TICKET_STATUS = {
+  submitted: 1,
+  reviewing: 2,
+  resolved: 3,
+  rejected: 4,
+  waiting: 5,
+  closed: 6,
+} as const;
+
+export const SUPPORT_TICKET_TOPIC = { general: 1, order: 2, payment: 3, return: 4 } as const;
+export type SupportTicketTopic = (typeof SUPPORT_TICKET_TOPIC)[keyof typeof SUPPORT_TICKET_TOPIC];
+
+export interface SupportTicketAttachment {
+  id: number;
+  file_name: string;
+  visibility: number;
+}
+
+export interface SupportTicketMessage {
+  id: number;
+  body: string;
+  author?: { type: string; id: number | null; name?: string | null } | null;
+  visibility: number;
+  created_at: string;
+  attachments?: SupportTicketAttachment[];
+}
+
 export interface SupportTicket {
   id: number;
   subject: string;
@@ -88,9 +115,18 @@ export interface SupportTicket {
   status: number;
   status_label: string;
   response?: string | null;
-  responded_at?: string | null;
   image_url?: string | null;
-  order_number?: string | null;
+  reviewed_at?: string | null;
+  order_id?: number | null;
+  topic?: SupportTicketTopic;
+  parent_ticket_id?: number | null;
+  version?: number;
+  allowed_statuses?: number[];
+  first_response_due_at?: string | null;
+  resolution_due_at?: string | null;
+  first_responded_at?: string | null;
+  messages?: SupportTicketMessage[];
+  attachments?: SupportTicketAttachment[];
   created_at: string;
   updated_at?: string;
 }
@@ -106,7 +142,9 @@ export interface SupportTicketPayload {
   subject: string;
   description: string;
   priority: number;
-  image?: File | null;
+  order_id?: number | null;
+  topic: SupportTicketTopic;
+  attachments?: readonly File[];
 }
 
 export interface PresignedUpload {

@@ -1,0 +1,17 @@
+{
+  "faqs": {
+    "searchEmpty": "No questions match your search.",
+    "trackOrder": "Track an order",
+    "checkReturns": "Check a return",
+    "allQuestions": "All questions",
+    "search": "Search help",
+    "article": "Help article",
+    "openArticle": "Open article",
+    "articleMissing": "This help article is unavailable",
+    "helpfulPrompt": "Was this answer helpful?",
+    "helpfulYes": "Yes",
+    "helpfulNo": "No",
+    "voteRecorded": "Your feedback was saved.",
+    "voteFailed": "Couldn’t save your feedback. Please try again."
+  }
+}
