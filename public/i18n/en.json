@@ -950,6 +950,7 @@
     "onePaymentOneOrder": "One payment for one order. You can cancel it while it’s still pending."
   },
   "account": {
+    "unreadMessages": "Unread messages",
     "notificationLoadFailed": "Could not load notifications.",
     "notificationTopicsLoadFailed": "Could not load notification preferences.",
     "notificationCategories": {

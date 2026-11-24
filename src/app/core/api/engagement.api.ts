@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, catchError, map, of, switchMap } from 'rxjs';
 
 import { Paginated, RawPaginated, normalizePaginated } from '@core/models/paginated.model';
 import { RecommendationRail, RecommendedProduct } from '@domain/models/catalog.model';
@@ -149,7 +149,17 @@ export class EngagementApi {
   }
 
   supportTicket(id: number | string): Observable<SupportTicket | undefined> {
-    return this.api.get<SupportTicket>(`support-tickets/${id}`);
+    return this.api.get<SupportTicket>(`support-tickets/${id}`).pipe(
+      switchMap((ticket) => {
+        if (!ticket?.unread || !ticket.latest_message_id) return of(ticket);
+        return this.api.put<boolean>(`support-tickets/${id}/read`, {
+          last_message_id: ticket.latest_message_id,
+        }).pipe(
+          map(() => ({ ...ticket, unread: false })),
+          catchError(() => of(ticket)),
+        );
+      }),
+    );
   }
 
   replyToSupportTicket(

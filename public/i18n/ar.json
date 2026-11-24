@@ -950,6 +950,7 @@
     "onePaymentOneOrder": "دفعة واحدة لطلب واحد. تقدر تلغي الطلب طالما لسه قيد الانتظار."
   },
   "account": {
+    "unreadMessages": "رسائل غير مقروءة",
     "notificationLoadFailed": "تعذّر تحميل الإشعارات.",
     "notificationTopicsLoadFailed": "تعذّر تحميل تفضيلات الإشعارات.",
     "notificationCategories": {

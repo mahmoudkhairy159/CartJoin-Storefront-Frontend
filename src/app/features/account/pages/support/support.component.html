@@ -310,6 +310,9 @@
       >
         <div>
           <span class="t">{{ ticket.subject }}</span>
+          @if (ticket.unread) {
+            <span class="ref">{{ 'account.unreadMessages' | translate }}</span>
+          }
           <small
             ><span class="ref">#{{ ticket.id }}</span> · {{ priorityLabel(ticket) | translate }}
             {{ 'account.priorityWord' | translate }} ·
