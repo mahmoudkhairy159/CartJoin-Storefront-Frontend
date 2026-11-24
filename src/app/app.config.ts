@@ -73,7 +73,11 @@ export const appConfig: ApplicationConfig = {
     provideTranslateService({
       fallbackLang: 'en',
       lang: 'en',
-      loader: provideTranslateLoader(StorefrontTranslationLoader),
+      // Pass a factory, not the class: esbuild minifies the loader to an
+      // anonymous `class{` expression, which defeats @ngx-translate's
+      // /^class\s/ isClass() heuristic and registers the class as a
+      // useFactory — invoked without `new`, crashing the boot.
+      loader: provideTranslateLoader(() => new StorefrontTranslationLoader()),
     }),
     provideRouter(
       routes,
