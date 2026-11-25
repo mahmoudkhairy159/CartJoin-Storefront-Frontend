@@ -7,8 +7,8 @@ import { I18nService } from '@core/i18n/i18n.service';
 /**
  * Formats a DECIMAL string from the API without ever parsing it into a float
  * for arithmetic: the string is split on the decimal point and grouped.
- * `{{ '2450.00' | money:'EGP' }}` → "2,450 EGP" (trailing .00 dropped,
- * other fractions kept: "319.50 EGP"). Without a currency the amount is
+ * `{{ '2450.00' | money:'EGP' }}` → "2,450.00 EGP".
+ * Without a currency the amount is
  * formatted without a code — callers never guess a currency.
  */
 @Pipe({ name: 'money', pure: false })
@@ -31,14 +31,14 @@ export class MoneyPipe implements PipeTransform {
     }
     const arabic = this.i18n.language() === 'ar';
     const locale = arabic ? ARABIC_FORMAT_LOCALE : 'en';
-    const fraction = raw.split('.')[1]?.replace(/0+$/, '') ?? '';
+    const fractionDigits = Math.max(2, raw.split('.')[1]?.length ?? 0);
     const hasCode = !!currency && /^[A-Z]{3}$/.test(currency);
-    const key = [locale, currency ?? '', showCurrency, fraction.length].join('|');
+    const key = [locale, currency ?? '', showCurrency, fractionDigits].join('|');
     let formatter = this.formats.get(key);
     if (!formatter) {
       formatter = new Intl.NumberFormat(locale, {
-        minimumFractionDigits: fraction.length,
-        maximumFractionDigits: fraction.length,
+        minimumFractionDigits: fractionDigits,
+        maximumFractionDigits: fractionDigits,
         ...(arabic && showCurrency && hasCode
           ? ({ style: 'currency', currency, currencyDisplay: 'symbol' } as const)
           : {}),
