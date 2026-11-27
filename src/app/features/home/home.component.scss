@@ -762,6 +762,32 @@ section[data-home-section='departments'] > .sec-head {
   }
 }
 
+.trust-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--cj-space-3);
+
+  a {
+    display: grid;
+    align-content: start;
+    gap: var(--cj-space-2);
+    padding: var(--cj-space-5);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  a:hover,
+  a:focus-visible {
+    border-color: var(--accent);
+  }
+
+  span {
+    color: var(--muted);
+  }
+}
+
 /* ---------- breakpoints ---------- */
 @media (max-width: 1279.98px) {
   .grid {

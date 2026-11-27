@@ -443,5 +443,17 @@
         }
       </section>
     }
+
+    @if (trustVisible()) {
+      <section class="block trust" data-home-section="trust" aria-labelledby="home-trust-title">
+        <h2 id="home-trust-title" class="display">{{ 'home.trustTitle' | translate }}</h2>
+        <div class="trust-grid">
+          <a routerLink="/track"><strong>{{ 'home.trust.invoice.title' | translate }}</strong><span>{{ 'home.trust.invoice.body' | translate }}</span></a>
+          <a routerLink="/account/returns"><strong>{{ 'home.trust.returns.title' | translate }}</strong><span>{{ 'home.trust.returns.body' | translate }}</span></a>
+          <a routerLink="/account/payments"><strong>{{ 'home.trust.pay.title' | translate }}</strong><span>{{ 'home.trust.pay.body' | translate }}</span></a>
+          <a routerLink="/account/loyalty"><strong>{{ 'home.trust.points.title' | translate }}</strong><span>{{ 'home.trust.points.body' | translate }}</span></a>
+        </div>
+      </section>
+    }
   }
 </div>

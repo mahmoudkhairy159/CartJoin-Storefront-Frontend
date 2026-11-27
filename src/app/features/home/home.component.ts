@@ -185,6 +185,8 @@ export class HomeComponent {
     return this.settings.sectionVisible(key);
   }
 
+  readonly trustVisible = computed(() => this.settings.design()?.sections?.trust === true);
+
   editorialCopy(key: StorefrontTemplateKey) {
     return this.settings.design()?.templates?.[key]?.[this.i18n.language()];
   }
