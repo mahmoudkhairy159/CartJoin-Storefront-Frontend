@@ -4,22 +4,21 @@
 
 # CartJoin — Storefront
 
-**The customer-facing marketplace, served per-tenant from one Angular 22 app.**
+**Customers shop across vendors and check out once. The Angular storefront adapts its catalog, branding and currency to each store.**
 
 [![Angular](https://img.shields.io/badge/Angular-22-0F0F11?style=flat-square&logo=angular&logoColor=white)](https://angular.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.x-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Zoneless](https://img.shields.io/badge/change%20detection-zoneless-1F6FEB?style=flat-square)](src/app)
 [![Live](https://img.shields.io/badge/%E2%97%8F%20live-cart--join.mahmoud--khairy.com-2EA043?style=flat-square)](https://cart-join.mahmoud-khairy.com)
+[![CI](https://github.com/mahmoudkhairy159/CartJoin-Storefront-Frontend/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/mahmoudkhairy159/CartJoin-Storefront-Frontend/actions/workflows/ci.yml)
 
-*Frontend #1 of 4 in the [CartJoin](https://github.com/mahmoudkhairy159/CartJoin-Backend) platform — one codebase, every tenant's storefront.*
+[Explore CartJoin](https://platform-cart-join.mahmoud-khairy.com/en) · [Laravel API](https://github.com/mahmoudkhairy159/CartJoin-Backend) · [Product guides](https://github.com/mahmoudkhairy159/CartJoin-Client-Docs)
 
 </div>
 
----
+The [checkout store](src/app/features/checkout/checkout.store.ts) binds an order to the server’s quote revision and reuses the same idempotency key on retry. [Recovery tests](src/app/features/checkout/checkout.store.spec.ts) cover refreshes, stale quotes and payment failures after invoice creation. See how the [Laravel transaction](https://github.com/mahmoudkhairy159/CartJoin-Backend/blob/master/Modules/Invoice/App/Services/CheckoutService.php) creates vendor orders and a single invoice, and how the [rollback test](https://github.com/mahmoudkhairy159/CartJoin-Backend/blob/master/Modules/Invoice/Tests/Feature/CheckoutAtomicityTest.php) handles a failed stock reservation.
 
-## What this is
-
-Every tenant gets their own storefront domain, backed by the same Angular build. The tenant is resolved from the domain (matched against `tenants.code` server-side), so `tenant-a.com` and `tenant-b.com` render isolated catalogs, currencies and branding from one deployment — no per-tenant builds.
+![CartJoin checkout with pickup address, shipping steps and an invoice grouped by vendor](https://raw.githubusercontent.com/mahmoudkhairy159/CartJoin-Platform-Frontend/fa359d47885c6f9ac085aa5cff8fad8e390212f2/public/guided-screens/customer-screen-checkout-960w.webp)
 
 ## The shopping journey
 
@@ -36,7 +35,7 @@ Signed-in customers can enter an unclaimed gift card in Cart or apply an owned c
 
 Cart item changes reload the server cart so header counts and totals stay in sync. Adding a product shows a pending state, a brief confirmation, and a cart bounce that respects reduced-motion preferences.
 
-Guests can browse everything public; cart/checkout/wishlist activate on sign-in — mirroring the backend's guard model.
+Guests can browse the catalog and keep a basket. When the store enables guest checkout, submitting an order requires a valid guest basket token. Signed-in customers can also access account features such as saved orders and wishlists.
 
 The homepage and product detail fetch scheduled banners with the normal storefront requests. Open pages refresh at the next published start returned by the API and remove expired banners automatically. Banner artwork adapts to the screen size when a mobile image is available. Authored store copy shares the homepage hero with the lead eligible campaign. Without authored copy, an active hero banner supplies the headline. The other eligible banners follow before the category grid. The enabled Brand Wall shows active tenant brands to all shoppers. Empty optional sections collapse, and New Arrivals distinguishes a confirmed empty catalogue from unavailable data.
 
@@ -48,28 +47,29 @@ The homepage and product detail fetch scheduled banners with the normal storefro
 - **Server-side paging everywhere** — the design system was ported from a dashboard template, but paging stays server-side like the API demands
 - **Wallet/loyalty contract** — preview → `policy_checksum` → apply, with `Idempotency-Key` headers to make double-taps safe
 
-## Run locally and try the demo
+## Run locally
 
-Start a [locally seeded CartJoin API](https://github.com/mahmoudkhairy159/CartJoin-Backend#running-locally) first. Use Node.js 24.15+ (24.x) and Bun 1.3+ with the checked-in lockfile.
+Start a [locally seeded CartJoin API](https://github.com/mahmoudkhairy159/CartJoin-Backend) first. Use Node.js 24.15+ (24.x) and Bun 1.3+ with the checked-in lockfile.
 
-In `src/environments/environment.development.ts`, set `apiBaseUrl` to `http://localhost:8000/api/user/v1`. Set `tenantId` to `1` for a freshly seeded database.
+In `src/environments/environment.development.ts`, set `apiBaseUrl` to `http://localhost:8000/api/user/v1`. Match `tenantId` to the local store you seeded.
 
 ```bash
 bun install --frozen-lockfile
 bun run start
 ```
 
-Open `http://localhost:4200/auth/sign-in` and sign in.
+Open `http://localhost:4200/auth/sign-in` and sign in with a local customer account you created in the development database.
 
-| Email | Password |
-| --- | --- |
-| `demo.user@cartjoin.test` | `Cartjoin@12345` |
+Run these checks in a separate terminal.
 
-Open your account to see seeded orders and wishlist items, or browse the catalog and try checkout.
+```sh
+bun run typecheck
+bun run test --watch=false
+```
 
 ## The platform
 
-This app is one of four Angular clients on the [CartJoin core API](https://github.com/mahmoudkhairy159/CartJoin-Backend):
+CartJoin also includes a [merchant platform](https://github.com/mahmoudkhairy159/CartJoin-Platform-Frontend) and these companion repositories.
 
 [Platform core (Laravel 12)](https://github.com/mahmoudkhairy159/CartJoin-Backend) · [Admin dashboard](https://github.com/mahmoudkhairy159/CartJoin-Admin-Dashboard-Frontend) · [Tenant back office](https://github.com/mahmoudkhairy159/CartJoin-Tenant-Dashboard-Frontend) · [Vendor portal](https://github.com/mahmoudkhairy159/CartJoin-Vendor-Dashboard-Frontend)
 

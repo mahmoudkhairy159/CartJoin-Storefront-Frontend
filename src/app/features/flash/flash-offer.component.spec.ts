@@ -58,7 +58,8 @@ describe('Flash offer cards', () => {
   it('links the exact offered variant with the campaign currency and no false scarcity for an uncapped offer', () => {
     const { offer } = renderOffer();
     expect(offer.querySelector('a')?.getAttribute('href')).toBe('/product/ceramics?variant=77');
-    expect(offer.textContent).toContain('10.5 USD');
+    expect(offer.textContent).toContain('10.50 USD');
+    expect(offer.textContent).toContain('15.00 USD');
     expect(offer.textContent).not.toContain('product.left');
   });
 
