@@ -15,10 +15,10 @@ export const environment = {
    * subdomain (`tenants.code`). Both must agree if both are present.
    */
   tenantId: '' as string,
-  designPreviewOrigins: ['https://tenant-cart-join.mahmoud-khairy.com'] as readonly string[],
+  designPreviewOrigins: ['https://tenant.cartjoin.com'] as readonly string[],
   cmsEditorPreviewOrigins: [
-    'https://tenant-cart-join.mahmoud-khairy.com',
-    'https://admin-cart-join.mahmoud-khairy.com',
+    'https://tenant.cartjoin.com',
+    'https://admin.cartjoin.com',
   ] as readonly string[],
   devTools: false as boolean,
   /**

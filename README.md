@@ -9,10 +9,10 @@
 [![Angular](https://img.shields.io/badge/Angular-22-0F0F11?style=flat-square&logo=angular&logoColor=white)](https://angular.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.x-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Zoneless](https://img.shields.io/badge/change%20detection-zoneless-1F6FEB?style=flat-square)](src/app)
-[![Live](https://img.shields.io/badge/%E2%97%8F%20live-cart--join.mahmoud--khairy.com-2EA043?style=flat-square)](https://cart-join.mahmoud-khairy.com)
+[![Live](https://img.shields.io/badge/%E2%97%8F%20live-cartjoin.com-2EA043?style=flat-square)](https://cartjoin.com)
 [![CI](https://github.com/mahmoudkhairy159/CartJoin-Storefront-Frontend/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/mahmoudkhairy159/CartJoin-Storefront-Frontend/actions/workflows/ci.yml)
 
-[Explore CartJoin](https://platform-cart-join.mahmoud-khairy.com/en) · [Laravel API](https://github.com/mahmoudkhairy159/CartJoin-Backend) · [Product guides](https://github.com/mahmoudkhairy159/CartJoin-Client-Docs)
+[Explore CartJoin](https://platform.cartjoin.com/en) · [Laravel API](https://github.com/mahmoudkhairy159/CartJoin-Backend) · [Product guides](https://github.com/mahmoudkhairy159/CartJoin-Client-Docs)
 
 </div>
 

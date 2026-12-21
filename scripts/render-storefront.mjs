@@ -100,8 +100,8 @@ function bannerMarkup(banner, base, headingTag) {
 }
 
 const defaultEditorOrigins = [
-  'https://tenant-cart-join.mahmoud-khairy.com',
-  'https://admin-cart-join.mahmoud-khairy.com',
+  'https://tenant.cartjoin.com',
+  'https://admin.cartjoin.com',
 ];
 const editorNonce = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/iu;
 

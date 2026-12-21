@@ -294,7 +294,7 @@ test('signed CMS preview is private and missing preview never retries a public e
 });
 test('CMS editor serves the shell only to an exact trusted dashboard and never fetches content', async () => {
   const path = '/preview/cms-editor?previewNonce=1d87c6d6-89d9-4543-bbb6-6d22107cc294&lang=ar';
-  const tenant = 'https://tenant-cart-join.mahmoud-khairy.com';
+  const tenant = 'https://tenant.cartjoin.com';
   const response = await render('b.test', path + '&previewOrigin=' + encodeURIComponent(tenant),
     () => assert.fail('editor shell must not fetch upstream content'));
   assert.equal(response.code, 200);
