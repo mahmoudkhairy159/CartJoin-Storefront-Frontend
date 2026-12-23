@@ -1,11 +1,20 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Injectable,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  signal,
+  untracked,
+} from '@angular/core';
 
 import {
   EMPTY,
   Observable,
   Subscription,
   catchError,
+  concatMap,
   filter,
   finalize,
   forkJoin,
@@ -18,18 +27,20 @@ import {
 
 import { AccountApi } from '@core/api/account.api';
 import { CartApi } from '@core/api/cart.api';
-import { CheckoutApi } from '@core/api/checkout.api';
+import { CheckoutApi, placedInvoiceId } from '@core/api/checkout.api';
 import { AreaLevel } from '@core/api/reference.api';
 import { CartStore } from '@core/state/cart.store';
 import { PurchaseAvailabilityStore } from '@core/state/purchase-availability.store';
 import { SessionStore } from '@core/auth/session.store';
 import { TokenStorage } from '@core/auth/token.storage';
 import {
+  BasketVersion,
   Cart,
   CartFlashReason,
   CheckoutPayload,
   CheckoutQuote,
   CheckoutResult,
+  CheckoutSummary,
   PaymentMethod,
   PaymentProvider,
   ShippingMethod,
@@ -46,121 +57,77 @@ export interface DeliveryDay {
 
 interface CheckoutAttempt {
   scope: string;
-  key: string;
-  /** The exact submitted request; a restored attempt re-resolves addresses. */
-  payload: Omit<CheckoutPayload, 'shipping_address' | 'billing_address'> &
-    Partial<Pick<CheckoutPayload, 'shipping_address' | 'billing_address'>>;
-  amount: string;
+  generation: number;
   guestToken?: string;
-  /** Known once the server reports the invoice committed despite an error. */
-  invoiceId?: number | null;
+  key: string;
+  savedAt: number;
+  payload: Omit<CheckoutPayload, 'checkout_id'>;
+  checkoutId?: string;
+  amount: string;
 }
 
 const ATTEMPT_STORAGE_KEY = 'noor.storefront.checkout-attempt';
-/** Stored attempts expire: a half-hour-old pending order is stale. */
 const ATTEMPT_TTL_MS = 30 * 60 * 1000;
 
-/**
- * What survives a refresh: only the fields needed to replay the attempt.
- * The guest token is never written down (re-read from `TokenStorage`);
- * saved addresses are referenced by id and rebuilt from the address book;
- * only a typed address — which the server cannot give back — is kept.
- */
-interface StoredCheckoutAttempt {
-  savedAt: number;
-  scope: string;
+// A reference can identify a row in an authorized response. It can never
+// authorize a request or reconstruct a confirmation after a page reload.
+interface StoredCheckoutAttempt extends BasketVersion {
   key: string;
-  amount: string;
-  payload: Omit<CheckoutPayload, 'shipping_address' | 'billing_address'>;
-  step?: CheckoutStep;
-  /** The attempt was placed under a guest credential (re-bound on restore). */
-  guest?: boolean;
-  invoiceId?: number | null;
-  /** Address-book id of the shipping address; the book is the server copy. */
-  shippingAddressId?: number;
-  /** Typed (unsaved) addresses cannot be recovered from the server. */
-  typedShippingAddress?: CheckoutAddress;
-  typedBillingAddress?: CheckoutAddress;
+  savedAt: number;
+  checkout_id?: string;
 }
 
-function isCheckoutStep(value: unknown): value is CheckoutStep {
-  return value === 1 || value === 2 || value === 3 || value === 4;
-}
-
-function isCheckoutAddress(value: unknown): value is CheckoutAddress {
-  if (!value || typeof value !== 'object') return false;
-  const address = value as Partial<CheckoutAddress>;
-  return (
-    typeof address.first_name === 'string' &&
-    typeof address.last_name === 'string' &&
-    typeof address.phone === 'string' &&
-    typeof address.address_line_1 === 'string' &&
-    typeof address.city === 'string' &&
-    typeof address.state === 'string' &&
-    typeof address.country === 'string'
-  );
-}
-
-function isReplayablePayload(value: unknown): boolean {
-  if (!value || typeof value !== 'object') return false;
-  const payload = value as Partial<CheckoutPayload>;
-  return (
-    Number.isSafeInteger(payload.shipping_method_id) &&
-    typeof payload.quote_revision === 'string' &&
-    payload.quote_revision.length > 0
-  );
-}
-
-/** Read, validate and TTL-check the stored attempt against the live scope. */
-function readStoredAttempt(scope: string): StoredCheckoutAttempt | null {
+function readStoredAttempt(): StoredCheckoutAttempt | null {
   try {
-    const raw = sessionStorage.getItem(ATTEMPT_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<StoredCheckoutAttempt> | null;
+    const value: StoredCheckoutAttempt | null = JSON.parse(
+      sessionStorage.getItem(ATTEMPT_STORAGE_KEY) || 'null',
+    );
+    const uuid = /^[a-f0-9-]{36}$/i;
     if (
-      !parsed ||
-      typeof parsed !== 'object' ||
-      typeof parsed.savedAt !== 'number' ||
-      !Number.isFinite(parsed.savedAt) ||
-      Date.now() - parsed.savedAt > ATTEMPT_TTL_MS ||
-      typeof parsed.scope !== 'string' ||
-      parsed.scope !== scope ||
-      typeof parsed.key !== 'string' ||
-      !parsed.key ||
-      typeof parsed.amount !== 'string' ||
-      !isReplayablePayload(parsed.payload)
+      value &&
+      uuid.test(value.key) &&
+      uuid.test(value.purchase_cycle) &&
+      (!value.checkout_id || uuid.test(value.checkout_id)) &&
+      Number.isSafeInteger(value.basket_version) &&
+      Number.isFinite(value.savedAt) &&
+      value.savedAt <= Date.now() &&
+      Date.now() - value.savedAt < ATTEMPT_TTL_MS
     ) {
-      return null;
+      return value;
     }
-    if (parsed.step !== undefined && !isCheckoutStep(parsed.step)) return null;
-    // Never carry a credential forward, even from an older stored shape.
-    delete (parsed as { guestToken?: unknown }).guestToken;
-    return parsed as StoredCheckoutAttempt;
   } catch {
-    return null;
+    // Invalid JSON or unavailable storage. Server recovery is still available.
   }
+  // Purge malformed and legacy records that may contain addresses or credentials.
+  return writeStoredAttempt(null);
 }
 
-function writeStoredAttempt(attempt: StoredCheckoutAttempt | null): void {
+function writeStoredAttempt(attempt: CheckoutAttempt | null): StoredCheckoutAttempt | null {
+  const reference = attempt && {
+    key: attempt.key,
+    savedAt: attempt.savedAt,
+    purchase_cycle: attempt.payload.purchase_cycle,
+    basket_version: attempt.payload.basket_version,
+    checkout_id: attempt.checkoutId,
+  };
   try {
-    if (attempt) {
-      sessionStorage.setItem(ATTEMPT_STORAGE_KEY, JSON.stringify(attempt));
+    if (reference) {
+      sessionStorage.setItem(ATTEMPT_STORAGE_KEY, JSON.stringify(reference));
     } else {
       sessionStorage.removeItem(ATTEMPT_STORAGE_KEY);
     }
   } catch {
-    // Private mode, quota or SSR — the in-memory attempt still governs this session.
+    // Private mode, quota or SSR. In-memory retries still use the same key.
   }
+  return reference;
 }
 
 /**
  * Accordion checkout state. Completed steps collapse into one-line summaries
- * (`step > n`), the active one expands, later ones are dimmed. Everything the
- * customer typed survives a failed submit — the store is root-scoped and only
- * `reset()` (after a placed order) clears it.
+ * (`step > n`), the active one expands, later ones are dimmed.
  *
- * An unresolved attempt retains its exact payload and key so it can recover
- * the existing invoice after an interrupted response.
+ * An unresolved attempt retains its exact payload and key in memory for
+ * retries. After a reload, only an opaque hint for server recovery survives.
  */
 @Injectable({ providedIn: 'root' })
 export class CheckoutStore {
@@ -175,6 +142,16 @@ export class CheckoutStore {
   private readonly checkoutApi = inject(CheckoutApi);
   private readonly cartStore = inject(CartStore);
   private readonly purchaseAvailability = inject(PurchaseAvailabilityStore);
+  readonly owner = computed(() => {
+    const signedIn = this.session.isAuthenticated();
+    if (!signedIn) this.tokens.guestRevision();
+    return {
+      scope: this.purchaseAvailability.scope(),
+      generation: this.session.generation(),
+      guestToken: signedIn ? undefined : this.tokens.readGuest()?.token,
+      signedIn,
+    };
+  });
   private readonly pendingAttempt = signal<CheckoutAttempt | null>(null);
   private readonly sendingAttempt = signal<CheckoutAttempt | null>(null);
   private readonly blockedGuestAttempt = signal<CheckoutAttempt | null>(null);
@@ -188,16 +165,42 @@ export class CheckoutStore {
   readonly flashQuoteReasons = signal<Partial<Record<number, CartFlashReason>>>({});
   private readonly currentAttempt = computed(() => {
     const attempt = this.pendingAttempt();
-    return attempt?.scope === this.purchaseAvailability.scope() ? attempt : null;
+    return attempt?.scope === this.purchaseAvailability.scope() &&
+      attempt.generation === this.session.generation()
+      ? attempt
+      : null;
   });
 
   readonly step = signal<CheckoutStep>(1);
-  /** Invoice id recovered from storage after a refresh mid-attempt. */
+  private readonly reference = signal(readStoredAttempt());
+  readonly recoveryRevision = signal(0);
   readonly resumedInvoiceId = signal<number | null>(null);
+
+  isInterrupted(candidate: CheckoutSummary): boolean {
+    const stored = this.reference();
+    return (
+      !!stored &&
+      Date.now() - stored.savedAt < ATTEMPT_TTL_MS &&
+      candidate.purchase_cycle === stored.purchase_cycle &&
+      (!stored.checkout_id || candidate.checkout_id === stored.checkout_id)
+    );
+  }
+
+  reconcile(candidates: CheckoutSummary[]): void {
+    const match = candidates.find((candidate) => this.isInterrupted(candidate));
+    if (this.submitting() || !match || match.status === 'open') return;
+    // The server resolved this exact reference. Never pick an order based
+    // on age, amount, or the contents of a new cart.
+    if (this.currentAttempt()) this.reset(true);
+    this.resumedInvoiceId.set(match.invoice_id);
+    if (match.invoice_id && this.cartStore.cart()?.purchase_cycle === match.purchase_cycle) {
+      this.cartStore.refresh();
+    }
+  }
 
   /* ---------- 1 · address ---------- */
   readonly addresses = signal<CustomerAddress[]>([]);
-  readonly addressesLoading = signal(false);
+  readonly addressesLoading = linkedSignal({ source: this.owner, computation: () => false });
   readonly selectedAddressId = signal<number | null>(null);
   readonly newAddress = signal<CheckoutAddress | null>(null);
   readonly billingSame = signal(true);
@@ -211,7 +214,7 @@ export class CheckoutStore {
 
   /* ---------- 3 · payment ---------- */
   readonly paymentMethods = signal<PaymentMethod[]>([]);
-  readonly paymentLoading = signal(false);
+  readonly paymentLoading = linkedSignal({ source: this.owner, computation: () => false });
   readonly expressApplePay = signal(false);
   readonly selectedPayment = signal<PaymentProvider | null>(null);
 
@@ -301,58 +304,24 @@ export class CheckoutStore {
     return maxMoney('0.00', subMoney(gross, this.tenderTotal(quote, cart)));
   });
   readonly requiresExternalPayment = computed(() => compareMoney(this.payable(), '0.00') > 0);
-  /** Session generation at construction; a change (sign-in/out) voids the attempt. */
-  private readonly initialGeneration = this.session.generation();
   constructor() {
-    // A refresh mid-attempt resumes the exact payload, key and step so the
-    // shopper sees their order instead of an empty cart. Only an attempt
-    // stored under the current purchase scope — and still fresh — is restored.
-    const stored = readStoredAttempt(this.purchaseAvailability.scope());
-    if (stored) {
-      // The guest token is never persisted: a guest attempt is re-bound to the
-      // stored guest credential, and dropped when there is none to bind to.
-      const guestToken = stored.guest ? this.tokens.readGuest()?.token : undefined;
-      if (stored.guest && !guestToken) {
-        writeStoredAttempt(null);
-      } else {
-        const payload: CheckoutAttempt['payload'] = {
-          ...stored.payload,
-          ...(stored.typedShippingAddress && { shipping_address: stored.typedShippingAddress }),
-          ...(stored.typedBillingAddress && { billing_address: stored.typedBillingAddress }),
-        };
-        this.pendingAttempt.set({
-          scope: stored.scope,
-          key: stored.key,
-          payload,
-          amount: stored.amount,
-          guestToken,
-          invoiceId: stored.invoiceId ?? null,
-        });
-        // Saved addresses are re-resolved from the address book once it
-        // loads; typed addresses are restored verbatim.
-        if (stored.shippingAddressId !== undefined) {
-          this.selectedAddressId.set(stored.shippingAddressId);
-        } else if (stored.typedShippingAddress) {
-          this.newAddress.set(stored.typedShippingAddress);
-        }
-        this.billingAddress.set(stored.typedBillingAddress ?? null);
-        this.billingSame.set(!stored.typedBillingAddress);
-        this.contactEmail.set(stored.payload.email ?? '');
-        this.resumedInvoiceId.set(stored.invoiceId ?? null);
-        if (stored.step) {
-          this.step.set(stored.step);
-        }
-      }
-    }
-
-    // Sign-out or any other session change voids a stored attempt: the
-    // new session is not the actor that placed it.
+    let owner = this.owner();
     effect(() => {
-      if (this.session.generation() === this.initialGeneration) return;
+      const current = this.owner();
+      if (current === owner) return;
+      const changedSession =
+        owner.generation !== current.generation || owner.scope !== current.scope;
+      const lostGuest = !!owner.guestToken && owner.guestToken !== current.guestToken;
+      owner = current;
+      if (!changedSession && !lostGuest) return;
       untracked(() => {
-        this.pendingAttempt.set(null);
-        this.resumedInvoiceId.set(null);
-        writeStoredAttempt(null);
+        this.reset();
+        this.sendingAttempt.set(null);
+        this.lastPlacement.set(null);
+        this.addresses.set([]);
+        this.selectedAddressId.set(null);
+        this.paymentMethods.set([]);
+        this.selectedPayment.set(null);
       });
     });
   }
@@ -366,55 +335,18 @@ export class CheckoutStore {
     );
   }
 
-  /** Keep the persisted attempt in sync with the in-memory one. */
-  private persistAttempt(): void {
-    const attempt = this.pendingAttempt();
-    if (!attempt) {
-      writeStoredAttempt(null);
-      return;
-    }
-    const { shipping_address, billing_address, ...payload } = attempt.payload;
-    void shipping_address;
-    void billing_address;
-    const typedShipping =
-      this.selectedAddressId() === null ? (this.newAddress() ?? undefined) : undefined;
-    writeStoredAttempt({
-      savedAt: Date.now(),
-      scope: attempt.scope,
-      key: attempt.key,
-      amount: attempt.amount,
-      payload,
-      step: this.step(),
-      guest: !!attempt.guestToken,
-      invoiceId: attempt.invoiceId ?? null,
-      shippingAddressId: this.selectedAddressId() ?? undefined,
-      typedShippingAddress: typedShipping,
-      typedBillingAddress: this.billingSame() ? undefined : (this.billingAddress() ?? undefined),
-    });
+  private remember(attempt: CheckoutAttempt | null): void {
+    this.pendingAttempt.set(attempt);
+    this.reference.set(writeStoredAttempt(attempt));
   }
 
-  /**
-   * Fill in the addresses a stored attempt deliberately omits: the shipping
-   * address resolves from the address book via `selectedAddressId`, the
-   * billing address from the restored typed copy. Null when neither can be
-   * rebuilt (e.g. the saved address was deleted server-side).
-   */
-  private replayPayload(attempt: CheckoutAttempt): CheckoutPayload | null {
-    const shipping = attempt.payload.shipping_address ?? this.shippingAddress();
-    if (!shipping) return null;
-    const billing =
-      attempt.payload.billing_address ??
-      (this.billingSame() ? shipping : (this.billingAddress() ?? shipping));
-    return { ...attempt.payload, shipping_address: shipping, billing_address: billing };
-  }
-
-  /** Record the invoice the server committed even though the request failed. */
-  private attachInvoiceId(id: number): void {
-    const attempt = this.pendingAttempt();
-    if (!attempt) return;
-    this.pendingAttempt.set({ ...attempt, invoiceId: id });
-    this.resumedInvoiceId.set(id);
-    this.persistAttempt();
+  private sameOwner(attempt: CheckoutAttempt): boolean {
+    return (
+      this.currentAttempt() === attempt &&
+      (attempt.guestToken
+        ? !this.session.isAuthenticated() && this.tokens.readGuest()?.token === attempt.guestToken
+        : this.session.isAuthenticated())
+    );
   }
 
   readonly vendorSplit = computed(() => {
@@ -440,12 +372,18 @@ export class CheckoutStore {
     if (this.addressesLoading()) {
       return;
     }
+    const owner = this.owner();
     this.addressesLoading.set(true);
     this.accountApi
       .addresses()
-      .pipe(finalize(() => this.addressesLoading.set(false)))
+      .pipe(
+        finalize(() => {
+          if (owner === this.owner()) this.addressesLoading.set(false);
+        }),
+      )
       .subscribe({
         next: (addresses) => {
+          if (owner !== this.owner()) return;
           this.addresses.set(addresses);
           if (this.selectedAddressId() === null && !this.newAddress()) {
             const preferred =
@@ -460,7 +398,9 @@ export class CheckoutStore {
           this.hydrating = lastValueFrom(
             forkJoin(addresses.map((address) => this.hydrateAddress(address))),
           )
-            .then((hydrated) => this.addresses.set(hydrated))
+            .then((hydrated) => {
+              if (owner === this.owner()) this.addresses.set(hydrated);
+            })
             .catch(() => undefined);
         },
         error: () => undefined,
@@ -491,13 +431,19 @@ export class CheckoutStore {
     if (this.paymentLoading() || this.paymentMethods().length) {
       return;
     }
+    const owner = this.owner();
     this.paymentLoading.set(true);
     this.checkoutApi
       .paymentMethods()
-      .pipe(finalize(() => this.paymentLoading.set(false)))
+      .pipe(
+        finalize(() => {
+          if (owner === this.owner()) this.paymentLoading.set(false);
+        }),
+      )
       .subscribe({
         next: (methods) => {
-          methods = this.session.isAuthenticated()
+          if (owner !== this.owner()) return;
+          methods = owner.signedIn
             ? methods
             : methods.filter((method) => method.provider === 'cod');
           this.paymentMethods.set(methods);
@@ -526,8 +472,9 @@ export class CheckoutStore {
 
   /** Step 1 → 2: quote shipping for the chosen address. */
   completeAddress(message: string | null = null): void {
+    const owner = this.owner();
     const run = (): void => {
-      if (!this.shippingAddress()) return;
+      if (owner !== this.owner() || !this.shippingAddress()) return;
       this.refreshShipping();
       if (!this.preferredDay()) {
         this.preferredDay.set(this.deliveryDays()[1]?.iso ?? null);
@@ -544,6 +491,7 @@ export class CheckoutStore {
     const address = this.shippingAddress();
     if (!address) return;
 
+    this.agreed.set(false);
     this.shippingRequest?.unsubscribe();
     this.shippingLoading.set(true);
     const scope = this.purchaseAvailability.scope();
@@ -574,9 +522,10 @@ export class CheckoutStore {
   }
 
   refreshAfterQuoteChange(): void {
+    this.agreed.set(false);
     const scope = this.purchaseAvailability.scope();
     if (!this.quoteBeforeChange()) {
-      this.changedQuote.set({ scope, revision: this.quote()?.revision, amount: this.payable() });
+      this.changedQuote.set({ scope, amount: this.payable() });
     }
     this.shippingRequest?.unsubscribe();
     this.quoteRefreshRequest?.unsubscribe();
@@ -607,14 +556,19 @@ export class CheckoutStore {
   goTo(step: CheckoutStep): void {
     this.step.set(step);
     this.submitError.set(null);
-    this.persistAttempt();
+    if (step !== 4) this.agreed.set(false);
   }
 
   submit(): Observable<CheckoutResult | undefined> {
     if (this.submitting()) return of(undefined);
     const previous = this.currentAttempt();
     if (previous) return this.send(previous);
-    if (this.purchasesPaused() || this.shippingLoading() || this.quoteReviewBlocked())
+    if (
+      !this.agreed() ||
+      this.purchasesPaused() ||
+      this.shippingLoading() ||
+      this.quoteReviewBlocked()
+    )
       return of(undefined);
 
     const signedIn = this.session.isAuthenticated();
@@ -632,21 +586,35 @@ export class CheckoutStore {
     }
     // Every attempt binds the server's quote revision; without one, refresh
     // the quote instead of submitting an unpriced order.
-    const revision = this.quote()?.revision;
-    if (!revision) {
+    const quote = this.quote();
+    if (
+      !quote?.revision ||
+      !quote.purchase_cycle ||
+      !quote.tender_revision ||
+      quote.basket_version == null
+    ) {
       this.submitError.set('checkout.quoteMissing');
       this.refreshShipping();
       return of(undefined);
     }
-    const payload: CheckoutPayload = {
+    const cart = this.cartStore.cart();
+    if (
+      cart?.purchase_cycle !== quote.purchase_cycle ||
+      cart.basket_version !== quote.basket_version
+    ) {
+      this.agreed.set(false);
+      this.refreshAfterQuoteChange();
+      return of(undefined);
+    }
+    const payload: CheckoutAttempt['payload'] = {
+      purchase_cycle: quote.purchase_cycle,
+      basket_version: quote.basket_version,
+      tender_revision: quote.tender_revision,
       wallet_hold_public_id: this.cartStore.cart()?.wallet_hold_public_id ?? null,
       shipping_method_id: shippingMethodId,
       quoted_shipping_cost: this.selectedShipping()?.cost,
-      quote_revision: revision,
-      ...(signedIn &&
-        this.quote()?.external_payment_due !== undefined && {
-          quoted_external_payment_due: this.quote()?.external_payment_due,
-        }),
+      quote_revision: quote.revision,
+      quoted_external_payment_due: this.payable(),
       ...(payment &&
         this.requiresExternalPayment() && {
           payment_method:
@@ -663,98 +631,84 @@ export class CheckoutStore {
     }
     const attempt: CheckoutAttempt = {
       scope: this.purchaseAvailability.scope(),
+      generation: this.session.generation(),
+      savedAt: Date.now(),
       key: crypto.randomUUID(),
       payload: structuredClone(payload),
       amount: this.payable(),
       guestToken,
-      invoiceId: null,
     };
     this.blockedGuestAttempt.set(null);
-    this.pendingAttempt.set(attempt);
-    this.persistAttempt();
+    this.remember(attempt);
     return this.send(attempt);
   }
 
   private send(attempt: CheckoutAttempt): Observable<CheckoutResult | undefined> {
-    if (attempt.guestToken && this.tokens.readGuest()?.token !== attempt.guestToken) {
+    if (!this.sameOwner(attempt)) {
       this.blockedGuestAttempt.set(attempt);
       return of(undefined);
     }
-    // A restored attempt persists only address references: rebuild the
-    // addresses from the address book (or the restored typed address).
-    const payload = this.replayPayload(attempt);
-    if (!payload) {
-      this.submitError.set('checkout.pickAddress');
-      return of(undefined);
-    }
-    if (
-      this.quoteBeforeChange()?.tenderChanged ||
-      this.quoteBeforeChange()?.revision !== attempt.payload.quote_revision
-    ) {
-      this.changedQuote.set(null);
-      this.flashQuoteReasons.set({});
-    }
+    this.changedQuote.set(null);
+    this.flashQuoteReasons.set({});
     this.sendingAttempt.set(attempt);
     this.submitError.set(null);
-    return this.checkoutApi.checkout(payload, attempt.key, attempt.guestToken).pipe(
-      filter(() => this.currentAttempt() === attempt),
+    const { purchase_cycle, basket_version } = attempt.payload;
+    const version = { purchase_cycle, basket_version };
+    const checkoutId = attempt.checkoutId
+      ? of(attempt.checkoutId)
+      : this.checkoutApi.start(version, attempt.key, attempt.guestToken).pipe(
+          filter(() => this.sameOwner(attempt)),
+          map((started) => {
+            if (
+              !started ||
+              started.purchase_cycle !== purchase_cycle ||
+              started.basket_version !== basket_version ||
+              started.status !== 'open' ||
+              !started.checkout_id
+            ) {
+              this.reset(true);
+              this.submitError.set('checkout.reviewRecovery');
+              this.recoveryRevision.update((value) => value + 1);
+              this.cartStore.refresh();
+              return null;
+            }
+            attempt.checkoutId = started.checkout_id;
+            this.remember(attempt);
+            return started.checkout_id;
+          }),
+        );
+    return checkoutId.pipe(
+      concatMap((id) =>
+        id && this.sameOwner(attempt)
+          ? this.checkoutApi.checkout(
+              { ...attempt.payload, checkout_id: id },
+              attempt.key,
+              attempt.guestToken,
+            )
+          : EMPTY,
+      ),
+      filter(() => this.sameOwner(attempt)),
       catchError((error: unknown) => {
-        if (this.currentAttempt() !== attempt) return EMPTY;
+        if (!this.sameOwner(attempt)) return EMPTY;
         if (attempt.guestToken && error instanceof HttpErrorResponse && error.status === 404) {
           this.blockedGuestAttempt.set(attempt);
+          this.recoveryRevision.update((value) => value + 1);
           return EMPTY;
         }
         return throwError(() => error);
       }),
       tap({
         next: (result) => {
-          if (result) {
-            this.pendingAttempt.set(null);
-            writeStoredAttempt(null);
-            this.resumedInvoiceId.set(null);
-            this.lastPlacement.set({
-              result,
-              scope: attempt.scope,
-              guestToken: attempt.guestToken,
-            });
-            this.cartStore.clear();
+          if (!result?.invoice?.id) {
+            this.recoveryRevision.update((value) => value + 1);
+            return;
           }
+          this.remember(null);
+          this.resumedInvoiceId.set(null);
+          this.lastPlacement.set({ result, scope: attempt.scope, guestToken: attempt.guestToken });
+          this.syncConsumedCart(attempt);
         },
-        error: (error: unknown) => {
-          if (this.currentAttempt() !== attempt) return;
-          this.purchaseAvailability.recordDenial(error, attempt.scope);
-          if (
-            error instanceof HttpErrorResponse &&
-            error.status === 422 &&
-            (error.error?.errors?.quote_revision || error.error?.errors?.external_payment_due)
-          ) {
-            this.agreed.set(false);
-            this.changedQuote.set({
-              scope: attempt.scope,
-              revision: attempt.payload.quote_revision,
-              amount: attempt.amount,
-              tenderChanged: !!error.error.errors.external_payment_due,
-            });
-            this.flashQuoteReasons.set(error.error.errors.flash_sale ?? {});
-          }
-          // A payment failure may return 4xx after the invoice was committed.
-          // Keep that key so a retry loads the invoice without placing another order.
-          const committedInvoiceId = Number(
-            error instanceof HttpErrorResponse ? error.error?.errors?.invoice_id : NaN,
-          );
-          if (Number.isSafeInteger(committedInvoiceId) && committedInvoiceId > 0) {
-            this.attachInvoiceId(committedInvoiceId);
-          } else if (
-            error instanceof HttpErrorResponse &&
-            error.status >= 400 &&
-            error.status < 500 &&
-            ![401, 403, 408, 429].includes(error.status)
-          ) {
-            this.pendingAttempt.set(null);
-            writeStoredAttempt(null);
-            this.resumedInvoiceId.set(null);
-          }
-        },
+        error: (error: unknown) => this.failed(attempt, error),
       }),
       finalize(() => {
         if (this.sendingAttempt() === attempt) this.sendingAttempt.set(null);
@@ -762,8 +716,54 @@ export class CheckoutStore {
     );
   }
 
+  private syncConsumedCart(attempt: CheckoutAttempt): void {
+    // A delayed success for A must not erase a cart already refilled for B.
+    if (this.cartStore.cart()?.purchase_cycle === attempt.payload.purchase_cycle) {
+      this.cartStore.refresh();
+    }
+  }
+
+  private failed(attempt: CheckoutAttempt, error: unknown): void {
+    this.recoveryRevision.update((value) => value + 1);
+    const invoiceId = placedInvoiceId(error);
+    if (invoiceId !== null) {
+      // Only the payment failed. Keep the durable reference and stop POSTing.
+      this.reset(true);
+      this.resumedInvoiceId.set(invoiceId);
+      this.agreed.set(false);
+      this.syncConsumedCart(attempt);
+      return;
+    }
+    if (!(error instanceof HttpErrorResponse)) return;
+    this.purchaseAvailability.recordDenial(error, attempt.scope);
+    // A competing transaction may still commit. Keep the frozen request and
+    // key while the recovery view checks this exact checkout.
+    if (error.status === 409 && error.error?.errors?.code === 'checkout_pending') return;
+    if (error.status === 409 && error.error?.errors?.code === 'idempotency_conflict') {
+      // Another tab may already have confirmed this checkout with different
+      // details. Keep its reference and let the buyer inspect that result.
+      this.reset(true);
+      this.submitError.set('checkout.reviewRecovery');
+      this.syncConsumedCart(attempt);
+      return;
+    }
+    if (![400, 409, 410, 422].includes(error.status)) return;
+    this.agreed.set(false);
+    this.remember(null);
+    this.resumedInvoiceId.set(null);
+    const fields = error.error?.errors;
+    this.changedQuote.set({
+      scope: attempt.scope,
+      revision: fields?.quote_revision ? attempt.payload.quote_revision : undefined,
+      amount: attempt.amount,
+      tenderChanged: !!fields?.external_payment_due,
+    });
+    this.flashQuoteReasons.set(fields?.flash_sale ?? {});
+    this.refreshAfterQuoteChange();
+  }
+
   /** After a placed order, go back to step 1 and keep the address book. */
-  reset(): void {
+  reset(preserveReference = false): void {
     this.shippingRequest?.unsubscribe();
     this.shippingRequest = null;
     this.quoteRefreshRequest?.unsubscribe();
@@ -777,8 +777,12 @@ export class CheckoutStore {
     this.preferredDay.set(null);
     this.agreed.set(false);
     this.submitError.set(null);
-    this.pendingAttempt.set(null);
-    writeStoredAttempt(null);
+    if (preserveReference) this.pendingAttempt.set(null);
+    else this.remember(null);
+    this.contactEmail.set('');
+    this.billingSame.set(true);
+    this.billingAddress.set(null);
+    this.expressApplePay.set(false);
     this.resumedInvoiceId.set(null);
     this.blockedGuestAttempt.set(null);
   }

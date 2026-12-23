@@ -1,6 +1,18 @@
 <div class="wrap confirm">
   @if (loading()) {
     <app-skeleton kind="line" [count]="4" />
+  } @else if (claimed()) {
+    <p role="status">{{ 'guest.claimed' | translate }}</p>
+    @if (retained()) {
+      <p>{{ 'guest.receiptsRetained' | translate }}</p>
+    }
+    <a class="btn" routerLink="/auth/sign-in">{{ 'guest.signInPhone' | translate }}</a>
+  } @else if (!invoice()) {
+    <p role="alert">{{ 'checkoutRecovery.unavailable' | translate }}</p>
+    <a class="btn" routerLink="/checkout">{{ 'checkoutRecovery.find' | translate }}</a>
+    @if (!session.isAuthenticated()) {
+      <a class="btn ghost" routerLink="/track">{{ 'guestTracking.title' | translate }}</a>
+    }
   } @else {
     @if (invoice(); as inv) {
       <span class="badge" [class.ok]="invoicePaid()" [class.accent]="!invoicePaid()">
@@ -22,6 +34,9 @@
           <small>{{ 'checkout.orders' | translate }}</small>
           <b>{{ orderCount() }}</b>
           <span>{{ vendorNames() || ('checkout.onePerVendor' | translate) }}</span>
+          @for (order of inv.orders; track order.id) {
+            <span><bdi>{{ order.order_number }}</bdi> · {{ order.status_label }}</span>
+          }
         </div>
         <div class="kpi">
           <small>{{ (invoiceClosed() ? 'testPayment.originalTotal' : 'account.grandTotal') | translate }}</small>
@@ -56,6 +71,7 @@
 
     @if (paymentOutcome(); as outcome) { <p role="status" class="body">{{ outcome | translate }}</p> }
     <div class="ctas">
+      <a class="btn ghost" routerLink="/checkout">{{ 'checkoutRecovery.find' | translate }}</a>
 
       @if (session.isAuthenticated() && invoice(); as payableInvoice) {
         <app-invoice-payment-action [invoiceId]="payableInvoice.id" (completed)="paymentSimulated($event)" />
@@ -75,7 +91,7 @@
     </div>
     @if (!session.isAuthenticated()) {
       @if (invoice(); as guestInvoice) {
-        <app-guest-account [invoiceId]="guestInvoice.id" />
+        <app-guest-account [invoiceId]="guestInvoice.id" (claimed)="afterClaim($event)" />
       }
     }
   }

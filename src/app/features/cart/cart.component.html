@@ -8,9 +8,7 @@
 } @else if (isEmpty()) {
   <div class="wrap empty-wrap">
     <app-empty-state [title]="'cart.empty' | translate" [body]="'cart.emptyBody' | translate">
-      @if (canRetryCheckout()) {
-        <a class="btn" routerLink="/checkout">{{ 'purchaseAvailability.retry' | translate }}</a>
-      }
+      <a class="btn" routerLink="/checkout">{{ 'checkoutRecovery.find' | translate }}</a>
       @if (resumedInvoiceId(); as invoiceId) {
         <a class="btn ghost" [routerLink]="['/checkout/confirm', invoiceId]">
           {{ 'checkout.openPlacedInvoice' | translate }}

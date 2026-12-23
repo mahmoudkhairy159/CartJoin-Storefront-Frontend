@@ -28,6 +28,49 @@ describe('Guest basket with a rejected guest token', () => {
   });
   afterEach(() => http.verify());
 
+  it('keeps a guest basket in memory when browser persistence is blocked', () => {
+    const blocked = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('Private browsing');
+    });
+    try {
+      storage.writeGuest({ token: fresh, expires_at: later() });
+      expect(storage.readGuest()?.token).toBe(fresh);
+      storage.clearGuest();
+      expect(storage.readGuest()).toBeNull();
+    } finally {
+      blocked.mockRestore();
+    }
+  });
+
+  it('never mints a replacement proof on an invoice or claim lookup', () => {
+    storage.clearGuest();
+    api.get('invoices/14').subscribe({ error: () => undefined });
+    api.post('guest/claim/request', { invoice_id: 14 }).subscribe({ error: () => undefined });
+    http.expectNone(() => true);
+  });
+
+  it('does not replay an add into a replacement guest basket on an old 404', () => {
+    const failed = vi.fn();
+    api.post('cart/items', { variant_id: 7 }).subscribe({ error: failed });
+    const rejected = http.expectOne(`${base}/guest/cart/items`);
+    storage.writeGuest({ token: fresh, expires_at: later() });
+    rejected.flush({}, { status: 404, statusText: 'Not Found' });
+    http.expectNone(() => true);
+    expect(failed).toHaveBeenCalledOnce();
+  });
+
+  it('never replaces new proof with a late guest bootstrap or sends its queued mutation', () => {
+    storage.clearGuest();
+    const failed = vi.fn();
+    api.post('cart/items', { variant_id: 7 }).subscribe({ error: failed });
+    const pending = http.expectOne(`${base}/guest/session`);
+    storage.writeGuest({ token: fresh, expires_at: later() });
+    pending.flush({ data: { token: stale, expires_at: later() } });
+    expect(storage.readGuest()?.token).toBe(fresh);
+    http.expectNone(() => true);
+    expect(failed).toHaveBeenCalledOnce();
+  });
+
   it('starts a fresh guest session and replays add-to-cart once', () => {
     let result: unknown;
     api.post('cart/items', { variant_id: 7, quantity: 1 }).subscribe((value) => (result = value));
@@ -62,7 +105,9 @@ describe('Guest basket with a rejected guest token', () => {
     let failed = false;
     api.put('cart/items/12', { quantity: 2 }).subscribe({ error: () => (failed = true) });
 
-    http.expectOne(`${base}/guest/cart/items/12`).flush({}, { status: 404, statusText: 'Not Found' });
+    http
+      .expectOne(`${base}/guest/cart/items/12`)
+      .flush({}, { status: 404, statusText: 'Not Found' });
 
     expect(failed).toBe(true);
     expect(storage.readGuest()?.token).toBe(stale);

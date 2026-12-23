@@ -71,20 +71,29 @@ describe('Payment return polling', () => {
             invoicePaymentAction: () => of(undefined),
             resumeInvoicePayment: (id: number, provider?: string) => {
               resumes.push({ id, provider });
-              return resumeResponse ?? of<InvoicePaymentAction>({
-                state: 'reconciling',
-                provider: 'paymob',
-                redirect_url: null,
-                proof_required: false,
-                proof_expires_at: null,
-                test_actions_available: false,
-                payment_id: 3,
-              });
+              return (
+                resumeResponse ??
+                of<InvoicePaymentAction>({
+                  state: 'reconciling',
+                  provider: 'paymob',
+                  redirect_url: null,
+                  proof_required: false,
+                  proof_expires_at: null,
+                  test_actions_available: false,
+                  payment_id: 3,
+                })
+              );
             },
           },
         },
       ],
     });
+    if (!authenticated) {
+      TestBed.inject(TokenStorage).writeGuest({
+        token: 'a'.repeat(64),
+        expires_at: new Date(Date.now() + 60000).toISOString(),
+      });
+    }
     const fixture = TestBed.createComponent(PaymentReturnComponent);
     return { fixture, calls, resumes };
   }
@@ -189,6 +198,55 @@ describe('Payment return polling', () => {
     expect(fixture.nativeElement.querySelector('app-invoice-payment-action')).toBeNull();
   });
 
+  it.each([false, true])(
+    'offers retry before a payment exists when eligible (signed in = %s)',
+    (authenticated) => {
+      const { fixture, resumes } = setup(
+        [of(paymentStatus({ payment_status: null, can_retry: true }))],
+        authenticated,
+      );
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).not.toContain(
+        'checkout.paymentReturn.confirmingBody',
+      );
+      expect(fixture.nativeElement.textContent).not.toContain('checkout.paymentReturn.failedBody');
+      if (authenticated)
+        expect(fixture.nativeElement.querySelector('app-invoice-payment-action')).toBeTruthy();
+      else
+        expect(fixture.nativeElement.textContent).toContain('checkout.paymentReturn.retryPayment');
+      expect(resumes).toHaveLength(0);
+    },
+  );
+
+  it('explains manual review without offering another payment or automatic retries', () => {
+    const { fixture, calls, resumes } = setup(
+      [of(paymentStatus({ payment_status: 'review' }))],
+      false,
+    );
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('checkoutRecovery.review');
+    expect(fixture.nativeElement.textContent).not.toContain(
+      'checkout.paymentReturn.confirmingBody',
+    );
+    expect(fixture.nativeElement.textContent).not.toContain('checkout.paymentReturn.retryPayment');
+    vi.advanceTimersByTime(10000);
+    expect(calls).toEqual([7]);
+    expect(resumes).toHaveLength(0);
+  });
+
+  it('removes the old payment state on a guest proof change and rejects a late retry', () => {
+    const { fixture, resumes } = setup(
+      [of(paymentStatus({ payment_status: 'failed', can_retry: true }))],
+      false,
+    );
+    fixture.detectChanges();
+    const retry = fixture.nativeElement.querySelector('.ctas button') as HTMLButtonElement;
+    TestBed.inject(TokenStorage).clearGuest();
+    retry.click();
+    expect(fixture.componentInstance.status()).toBeNull();
+    expect(resumes).toHaveLength(0);
+  });
+
   it('shows the expired variant for an expired payment', () => {
     const { fixture } = setup([of(paymentStatus({ payment_status: 'expired', can_retry: true }))]);
     fixture.detectChanges();
@@ -228,9 +286,12 @@ describe('Payment return polling', () => {
     expect(fixture.nativeElement.textContent).toContain('checkout.paymentReturn.title');
   });
 
-  it('shows the retry failure copy when the guest resume call fails', () => {
-    const { fixture, resumes } = setup(
-      [of(paymentStatus({ payment_status: 'failed', can_retry: true }))],
+  it('requires a new status check after an ambiguous guest retry', () => {
+    const { fixture, resumes, calls } = setup(
+      [
+        of(paymentStatus({ payment_status: 'failed', can_retry: true })),
+        of(paymentStatus({ payment_status: 'review', can_retry: false })),
+      ],
       false,
       throwError(() => new Error('down')),
     );
@@ -240,6 +301,12 @@ describe('Payment return polling', () => {
     fixture.detectChanges();
     expect(resumes).toHaveLength(1);
     expect(fixture.nativeElement.textContent).toContain('checkout.paymentReturn.retryFailed');
+    expect(fixture.nativeElement.textContent).not.toContain('checkout.paymentReturn.retryPayment');
+    (fixture.nativeElement.querySelector('.ctas button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(resumes).toHaveLength(1);
+    expect(calls).toEqual([7, 7]);
+    expect(fixture.nativeElement.textContent).toContain('checkoutRecovery.review');
   });
 });
 

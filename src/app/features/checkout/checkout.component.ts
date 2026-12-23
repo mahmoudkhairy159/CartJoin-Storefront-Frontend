@@ -8,6 +8,7 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   untracked,
   viewChild,
@@ -41,6 +42,7 @@ import {
 import { touchAll } from '../commerce-common/form.utils';
 import { CouponEditorComponent } from '../commerce-common/coupon-editor/coupon-editor.component';
 import { CheckoutStep, CheckoutStore, addressLine } from './checkout.store';
+import { CheckoutRecoveryComponent } from './checkout-recovery.component';
 import { IconComponent } from '@shared/icons';
 
 /**
@@ -58,6 +60,7 @@ import { IconComponent } from '@shared/icons';
     MoneyPipe,
     PhotoComponent,
     AddressFormComponent,
+    CheckoutRecoveryComponent,
     CouponEditorComponent,
     IconComponent,
   ],
@@ -108,9 +111,13 @@ export class CheckoutComponent {
     this.store.paymentMethods().some(method => method.provider === 'paymob' && method.hosted_methods?.includes('Apple Pay')));
   readonly newAddressForm = createAddressForm(this.fb);
   readonly contactEmail = new FormControl('', {nonNullable: true, validators: [Validators.email]});
-  readonly showNewAddress = signal(false);
+  private readonly addingAddress = signal(false);
+  readonly showNewAddress = computed(
+    () => !this.session.isAuthenticated() || this.addingAddress() ||
+      (!this.store.addressesLoading() && !this.store.addresses().length),
+  );
   readonly saveNewAddress = signal(true);
-  readonly savingAddress = signal(false);
+  readonly savingAddress = linkedSignal({ source: this.store.owner, computation: () => false });
   readonly currency = computed(() => this.cart.cart()?.currency);
   readonly walletApplied = computed(
     () => this.store.quote()?.wallet_tender_total ?? this.cart.cart()?.wallet_applied ?? null,
@@ -150,17 +157,18 @@ export class CheckoutComponent {
       });
       onCleanup(() => sub.unsubscribe());
     });
+    if (!this.session.isAuthenticated()) this.saveNewAddress.set(false);
     effect(() => {
-      if (!this.session.isAuthenticated() && this.storefront.settings()?.guest_checkout_enabled === false) {
-        void this.router.navigate(['/auth/sign-in'], {queryParams: {returnUrl: '/checkout'}});
-      }
+      this.store.owner();
+      untracked(() => {
+        this.newAddressForm.reset();
+        this.contactEmail.reset();
+        this.addingAddress.set(false);
+        this.saveNewAddress.set(this.session.isAuthenticated());
+        this.store.loadAddresses();
+        this.store.loadPaymentMethods();
+      });
     });
-    if (!this.session.isAuthenticated()) {
-      this.showNewAddress.set(true);
-      this.saveNewAddress.set(false);
-    }
-    this.store.loadAddresses();
-    this.store.loadPaymentMethods();
     effect(() => {
       this.preferences.language();
       untracked(() => {
@@ -172,10 +180,18 @@ export class CheckoutComponent {
     afterNextRender(() => {
       const device = (window as Window & {ApplePaySession?: {canMakePayments(): boolean}}).ApplePaySession;
       this.applePayDevice.set(window.isSecureContext && !!device?.canMakePayments());
-      if (this.cart.cart() && this.cart.items().length === 0 && !this.store.canRetry()) {
-        void this.router.navigate(['/cart']);
-      }
     });
+  }
+
+  readonly guestDisabled = computed(() =>
+    !this.session.isAuthenticated() && this.storefront.settings()?.guest_checkout_enabled === false,
+  );
+
+  reviewBasket(): void {
+    this.contactEmail.reset();
+    this.newAddressForm.reset();
+    this.addingAddress.set(false);
+    this.scrollTo(1);
   }
 
   stateOf(step: CheckoutStep): 'done' | 'active' | 'next' {
@@ -204,11 +220,11 @@ export class CheckoutComponent {
 
   pickAddress(address: CustomerAddress): void {
     this.store.selectAddress(address.id);
-    this.showNewAddress.set(false);
+    this.addingAddress.set(false);
   }
 
   toggleNewAddress(): void {
-    this.showNewAddress.update((open) => !open);
+    this.addingAddress.update((open) => !open);
   }
 
   deliverHere(): void {
@@ -222,22 +238,26 @@ export class CheckoutComponent {
       }
       const checkoutAddress = form.toCheckoutAddress();
       if (this.saveNewAddress()) {
+        const owner = this.store.owner();
+        if (!owner.signedIn || this.savingAddress()) return;
         this.savingAddress.set(true);
         this.accountApi
           .createAddress(form.toPayload())
           .pipe(takeUntilDestroyed(this.destroyRef))
           .subscribe({
             next: (saved) => {
+              if (this.store.owner() !== owner) return;
               this.savingAddress.set(false);
               if (saved) {
                 this.store.addSavedAddress(saved);
               } else {
                 this.store.useNewAddress(checkoutAddress);
               }
-              this.showNewAddress.set(false);
+              this.addingAddress.set(false);
               this.advanceFromAddress();
             },
             error: (error: unknown) => {
+              if (this.store.owner() !== owner) return;
               this.savingAddress.set(false);
               if (
                 mapLaravelErrorsToForm(error, this.newAddressForm).length === 0 &&
@@ -343,18 +363,15 @@ export class CheckoutComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
-          if (!result) {
+          if (!result?.invoice?.id) {
             return;
           }
-          const invoiceId = result.invoice?.id;
           this.store.reset();
-          void this.router.navigate(['/checkout/confirm', invoiceId ?? 'latest']);
+          void this.router.navigate(['/checkout/confirm', result.invoice.id]);
         },
         error: (error: unknown) => {
           const placedInvoice = placedInvoiceId(error);
           if (placedInvoice !== null) {
-            this.store.reset();
-            this.cart.clear();
             void this.router.navigate(['/checkout/confirm', placedInvoice]);
             return;
           }
@@ -368,19 +385,14 @@ export class CheckoutComponent {
           if (status === 409 && Array.isArray(fields) && fields.some(code =>
             ['wallet-policy-stale', 'wallet-hold-expired', 'wallet-hold-terminal', 'wallet-tender-mismatch'].includes(code))) {
             this.store.agreed.set(false);
-            this.cart.refresh();
-            this.store.refreshShipping();
             this.store.submitError.set(message ?? 'checkout.quoteChanged');
             this.edit(3);
             return;
           }
           if (status === 422 && (fields?.['quote_revision'] || fields?.['external_payment_due'])) {
-            this.store.refreshAfterQuoteChange();
             return;
           }
           if (status === 422 && fields?.['coupon_code']) {
-            this.cart.refresh();
-            this.store.refreshShipping();
             this.store.submitError.set(message ?? 'checkout.couponInvalid');
             return;
           }

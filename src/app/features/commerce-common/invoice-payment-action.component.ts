@@ -47,8 +47,14 @@ import { TestPaymentComponent } from './test-payment.component';
       } @else if (canContinue()) {
         @if (needsMethod()) {
           <div class="field">
-            <label for="invoice-payment-provider">{{ 'checkout.payment' | translate }}</label>
-            <select id="invoice-payment-provider" [value]="method()" (change)="pickMethod($event)">
+            <label [for]="'invoice-payment-provider-' + invoiceId()">
+              {{ 'checkout.payment' | translate }}
+            </label>
+            <select
+              [id]="'invoice-payment-provider-' + invoiceId()"
+              [value]="method()"
+              (change)="pickMethod($event)"
+            >
               <option value="">{{ 'account.selectPaymentMethod' | translate }}</option>
               @for (option of methods(); track option.provider) {
                 <option [value]="option.provider">{{ option.label }}</option>
@@ -62,7 +68,7 @@ import { TestPaymentComponent } from './test-payment.component';
           (click)="resume()"
           [disabled]="busy() || (needsMethod() && !method())"
         >
-          {{ 'account.resumePayment' | translate }}
+          {{ (retry() ? 'checkout.paymentReturn.retryPayment' : 'account.resumePayment') | translate }}
         </button>
       } @else if (
         current.reason_code === 'wallet-authorization-unavailable' && current.state === 'closed'
@@ -74,6 +80,8 @@ import { TestPaymentComponent } from './test-payment.component';
         current.state === 'reconciling'
       ) {
         <p role="status">{{ 'walletOps.authorizationReconciling' | translate }}</p>
+      } @else if (current.state === 'reconciling' && current.reason_code === 'payment-review') {
+        <p role="status">{{ 'checkoutRecovery.review' | translate }}</p>
       } @else if (current.state === 'reconciling' || current.state === 'awaiting_confirmation') {
         <p role="status">
           {{
@@ -141,6 +149,7 @@ export class InvoicePaymentActionComponent {
   private stopPolling: (() => void) | null = null;
 
   readonly invoiceId = input.required<number>();
+  readonly retry = input(false);
   readonly allowedProviders = input<readonly PaymentProvider[] | null>(null);
   readonly completed = output<Payment>();
   private readonly scope = computed(() =>
@@ -259,7 +268,8 @@ export class InvoicePaymentActionComponent {
    */
   private schedulePolling(): void {
     const state = this.action()?.state;
-    const pending = state === 'reconciling' || state === 'awaiting_confirmation';
+    const pending = (state === 'reconciling' && this.action()?.reason_code !== 'payment-review')
+      || state === 'awaiting_confirmation';
     if (!pending) {
       this.stopPolling?.();
       this.stopPolling = null;

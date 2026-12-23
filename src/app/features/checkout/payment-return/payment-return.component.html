@@ -98,38 +98,39 @@
         }
         <a class="btn ghost" routerLink="/shop">{{ 'cart.continueShopping' | translate }}</a>
       </div>
-    } @else if (paymentFailed()) {
-      <span class="stamp accent">{{
-        (paymentExpired()
-          ? 'checkout.paymentReturn.expiredTitle'
-          : 'checkout.paymentReturn.failedTitle'
-        ) | translate
-      }}</span>
-      <p class="body" role="alert">
-        {{
+    } @else if (s.payment_status === 'review') {
+      <p class="body" role="status">{{ 'checkoutRecovery.review' | translate }}</p>
+      <div class="ctas">
+        <button type="button" class="btn" (click)="fetch()" [disabled]="refreshing()">
+          {{ 'checkout.paymentReturn.refresh' | translate }}
+        </button>
+      </div>
+    } @else if (paymentFailed() || s.can_retry) {
+      @if (paymentFailed()) {
+        <span class="stamp accent">{{
           (paymentExpired()
-            ? 'checkout.paymentReturn.expiredBody'
-            : 'checkout.paymentReturn.failedBody'
+            ? 'checkout.paymentReturn.expiredTitle'
+            : 'checkout.paymentReturn.failedTitle'
           ) | translate
-        }}
-      </p>
+        }}</span>
+        <p class="body" role="alert">
+          {{
+            (paymentExpired()
+              ? 'checkout.paymentReturn.expiredBody'
+              : 'checkout.paymentReturn.failedBody'
+            ) | translate
+          }}
+        </p>
+      } @else {
+        <span class="stamp accent">{{ 'checkout.toPay' | translate }}</span>
+      }
       @if (s.can_retry) {
         @if (session.isAuthenticated()) {
-          <app-invoice-payment-action [invoiceId]="s.invoice_id" />
+          <app-invoice-payment-action [invoiceId]="s.invoice_id" [retry]="true" />
         } @else {
           <div class="ctas">
-            <button type="button" class="btn" (click)="resumeGuest()" [disabled]="guestResuming()">
-              {{
-                (guestResuming()
-                  ? 'checkout.paymentReturn.retrying'
-                  : 'checkout.paymentReturn.retryPayment'
-                ) | translate
-              }}
-            </button>
+            <app-guest-payment-retry [purchase]="s" (refresh)="fetch()" />
           </div>
-          @if (guestResumeFailed()) {
-            <p class="body" role="alert">{{ 'checkout.paymentReturn.retryFailed' | translate }}</p>
-          }
         }
       }
       <div class="meta">

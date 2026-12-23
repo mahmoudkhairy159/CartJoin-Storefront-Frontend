@@ -13,6 +13,7 @@
         </ol>
       }
       <h1 class="display">{{ 'checkout.title' | translate }}</h1>
+      <app-checkout-recovery (review)="reviewBasket()" />
       @if (store.purchasesPaused()) {
         <div class="purchase-notice">
           <p role="status">{{ 'purchaseAvailability.paused' | translate }}</p>
@@ -23,12 +24,14 @@
       } @else {
         <p class="muted lede">{{ 'checkout.lede' | translate }}</p>
       }
-      @if (store.guestRecoveryRequired()) {
+      @if (store.submitting()) {
+        <p role="status">{{ 'checkout.placing' | translate }}</p>
+      } @else if (store.guestRecoveryRequired()) {
         <div class="purchase-notice">
           <p role="alert">{{ 'purchaseAvailability.guestRecovery' | translate }}</p>
           <a class="btn" routerLink="/track">{{ 'guestTracking.title' | translate }}</a>
         </div>
-      } @else if (store.canRetry() && !store.submitting()) {
+      } @else if (store.canRetry()) {
         <div class="purchase-notice">
           <p>{{ 'purchaseAvailability.retryDetails' | translate }}</p>
           @if (store.submitError(); as error) {
@@ -45,7 +48,7 @@
         <p class="guest-notice">{{ 'guest.checkoutNotice' | translate }} <a class="link" routerLink="/auth/sign-in">{{ 'guest.signInPhone' | translate }}</a></p>
       }
 
-      <div [hidden]="store.purchasesPaused()">
+      <div [hidden]="store.purchasesPaused() || guestDisabled() || !cart.items().length || store.canRetry()">
       <!-- 1 · Shipping address -->
       <section [class]="'co-sec ' + stateOf(1)" id="co1">
         <h2>
@@ -103,17 +106,17 @@
               </fieldset>
             }
 
-            @if (session.isAuthenticated()) {
-            <button
-              type="button"
-              class="btn quiet sm details-toggle"
-              (click)="toggleNewAddress()"
-              [attr.aria-expanded]="showNewAddress()"
-            >
-              {{
-                (showNewAddress() ? 'checkout.useSavedAddress' : 'checkout.addAddress') | translate
-              }}
-            </button>
+            @if (session.isAuthenticated() && store.addresses().length) {
+              <button
+                type="button"
+                class="btn quiet sm details-toggle"
+                (click)="toggleNewAddress()"
+                [attr.aria-expanded]="showNewAddress()"
+              >
+                {{
+                  (showNewAddress() ? 'checkout.useSavedAddress' : 'checkout.addAddress') | translate
+                }}
+              </button>
             }
             @if (showNewAddress()) {
               <div class="new-address">
@@ -159,7 +162,7 @@
               type="button"
               class="btn block next-btn"
               (click)="deliverHere()"
-              [disabled]="savingAddress()"
+              [disabled]="savingAddress() || (store.addressesLoading() && !store.addresses().length)"
             >
               {{ 'checkout.deliverHere' | translate }}
               <app-icon name="arrow-right" class="arrow icon-directional" />

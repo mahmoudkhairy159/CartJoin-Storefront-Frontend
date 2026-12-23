@@ -1,0 +1,101 @@
+@let data = snapshot();
+@let signedIn = store.owner().signedIn;
+<section aria-labelledby="recover-title" [attr.aria-busy]="busy()">
+  <div class="heading">
+    <h2 id="recover-title">{{ 'checkoutRecovery.find' | translate }}</h2>
+    <button class="btn sm quiet" type="button" [disabled]="busy()" (click)="reload()">
+      {{ 'purchaseAvailability.checkAgain' | translate }}
+    </button>
+  </div>
+  @if (failed()) {
+    <p role="alert">{{ 'checkoutRecovery.unavailable' | translate }}</p>
+  } @else if (busy()) {
+    <div class="skel" aria-hidden="true"></div>
+  } @else if (data && !data.checkouts.length) {
+    <p class="muted">{{ 'checkoutRecovery.none' | translate }}</p>
+  }
+  @if (data && data.checkouts.length) {
+    <p class="muted">{{ 'checkoutRecovery.explain' | translate }}</p>
+    <ul>
+      @for (candidate of data.checkouts; track candidate.checkout_id) {
+        <li>
+          <div class="details">
+            @if (candidate.invoice_id) {
+              <strong
+                ><bdi>{{ candidate.invoice_number || '#' + candidate.invoice_id }}</bdi></strong
+              >
+            } @else {
+              <strong>{{ 'checkoutRecovery.' + candidate.status | translate }}</strong>
+            }
+            <span>{{ candidate.created_at | date: 'medium' }}</span>
+            @if (candidate.grand_total) {
+              <span>{{ candidate.grand_total | money: candidate.currency }}</span>
+            }
+            @if (store.isInterrupted(candidate)) {
+              <span class="badge">{{ 'checkoutRecovery.interrupted' | translate }}</span>
+            }
+          </div>
+          @if (candidate.payment_status === 'review') {
+            <p role="status">{{ 'checkoutRecovery.review' | translate }}</p>
+          }
+          <div class="actions">
+            @if (candidate.invoice_id; as id) {
+              <a
+                class="btn sm"
+                [routerLink]="[signedIn ? '/account/invoices' : '/checkout/confirm', id]"
+              >
+                {{ 'checkoutRecovery.view' | translate }}
+              </a>
+              <a
+                class="btn sm ghost"
+                routerLink="/checkout/payment-return"
+                [queryParams]="{ invoice: id }"
+              >
+                {{ 'checkoutRecovery.check' | translate }}
+              </a>
+              @if (candidate.can_retry && candidate.payment_status !== 'review') {
+                @if (signedIn) {
+                  <app-invoice-payment-action [invoiceId]="id" [retry]="true" />
+                } @else {
+                  <app-guest-payment-retry [purchase]="candidate" (refresh)="reload()" />
+                }
+              }
+              <app-buy-again
+                [checkoutId]="candidate.checkout_id"
+                [snapshot]="data"
+                (refilled)="review.emit()"
+              />
+            } @else if (
+              candidate.purchase_cycle === data.purchase_cycle && candidate.status !== 'superseded'
+            ) {
+              <button
+                class="btn sm"
+                type="button"
+                (click)="resume(candidate)"
+                [disabled]="busy() || store.submitting() || store.purchasesPaused()"
+              >
+                {{
+                  (candidate.status === 'expired'
+                    ? 'checkoutRecovery.restart'
+                    : 'checkoutRecovery.resume'
+                  ) | translate
+                }}
+              </button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+    @if (cart.items().length) {
+      <p class="muted">{{ 'checkoutRecovery.emptyOnly' | translate }}</p>
+    }
+  }
+  @if (!signedIn) {
+    <p>
+      <a class="link" routerLink="/track">{{ 'guestTracking.title' | translate }}</a>
+      {{ 'checkoutRecovery.support' | translate }}
+    </p>
+  } @else {
+    <a class="link" routerLink="/account/orders">{{ 'checkout.trackOrders' | translate }}</a>
+  }
+</section>

@@ -94,4 +94,13 @@ describe('Customer session renewal', () => {
     expect(storage.read()).toBeNull();
     expect(session.credential()).toBeNull();
   });
+
+  it('clears the in-memory buyer and invalidates requests when another tab signs out', () => {
+    session.setCredential(credential());
+    const original = session.generation();
+    storage.clear();
+    window.dispatchEvent(new StorageEvent('storage', { key: 'noor.storefront.session' }));
+    expect(session.isAuthenticated()).toBe(false);
+    expect(session.generation()).toBeGreaterThan(original);
+  });
 });

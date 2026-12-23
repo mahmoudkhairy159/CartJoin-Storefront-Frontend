@@ -1,8 +1,10 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DOCUMENT, Injectable, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { fromEvent } from 'rxjs';
 
 import { Customer } from '@domain/models/customer.model';
 import { SessionCredential } from './auth.models';
-import { TokenStorage } from './token.storage';
+import { SESSION_KEY, TokenStorage } from './token.storage';
 
 /**
  * Signed-in state. `token` feeds the auth interceptor; `customer` is what the
@@ -31,11 +33,37 @@ export class SessionStore {
     );
   });
 
+  constructor() {
+    const browser = inject(DOCUMENT).defaultView;
+    if (!browser) return;
+    fromEvent<StorageEvent>(browser, 'storage')
+      .pipe(takeUntilDestroyed())
+      .subscribe((event) => {
+        if (event.key && event.key !== SESSION_KEY) return;
+        const previous = this.credential();
+        if (!previous) return;
+        const latest = this.storage.read();
+        if (
+          previous.token === latest?.token ||
+          (previous.sessionId && previous.sessionId === latest?.sessionId)
+        ) {
+          this.credentialSignal.set(latest);
+          return;
+        }
+        // Another tab signed out or changed buyers. Never adopt a different
+        // account or delete its session while a confirmation is in flight.
+        this.credentialSignal.set(null);
+        this.customerSignal.set(null);
+        this.generationSignal.update((value) => value + 1);
+      });
+  }
+
   setCredential(credential: SessionCredential): void {
     const previous = this.credentialSignal();
-    const sameSession = previous?.sessionId && credential.sessionId
-      ? previous.sessionId === credential.sessionId
-      : previous?.token === credential.token;
+    const sameSession =
+      previous?.sessionId && credential.sessionId
+        ? previous.sessionId === credential.sessionId
+        : previous?.token === credential.token;
     if (!sameSession) {
       this.customerSignal.set(null);
       this.generationSignal.update((value) => value + 1);

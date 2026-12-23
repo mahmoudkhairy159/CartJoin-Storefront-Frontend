@@ -61,7 +61,12 @@ export interface TenderProjection {
   external_payment_due?: string;
 }
 
-export interface Cart extends TenderProjection {
+export interface BasketVersion {
+  purchase_cycle: string;
+  basket_version: number;
+}
+
+export interface Cart extends TenderProjection, Partial<BasketVersion> {
   id?: number;
   items: CartItem[];
   items_count: number;
@@ -115,7 +120,8 @@ export interface ShippingMethod {
   vendor?: VendorSummary | null;
 }
 
-export interface CheckoutQuote extends TenderProjection {
+export interface CheckoutQuote extends TenderProjection, Partial<BasketVersion> {
+  tender_revision?: string;
   subtotal: string;
   discount_total: string;
   coupon_discount: string;
@@ -146,12 +152,34 @@ export interface PaymentMethod {
   hosted_methods?: string[];
 }
 
-export interface CheckoutPayload {
+export interface CheckoutSummary extends BasketVersion {
+  checkout_id: string;
+  status: 'open' | 'expired' | 'confirmed' | 'superseded';
+  created_at: string;
+  expires_at: string | null;
+  invoice_id: number | null;
+  invoice_number: string | null;
+  order_ids: number[];
+  grand_total: string | null;
+  currency: string | null;
+  payment_status: string | null;
+  can_retry: boolean;
+}
+
+export interface CheckoutRecovery {
+  checkouts: CheckoutSummary[];
+  purchase_cycle: string | null;
+  basket_version: number | null;
+}
+
+export interface CheckoutPayload extends BasketVersion {
+  checkout_id: string;
+  tender_revision: string;
   wallet_hold_public_id?: string | null;
   email?: string;
   shipping_method_id: number;
   quoted_shipping_cost?: string;
-  quote_revision?: string;
+  quote_revision: string;
   quoted_external_payment_due?: string;
   payment_method?: PaymentProvider | 'paymob_apple_pay';
   shipping_address: CheckoutAddress;
@@ -174,6 +202,7 @@ export interface CheckoutResult {
 /* ---------- Invoices / orders (`GET invoices`) ---------- */
 export interface Invoice {
   id: number;
+  checkout_id?: string | null;
   /** Null while the invoice is DRAFT — the number is minted at issue time. */
   invoice_number: string | null;
   status: InvoiceStatus;
@@ -221,7 +250,7 @@ export interface InvoicePaymentStatus {
   invoice_id: number;
   invoice_status: InvoiceStatus | string;
   invoice_number: string | null;
-  payment_status: PaymentStatus | string;
+  payment_status: PaymentStatus | string | null;
   amount_due: string;
   currency_code: string;
   can_retry: boolean;

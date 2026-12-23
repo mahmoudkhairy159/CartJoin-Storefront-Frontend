@@ -37,6 +37,9 @@ export class GuestShoppingAccess {
       return of({ path, headers: existing });
     }
     const credential = this.storage.readGuest();
+    if (!credential && (path.startsWith('invoices/') || path.startsWith('guest/claim'))) {
+      return throwError(() => new HttpErrorResponse({ status: 404 }));
+    }
     const access = credential ? of(credential) : this.start();
     return access.pipe(map((guest) => ({ path: path.startsWith('guest/') ? path : `guest/${path}`, headers: existing.set('X-Guest-Token', guest.token) })));
   }
@@ -60,9 +63,8 @@ export class GuestShoppingAccess {
     ) {
       return false;
     }
-    if (this.storage.readGuest()?.token === token) {
-      this.storage.clearGuest();
-    }
+    if (this.storage.readGuest()?.token !== token) return false;
+    this.storage.clearGuest();
     return true;
   }
 
@@ -80,9 +82,19 @@ export class GuestShoppingAccess {
 
   private start(): Observable<GuestCredential> {
     if (!this.pending) {
+      const revision = this.storage.guestRevision();
+      const generation = this.session.generation();
       this.pending = this.http.post<{data: GuestCredential}>(`${environment.apiBaseUrl}/guest/session`, {}).pipe(
         map((response) => response.data),
-        tap((credential) => this.storage.writeGuest(credential)),
+        tap((credential) => {
+          // Another tab may have obtained proof before this response arrived.
+          // Never transfer a queued mutation to a different session.
+          if (revision !== this.storage.guestRevision() || this.storage.readGuest() ||
+              generation !== this.session.generation() || this.session.isAuthenticated()) {
+            throw new HttpErrorResponse({ status: 409 });
+          }
+          this.storage.writeGuest(credential);
+        }),
         finalize(() => { this.pending = undefined; }),
         shareReplay({ bufferSize: 1, refCount: false }),
       );

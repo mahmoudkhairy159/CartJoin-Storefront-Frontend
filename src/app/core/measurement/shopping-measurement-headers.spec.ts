@@ -65,6 +65,11 @@ describe('Measurement never becomes commerce authorization or a global header', 
   it('preserves checkout idempotency and the original guest proof without changing its body', () => {
     const { http, checkout } = setup();
     const payload: CheckoutPayload = {
+      checkout_id: crypto.randomUUID(),
+      purchase_cycle: crypto.randomUUID(),
+      basket_version: 1,
+      quote_revision: 'a'.repeat(64),
+      tender_revision: 'b'.repeat(64),
       shipping_method_id: 1,
       payment_method: 'cod',
       shipping_address: {

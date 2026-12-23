@@ -6,6 +6,7 @@ import { Observable, defer, filter, finalize, shareReplay, tap, throwError } fro
 import { PreferencesStore } from '@core/preferences/preferences.store';
 import { CartApi } from '@core/api/cart.api';
 import { SessionStore } from '@core/auth/session.store';
+import { TokenStorage } from '@core/auth/token.storage';
 import { ToastService } from '@core/notifications/toast.service';
 import { PURCHASE_PAUSED_MESSAGE, PurchaseAvailabilityStore } from './purchase-availability.store';
 import { Cart, CartItem } from '@domain/models/commerce.model';
@@ -22,8 +23,14 @@ export class CartStore {
   private readonly preferences = inject(PreferencesStore);
   private readonly api = inject(CartApi);
   private readonly session = inject(SessionStore);
+  private readonly tokens = inject(TokenStorage);
+  private reloadId = 0;
   private readonly toast = inject(ToastService);
   private readonly purchaseAvailability = inject(PurchaseAvailabilityStore);
+  private readonly owner = computed(() => ({
+    scope: this.purchaseAvailability.scope(),
+    guestRevision: this.session.isAuthenticated() ? null : this.tokens.guestRevision(),
+  }));
   private readonly cartSignal = signal<Cart | null>(null);
   private readonly loadingSignal = signal(false);
   private readonly bumpSignal = signal(0);
@@ -48,8 +55,11 @@ export class CartStore {
 
   constructor() {
     if (isCmsEditorPreview(inject(DOCUMENT).location.pathname)) return;
+    let previousOwner = this.owner();
     effect((onCleanup) => {
-      this.session.isAuthenticated();
+      const owner = this.owner();
+      if (previousOwner !== owner) this.cartSignal.set(null);
+      previousOwner = owner;
       this.preferences.language();
       this.preferences.currencyId();
       const request = this.reload().subscribe({ error: () => undefined });
@@ -63,16 +73,23 @@ export class CartStore {
 
   reload(): Observable<Cart | undefined> {
     return defer(() => {
-      const scope = this.purchaseAvailability.scope();
+      const request = ++this.reloadId;
+      const owner = this.owner();
       const currency = this.preferences.currencyId();
       const language = this.preferences.language();
       this.loadingSignal.set(true);
       return this.api.get().pipe(
-        filter(() => scope === this.purchaseAvailability.scope()
-          && currency === this.preferences.currencyId()
-          && language === this.preferences.language()),
+        filter(
+          () =>
+            request === this.reloadId &&
+            owner === this.owner() &&
+            currency === this.preferences.currencyId() &&
+            language === this.preferences.language(),
+        ),
         tap((cart) => this.cartSignal.set(cart ?? null)),
-        finalize(() => this.loadingSignal.set(false)),
+        finalize(() => {
+          if (request === this.reloadId) this.loadingSignal.set(false);
+        }),
       );
     });
   }
@@ -98,12 +115,15 @@ export class CartStore {
         this.toast.show(PURCHASE_PAUSED_MESSAGE, { tone: 'danger' });
         return throwError(() => new Error(PURCHASE_PAUSED_MESSAGE));
       }
-      const scope = this.purchaseAvailability.scope();
+      const owner = this.owner();
       return request().pipe(
-        filter(() => scope === this.purchaseAvailability.scope()),
+        filter(() => this.acceptMutation(owner)),
         tap({
           error: (error: unknown) => {
-            if (this.purchaseAvailability.recordDenial(error, scope)) {
+            if (
+              owner === this.owner() &&
+              this.purchaseAvailability.recordDenial(error, owner.scope)
+            ) {
               this.toast.show(PURCHASE_PAUSED_MESSAGE, { tone: 'danger' });
             }
           },
@@ -115,21 +135,26 @@ export class CartStore {
   /** Optimistic remove with a 5s undo (re-adds the same variant + quantity). */
   remove(item: CartItem): void {
     const previous = this.cartSignal();
-    const scope = this.purchaseAvailability.scope();
+    const owner = this.owner();
     const language = this.preferences.language();
-    this.cartSignal.set(
-      previous ? { ...previous, items: previous.items.filter((line) => line.id !== item.id) } : null,
-    );
+    const optimistic = previous
+      ? { ...previous, items: previous.items.filter((line) => line.id !== item.id) }
+      : null;
+    this.cartSignal.set(optimistic);
     this.syncMutation(this.api.removeItem(item.id)).subscribe({
       next: () => {
         const undo = this.purchasesPaused()
           ? undefined
-          : () => this.add(item.variant.id, item.quantity).subscribe({ error: () => undefined });
+          : () => {
+              if (owner === this.owner()) {
+                this.add(item.variant.id, item.quantity).subscribe({ error: () => undefined });
+              }
+            };
         this.toast.show('cart.removed', { undo });
       },
       error: () => {
-        if (scope !== this.purchaseAvailability.scope()) return;
-        if (language === this.preferences.language()) {
+        if (owner !== this.owner()) return;
+        if (language === this.preferences.language() && this.cartSignal() === optimistic) {
           this.cartSignal.set(previous);
         } else {
           this.refresh();
@@ -142,17 +167,54 @@ export class CartStore {
     return this.syncMutation(mutation);
   }
 
-  private syncMutation(mutation: Observable<Cart | undefined>, clearOnEmpty = false): Observable<Cart | undefined> {
+  private acceptMutation(owner: ReturnType<typeof this.owner>): boolean {
+    if (owner === this.owner()) return true;
+    // A renewed guest token may still have added the item. Read its cart
+    // afresh instead of showing a response from an earlier guest session.
+    if (owner.scope === this.owner().scope) this.refresh();
+    return false;
+  }
+
+  private acceptBasket(initial: Cart | null, incoming?: Cart): boolean {
+    const current = this.cartSignal();
+    // Requests can commit in a different order from both their start time
+    // and their arrival in this tab. Only compare versions within a cycle.
+    if (
+      current?.purchase_cycle &&
+      current.purchase_cycle === incoming?.purchase_cycle &&
+      current.basket_version != null &&
+      incoming.basket_version != null
+    ) {
+      return incoming.basket_version >= current.basket_version;
+    }
+    if (current === initial) return true;
+    // A different cycle may already have been consumed and refilled.
+    // Resolve the ordering on the server before updating the displayed cart.
+    this.refresh();
+    return false;
+  }
+
+  private syncMutation(
+    mutation: Observable<Cart | undefined>,
+    clearOnEmpty = false,
+  ): Observable<Cart | undefined> {
     return defer(() => {
-      const scope = this.purchaseAvailability.scope();
+      const owner = this.owner();
+      const initial = this.cartSignal();
       const currency = this.preferences.currencyId();
       const language = this.preferences.language();
       return mutation.pipe(
-        filter(() => scope === this.purchaseAvailability.scope()),
+        filter((cart) => this.acceptMutation(owner) && this.acceptBasket(initial, cart)),
         tap((cart) => {
-          if (language !== this.preferences.language() || currency !== this.preferences.currencyId()) {
+          if (
+            language !== this.preferences.language() ||
+            currency !== this.preferences.currencyId()
+          ) {
             this.refresh();
           } else if (cart || clearOnEmpty) {
+            // A GET sent before this mutation cannot describe the new basket.
+            ++this.reloadId;
+            this.loadingSignal.set(false);
             this.cartSignal.set(cart ?? null);
           }
         }),

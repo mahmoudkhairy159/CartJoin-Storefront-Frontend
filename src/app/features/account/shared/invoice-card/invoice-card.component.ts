@@ -17,6 +17,7 @@ import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { AccountStore } from '../../account.store';
 import { downloadBlob } from '../../../commerce-common/download';
 import { IconComponent } from '@shared/icons';
+import { BuyAgainComponent } from '../../../checkout/buy-again.component';
 
 const TRACK_STEPS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered'] as const;
 
@@ -27,7 +28,7 @@ const TRACK_STEPS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered
  */
 @Component({
   selector: 'app-invoice-card',
-  imports: [RouterLink, DatePipe, TranslatePipe, MoneyPipe, PhotoComponent, StatusBadgeComponent, IconComponent],
+  imports: [RouterLink, DatePipe, TranslatePipe, MoneyPipe, PhotoComponent, StatusBadgeComponent, IconComponent, BuyAgainComponent],
   templateUrl: './invoice-card.component.html',
   styleUrl: './invoice-card.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

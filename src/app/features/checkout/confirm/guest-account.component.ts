@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
 import { GuestShoppingAccess } from '@core/api/guest-shopping-access.service';
+import { TokenStorage } from '@core/auth/token.storage';
 import { ShoppingMeasurementStore } from '@core/measurement/shopping-measurement.store';
 import { GuestAccountApi } from './guest-account.api';
 
@@ -86,10 +87,13 @@ export class GuestAccountComponent {
   private readonly api = inject(GuestAccountApi);
   private readonly measurement = inject(ShoppingMeasurementStore);
   private readonly access = inject(GuestShoppingAccess);
+  private readonly proof = inject(TokenStorage);
+  private readonly initialProof = this.proof.guestRevision();
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly invoiceId = input.required<number>();
+  readonly claimed = output<boolean>();
   readonly busy = signal(false);
   readonly sent = signal(false);
   readonly done = signal(false);
@@ -107,7 +111,7 @@ export class GuestAccountComponent {
   });
 
   requestCode(): void {
-    if (this.busy()) return;
+    if (this.busy() || this.proof.guestRevision() !== this.initialProof) return;
     this.busy.set(true);
     this.error.set('');
     this.api.requestCode(this.invoiceId())
@@ -122,7 +126,7 @@ export class GuestAccountComponent {
   }
 
   claim(): void {
-    if (this.form.invalid || this.busy()) return;
+    if (this.form.invalid || this.busy() || this.proof.guestRevision() !== this.initialProof) return;
     const { code, password } = this.form.getRawValue();
     this.busy.set(true);
     this.error.set('');
@@ -130,6 +134,7 @@ export class GuestAccountComponent {
       .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.busy.set(false)))
       .subscribe({
         next: (result) => {
+          if (this.proof.guestRevision() !== this.initialProof) return;
           if (result?.claimed !== true) {
             this.error.set(this.translate.instant('guest.claimFailed'));
             return;
@@ -140,6 +145,7 @@ export class GuestAccountComponent {
             this.measurement.completeClaim();
             this.access.clear();
           }
+          this.claimed.emit(this.guestAccessRetained());
         },
         error: (error) => this.error.set(
           Object.values(error.error?.errors || {}).flat().join(' ')

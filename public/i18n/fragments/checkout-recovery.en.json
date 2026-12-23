@@ -1,0 +1,23 @@
+{
+  "checkout": {
+    "reviewRecovery": "Check your recent purchases before placing another order."
+  },
+  "checkoutRecovery": {
+    "find": "Find a checkout",
+    "unavailable": "We couldn’t check your purchases. Check again before placing another order.",
+    "none": "No recent checkouts are available for this session.",
+    "explain": "Choose the purchase you want to check. Buying again puts the items in your basket for review at today’s prices.",
+    "emptyOnly": "To buy again, finish or empty your current basket first.",
+    "view": "View order",
+    "check": "Check payment",
+    "resume": "Resume checkout",
+    "restart": "Review a fresh quote",
+    "expired": "Checkout expired",
+    "open": "Checkout in progress",
+    "superseded": "Basket changed",
+    "confirmed": "Order placed",
+    "interrupted": "Interrupted checkout",
+    "review": "Payment is under review. Please wait for confirmation before paying again.",
+    "support": "If you no longer have the order number or access to the original phone, contact the store for help."
+  }
+}

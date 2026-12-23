@@ -46,15 +46,11 @@ export class CheckoutConfirmComponent {
   private readonly checkout = inject(CheckoutStore);
 
   private readonly invoiceId = this.route.snapshot.paramMap.get('invoiceId');
-  private readonly initial = this.checkout.lastResult();
-  private readonly matchingPlacement = this.invoiceId === 'latest' || String(this.initial?.invoice.id) === this.invoiceId
-    ? this.initial : null;
-
-  private readonly initialGeneration = this.session.generation();
+  readonly claimed = signal(false);
+  readonly retained = signal(false);
   readonly invoice = linkedSignal({
-    source: this.session.generation,
-    computation: (generation): Invoice | null => generation === this.initialGeneration
-      ? this.matchingPlacement?.invoice ?? null : null,
+    source: this.checkout.owner,
+    computation: (): Invoice | null => null,
   });
   readonly invoiceClosed = computed(() => this.invoice()?.status === InvoiceStatus.Cancelled);
   readonly invoicePaid = computed(() => {
@@ -87,21 +83,19 @@ export class CheckoutConfirmComponent {
 
   constructor() {
     const id = this.invoiceId;
-    const generation = this.session.generation();
-    if (id && id !== 'latest') {
+    const owner = this.checkout.owner();
+    if (id && /^[1-9]\d*$/.test(id) && (owner.signedIn || owner.guestToken)) {
       this.orders
         .invoice(id)
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: (invoice) => {
-            if (generation !== this.session.generation()) return;
-            if (invoice) {
+            if (owner === this.checkout.owner() && String(invoice?.id) === id && invoice) {
               this.invoice.set(invoice);
             }
             this.loading.set(false);
           },
           error: () => {
-            if (generation !== this.session.generation()) this.invoice.set(null);
             this.loading.set(false);
           },
         });
@@ -110,14 +104,21 @@ export class CheckoutConfirmComponent {
     }
   }
 
+  afterClaim(retained: boolean): void {
+    this.invoice.set(null);
+    this.claimed.set(true);
+    this.retained.set(retained);
+    this.checkout.reset();
+  }
+
   paymentSimulated(payment: Payment): void {
     this.paymentOutcome.set(payment.status === 'paid' ? 'testPayment.succeeded' : 'testPayment.failed');
     const invoice = this.invoice();
     if (!invoice) return;
-    const generation = this.session.generation();
+    const owner = this.checkout.owner();
     this.orders.invoice(invoice.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (updated) => {
-        if (updated && generation === this.session.generation()) this.invoice.set(updated);
+        if (updated?.id === invoice.id && owner === this.checkout.owner()) this.invoice.set(updated);
       },
       error: () => undefined,
     });
@@ -129,7 +130,7 @@ export class CheckoutConfirmComponent {
     if (!invoice || this.downloading()) {
       return;
     }
-    const generation = this.session.generation();
+    const owner = this.checkout.owner();
     this.downloading.set(true);
     this.orders
       .invoicePdf(invoice.id)
@@ -137,7 +138,7 @@ export class CheckoutConfirmComponent {
       .subscribe({
         next: (blob) => {
           this.downloading.set(false);
-          if (generation !== this.session.generation()) return;
+          if (owner !== this.checkout.owner()) return;
           if (blob) {
             downloadBlob(blob, `${invoice.invoice_number}.pdf`);
           } else {

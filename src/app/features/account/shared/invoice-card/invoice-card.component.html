@@ -27,6 +27,9 @@
     </header>
   }
 
+  @if (inv.checkout_id; as checkoutId) {
+    <app-buy-again [checkoutId]="checkoutId" />
+  }
   @for (order of orders(); track order.id) {
     <div class="ord">
       <div>
@@ -107,9 +110,11 @@
           <a class="btn sm ghost" routerLink="/account/reviews">{{
             'account.writeReview' | translate
           }}</a>
-          <button type="button" class="btn sm" [disabled]="repeating() || purchasesPaused()" (click)="buyAgain(order)">
-            {{ (purchasesPaused() ? 'purchaseAvailability.short' : 'account.buyAgain') | translate }}
-          </button>
+          @if (!inv.checkout_id) {
+            <button type="button" class="btn sm" [disabled]="repeating() || purchasesPaused()" (click)="buyAgain(order)">
+              {{ (purchasesPaused() ? 'purchaseAvailability.short' : 'account.buyAgain') | translate }}
+            </button>
+          }
         }
       </div>
     </div>

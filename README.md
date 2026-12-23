@@ -37,6 +37,25 @@ Cart item changes reload the server cart so header counts and totals stay in syn
 
 Guests can browse the catalog and keep a basket. When the store enables guest checkout, submitting an order requires a valid guest basket token. Signed-in customers can also access account features such as saved orders and wishlists.
 
+### Recovering a checkout
+
+Open **Find a checkout** from an empty basket or visit `/checkout`. The page reads recent purchases with the current store and buyer credentials. It never sends an order on page load. Choose **View order** for the receipt, **Check payment** for the latest status, or **Retry payment** when the server permits it. A payment under review must be reconciled before another attempt. **Resume checkout** reopens the current basket for review. Expired sessions require a fresh quote. **Buy again** refills an empty basket for a new purchase at current prices. Review the amount, accept the terms and place the new order explicitly.
+
+For guests, the original shopping token lasts up to seven days. If it expires, is replaced or gets revoked, use `/track` with the vendor order number and original phone. A one-time verification code grants access to that order’s tracking summary only. Contact the store if verification is unavailable. Account claims still require a valid guest token and a separate code.
+
+Deployment requires the Laravel checkout-session migrations and routes first. Both customer and `guest/` paths use the same operations under `/api/user/v1`. Guest requests carry the original `X-Guest-Token`, while account requests use the authenticated session.
+
+| Request | Behavior |
+| --- | --- |
+| `GET checkout/recover`, `GET checkout/{id}` | Read authorized candidates or one selected checkout. |
+| `POST checkout/start` | Bind the reviewed `purchase_cycle` and `basket_version`. An explicit restart also sends `restart: true` and requires repricing. |
+| `POST checkout` | Confirm the returned checkout ID, reviewed basket version and cycle, quote and tender revisions, payment, wallet hold, amount and delivery details. |
+| `POST checkout/{id}/buy-again` | Refill from a confirmed purchase against the current empty basket’s cycle and version. |
+
+Start and confirmation reuse an attempt UUID in the `Idempotency-Key` header, scoped separately by operation on the server. Network failures and HTTP 409 `checkout_pending` trigger recovery and preserve the exact request in memory for an explicit retry. A definitive rejection invalidates consent and refreshes the quote. Errors containing `errors.invoice_id` open the committed invoice. A replay refreshes only the consumed basket. For up to 30 minutes, a tab’s session storage holds an opaque key, timestamp, cycle, version and optional checkout ID. They can mark an interrupted checkout in the authorized list. Reloading requires a fresh review of any unfinished purchase because addresses and payment details stay in memory. A new tab, browser restart or blocked storage can still use server recovery with valid credentials.
+
+Payment retry eligibility comes from `can_retry`, including when a payment has yet to be created. An uncertain guest retry requires a new status check. A `review` result means the provider outcome needs investigation. Check again later or contact the store before attempting another payment.
+
 The homepage and product detail fetch scheduled banners with the normal storefront requests. Open pages refresh at the next published start returned by the API and remove expired banners automatically. Banner artwork adapts to the screen size when a mobile image is available. Authored store copy shares the homepage hero with the lead eligible campaign. Without authored copy, an active hero banner supplies the headline. The other eligible banners follow before the category grid. The enabled Brand Wall shows active tenant brands to all shoppers. Empty optional sections collapse, and New Arrivals distinguishes a confirmed empty catalogue from unavailable data.
 
 ## Engineering notes
