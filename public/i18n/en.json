@@ -560,7 +560,8 @@
     "orderSummary": "Order summary",
     "oneOrderInvoice": "1 order · 1 invoice",
     "onePaymentOneOrder": "One payment for one order. You can cancel it while it’s still pending.",
-    "reviewRecovery": "Check your recent purchases before placing another order."
+    "reviewRecovery": "Check your recent purchases before placing another order.",
+    "areaOptionsUnavailable": "We couldn’t load the locations for this address."
   },
   "account": {
     "issuedOn": "Issued on",
@@ -1121,7 +1122,8 @@
     "reviewPhotoRequirements": "JPEG, PNG or WebP, up to 5 MB",
     "invalidReviewPhoto": "Choose one JPEG, PNG or WebP photo up to 5 MB.",
     "eligibilityUnavailable": "We couldn’t check which items you can return. Try again.",
-    "refundReceipt": "View refund receipt"
+    "refundReceipt": "View refund receipt",
+    "returnHistoryUnavailable": "We couldn’t load your return history."
   },
   "auth": {
     "signIn": "Sign in",

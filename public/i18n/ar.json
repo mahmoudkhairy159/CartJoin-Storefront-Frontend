@@ -560,7 +560,8 @@
     "orderSummary": "ملخص الطلب",
     "oneOrderInvoice": "طلب واحد · فاتورة واحدة",
     "onePaymentOneOrder": "دفعة واحدة لطلب واحد. تقدر تلغي الطلب طالما لسه قيد الانتظار.",
-    "reviewRecovery": "راجع مشترياتك الأخيرة قبل تقديم طلب آخر."
+    "reviewRecovery": "راجع مشترياتك الأخيرة قبل تقديم طلب آخر.",
+    "areaOptionsUnavailable": "تعذّر تحميل المناطق المتاحة لهذا العنوان."
   },
   "account": {
     "issuedOn": "صدرت في",
@@ -1121,7 +1122,8 @@
     "reviewPhotoRequirements": "JPEG أو PNG أو WebP، حتى 5 ميغابايت",
     "invalidReviewPhoto": "اختر صورة واحدة بتنسيق JPEG أو PNG أو WebP بحجم لا يتجاوز 5 ميغابايت.",
     "eligibilityUnavailable": "تعذّر التحقق من الأصناف المتاحة للإرجاع. حاول مرة أخرى.",
-    "refundReceipt": "عرض إيصال الاسترداد"
+    "refundReceipt": "عرض إيصال الاسترداد",
+    "returnHistoryUnavailable": "تعذّر تحميل سجلّ المرتجعات."
   },
   "auth": {
     "signIn": "تسجيل الدخول",

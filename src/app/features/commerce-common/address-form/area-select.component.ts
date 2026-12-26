@@ -23,13 +23,19 @@ import { PageNavComponent } from '@shared/components/page-nav/page-nav.component
         [placeholder]="'nav.search' | translate" (input)="search.set($any($event.target).value)" />
     }
     <select [id]="fieldId()" [formControl]="control()"
-      [attr.autocomplete]="autocomplete()" [attr.aria-describedby]="describedBy()"
+      [attr.autocomplete]="autocomplete()" [attr.aria-describedby]="descriptionIds()"
       [attr.aria-busy]="loading()">
       <option [ngValue]="null">{{ (loading() ? 'common.loading' : 'checkout.select') | translate }}</option>
       @for (entry of options(); track entry.id) {
         <option [ngValue]="entry.id">{{ entry.name }}</option>
       }
     </select>
+    @if (loadFailed()) {
+      <span class="inline-err" role="alert" [id]="fieldId() + '-load-error'">
+        {{ 'checkout.areaOptionsUnavailable' | translate }}
+      </span>
+      <button type="button" class="btn sm ghost" (click)="retry()">{{ 'errors.retry' | translate }}</button>
+    }
     <app-page-nav [pagination]="data()?.pagination ?? null" [busy]="loading()" (pageChange)="page.set($event)" />
   `,
   styles: `
@@ -58,6 +64,11 @@ export class AreaSelectComponent {
   readonly data = linkedSignal({ source: this.group, computation: (): Paginated<AreaEntry> | null => null });
   readonly page = linkedSignal({ source: () => [this.group(), this.term()], computation: () => 1 });
   readonly loading = signal(false);
+  readonly loadFailed = signal(false);
+  readonly descriptionIds = computed(() => this.loadFailed()
+    ? [this.describedBy(), this.fieldId() + '-load-error'].filter(Boolean).join(' ')
+    : this.describedBy());
+  private readonly revision = signal(0);
   private readonly selected = signal<AreaEntry | null>(null);
   readonly canSearch = computed(() =>
     this.level() === 'countries' || !!this.search() || (this.data()?.pagination.last_page ?? 0) > 1,
@@ -72,6 +83,8 @@ export class AreaSelectComponent {
   constructor() {
     effect((cleanup) => {
       this.group();
+      this.revision();
+      this.loadFailed.set(false);
       const level = this.level();
       const parent = this.parentId();
       const page = this.page();
@@ -83,7 +96,7 @@ export class AreaSelectComponent {
       this.loading.set(true);
       const read = this.reference.areaPage(level, parent ?? undefined, page, term).subscribe({
         next: (data) => { this.data.set(data); this.loading.set(false); },
-        error: () => this.loading.set(false),
+        error: () => { this.loadFailed.set(true); this.loading.set(false); },
       });
       cleanup(() => read.unsubscribe());
     });
@@ -106,5 +119,9 @@ export class AreaSelectComponent {
       });
       cleanup(() => read.unsubscribe());
     });
+  }
+
+  retry(): void {
+    this.revision.update((revision) => revision + 1);
   }
 }

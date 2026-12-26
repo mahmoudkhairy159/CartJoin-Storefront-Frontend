@@ -5,6 +5,7 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   untracked,
 } from '@angular/core';
@@ -14,7 +15,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { EMPTY, Subscription, catchError, finalize, map, switchMap } from 'rxjs';
 
-import { Pagination } from '@core/models/paginated.model';
+import { offsetPageParams } from '@cartjoin/dashboard-core/pagination';
+import { Paginated, Pagination } from '@core/models/paginated.model';
 import { OrdersApi } from '@core/api/orders.api';
 import { PreferencesStore } from '@core/preferences/preferences.store';
 import { ToastService } from '@core/notifications/toast.service';
@@ -34,6 +36,7 @@ import {
   StatusBadgeComponent,
 } from '@shared/components';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
+import { PageNavComponent } from '@shared/components/page-nav/page-nav.component';
 import { AccountStore } from '../../account.store';
 import { IconComponent } from '@shared/icons';
 
@@ -68,6 +71,7 @@ interface RefundOption {
     EmptyStateComponent,
     StatusBadgeComponent,
     IconComponent,
+    PageNavComponent,
   ],
   templateUrl: './returns.component.html',
   styleUrl: './returns.component.scss',
@@ -152,17 +156,37 @@ export class ReturnsComponent {
   private previewRequest = 0;
 
   /* ---------- history ---------- */
-  readonly history = signal<OrderReturn[]>([]);
-  readonly historyLoading = signal(true);
-  private historyRequest?: Subscription;
+  readonly history = linkedSignal({ source: this.store.scope, computation: (): Paginated<OrderReturn> | null => null });
+  readonly historyPage = linkedSignal({ source: this.store.scope, computation: () => 1 });
+  readonly historyLoading = linkedSignal({ source: this.store.scope, computation: (scope) => scope !== null });
+  readonly historyFailed = linkedSignal({ source: this.store.scope, computation: () => false });
+  private readonly historyRevision = signal(0);
 
   constructor() {
     effect(() => {
       this.preferences.language();
       untracked(() => {
         this.loadCandidates(this.candidatesPage()?.current_page);
-        this.loadHistory();
       });
+    });
+    effect((cleanup) => {
+      if (this.store.scope() === null) return;
+      this.preferences.language();
+      this.historyRevision();
+      const params = offsetPageParams(this.historyPage(), 20);
+      this.historyLoading.set(true);
+      this.historyFailed.set(false);
+      const read = this.store.request(this.orders.returns(params)).subscribe({
+        next: (page) => {
+          this.history.set(page);
+          this.historyLoading.set(false);
+        },
+        error: () => {
+          this.historyFailed.set(true);
+          this.historyLoading.set(false);
+        },
+      });
+      cleanup(() => read.unsubscribe());
     });
     this.route.queryParamMap.pipe(
       map((params) => params.get('order')),
@@ -317,7 +341,8 @@ export class ReturnsComponent {
       .subscribe({
         next: (created) => {
           this.toast.show('account.returnCreated', { tone: 'success' });
-          this.loadHistory();
+          this.historyPage.set(1);
+          this.retryHistory();
           this.step.set(1);
           if (created) {
             void this.router.navigate(['/account/returns', created.id]);
@@ -385,15 +410,7 @@ export class ReturnsComponent {
       });
   }
 
-  private loadHistory(): void {
-    this.historyRequest?.unsubscribe();
-    this.historyLoading.set(true);
-    this.historyRequest = this.orders
-      .returns({ per_page: 20 })
-      .pipe(
-        finalize(() => this.historyLoading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({ next: (page) => this.history.set(page.items), error: () => undefined });
+  retryHistory(): void {
+    this.historyRevision.update((revision) => revision + 1);
   }
 }

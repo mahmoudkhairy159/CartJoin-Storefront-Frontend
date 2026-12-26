@@ -123,6 +123,7 @@
     "emptyBody": "Your cart is saved for this store and expires after a period of inactivity."
   },
   "checkout": {
+    "areaOptionsUnavailable": "We couldn’t load the locations for this address.",
     "completeAddressArea": "Choose a country, state and city for delivery. If a saved address is incomplete, add a new address.",
     "proofDeadline": "Upload your transfer proof by {{deadline}}.",
     "revisedPayable": "Previous total {{previous}}. Updated total {{current}}.",
@@ -241,6 +242,7 @@
     "continueToGateway": "Continue to payment"
   },
   "account": {
+    "returnHistoryUnavailable": "We couldn’t load your return history.",
     "issuedOn": "Issued on",
     "cancelledOn": "cancelled",
     "cancelReason": "Cancellation reason: {{reason}}",

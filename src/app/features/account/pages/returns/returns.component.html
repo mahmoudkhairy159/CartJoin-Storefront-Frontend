@@ -250,7 +250,12 @@
 <h2 class="display">{{ 'account.history' | translate }}</h2>
 @if (historyLoading()) {
   <app-skeleton kind="line" [count]="3" />
-} @else if (!history().length) {
+} @else if (historyFailed()) {
+  <p class="inline-err" role="alert">{{ 'account.returnHistoryUnavailable' | translate }}</p>
+  <button type="button" class="btn sm ghost" data-retry-history (click)="retryHistory()">
+    {{ 'errors.retry' | translate }}
+  </button>
+} @else if (!history()?.items.length) {
   <app-empty-state
     [title]="'account.noReturnsTitle' | translate"
     [body]="'account.noReturnsBody' | translate"
@@ -271,7 +276,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (entry of history(); track entry.id) {
+        @for (entry of history()?.items; track entry.id) {
           <tr>
             <td class="num">
               <a [routerLink]="['/account/returns', entry.id]">{{ entry.return_number }}</a>
@@ -308,3 +313,5 @@
     </table>
   </div>
 }
+<app-page-nav [pagination]="history()?.pagination ?? null" [busy]="historyLoading()"
+  (pageChange)="historyPage.set($event)" />

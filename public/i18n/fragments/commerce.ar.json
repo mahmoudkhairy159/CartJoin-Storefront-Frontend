@@ -123,6 +123,7 @@
     "emptyBody": "سلتك محفوظة في المتجر ده لفترة. لو ما استخدمتهاش خلال الفترة دي، هتنتهي."
   },
   "checkout": {
+    "areaOptionsUnavailable": "تعذّر تحميل المناطق المتاحة لهذا العنوان.",
     "completeAddressArea": "اختر الدولة والمحافظة والمدينة للتوصيل. إذا كان العنوان المحفوظ غير مكتمل، أضف عنوانًا جديدًا.",
     "proofDeadline": "ارفع إيصال التحويل قبل {{deadline}}.",
     "revisedPayable": "الإجمالي السابق {{previous}}. الإجمالي المحدّث {{current}}.",
@@ -241,6 +242,7 @@
     "continueToGateway": "المتابعة إلى الدفع"
   },
   "account": {
+    "returnHistoryUnavailable": "تعذّر تحميل سجلّ المرتجعات.",
     "issuedOn": "صدرت في",
     "cancelledOn": "أُلغيت",
     "cancelReason": "سبب الإلغاء: {{reason}}",
