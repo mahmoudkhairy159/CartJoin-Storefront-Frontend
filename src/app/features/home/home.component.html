@@ -115,55 +115,7 @@
           <h2 id="home-departments" class="display">{{ 'home.deptTitle1' | translate }}</h2>
           <a class="more category-all" routerLink="/shop">{{ 'shop.allProducts' | translate }}</a>
         </div>
-        <ul class="catlist" [attr.aria-busy]="departmentsLoading()">
-          @if (departmentsLoading() && !departments().length) {
-            @for (entry of [0, 1, 2, 3]; track entry) {
-              <li class="department-loading"><app-skeleton kind="card" /></li>
-            }
-          }
-          @for (dept of departments(); track dept.id) {
-            @let image = dept.image && !brokenDepartmentImages().has(dept.image) ? dept.image : null;
-            @let icon = dept.icon && !brokenDepartmentImages().has(dept.icon) ? dept.icon : null;
-            <li>
-              <a class="department-tile" routerLink="/shop" [queryParams]="{ categoryId: dept.id }">
-                @if (image || icon) {
-                  <span class="department-visual" [class.department-art]="!!dept.image" aria-hidden="true">
-                    @if (image) {
-                      <img
-                        appImage
-                        class="department-photo"
-                        [src]="image"
-                        alt=""
-                        width="384"
-                        height="256"
-                        (appImageFailed)="markBrokenDepartmentImage(image)"
-                      />
-                    } @else if (icon) {
-                      <img
-                        appImage
-                        class="department-icon"
-                        [src]="icon"
-                        alt=""
-                        width="32"
-                        height="32"
-                        (appImageFailed)="markBrokenDepartmentImage(icon)"
-                      />
-                    }
-                  </span>
-                }
-                <span class="department-copy">
-                  <span class="department-name"><bdi>{{ dept.name }}</bdi></span>
-                  @if (dept.count !== null) {
-                    <span class="department-count" [class.sr-only]="!!image">
-                      <bdi>{{ dept.count }}</bdi> {{ 'common.pieces' | translate }}
-                    </span>
-                  }
-                  <app-icon name="arrow-right" />
-                </span>
-              </a>
-            </li>
-          }
-        </ul>
+        <app-home-departments [categories]="departments()" [loading]="departmentsLoading()" />
       </section>
     }
 
@@ -289,7 +241,7 @@
       </section>
     }
 
-    @if (sectionVisible('makers') && maisons().length) {
+    @if (sectionVisible('makers') && vendors().length) {
       <section class="block" data-home-section="makers" aria-labelledby="home-vendors">
         <div class="sec-head">
           <h2 id="home-vendors" class="display">{{ 'home.maisonsTitle1' | translate }}</h2>
@@ -298,57 +250,7 @@
             <app-icon name="arrow-right" />
           </a>
         </div>
-        <ul class="vendors" [attr.data-layout]="vendorLayout()">
-          @for (m of maisons(); track m.id) {
-            <li>
-              <a
-                class="vendor"
-                [routerLink]="m.slug ? ['/vendor', m.slug] : '/shop'"
-                [queryParams]="m.slug ? null : { vendorId: m.id }"
-              >
-                <span class="av" [class.mono]="!m.logo || brokenLogos().has(m.id)">
-                  @if (m.logo && !brokenLogos().has(m.id)) {
-                    <img appImage
-                      [src]="m.logo"
-                      alt=""
-                      width="56"
-                      height="56"
-                      (error)="markBrokenLogo(m.id)"
-                    />
-                  } @else {
-                    <span aria-hidden="true">{{ m.initials }}</span>
-                  }
-                </span>
-                <span class="txt">
-                  <span class="nm"><bdi [attr.title]="m.name">{{ m.name }}</bdi></span>
-                  @if (m.tag) {
-                    <span class="tag"><bdi>{{ m.tag }}</bdi></span>
-                  }
-                  @if (m.rating !== null || m.count !== null || m.since) {
-                    <span class="rt">
-                      @if (m.rating !== null) {
-                        <span class="stat"
-                          ><app-icon name="star" />{{ m.rating }}
-                          <span class="sr-only">{{ 'vendor.rating' | translate }}</span></span
-                        >
-                      }
-                      @if (m.count !== null) {
-                        <span class="stat">{{ 'home.productsCount' | translate: { count: m.count } }}</span>
-                      }
-                      @if (m.since) {
-                        <span class="stat">{{ 'home.since' | translate: { year: m.since } }}</span>
-                      }
-                    </span>
-                  }
-                </span>
-                <span class="visit">
-                  {{ 'home.visitStore' | translate }}
-                  <app-icon name="arrow-right" />
-                </span>
-              </a>
-            </li>
-          }
-        </ul>
+        <app-home-vendors [vendors]="vendors()" />
       </section>
     }
 
@@ -370,55 +272,7 @@
             <app-icon name="arrow-right" />
           </a>
         </div>
-        <!-- Desktop: a numbered index of names beside a stage that shows the pointed-at
-             brand's logo at full size. Below 1024px the stage is hidden and every
-             row is its own logo plate. -->
-        <div class="brand-index">
-          <div class="brand-stage" aria-hidden="true">
-            @for (brand of wallBrands(); track brand.id) {
-              @let staged = brand.image_url && !brokenBrandLogos().has(brand.id) ? brand.image_url : null;
-              <span class="brand-stage-item" [class.on]="brand.id === stagedBrandId()" [class.mono]="!staged">
-                @if (staged) {
-                  <img appImage [src]="staged" alt="" width="480" height="360" (error)="markBrokenBrandLogo(brand.id)" />
-                } @else {
-                  <span>{{ initials(brand.name) }}</span>
-                }
-              </span>
-            }
-          </div>
-        <ol class="brands">
-          @for (brand of wallBrands(); track brand.id; let i = $index) {
-            <li>
-              @let logo = brand.image_url && !brokenBrandLogos().has(brand.id) ? brand.image_url : null;
-              <a
-                class="brand"
-                routerLink="/shop"
-                [queryParams]="{ brandId: brand.id }"
-                [class.on]="brand.id === stagedBrandId()"
-                (mouseenter)="stagedBrand.set(brand.id)"
-                (focus)="stagedBrand.set(brand.id)"
-              >
-                <span class="brand-no" aria-hidden="true">{{ i < 9 ? '0' : '' }}{{ i + 1 }}</span>
-                <span class="brand-logo" [class.mono]="!logo">
-                  @if (logo) {
-                    <img appImage
-                      [src]="logo"
-                      alt=""
-                      width="192"
-                      height="192"
-                      (error)="markBrokenBrandLogo(brand.id)"
-                    />
-                  } @else {
-                    <span aria-hidden="true">{{ initials(brand.name) }}</span>
-                  }
-                </span>
-                <span class="nm"><bdi [attr.title]="brand.name">{{ brand.name }}</bdi></span>
-                <app-icon class="brand-go" name="arrow-right" />
-              </a>
-            </li>
-          }
-        </ol>
-        </div>
+        <app-home-brand-wall [brands]="wallBrands()" />
       </section>
     }
 

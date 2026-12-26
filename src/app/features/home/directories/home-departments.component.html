@@ -1,0 +1,49 @@
+<ul class="catlist" [attr.aria-busy]="loading()">
+  @if (loading() && !departments().length) {
+    @for (entry of [0, 1, 2, 3]; track entry) {
+      <li class="department-loading"><app-skeleton kind="card" /></li>
+    }
+  }
+  @for (dept of departments(); track dept.id) {
+    @let image = dept.image;
+    @let icon = dept.icon;
+    <li>
+      <a class="department-tile" routerLink="/shop" [queryParams]="{ categoryId: dept.id }">
+        @if (image || icon) {
+          <span class="department-visual" [class.department-art]="dept.hasArtwork" aria-hidden="true">
+            @if (image) {
+              <img
+                appImage
+                class="department-photo"
+                [src]="image"
+                alt=""
+                width="384"
+                height="256"
+                (appImageFailed)="images.markBroken(image)"
+              />
+            } @else if (icon) {
+              <img
+                appImage
+                class="department-icon"
+                [src]="icon"
+                alt=""
+                width="32"
+                height="32"
+                (appImageFailed)="images.markBroken(icon)"
+              />
+            }
+          </span>
+        }
+        <span class="department-copy">
+          <span class="department-name"><bdi>{{ dept.name }}</bdi></span>
+          @if (dept.count !== null) {
+            <span class="department-count" [class.sr-only]="!!image">
+              <bdi>{{ dept.count }}</bdi> {{ 'common.pieces' | translate }}
+            </span>
+          }
+          <app-icon name="arrow-right" />
+        </span>
+      </a>
+    </li>
+  }
+</ul>

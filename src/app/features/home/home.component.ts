@@ -1,4 +1,3 @@
-import { AppImageComponent } from '@cartjoin/dashboard-core/image';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -8,7 +7,6 @@ import {
   computed,
   effect,
   inject,
-  linkedSignal,
   untracked,
   signal,
   viewChild,
@@ -36,7 +34,7 @@ import {
   FlashSaleItem,
   Product,
   RecommendedProduct,
-  VendorSummary,
+  Vendor,
 } from '@domain/models/catalog.model';
 import {
   Banner,
@@ -54,29 +52,10 @@ import {
 } from '@shared/components';
 import { vendorsFromProducts } from '../catalog-common/product-view';
 import { IconComponent } from '@shared/icons';
+import { HomeBrandWallComponent } from './directories/home-brand-wall.component';
+import { HomeDepartmentsComponent } from './directories/home-departments.component';
+import { HomeVendorsComponent } from './directories/home-vendors.component';
 import { PromoShelfComponent } from './promo-shelf/promo-shelf.component';
-
-/** A row of the departments index (live catalogue categories only). */
-interface Department {
-  id: number;
-  name: string;
-  count: number | null;
-  image: string | null;
-  icon: string | null;
-}
-
-interface MaisonRow {
-  id: number;
-  name: string;
-  /** Up to two initials for the monogram when there is no usable logo. */
-  initials: string;
-  slug: string | null;
-  logo: string | null;
-  tag: string | null;
-  rating: number | null;
-  count: number | null;
-  since: string | null;
-}
 
 /** Page size of the new-arrivals rail (`GET storefront/products?sort=newest`). */
 const NEWEST_PAGE_SIZE = 8;
@@ -87,18 +66,6 @@ function hasCampaignContent(banner: Banner): boolean {
     storefrontBannerUrl(banner.image_url) || storefrontBannerUrl(banner.mobile_image_url) ||
     storefrontBannerUrl(banner.link_url ?? banner.url)
   );
-}
-
-/** Up to two initials from a vendor name ("Nile Supplies" → "NS"). */
-export function vendorInitials(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => Array.from(word)[0] ?? '')
-    .join('')
-    .toLocaleUpperCase();
 }
 
 type EditorialSection = Extract<StorefrontSectionKey, 'chapters' | 'ribbon' | 'quote' | 'story'>;
@@ -151,7 +118,9 @@ function tileProduct(base: Product | undefined, row: TileFallback): Product {
 @Component({
   selector: 'app-home',
   imports: [
-    AppImageComponent,
+    HomeBrandWallComponent,
+    HomeDepartmentsComponent,
+    HomeVendorsComponent,
     NgTemplateOutlet,
     RouterLink,
     TranslatePipe,
@@ -264,13 +233,9 @@ export class HomeComponent {
   );
   readonly flash = signal<FlashSale | null>(null);
   readonly trending = signal<RecommendedProduct[]>([]);
-  readonly apiVendors = signal<MaisonRow[] | null>(null);
-  readonly apiCategories = signal<Category[] | null>(null);
-  readonly brokenDepartmentImages = linkedSignal({
-    source: this.apiCategories,
-    computation: () => new Set<string>(),
-  });
-
+  readonly departments = signal<Category[]>([]);
+  readonly wallBrands = signal<Brand[]>([]);
+  private readonly apiVendors = signal<Vendor[]>([]);
   readonly isAuthenticated = this.session.isAuthenticated;
 
   readonly featured = computed<Product[]>(() =>
@@ -279,52 +244,10 @@ export class HomeComponent {
       : this.home()?.featured_products ?? [],
   );
 
-  /** Vendors for the vendors list (API, else derived from loaded products). */
-  readonly maisons = computed<MaisonRow[]>(() => {
-    const fromApi = this.apiVendors();
-    if (fromApi && fromApi.length) {
-      return fromApi;
-    }
-    return vendorsFromProducts([...this.featured(), ...this.newest()])
-      .slice(0, 6)
-      .map((vendor) => this.rowFromSummary(vendor));
-  });
-
-  /** Layout by count: one featured card, a few equal columns, or a grid. */
-  readonly vendorLayout = computed<'single' | 'few' | 'many'>(() => {
-    const count = this.maisons().length;
-    return count <= 1 ? 'single' : count <= 3 ? 'few' : 'many';
-  });
-
-  /** Logos that failed to load swap to the vendor monogram. */
-  readonly brokenLogos = signal<ReadonlySet<number>>(new Set());
-
-  /**
-   * Brand wall from the same public, tenant-scoped catalogue as the Brands directory.
-   */
-  readonly wallBrands = signal<Brand[]>([]);
-  readonly brokenBrandLogos = signal<ReadonlySet<number>>(new Set());
-  /** The brand whose logo fills the stage: the last one pointed at, else the first. */
-  readonly stagedBrand = signal<number | null>(null);
-  readonly stagedBrandId = computed(() => {
-    const brands = this.wallBrands();
-    const staged = this.stagedBrand();
-    return brands.some((brand) => brand.id === staged) ? staged : (brands[0]?.id ?? null);
-  });
-
-  readonly departments = computed<Department[]>(() => {
-    // Live catalogue categories only — an empty catalogue hides the section.
-    const categories = this.apiCategories();
-    if (!categories || !categories.length) {
-      return [];
-    }
-    return categories.filter((category) => !!category.name?.trim()).slice(0, 8).map((c) => ({
-      id: c.id,
-      name: c.name,
-      count: c.products_count ?? null,
-      image: c.image_url?.trim() || null,
-      icon: c.icon_url?.trim() || null,
-    }));
+  /** Use the catalogue directory first, then the distinct vendors in loaded products. */
+  readonly vendors = computed<Vendor[]>(() => {
+    const directory = this.apiVendors();
+    return directory.length ? directory : vendorsFromProducts([...this.featured(), ...this.newest()]).slice(0, 6);
   });
 
   /** Live flash offers as shared product tiles (sale price shown). */
@@ -512,21 +435,6 @@ export class HomeComponent {
     });
   }
 
-  /** Brands without a usable logo show their initials, like vendors. */
-  protected readonly initials = vendorInitials;
-
-  markBrokenBrandLogo(id: number): void {
-    this.brokenBrandLogos.update((ids) => new Set(ids).add(id));
-  }
-
-  markBrokenDepartmentImage(url: string): void {
-    this.brokenDepartmentImages.update((urls) => new Set(urls).add(url));
-  }
-
-  markBrokenLogo(id: number): void {
-    this.brokenLogos.update((ids) => new Set(ids).add(id));
-  }
-
   retryNewest(): void {
     if (this.newestFailed() && !this.newestLoading()) this.loadNewest();
   }
@@ -614,23 +522,8 @@ export class HomeComponent {
         .vendors(undefined, { per_page: 6 })
         .pipe(takeUntil(this.reloadSections), takeUntilDestroyed(this.destroyRef))
         .subscribe({
-          next: (page) =>
-            this.apiVendors.set(
-              page.items.filter((vendor) => !!vendor.name?.trim()).slice(0, 6).map((vendor) => ({
-                id: vendor.id,
-                name: vendor.name,
-                initials: vendorInitials(vendor.name),
-                slug: vendor.slug ?? null,
-                logo: vendor.logo_url || null,
-                tag: vendor.description?.trim() || null,
-                rating: vendor.rating ? Number(vendor.rating) : null,
-                count: vendor.products_count ?? null,
-                since: vendor.approved_since
-                  ? new Date(vendor.approved_since).getFullYear().toString()
-                  : null,
-              })),
-            ),
-          error: () => this.apiVendors.set(null),
+          next: (page) => this.apiVendors.set(page.items.filter((vendor) => !!vendor.name?.trim()).slice(0, 6)),
+          error: () => this.apiVendors.set([]),
         });
     }
 
@@ -643,7 +536,7 @@ export class HomeComponent {
         .pipe(takeUntil(this.reloadSections), takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: (page) => {
-            this.apiCategories.set(page.items);
+            this.departments.set(page.items.filter((category) => !!category.name?.trim()).slice(0, 8));
             this.departmentsLoading.set(false);
           },
           error: () => this.departmentsLoading.set(false),
@@ -689,20 +582,6 @@ export class HomeComponent {
         next: (page) => this.wallBrands.set(page.items.filter((brand) => !!brand.name?.trim())),
         error: () => this.wallBrands.set([]),
       });
-  }
-
-  private rowFromSummary(vendor: VendorSummary): MaisonRow {
-    return {
-      id: vendor.id,
-      name: vendor.name,
-      initials: vendorInitials(vendor.name),
-      slug: vendor.slug ?? null,
-      logo: vendor.logo_url || null,
-      tag: null,
-      rating: null,
-      count: null,
-      since: null,
-    };
   }
 
   private loadFlash(): void {
