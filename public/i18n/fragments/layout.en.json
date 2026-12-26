@@ -93,14 +93,6 @@
     "accountTitle": "Sign in to continue",
     "accountBody": "Asking questions and voting on reviews need a customer account."
   },
-  "preloader": {
-    "l1": "",
-    "l2a": "",
-    "l2b": "",
-    "l3a": "",
-    "l3b": "",
-    "l3c": ""
-  },
   "cursor": {
     "view": "View"
   },

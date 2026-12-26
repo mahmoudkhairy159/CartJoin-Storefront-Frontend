@@ -1514,14 +1514,6 @@
     "accountBody": "Asking questions and voting on reviews need a customer account.",
     "resendCode": "Request a new code"
   },
-  "preloader": {
-    "l1": "",
-    "l2a": "",
-    "l2b": "",
-    "l3a": "",
-    "l3b": "",
-    "l3c": ""
-  },
   "cursor": {
     "view": "View"
   },
@@ -1604,11 +1596,6 @@
     "send": "Request code",
     "change": "Change details or request a new code",
     "error": "Check your details and try again"
-  },
-  "repeatPurchase": {
-    "button": "Buy again",
-    "added": "Items are ready in your cart",
-    "failed": "These items cannot currently be added to your cart."
   },
   "discovery": {
     "rating": "Minimum rating",

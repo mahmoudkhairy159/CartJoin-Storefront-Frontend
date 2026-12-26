@@ -1,7 +1,7 @@
 import { HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { offsetPageParams } from '@cartjoin/dashboard-core/pagination';
-import { EMPTY, Observable, catchError, expand, map, of, reduce } from 'rxjs';
+import { EMPTY, Observable, expand, map, reduce } from 'rxjs';
 
 import { SILENT_BACKGROUND_REQUEST, SKIP_LEGACY_SESSION_ID } from '@core/interceptors/api-request';
 import { Paginated, RawPaginated, normalizePaginated } from '@core/models/paginated.model';
