@@ -2,10 +2,10 @@
 /**
  * Merges `public/i18n/fragments/<area>.<lang>.json` into `public/i18n/<lang>.json`.
  * Feature agents/devs own fragments; the merged catalogues are the artefacts
- * ngx-translate loads. Fails when en/ar leaf sets differ (`--check`).
+ * ngx-translate loads. Checks parity and reports stale generated catalogues.
  *
  *   bun run i18n:merge          # merge
- *   bun run i18n:merge --check  # verify parity only
+ *   bun run i18n:check          # verify parity and generated content
  */
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -33,8 +33,10 @@ const leaves = (obj, prefix = '') =>
   );
 
 const merged = {};
+const stale = [];
 for (const lang of langs) {
   const base = JSON.parse(readFileSync(join(root, `${lang}.json`), 'utf8'));
+  const saved = check ? JSON.stringify(base) : null;
   const fragments = existsSync(fragmentsDir)
     ? readdirSync(fragmentsDir).filter((f) => f.endsWith(`.${lang}.json`)).sort()
     : [];
@@ -42,6 +44,7 @@ for (const lang of langs) {
     deepMerge(base, JSON.parse(readFileSync(join(fragmentsDir, file), 'utf8')));
   }
   merged[lang] = base;
+  if (check && JSON.stringify(base) !== saved) stale.push(`${lang}.json`);
 }
 
 const en = new Set(leaves(merged.en));
@@ -52,6 +55,11 @@ if (missingAr.length || missingEn.length) {
   console.error('i18n parity failure');
   if (missingAr.length) console.error('  missing in ar:', missingAr.join(', '));
   if (missingEn.length) console.error('  missing in en:', missingEn.join(', '));
+  process.exit(1);
+}
+
+if (stale.length) {
+  console.error(`Stale translations in ${stale.join(', ')}. Review the fragments and run bun run i18n:merge.`);
   process.exit(1);
 }
 

@@ -116,20 +116,20 @@
     "readJournal": "Read the journal",
     "trust": {
       "invoice": {
-        "title": "",
-        "body": ""
+        "title": "Track your order",
+        "body": "Follow delivery progress and find your order details."
       },
       "returns": {
-        "title": "",
-        "body": ""
+        "title": "Returns",
+        "body": "Review and manage your return requests."
       },
       "pay": {
-        "title": "",
-        "body": ""
+        "title": "Payments",
+        "body": "See your payment history and saved methods."
       },
       "points": {
-        "title": "",
-        "body": ""
+        "title": "Rewards",
+        "body": "View your available loyalty rewards."
       }
     },
     "hero1": "Shop the catalogue",
