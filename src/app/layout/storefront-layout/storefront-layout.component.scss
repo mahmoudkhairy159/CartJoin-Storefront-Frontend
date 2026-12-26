@@ -13,12 +13,16 @@
 }
 
 /* back-to-top */
+app-footer:has(~ .totop.show) {
+  --footer-back-top-clearance: calc(var(--cj-space-6) + var(--cj-size-touch) + var(--cj-space-3));
+}
+
 .totop {
   position: fixed;
-  inset-block-end: calc(24px + var(--mobile-nav-height));
-  inset-inline-start: 24px;
-  width: 44px;
-  height: 44px;
+  inset-block-end: calc(var(--cj-space-6) + var(--mobile-nav-height));
+  inset-inline-start: var(--cj-space-6);
+  inline-size: var(--cj-size-touch);
+  block-size: var(--cj-size-touch);
   border-radius: var(--radius-full);
   border: 1px solid var(--border);
   background: var(--surface);

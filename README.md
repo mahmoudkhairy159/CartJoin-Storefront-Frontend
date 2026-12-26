@@ -99,6 +99,8 @@ The homepage and product detail fetch scheduled banners with the normal storefro
 
 ## Engineering notes
 
+The footer reserves space for the back-to-top control at the start of the line in both reading directions. When changing its size or position, check the copyright line on a long page at 320 px and desktop widths.
+
 - **Zoneless change detection** on Angular 22 signals — no ` zone.js`, no `NgZone`
 - **Typed API layer** — every endpoint behind a feature API service; response envelopes normalized once
 - **Tenant identity** — interceptor pins `X-Tenant-ID` where configured, otherwise the domain decides

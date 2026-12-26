@@ -218,11 +218,14 @@ interface SocialLink {
       justify-content: space-between;
       align-items: center;
       padding-block: var(--cj-space-4);
+      /* The centred wrapper and its gutter already provide some or all of the clearance. */
+      padding-inline-start: max(0px, var(--footer-back-top-clearance, 0px) - var(--gutter) - max(0px, (100vw - var(--maxw)) / 2));
       border-block-start: 1px solid var(--hairline);
       font-size: var(--cj-text-sm);
       color: var(--muted);
       flex-wrap: wrap;
       gap: var(--cj-space-3);
+      overflow-wrap: anywhere;
     }
 
     .measurement-control {
