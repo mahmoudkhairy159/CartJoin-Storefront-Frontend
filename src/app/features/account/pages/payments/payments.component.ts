@@ -10,7 +10,6 @@ import {
   effect,
   inject,
   linkedSignal,
-  signal,
   untracked,
   viewChild,
 } from '@angular/core';
@@ -21,6 +20,7 @@ import { Observable, defaultIfEmpty, finalize, forkJoin, map, of } from 'rxjs';
 
 import { TestPaymentComponent } from '../../../commerce-common/test-payment.component';
 import { OrdersApi } from '@core/api/orders.api';
+import { I18nService } from '@core/i18n/i18n.service';
 import { Paginated } from '@core/models/paginated.model';
 import { ToastService } from '@core/notifications/toast.service';
 import {
@@ -81,23 +81,32 @@ export class PaymentsComponent {
     initialValue: this.route.snapshot.queryParamMap,
   });
 
-  readonly paymentHistory = this.history((page) => this.api.payments({ page, per_page: 25 }));
-  readonly receipt = linkedSignal({source: this.account.scope, computation: (): Refund | null => null});
-  private receiptVersion = 0;
-  readonly receiptError = signal(false);
-  showReceipt(id: number): void {
-    const version = ++this.receiptVersion;
-    const scope = this.account.scope();
-    this.receipt.set(null);
-    this.receiptError.set(false);
-    this.account.request(this.api.refund(id)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: data => { if (version === this.receiptVersion && scope === this.account.scope()) this.receipt.set(data ?? null); },
-      error: () => { if (version === this.receiptVersion && scope === this.account.scope()) this.receiptError.set(true); },
-    });
-  }
-
+  readonly language = inject(I18nService).language;
+  // Only the payment rows and expanded receipt display labels localized by the API.
+  readonly paymentHistory = this.history(
+    (page) => this.api.payments({ page, per_page: 25 }),
+    this.language,
+  );
   readonly refundHistory = this.history((page) => this.api.refunds({ page, per_page: 15 }));
   readonly creditNoteHistory = this.history((page) => this.api.creditNotes({ page, per_page: 10 }));
+
+  private readonly receiptTarget = linkedSignal({
+    source: this.account.scope,
+    computation: (): { id: number } | null => null,
+  });
+  private readonly receiptLookup = this.lookup(
+    this.receiptTarget,
+    ({ id }) => this.api.refund(id).pipe(map((item) => (item?.id === id ? item : undefined))),
+    this.language,
+  );
+  readonly receipt = computed(() => {
+    const lookup = this.receiptLookup.state();
+    return lookup?.status === 'ready' ? lookup.item : null;
+  });
+  readonly receiptError = computed(() => {
+    const status = this.receiptLookup.state()?.status;
+    return status === 'error' || status === 'unavailable';
+  });
 
   private readonly proofTarget = computed(() => {
     const params = this.query();
@@ -200,6 +209,10 @@ export class PaymentsComponent {
     );
   }
 
+  showReceipt(id: number): void {
+    if (this.account.scope()) this.receiptTarget.set({ id });
+  }
+
   openProof(payment: Payment): void {
     const template = this.proofTemplate();
     const lookup = this.proofLookup.state();
@@ -254,6 +267,7 @@ export class PaymentsComponent {
     if (!scope || !payment || !file || this.uploading() || !this.needsProof(payment)) {
       return;
     }
+    const language = this.language();
     this.uploading.set(true);
     this.proofUploadFailed.set(false);
     this.account
@@ -270,7 +284,8 @@ export class PaymentsComponent {
             this.proofUploadFailed.set(true);
             return;
           }
-          this.paymentSimulated(updated);
+          if (language === this.language()) this.paymentSimulated(updated);
+          else this.paymentHistory.retry();
           this.proofLookup.retry();
           this.closeProofDrawer();
           this.proofFor.set(null);
@@ -376,11 +391,12 @@ export class PaymentsComponent {
     if (template && this.drawer.template() === template) this.drawer.close();
   }
 
-  private history<T>(fetch: (page: number) => Observable<Paginated<T>>) {
-    const request = linkedSignal({
+  private history<T>(fetch: (page: number) => Observable<Paginated<T>>, language?: Signal<string>) {
+    const cursor = linkedSignal({
       source: this.account.scope,
       computation: (scope) => ({ scope, page: 1 }),
     });
+    const request = computed(() => ({ ...cursor(), language: language?.() }));
     const state = linkedSignal({
       source: request,
       computation: (): HistoryState<T> => ({ status: 'loading', page: null }),
@@ -390,15 +406,14 @@ export class PaymentsComponent {
       const current = request();
       if (!current.scope) return;
 
-      const subscription = this.account
-        .request(fetch(current.page).pipe(defaultIfEmpty(null)))
-        .subscribe({
+      const subscription = untracked(() =>
+        this.account.request(fetch(current.page).pipe(defaultIfEmpty(null))).subscribe({
           next: (page) => {
             if (request() !== current) return;
             if (!page) {
               state.set({ status: 'error', page: null });
             } else if (page.pagination.last_page < current.page) {
-              request.set({ ...current, page: page.pagination.last_page });
+              cursor.set({ scope: current.scope, page: page.pagination.last_page });
             } else {
               state.set({ status: 'ready', page });
             }
@@ -406,14 +421,15 @@ export class PaymentsComponent {
           error: () => {
             if (request() === current) state.set({ status: 'error', page: null });
           },
-        });
+        }),
+      );
       onCleanup(() => subscription.unsubscribe());
     });
 
     return {
       state: state.asReadonly(),
-      goTo: (page: number) => request.update((current) => ({ ...current, page })),
-      retry: () => request.update((current) => ({ ...current })),
+      goTo: (page: number) => cursor.update((current) => ({ ...current, page })),
+      retry: () => cursor.update((current) => ({ ...current })),
       updateItems: (update: (items: T[]) => T[]) =>
         state.update((current) =>
           current.page
@@ -426,8 +442,13 @@ export class PaymentsComponent {
   private lookup<T, Target>(
     target: Signal<Target | null>,
     fetch: (target: Target) => Observable<T | null | undefined>,
+    language?: Signal<string>,
   ) {
-    const request = linkedSignal(() => ({ scope: this.account.scope(), target: target() }));
+    const request = linkedSignal(() => ({
+      scope: this.account.scope(),
+      target: target(),
+      language: language?.(),
+    }));
     const state = linkedSignal({
       source: request,
       computation: ({ target }): LookupState<T> | null =>
@@ -436,11 +457,11 @@ export class PaymentsComponent {
 
     effect((onCleanup) => {
       const current = request();
-      if (!current.scope || current.target === null) return;
+      const selected = current.target;
+      if (!current.scope || selected === null) return;
 
-      const subscription = this.account
-        .request(fetch(current.target).pipe(defaultIfEmpty(undefined)))
-        .subscribe({
+      const subscription = untracked(() =>
+        this.account.request(fetch(selected).pipe(defaultIfEmpty(undefined))).subscribe({
           next: (item) => {
             if (request() !== current) return;
             state.set(
@@ -457,7 +478,8 @@ export class PaymentsComponent {
               error instanceof HttpErrorResponse && (error.status === 404 || error.status === 403);
             state.set({ status: unavailable ? 'unavailable' : 'error' });
           },
-        });
+        }),
+      );
       onCleanup(() => subscription.unsubscribe());
     });
 

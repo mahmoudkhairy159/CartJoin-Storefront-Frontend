@@ -57,7 +57,11 @@
           <bdi>{{ lookup.item.credit_note_number }}</bdi>
           ·
           {{ lookup.item.grand_total | money: lookup.item.currency ?? '' : !!lookup.item.currency }}
-          · {{ lookup.item.issued_at ?? lookup.item.created_at | date: 'd MMM yyyy' }}
+          ·
+          {{
+            lookup.item.issued_at ?? lookup.item.created_at
+              | date: 'd MMM yyyy' : undefined : language()
+          }}
           @if (lookup.item.invoice_id; as invoiceId) {
             <div>
               <a [routerLink]="['/account/invoices', invoiceId]">{{
@@ -109,7 +113,7 @@
               <tr>
                 <td class="num">
                   {{ payment.reference || 'PAY-' + payment.id }}<br /><small class="muted">{{
-                    payment.created_at | date: 'd MMM yyyy'
+                    payment.created_at | date: 'd MMM yyyy' : undefined : language()
                   }}</small>
                 </td>
                 <td>
@@ -142,7 +146,12 @@
                     <p class="muted">
                       {{
                         'checkout.proofDeadline'
-                          | translate: { deadline: (payment.proof_expires_at | date: 'medium') }
+                          | translate
+                            : {
+                                deadline:
+                                  (payment.proof_expires_at
+                                  | date: 'medium' : undefined : language()),
+                              }
                       }}
                     </p>
                   }
@@ -190,7 +199,9 @@
 
 <section class="history-section" aria-labelledby="refund-history-title">
   <h2 class="display" id="refund-history-title">{{ 'account.refundHistory.title' | translate }}</h2>
-  @if (receiptError()) { <p class="inline-err" role="alert">{{ 'account.refundHistory.loadFailed' | translate }}</p> }
+  @if (receiptError()) {
+    <p class="inline-err" role="alert">{{ 'account.refundHistory.loadFailed' | translate }}</p>
+  }
   @let refunds = refundHistory.state();
   @if (refunds.status === 'loading') {
     <app-skeleton kind="line" [count]="3" />
@@ -219,12 +230,17 @@
           </p>
           <p class="muted small">
             {{ 'account.refundHistory.destination.' + refundRail(refund) | translate }} ·
-            {{ refund.created_at | date: 'd MMM yyyy' }}
+            {{ refund.created_at | date: 'd MMM yyyy' : undefined : language() }}
           </p>
-          <button class="btn sm ghost" type="button" (click)="showReceipt(refund.id)">{{ 'account.refundReceipt' | translate }}</button>
+          <button class="btn sm ghost" type="button" (click)="showReceipt(refund.id)">
+            {{ 'account.refundReceipt' | translate }}
+          </button>
           @if (receipt()?.id === refund.id) {
-            <p>{{ receipt()?.status_label }}
-              @if (receipt()?.wallet_ledger_public_id; as ledgerId) { · <bdi>{{ ledgerId }}</bdi> }
+            <p>
+              {{ receipt()?.status_label }}
+              @if (receipt()?.wallet_ledger_public_id; as ledgerId) {
+                · <bdi>{{ ledgerId }}</bdi>
+              }
             </p>
           }
           @let evidence = receipt()?.id === refund.id ? receipt() : refund;
@@ -232,9 +248,9 @@
             <ul class="muted small">
               @for (card of cards; track card.card_public_id) {
                 <li>
-                  {{ ('giftPurchase.refund.' + card.kind) | translate }}
-                  · <bdi>{{ card.masked_code }}</bdi>
-                  · {{ card.amount | money: refund.currency ?? '' : !!refund.currency }}
+                  {{ 'giftPurchase.refund.' + card.kind | translate }}
+                  · <bdi>{{ card.masked_code }}</bdi> ·
+                  {{ card.amount | money: refund.currency ?? '' : !!refund.currency }}
                 </li>
               }
             </ul>
@@ -295,7 +311,7 @@
               }}</a>
               ·
             }
-            {{ note.issued_at ?? note.created_at | date: 'd MMM yyyy' }}
+            {{ note.issued_at ?? note.created_at | date: 'd MMM yyyy' : undefined : language() }}
           </p>
         </div>
         <app-status-badge tone="ok" [label]="'account.issued' | translate" />
@@ -351,7 +367,8 @@
       <p class="muted">
         {{
           'checkout.proofDeadline'
-            | translate: { deadline: (payment.proof_expires_at | date: 'medium') }
+            | translate
+              : { deadline: (payment.proof_expires_at | date: 'medium' : undefined : language()) }
         }}
       </p>
     }

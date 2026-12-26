@@ -1,3 +1,5 @@
+import { registerLocaleData } from '@angular/common';
+import localeAr from '@angular/common/locales/ar';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Params, convertToParamMap, provideRouter } from '@angular/router';
@@ -25,6 +27,141 @@ import { PaymentsComponent } from './payments.component';
 const created_at = '2026-01-01T12:00:00Z';
 
 describe('PaymentsComponent purchase history', () => {
+  beforeAll(() => registerLocaleData(localeAr));
+
+  it('refreshes the visible payment page and opened receipt on a language change only', () => {
+    const unrelated = signal(0);
+    const payments = vi.fn(({ page: number = 1 }: QueryParams = {}) => {
+      unrelated();
+      return of(
+        page(
+          [payment(Number(number), { provider_label: 'Paymob', status_label: 'Paid' })],
+          Number(number),
+          2,
+        ),
+      );
+    });
+    const refunds = vi.fn(() => of(page([refund(55)])));
+    const creditNotes = vi.fn(() => of(page([note(7)])));
+    const detail = vi.fn(() => of(refund(55, { status_label: 'Succeeded' })));
+    const { fixture, root, language } = render({ payments, refunds, creditNotes, refund: detail });
+    fixture.componentInstance.paymentHistory.goTo(2);
+    fixture.detectChanges();
+    root.querySelector<HTMLButtonElement>('article.ticket button')!.click();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Succeeded');
+    expect(root.textContent).toContain('1 Jan 2026');
+
+    unrelated.set(1);
+    fixture.detectChanges();
+    expect(payments).toHaveBeenCalledTimes(2);
+    expect(detail).toHaveBeenCalledTimes(1);
+
+    payments.mockReturnValueOnce(
+      of(page([payment(2, { provider_label: 'باي موب', status_label: 'مدفوع' })], 2, 2)),
+    );
+    detail.mockReturnValueOnce(of(refund(55, { status_label: 'تم استرداد المبلغ' })));
+    language.set('ar');
+    fixture.detectChanges();
+    expect(payments.mock.calls.map(([params]) => params?.['page'])).toEqual([1, 2, 2]);
+    expect(detail).toHaveBeenNthCalledWith(2, 55);
+    expect(refunds).toHaveBeenCalledTimes(1);
+    expect(creditNotes).toHaveBeenCalledTimes(1);
+    expect(root.textContent).toContain('باي موب');
+    expect(root.textContent).toContain('مدفوع');
+    expect(root.textContent).toContain('تم استرداد المبلغ');
+    expect(root.textContent).toContain('يناير');
+    expect(root.textContent).not.toMatch(/Jan|Succeeded|Paymob|Paid/);
+  });
+
+  it('discards late locale responses and forgets receipt selection on account changes', () => {
+    const priorPage = new Subject<Paginated<Payment>>();
+    const priorReceipt = new Subject<Refund>();
+    const payments = vi
+      .fn()
+      .mockReturnValueOnce(priorPage)
+      .mockReturnValue(of(page([payment(21)])));
+    const detail = vi
+      .fn()
+      .mockReturnValueOnce(priorReceipt)
+      .mockReturnValue(of(refund(55, { status_label: 'جديد' })));
+    const { fixture, language, generation } = render({
+      payments,
+      refund: detail,
+      refunds: () => of(page([refund(55)])),
+    });
+    const component = fixture.componentInstance;
+    component.showReceipt(55);
+    fixture.detectChanges();
+    language.set('ar');
+    priorPage.next(page([payment(100)]));
+    priorReceipt.next(refund(55, { status_label: 'Stale' }));
+    expect(component.paymentHistory.state().status).toBe('loading');
+    expect(component.receipt()).toBeNull();
+    fixture.detectChanges();
+    priorReceipt.error(new Error('old request'));
+    expect(component.paymentHistory.state().page?.items[0]?.id).toBe(21);
+    expect(component.receipt()?.status_label).toBe('جديد');
+    expect(component.receiptError()).toBe(false);
+
+    generation.set(2);
+    fixture.detectChanges();
+    expect(component.receipt()).toBeNull();
+    expect(detail).toHaveBeenCalledTimes(2);
+  });
+
+  it('only reloads a chosen receipt and allows a failed read to be retried', () => {
+    const detail = vi
+      .fn()
+      .mockReturnValueOnce(throwError(() => new Error('offline')))
+      .mockReturnValueOnce(of(refund(55, { status_label: 'تم استرداد المبلغ' })));
+    const { fixture, language, root } = render({
+      refunds: () => of(page([refund(55)])),
+      refund: detail,
+    });
+    language.set('ar');
+    fixture.detectChanges();
+    expect(detail).not.toHaveBeenCalled();
+    const open = root.querySelector<HTMLButtonElement>('article.ticket button')!;
+    open.click();
+    fixture.detectChanges();
+    expect(root.querySelector('[role="alert"]')).not.toBeNull();
+    open.click();
+    fixture.detectChanges();
+    expect(root.querySelector('[role="alert"]')).toBeNull();
+    expect(root.textContent).toContain('تم استرداد المبلغ');
+    expect(detail).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not resubmit a proof or retry payment when the language changes mid-request', () => {
+    const transfer = payment(1, { provider: 'bank_transfer', status: 'awaiting_confirmation' });
+    const failed = payment(2, { status: 'failed', retry_available: true, retry_order_id: 44 });
+    const upload = new Subject<Payment>();
+    const uploadProof = vi.fn(() => upload);
+    const payOrder = vi.fn(() => new Subject<never>());
+    const payments = vi
+      .fn()
+      .mockReturnValueOnce(of(page([transfer, failed])))
+      .mockReturnValue(of(page([{ ...transfer, status_label: 'قيد المراجعة' }, failed])));
+    const { fixture, language } = render({ payments, uploadProof, payOrder });
+    const component = fixture.componentInstance;
+    component.openProof(transfer);
+    const file = new File(['proof'], 'proof.pdf');
+    component.proofFile.set(file);
+    component.submitProof();
+    component.retry(failed);
+    language.set('ar');
+    fixture.detectChanges();
+    expect(component.proofFile()).toBe(file);
+    expect(component.uploading()).toBe(true);
+    expect(component.retrying()).toBe(2);
+    upload.next({ ...transfer, status_label: 'Old language' });
+    fixture.detectChanges();
+    expect(component.paymentHistory.state().page?.items[0]?.status_label).toBe('قيد المراجعة');
+    expect(uploadProof).toHaveBeenCalledTimes(1);
+    expect(payOrder).toHaveBeenCalledTimes(1);
+  });
+
   it('pages payments, refunds and credit notes independently and can retry one failing section', () => {
     const payments = vi.fn(({ page: number = 1 }: QueryParams = {}) =>
       of(page([payment(30 + Number(number))], Number(number), 2)),
@@ -221,6 +358,7 @@ describe('PaymentsComponent purchase history', () => {
 function render(api: Partial<OrdersApi>, params: Params = {}) {
   const query = new BehaviorSubject(convertToParamMap(params));
   const generation = signal(1);
+  const language = signal<'en' | 'ar'>('en');
   const tenant = signal('first-store');
 
   TestBed.configureTestingModule({
@@ -234,7 +372,7 @@ function render(api: Partial<OrdersApi>, params: Params = {}) {
       },
       { provide: SessionStore, useValue: { isAuthenticated: signal(true), generation } },
       { provide: TenantService, useValue: { tenantId: tenant } },
-      { provide: I18nService, useValue: { language: signal('en') } },
+      { provide: I18nService, useValue: { language } },
       { provide: ToastService, useValue: { show: vi.fn() } },
       { provide: MoneyApi, useValue: {} },
       { provide: EngagementApi, useValue: {} },
@@ -256,6 +394,7 @@ function render(api: Partial<OrdersApi>, params: Params = {}) {
     fixture,
     root: fixture.nativeElement as HTMLElement,
     query,
+    language,
     generation,
     tenant,
     drawer: TestBed.inject(DrawerService),
