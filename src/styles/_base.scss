@@ -9,8 +9,21 @@
 }
 
 html {
+  --mobile-nav-height: 0px;
   scroll-behavior: smooth;
   scroll-padding-block-start: calc(var(--cj-size-control-lg) + var(--cj-space-8));
+}
+
+@media (max-width: 767.98px) {
+  html:has(app-tabbar) {
+    --mobile-nav-height: calc(56px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-block-end: calc(var(--mobile-nav-height) + var(--cj-space-2));
+
+    /* Rapid Tab presses can interrupt smooth scrolling under the fixed navigation. */
+    &:has(:focus-visible) {
+      scroll-behavior: auto;
+    }
+  }
 }
 
 body {

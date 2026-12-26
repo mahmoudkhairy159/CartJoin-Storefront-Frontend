@@ -1,7 +1,7 @@
 :host {
-  --mobile-nav-height: 0px;
   display: block;
   min-height: 100vh;
+  padding-block-end: var(--mobile-nav-height);
   position: relative;
 }
 
@@ -43,12 +43,5 @@
     opacity: 1;
     transform: none;
     pointer-events: auto;
-  }
-}
-
-@media (max-width: 767.98px) {
-  :host {
-    --mobile-nav-height: calc(56px + env(safe-area-inset-bottom, 0px));
-    padding-block-end: var(--mobile-nav-height);
   }
 }

@@ -61,7 +61,7 @@ import { IconComponent } from '@shared/icons';
       background: var(--surface);
       border-block-start: 1px solid var(--hairline);
       grid-template-columns: repeat(5, minmax(0, 1fr));
-      block-size: calc(56px + env(safe-area-inset-bottom, 0px));
+      block-size: var(--mobile-nav-height);
       padding-block-end: env(safe-area-inset-bottom, 0px);
 
       a {
