@@ -24,10 +24,10 @@ import {
   InvoiceStatus,
   invoiceDocumentTitle,
   invoiceStatusKey,
+  paymentStatusKey,
 } from '@domain/enums/order-status.enum';
 import { CreditNote, Invoice, Payment } from '@domain/models/commerce.model';
 import { addMoney } from '@domain/money';
-import { paymentStatusKey } from '../payments/payments.component';
 import {
   EmptyStateComponent,
   PhotoComponent,

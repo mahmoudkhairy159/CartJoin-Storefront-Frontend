@@ -568,7 +568,7 @@
       },
       "pay": {
         "title": "Payments",
-        "body": "See your payment history and saved methods."
+        "body": "See your payment and refund history."
       },
       "points": {
         "title": "Rewards",
@@ -882,7 +882,7 @@
       "confirmingBody": "We're waiting for the payment provider to confirm your payment. This page updates itself — you can also check manually.",
       "refresh": "Check again",
       "checking": "Checking…",
-      "stillPending": "It's taking longer than usual. Your order is safe — check your orders page in a few minutes or contact support.",
+      "stillPending": "Automatic checks have stopped. Check again in a few minutes or contact the store before making another payment.",
       "paidTitle": "Payment received",
       "paidBody": "Payment for invoice {{number}} is confirmed.",
       "paidBodyNoNumber": "Your payment is confirmed",
@@ -898,13 +898,14 @@
       "signIn": "Sign in",
       "receivedTitle": "Payment received",
       "receivedHeading": "Almost there",
-      "receivedBody": "We've received your payment for invoice {{number}} and are updating the invoice. This page updates itself — you can also check manually.",
+      "receivedBody": "We received your payment for invoice {{number}} and are updating the invoice.",
       "refundTitle": "Payment refunded",
       "refundBody": "The payment for invoice {{number}} was refunded to you.",
       "partialRefundBody": "Part of the payment for invoice {{number}} was refunded to you.",
       "retryPayment": "Try the payment again",
       "retrying": "Starting the payment…",
-      "retryFailed": "We couldn’t confirm the payment status. Check again before making another payment."
+      "retryFailed": "We couldn’t confirm the payment status. Check again before making another payment.",
+      "receivedBodyNoNumber": "We received your payment and are updating the invoice."
     },
     "noExternalPayment": "No additional payment is due",
     "walletReapply": "Remove and reapply your wallet credit to use it with this amount.",
@@ -1926,7 +1927,7 @@
     "decline": "Simulate decline",
     "retry": "The outcome could not be confirmed. Retry the same choice or check Payments before starting a new attempt.",
     "succeeded": "Test payment succeeded. No real charge was made.",
-    "failed": "Test payment declined. The order is cancelled and its stock and credit holds are released. Shop again to check out at current prices and availability.",
+    "failed": "Test payment declined. Check the invoice to see whether you can try again.",
     "orderCancelled": "Order cancelled",
     "closedBody": "This invoice is closed. No further payment is needed on it. Stock and credit holds have been released; choose your items again to create a new checkout.",
     "originalTotal": "Original invoice total"

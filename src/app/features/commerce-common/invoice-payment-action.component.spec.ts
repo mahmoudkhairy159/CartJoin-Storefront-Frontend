@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 
 import { CheckoutApi } from '@core/api/checkout.api';
 import { OrdersApi } from '@core/api/orders.api';
@@ -153,6 +153,36 @@ describe('Invoice payment reconciliation', () => {
     expect(reads).toHaveLength(stoppedAt);
 
     fixture.destroy();
+  });
+
+  it('checks a pending payment after resume without cancelling a slow status read', () => {
+    vi.useFakeTimers();
+    const reads: number[] = [];
+    const pending = new Subject<InvoicePaymentAction>();
+    const { fixture } = configure({
+      reads,
+      actions: [of({ ...PENDING, state: 'ready' }), pending],
+    });
+    TestBed.tick();
+    const root: HTMLElement = fixture.nativeElement;
+    root.querySelector('button')!.click();
+    TestBed.tick();
+    expect(root.textContent).toContain('account.paymentReconciling');
+
+    vi.advanceTimersByTime(2000);
+    TestBed.tick();
+    expect(reads).toEqual([45, 45]);
+    vi.advanceTimersByTime(3000);
+    TestBed.tick();
+    expect(reads).toEqual([45, 45]);
+
+    pending.next({ ...PENDING, reason_code: 'payment-review' });
+    pending.complete();
+    TestBed.tick();
+    expect(root.textContent).toContain('checkoutRecovery.review');
+    vi.advanceTimersByTime(30000);
+    TestBed.tick();
+    expect(reads).toEqual([45, 45]);
   });
 
   it('caps automatic polling at the two-minute window', () => {

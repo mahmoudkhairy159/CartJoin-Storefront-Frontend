@@ -5,27 +5,28 @@ import {
   DestroyRef,
   PLATFORM_ID,
   computed,
+  effect,
   inject,
   linkedSignal,
   signal,
+  untracked,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { finalize } from 'rxjs';
+import { Subscription, finalize } from 'rxjs';
 
 import { OrdersApi } from '@core/api/orders.api';
 import { SessionStore } from '@core/auth/session.store';
 import { TokenStorage } from '@core/auth/token.storage';
 import { TenantService } from '@core/tenant/tenant.service';
 import { InvoicePaymentStatus } from '@domain/models/commerce.model';
-import { invoiceStatusKey } from '@domain/enums/order-status.enum';
+import { invoiceStatusKey, paymentStatusKey } from '@domain/enums/order-status.enum';
 import { SkeletonComponent } from '@shared/components';
 import { IconComponent } from '@shared/icons';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { InvoicePaymentActionComponent } from '../../commerce-common/invoice-payment-action.component';
 import { runPaymentPolling } from '../../commerce-common/payment-polling';
-import { paymentStatusKey } from '../../account/pages/payments/payments.component';
 import { GuestPaymentRetryComponent } from '../guest-payment-retry.component';
 
 /** Payment outcomes that end the gateway wait on their own. */
@@ -92,19 +93,28 @@ export class PaymentReturnComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
 
-  readonly invoiceId = numericId(this.route.snapshot.queryParamMap.get('invoice'));
+  private readonly query = toSignal(this.route.queryParamMap, {
+    initialValue: this.route.snapshot.queryParamMap,
+  });
+  private readonly invoiceId = computed(() =>
+    this.owner() === this.initialOwner ? numericId(this.query().get('invoice')) : null,
+  );
+  private request?: Subscription;
 
   readonly state = linkedSignal({
-    source: this.owner,
-    computation: (owner): 'loading' | 'ready' | 'invalid' | 'error' =>
-      owner === this.initialOwner && this.invoiceId ? 'loading' : 'invalid',
+    source: this.invoiceId,
+    computation: (id): 'loading' | 'ready' | 'invalid' | 'error' => (id ? 'loading' : 'invalid'),
   });
   readonly status = linkedSignal({
-    source: this.owner,
+    source: this.invoiceId,
     computation: (): InvoicePaymentStatus | null => null,
   });
   readonly refreshing = signal(false);
-  readonly pollEnded = signal(false);
+  private readonly pollingInvoice = computed(() => {
+    const status = this.status();
+    return status && isTerminalPayment(status) ? null : this.invoiceId();
+  });
+  readonly pollEnded = linkedSignal({ source: this.pollingInvoice, computation: () => false });
 
   readonly paid = computed(() => {
     const status = this.status();
@@ -136,31 +146,38 @@ export class PaymentReturnComponent {
     return status !== null && paymentKey(status) === 'partial_refund';
   });
 
-  readonly returnUrl = `/checkout/payment-return${this.invoiceId ? `?invoice=${this.invoiceId}` : ''}`;
+  readonly returnUrl = computed(() => `/checkout/payment-return?invoice=${this.invoiceId()}`);
 
   constructor() {
-    if (!this.invoiceId) return;
-    this.fetch();
+    effect((onCleanup) => {
+      if (!this.invoiceId()) return;
+      untracked(() => this.fetch());
+      onCleanup(() => this.request?.unsubscribe());
+    });
     // Timers stay out of SSR; the client picks up polling after hydration.
     if (!this.browser) return;
-    const stop = runPaymentPolling({
-      tick: () => this.fetch(),
-      isDone: () => {
-        const status = this.status();
-        return this.owner() !== this.initialOwner || (status !== null && isTerminalPayment(status));
-      },
-      onEnd: () => this.pollEnded.set(true),
+    // A retry or a manual check can move the same invoice back to pending.
+    // Start one window per transition, never one per response.
+    effect((onCleanup) => {
+      const id = this.pollingInvoice();
+      if (!id) return;
+      onCleanup(
+        runPaymentPolling({
+          tick: () => this.fetch(),
+          isDone: () => this.pollingInvoice() !== id,
+          onEnd: () => {
+            if (this.pollingInvoice() === id) this.pollEnded.set(true);
+          },
+        }),
+      );
     });
-    this.destroyRef.onDestroy(stop);
   }
 
   fetch(): void {
-    const id = this.invoiceId;
-    if (!id || this.refreshing() || this.owner() !== this.initialOwner) {
-      return;
-    }
+    const id = this.invoiceId();
+    if (!id || this.refreshing()) return;
     this.refreshing.set(true);
-    this.orders
+    this.request = this.orders
       .invoicePaymentStatus(id)
       .pipe(
         finalize(() => this.refreshing.set(false)),
@@ -168,15 +185,13 @@ export class PaymentReturnComponent {
       )
       .subscribe({
         next: (status) => {
-          if (this.owner() !== this.initialOwner || (status && status.invoice_id !== id)) return;
-          this.status.set(status ?? null);
-          this.state.set(status ? 'ready' : 'error');
+          if (id !== this.invoiceId()) return;
+          const current = status?.invoice_id === id ? status : null;
+          this.status.set(current);
+          this.state.set(current ? 'ready' : 'error');
         },
         error: () => {
-          if (this.owner() !== this.initialOwner) return;
-          if (!this.status()) {
-            this.state.set('error');
-          }
+          if (id === this.invoiceId() && !this.status()) this.state.set('error');
         },
       });
   }

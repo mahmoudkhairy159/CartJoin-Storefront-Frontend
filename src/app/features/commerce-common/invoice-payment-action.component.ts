@@ -141,17 +141,13 @@ export class InvoicePaymentActionComponent {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly destroyRef = inject(DestroyRef);
   private readonly reload = signal(0);
-  /** Auto-poll bookkeeping: backoff position and window origin (see `payment-polling.ts`). */
-  private pendingPolls = 0;
-  private pendingPollWindowStart = 0;
-  /** Set once the 2-minute window is fully consumed; a manual refresh takes over. */
-  private pendingPollWindowDone = false;
-  private stopPolling: (() => void) | null = null;
+  private reading = false;
 
   readonly invoiceId = input.required<number>();
   readonly retry = input(false);
   readonly allowedProviders = input<readonly PaymentProvider[] | null>(null);
   readonly completed = output<Payment>();
+  readonly resumed = output<void>();
   private readonly scope = computed(() =>
     this.session.isAuthenticated()
       ? {
@@ -164,6 +160,13 @@ export class InvoicePaymentActionComponent {
   readonly action = linkedSignal({
     source: this.scope,
     computation: (): InvoicePaymentAction | null => null,
+  });
+  private readonly pollingScope = computed(() => {
+    const action = this.action();
+    const pending =
+      (action?.state === 'reconciling' && action.reason_code !== 'payment-review') ||
+      action?.state === 'awaiting_confirmation';
+    return pending ? this.scope() : null;
   });
   readonly busy = linkedSignal({ source: this.scope, computation: () => false });
   readonly failed = linkedSignal({ source: this.scope, computation: () => false });
@@ -207,34 +210,38 @@ export class InvoicePaymentActionComponent {
       this.methods.set([]);
       if (!scope) return;
 
+      this.reading = true;
       const request = untracked(() =>
-        this.orders.invoicePaymentAction(scope.invoiceId).subscribe({
-          next: (action) => {
-            if (scope === this.scope()) {
+        this.orders
+          .invoicePaymentAction(scope.invoiceId)
+          .pipe(finalize(() => (this.reading = false)))
+          .subscribe({
+            next: (action) => {
+              if (scope !== this.scope()) return;
               this.action.set(action ?? null);
               this.failed.set(!action);
-              this.schedulePolling();
-            }
+            },
+            error: () => {
+              if (scope === this.scope()) this.failed.set(true);
+            },
+          }),
+      );
+      onCleanup(() => request.unsubscribe());
+    });
+
+    // Keep a single backoff window for the pending invoice, regardless of
+    // whether the action first came from a status read or a payment resume.
+    effect((onCleanup) => {
+      const scope = this.pollingScope();
+      if (!this.browser || !scope) return;
+      onCleanup(
+        runPaymentPolling({
+          tick: () => {
+            if (!this.reading) this.refresh();
           },
-          error: () => {
-            if (scope === this.scope()) {
-              this.failed.set(true);
-              this.schedulePolling();
-            }
-          },
+          isDone: () => scope !== this.pollingScope(),
         }),
       );
-      onCleanup(() => {
-        request.unsubscribe();
-        this.stopPolling?.();
-        this.stopPolling = null;
-        // A scope switch starts a fresh schedule; a same-scope refresh keeps it.
-        if (scope !== this.scope()) {
-          this.pendingPolls = 0;
-          this.pendingPollWindowStart = 0;
-          this.pendingPollWindowDone = false;
-        }
-      });
     });
 
     effect((onCleanup) => {
@@ -257,48 +264,6 @@ export class InvoicePaymentActionComponent {
 
   refresh(): void {
     this.reload.update((value) => value + 1);
-  }
-
-  /**
-   * While verification is pending (`reconciling` / `awaiting_confirmation`)
-   * the action is re-fetched automatically on the shared backoff schedule
-   * (2s, 3s, 5s, then 10s — 2 minutes max) instead of relying on the manual
-   * refresh button alone. Each `refresh()` re-enters the load effect, so the
-   * schedule index and window survive the re-subscription.
-   */
-  private schedulePolling(): void {
-    const state = this.action()?.state;
-    const pending = (state === 'reconciling' && this.action()?.reason_code !== 'payment-review')
-      || state === 'awaiting_confirmation';
-    if (!pending) {
-      this.stopPolling?.();
-      this.stopPolling = null;
-      this.pendingPolls = 0;
-      this.pendingPollWindowStart = 0;
-      this.pendingPollWindowDone = false;
-      return;
-    }
-    if (this.stopPolling || !this.browser || this.pendingPollWindowDone) return;
-    if (this.pendingPolls === 0 && this.pendingPollWindowStart === 0) {
-      this.pendingPollWindowStart = Date.now();
-    }
-    this.stopPolling = runPaymentPolling({
-      tick: () => {
-        this.pendingPolls += 1;
-        this.refresh();
-      },
-      isDone: () => {
-        const current = this.action()?.state;
-        return current !== 'reconciling' && current !== 'awaiting_confirmation';
-      },
-      startIndex: this.pendingPolls,
-      windowStart: this.pendingPollWindowStart,
-      onEnd: () => {
-        this.stopPolling = null;
-        this.pendingPolls = 0;
-        this.pendingPollWindowDone = true;
-      },
-    });
   }
 
   paymentSimulated(payment: Payment): void {
@@ -337,6 +302,8 @@ export class InvoicePaymentActionComponent {
             } catch {
               this.failed.set(true);
             }
+          } else if (action && action.state !== 'requires_action' && !action.proof_required) {
+            this.resumed.emit();
           }
         },
         error: () => {

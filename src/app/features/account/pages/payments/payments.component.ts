@@ -26,6 +26,7 @@ import { ToastService } from '@core/notifications/toast.service';
 import {
   BadgeTone,
   PaymentStatus,
+  paymentStatusKey,
   RefundDestination,
   RefundFundingRail,
   RefundStatus,
@@ -475,20 +476,4 @@ function numericId(raw: string | null): number | null {
 
 function deadlineOpen(deadline: string | null | undefined): boolean {
   return !deadline || Date.parse(deadline) > Date.now();
-}
-
-/** Payment currently emits string statuses; accept older numeric responses too. */
-export function paymentStatusKey(status: PaymentStatus | string): string {
-  return typeof status === 'string'
-    ? status
-    : ({
-        [PaymentStatus.Pending]: 'pending',
-        [PaymentStatus.AwaitingConfirmation]: 'awaiting_confirmation',
-        [PaymentStatus.PendingApproval]: 'pending_approval',
-        [PaymentStatus.Paid]: 'paid',
-        [PaymentStatus.Failed]: 'failed',
-        [PaymentStatus.Refunded]: 'refunded',
-        [PaymentStatus.PartialRefund]: 'partial_refund',
-        [PaymentStatus.Expired]: 'expired',
-      }[status] ?? '');
 }
