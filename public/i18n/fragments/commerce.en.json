@@ -123,6 +123,7 @@
     "emptyBody": "Your cart is saved for this store and expires after a period of inactivity."
   },
   "checkout": {
+    "completeAddressArea": "Choose a country, state and city for delivery. If a saved address is incomplete, add a new address.",
     "proofDeadline": "Upload your transfer proof by {{deadline}}.",
     "revisedPayable": "Previous total {{previous}}. Updated total {{current}}.",
     "quoteRefreshFailed": "We could not refresh your cart. Try again before placing your order.",
@@ -467,8 +468,6 @@
     "stepOf": "step {{step}} of {{total}}",
     "noDeliveredOrders": "Returns open once an order is delivered",
     "whichOrder": "Which order?",
-    "eligibleLinesBody": "Eligible lines from the last {{days}} days. Pick what's going back.",
-    "windowCloses": "window closes in {{days}} days",
     "notEligible": "This order is outside its return window",
     "noEligibleLines": "Nothing on this order can be returned",
     "ofQty": "of {{count}}",

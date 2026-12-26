@@ -25,6 +25,7 @@ import {
 } from '@domain/models/commerce.model';
 import { AddressType } from '@domain/enums/order-status.enum';
 import { CustomerAddress } from '@domain/models/customer.model';
+import { AddressFormComponent } from '../commerce-common/address-form/address-form.component';
 import { CheckoutComponent } from './checkout.component';
 import { CheckoutStore } from './checkout.store';
 
@@ -90,6 +91,8 @@ describe('Checkout purchase availability', () => {
           provide: CartStore,
           useValue: {
             cart,
+            vendorGroups: signal([]),
+            items: signal([]),
             clear,
             refresh,
             reload: () => cartRefresh,
@@ -97,7 +100,11 @@ describe('Checkout purchase availability', () => {
         },
         {
           provide: SessionStore,
-          useValue: { isAuthenticated: signedIn, generation },
+          useValue: {
+            isAuthenticated: signedIn,
+            generation,
+            customer: () => ({ name: 'Account Owner', phone: '01012345678' }),
+          },
         },
         {
           provide: TokenStorage,
@@ -114,6 +121,7 @@ describe('Checkout purchase availability', () => {
           provide: CheckoutApi,
           useValue: {
             start,
+            recover: () => of(undefined),
             checkout: (payload: CheckoutPayload, key: string, originalGuestToken?: string) => {
               requests.push({ payload, key, guestToken: originalGuestToken });
               if (confirmation) return confirmation;
@@ -143,6 +151,7 @@ describe('Checkout purchase availability', () => {
 
   beforeEach(() => {
     start.mockClear();
+    createAddress.mockClear();
     generation.set(0);
     signedIn.set(false);
     confirmation = null;
@@ -165,6 +174,7 @@ describe('Checkout purchase availability', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     try {
       sessionStorage.removeItem(ATTEMPT_STORAGE_KEY);
     } catch {
@@ -273,6 +283,222 @@ describe('Checkout purchase availability', () => {
     expect(component.showNewAddress()).toBe(true);
     component.pickAddress(store.addresses()[0]!);
     expect(component.showNewAddress()).toBe(false);
+    fixture.destroy();
+  });
+
+  it('quotes and submits the entered recipient and area when saving the address', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    signedIn.set(true);
+    const fixture = TestBed.createComponent(CheckoutComponent);
+    const component = fixture.componentInstance;
+    const entered = { ...store.newAddress()!, address_line_2: 'Flat 3', postal_code: '11511' };
+    component.newAddressForm.patchValue({ ...entered, country_id: 1, state_id: 2, city_id: 3 });
+    const form = TestBed.createComponent(AddressFormComponent);
+    form.componentRef.setInput('form', component.newAddressForm);
+    form.componentInstance.selectedCountry.set({ id: 1, name: 'Egypt', code: 'EG' });
+    form.componentInstance.selectedState.set({ id: 2, name: 'Cairo' });
+    form.componentInstance.selectedCity.set({ id: 3, name: 'Cairo' });
+    Object.defineProperty(component, 'addressForm', { value: () => form.componentInstance });
+    createAddress.mockReturnValueOnce(of({
+      id: 91, type: AddressType.Home, address_line_1: '12 Nile Street, Flat 3',
+      country_id: 1, state_id: 2, city_id: 3,
+    }));
+    const estimate = vi.spyOn(TestBed.inject(CartApi), 'shippingEstimate');
+
+    component.deliverHere();
+    await Promise.resolve();
+
+    expect(store.selectedAddressId()).toBe(91);
+    expect(estimate).toHaveBeenCalledWith({
+      address: { country: 'EG', region: 'Cairo', city: 'Cairo', postal_code: '11511' },
+    });
+    shippingRefresh.next([{ id: 5, cost: '40.00', name: 'Standard', quote: SERVER_QUOTE }]);
+    shippingRefresh.complete();
+    store.agreed.set(true);
+    store.submit().subscribe({ error: () => undefined });
+    expect(requests[0]?.payload.shipping_address).toEqual(entered);
+    expect(requests[0]?.payload.billing_address).toEqual(entered);
+    form.destroy();
+    fixture.destroy();
+  });
+
+  it.each([true, false])('requires resolved state and city before saving or quoting (signed in %s)', (authenticated) => {
+    signedIn.set(authenticated);
+    const fixture = TestBed.createComponent(CheckoutComponent);
+    const component = fixture.componentInstance;
+    const form = TestBed.createComponent(AddressFormComponent);
+    component.newAddressForm.patchValue({ ...store.newAddress()!, country_id: 1 });
+    form.componentRef.setInput('form', component.newAddressForm);
+    form.componentInstance.selectedCountry.set({ id: 1, name: 'Egypt', code: 'EG' });
+    Object.defineProperty(component, 'addressForm', { value: () => form.componentInstance });
+    const estimate = vi.spyOn(TestBed.inject(CartApi), 'shippingEstimate');
+
+    component.deliverHere();
+    expect(store.submitError()).toBe('checkout.completeAddressArea');
+    component.newAddressForm.patchValue({ state_id: 2, city_id: 3 });
+    form.componentInstance.selectedState.set({ id: 2, name: 'Cairo' });
+    form.componentInstance.selectedCity.set({ id: 7, name: 'Previous city' });
+    component.deliverHere();
+
+    expect(createAddress).not.toHaveBeenCalled();
+    expect(estimate).not.toHaveBeenCalled();
+    expect(store.step()).toBe(1);
+    expect(store.submitError()).toBe('checkout.completeAddressArea');
+    fixture.destroy();
+    form.destroy();
+  });
+
+  it('allows correction when a saved address cannot resolve the shipping region', async () => {
+    const corrected = store.newAddress()!;
+    signedIn.set(true);
+    TestBed.tick();
+    const account = TestBed.inject(AccountApi);
+    account.addresses = () => of([{
+      id: 51, type: AddressType.Home, address_line_1: '12 Nile Street', state_id: 2,
+      country: { id: 1, code: 'EG', name: 'Egypt' }, city: { id: 3, name: 'Cairo' },
+    }]);
+    account.area = () => throwError(() => new HttpErrorResponse({ status: 404 }));
+    const estimate = vi.spyOn(TestBed.inject(CartApi), 'shippingEstimate');
+    store.loadAddresses();
+    store.selectAddress(51);
+    store.completeAddress();
+    await vi.waitFor(() => expect(store.submitError()).toBe('checkout.completeAddressArea'));
+    expect(estimate).not.toHaveBeenCalled();
+    expect(store.step()).toBe(1);
+
+    store.useNewAddress(corrected);
+    store.completeAddress();
+    await vi.waitFor(() => expect(estimate).toHaveBeenCalledOnce());
+    expect(store.submitError()).toBeNull();
+    expect(store.step()).toBe(2);
+  });
+
+  it('quotes a previously saved address using its localized areas without extra area requests', async () => {
+    signedIn.set(true);
+    const account = TestBed.inject(AccountApi);
+    account.area = vi.fn();
+    account.addresses = () => of([{
+      id: 71, type: AddressType.Home, address_line_1: '12 Nile Street',
+      country_id: 1, state_id: 2, city_id: 3,
+      country: { id: 1, code: 'EG', name: 'مصر' },
+      state: { id: 2, name: 'القاهرة' }, city: { id: 3, name: 'مدينة نصر' },
+    }]);
+    const estimate = vi.spyOn(TestBed.inject(CartApi), 'shippingEstimate');
+    store.loadAddresses();
+    store.selectAddress(71);
+    store.completeAddress();
+
+    await vi.waitFor(() => expect(estimate).toHaveBeenCalledOnce());
+    expect(account.area).not.toHaveBeenCalled();
+    expect(estimate).toHaveBeenCalledWith({
+      address: { country: 'EG', region: 'القاهرة', city: 'مدينة نصر', postal_code: undefined },
+    });
+  });
+
+  it('keeps the entered recipient through address reloads only for this purchase', async () => {
+    signedIn.set(true);
+    const entered = { ...store.newAddress()!, first_name: 'Gift', last_name: 'Recipient' };
+    const saved: CustomerAddress = {
+      id: 31, type: AddressType.Home, address_line_1: entered.address_line_1,
+      phone: entered.phone, country_id: 1, state_id: 2, city_id: 3,
+      country: { id: 1, code: 'EG', name: 'Egypt' },
+      state: { id: 2, name: 'Cairo' }, city: { id: 3, name: 'Cairo' },
+    };
+    TestBed.inject(AccountApi).addresses = () => of([{ ...saved, label: 'Home' }]);
+    store.addSavedAddress(saved, entered);
+    store.loadAddresses();
+    await Promise.resolve();
+    expect(store.shippingAddress()).toEqual(entered);
+    store.submit().subscribe({ error: () => undefined });
+    expect(requests[0]?.payload.shipping_address).toEqual(entered);
+
+    store.reset();
+    expect(store.shippingAddress()).toMatchObject({ first_name: 'Account', last_name: 'Owner' });
+    store.loadAddresses();
+    await Promise.resolve();
+    expect(store.shippingAddress()).toMatchObject({ first_name: 'Account', last_name: 'Owner' });
+  });
+
+  it('discards a stale recipient and delivery quote when the saved address changes', () => {
+    signedIn.set(true);
+    const saved = { id: 32, type: AddressType.Home, address_line_1: '12 Nile Street' };
+    store.addSavedAddress(saved, store.newAddress()!);
+    store.goTo(4);
+    TestBed.inject(AccountApi).addresses = () => of([{ ...saved, address_line_1: '7 Market Street' }]);
+
+    store.loadAddresses();
+
+    expect(store.shippingAddress()).toMatchObject({
+      first_name: 'Account', last_name: 'Owner', address_line_1: '7 Market Street',
+    });
+    expect(store.step()).toBe(1);
+    expect(store.quote()).toBeNull();
+    expect(store.agreed()).toBe(false);
+  });
+
+  it.each(['country', 'state', 'city'] as const)('invalidates a saved quote when %s becomes unavailable at the same ID', async (area) => {
+    const entered = store.newAddress()!;
+    signedIn.set(true);
+    TestBed.tick();
+    const account = TestBed.inject(AccountApi);
+    const saved: CustomerAddress = {
+      id: 35, type: AddressType.Home, address_line_1: '12 Nile Street',
+      country_id: 1, state_id: 2, city_id: 3,
+      country: { id: 1, code: 'EG', name: 'Egypt' },
+      state: { id: 2, name: 'Cairo' }, city: { id: 3, name: 'Cairo' },
+    };
+    account.area = vi.fn(() => of(saved[area]!));
+    account.addresses = () => of([{ ...saved, [area]: null }]);
+    const estimate = vi.spyOn(TestBed.inject(CartApi), 'shippingEstimate');
+    store.addSavedAddress(saved, entered);
+    await store.completeAddress();
+    shippingRefresh.next([{ id: 5, cost: '40.00', name: 'Standard', quote: SERVER_QUOTE }]);
+    shippingRefresh.complete();
+    estimate.mockClear();
+    store.goTo(4);
+    expect(store.quote()).toBeTruthy();
+
+    store.loadAddresses();
+    expect(store.quote()).toBeNull();
+    expect(store.step()).toBe(1);
+    expect(store.shippingAddress()?.[area]).toBe('');
+    expect(await store.completeAddress()).toBe(false);
+    expect(store.submitError()).toBe('checkout.completeAddressArea');
+    expect(account.area).not.toHaveBeenCalled();
+    expect(estimate).not.toHaveBeenCalled();
+  });
+
+  it('scrolls to delivery only after the saved address resolves successfully', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    signedIn.set(true);
+    const account = TestBed.inject(AccountApi);
+    const city = new Subject<{ id: number; name: string }>();
+    account.addresses = () => of([{
+      id: 41, type: AddressType.Home, address_line_1: '12 Nile Street', city_id: 3,
+      country: { id: 1, code: 'EG', name: 'Egypt' }, state: { id: 2, name: 'Cairo' },
+    }]);
+    account.area = () => city;
+    TestBed.inject(CheckoutApi).paymentMethods = () => of([]);
+    const fixture = TestBed.createComponent(CheckoutComponent);
+    fixture.detectChanges();
+    const delivery = fixture.nativeElement.querySelector('#co2');
+    delivery.scrollIntoView = vi.fn();
+    store.selectAddress(41);
+    fixture.componentInstance.deliverHere();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(delivery.scrollIntoView).not.toHaveBeenCalled();
+
+    city.error(new HttpErrorResponse({ status: 404 }));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(store.submitError()).toBe('checkout.completeAddressArea');
+    expect(delivery.scrollIntoView).not.toHaveBeenCalled();
+
+    account.area = () => of({ id: 3, name: 'Cairo' });
+    store.loadAddresses();
+    fixture.componentInstance.deliverHere();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(store.step()).toBe(2);
+    expect(delivery.scrollIntoView).toHaveBeenCalledOnce();
     fixture.destroy();
   });
 

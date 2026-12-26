@@ -419,13 +419,15 @@ export interface ReturnEligibility {
 
 export interface ReturnEligibleLine {
   order_item_id: number;
-  product_name: string;
+  eligible?: boolean;
+  reason?: string | null;
+  product_name?: string;
   variant_name?: string | null;
   image?: string | null;
-  quantity: number;
+  quantity?: number;
   /** Quantity still returnable (defaults to `quantity`). */
   returnable_quantity?: number;
-  unit_price: string;
+  unit_price?: string;
 }
 
 export interface ReturnRequestPayload {

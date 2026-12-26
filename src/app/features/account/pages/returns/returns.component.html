@@ -53,20 +53,25 @@
             </nav>
           }
         }
-        <p class="muted small">
-          {{ 'account.eligibleLinesBody' | translate: { days: eligibility()?.window_days ?? 14 } }}
-          @if (windowDays() !== null) {
-            <b class="warn">{{ 'account.windowCloses' | translate: { days: windowDays() } }}</b>
-          }
-        </p>
-
         @if (eligibilityLoading()) {
           <app-skeleton kind="line" [count]="2" />
-        } @else if (eligibility() && !eligibility()!.eligible) {
+        } @else if (!eligibility() && selectedOrderId()) {
+          <p class="inline-err" role="alert">{{ 'account.eligibilityUnavailable' | translate }}</p>
+          <button type="button" class="btn sm ghost" data-retry-eligibility
+            (click)="pickOrder(selectedOrderId()!)">{{ 'account.retryOrders' | translate }}</button>
+        } @else if (eligibility() && !picks().length) {
           <div class="inline-err">
             <app-icon name="triangle-alert" /> {{ 'account.notEligible' | translate }}
           </div>
-        } @else {
+        } @else if (picks().length) {
+          <p class="muted small">
+            {{ 'account.eligibleLinesBody' | translate }}
+            @if (deadline(); as until) {
+              <time [attr.datetime]="until.iso" class="warn">{{
+                'account.windowCloses' | translate: { deadline: until.formatted }
+              }}</time>
+            }
+          </p>
           @for (line of lines(); track line.order_item_id) {
             @if (pickFor(line.order_item_id); as pick) {
               <div class="line" [class.on]="pick.selected" (click)="toggleLine(line.order_item_id)">
@@ -117,10 +122,10 @@
                   </div>
                 </div>
                 <div class="end">
-                  <b class="price amt">{{
-                    line.unit_price | money: selectedOrder()?.currency ?? ''
-                  }}</b
-                  ><br />
+                  @if (line.unit_price != null) {
+                    <b class="price amt">{{ line.unit_price | money: selectedOrder()?.currency ?? '' }}</b>
+                    <br />
+                  }
                   <input
                     type="checkbox"
                     [checked]="pick.selected"

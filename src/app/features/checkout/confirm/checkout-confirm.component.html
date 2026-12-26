@@ -26,7 +26,15 @@
       @if (invoiceClosed()) { {{ 'testPayment.orderCancelled' | translate }} } @else { {{ 'checkout.shukran' | translate }}<br />
       <bdi>{{ firstName() || ('checkout.friend' | translate) }}</bdi> }
     </h1>
-    <p class="body">{{ (invoiceClosed() ? 'testPayment.closedBody' : 'checkout.confirmBody') | translate: { orders: orderCount() } }}</p>
+    <p class="body">
+      @if (invoiceClosed()) {
+        {{ 'testPayment.closedBody' | translate }}
+      } @else if (orderCount() === 1) {
+        {{ 'checkout.confirmSingleOrder' | translate }}
+      } @else {
+        {{ 'checkout.confirmBody' | translate: { orders: orderCount() } }}
+      }
+    </p>
 
     @if (invoice(); as inv) {
       <div class="kpis">

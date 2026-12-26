@@ -37,6 +37,16 @@ Cart item changes reload the server cart so header counts and totals stay in syn
 
 Guests can browse the catalog and keep a basket. When the store enables guest checkout, submitting an order requires a valid guest basket token. Signed-in customers can also access account features such as saved orders and wishlists.
 
+### Shipping and saved addresses
+
+The basket shows progress toward free shipping only when its response carries a valid positive `free_shipping_threshold`. The delivery quote at checkout determines the actual charge. A cart without a threshold carries no promise about delivery time or price.
+
+A quote requires a complete country, state and city. Checkout retains the entered recipient when saving an address. For older address records it resolves missing area details before requesting delivery options. An unavailable area invalidates the previous quote. The customer stays on the address step until the location is valid.
+
+### Return eligibility
+
+The account page selects only eligible units. A reason that blocks the whole order takes precedence. For deliveries made on different days, the localized date and time show the latest deadline on the order. Individual quantities can expire sooner. A failed lookup offers a retry. The receipt shows the refund method, with wallet details only when a wallet credit exists.
+
 ### Recovering a checkout
 
 Open **Find a checkout** from an empty basket or visit `/checkout`. The page reads recent purchases with the current store and buyer credentials. It never sends an order on page load. Choose **View order** for the receipt, **Check payment** for the latest status, or **Try the payment again** when the server permits it. A payment under review must be reconciled before another attempt. **Resume checkout** reopens the current basket for review. For an expired session, select **Review a fresh quote**. **Buy again** refills an empty basket for a new purchase at current prices. Review the amount, accept the terms and place the new order explicitly.

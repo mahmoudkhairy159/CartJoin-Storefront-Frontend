@@ -237,6 +237,7 @@ export class CheckoutComponent {
         return;
       }
       const checkoutAddress = form.toCheckoutAddress();
+      if (!this.store.checkDeliveryArea(checkoutAddress)) return;
       if (this.saveNewAddress()) {
         const owner = this.store.owner();
         if (!owner.signedIn || this.savingAddress()) return;
@@ -249,7 +250,7 @@ export class CheckoutComponent {
               if (this.store.owner() !== owner) return;
               this.savingAddress.set(false);
               if (saved) {
-                this.store.addSavedAddress(saved);
+                this.store.addSavedAddress(saved, checkoutAddress);
               } else {
                 this.store.useNewAddress(checkoutAddress);
               }
@@ -282,9 +283,10 @@ export class CheckoutComponent {
     this.advanceFromAddress();
   }
 
-  private advanceFromAddress(): void {
-    this.store.completeAddress();
-    this.scrollTo(2);
+  private advanceFromAddress(message: string | null = null): void {
+    void this.store.completeAddress(message).then((advanced) => {
+      if (advanced) this.scrollTo(2);
+    });
   }
 
   pickShipping(id: number): void {
@@ -398,8 +400,7 @@ export class CheckoutComponent {
           }
           if (status === 422 && fields?.['shipping_method_id']) {
             this.store.selectedShippingId.set(null);
-            this.store.completeAddress(message ?? 'checkout.noShipping');
-            this.scrollTo(2);
+            this.advanceFromAddress(message ?? 'checkout.noShipping');
             return;
           }
           this.store.submitError.set(message ?? 'checkout.failed');
