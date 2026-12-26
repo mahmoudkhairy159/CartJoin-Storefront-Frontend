@@ -56,7 +56,8 @@
     "wallet": "Wallet",
     "loyalty": "Loyalty",
     "giftCards": "Gift cards",
-    "currency": "Currency"
+    "currency": "Currency",
+    "currencyFailed": "We couldn’t load currencies."
   },
   "palette": {
     "title": "Search",

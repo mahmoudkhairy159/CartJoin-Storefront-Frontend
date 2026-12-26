@@ -227,9 +227,9 @@ export class CatalogApi {
     return this.reference.branches(page);
   }
 
-  /** `GET currencies` */
+  /** The profile selector needs every active currency, including later pages. */
   currencies(): Observable<Currency[]> {
-    return this.reference.currencies();
+    return collectPages((page) => this.reference.currencyPage(page));
   }
 
   /* ---------- directories ---------- */

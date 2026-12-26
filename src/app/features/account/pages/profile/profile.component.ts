@@ -4,6 +4,7 @@ import {
   Component,
   DestroyRef,
   computed,
+  effect,
   inject,
   signal,
   viewChild,
@@ -15,6 +16,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { finalize, Observable } from 'rxjs';
 
 import { AccountApi } from '@core/api/account.api';
+import { CatalogApi } from '@core/api/catalog.api';
 import { AuthService } from '@core/auth/auth.service';
 import { SessionStore } from '@core/auth/session.store';
 import { CustomerSessionsComponent } from './customer-sessions.component';
@@ -25,7 +27,7 @@ import { AppLanguage, I18nService } from '@core/i18n/i18n.service';
 import { ToastService } from '@core/notifications/toast.service';
 import { PreferencesStore } from '@core/preferences/preferences.store';
 import { ThemeService } from '@core/preferences/theme.service';
-import { CustomerAddress } from '@domain/models/customer.model';
+import { Currency, CustomerAddress } from '@domain/models/customer.model';
 import {
   AddressFormComponent,
   AddressFormGroup,
@@ -38,7 +40,7 @@ import { MarketingConsentComponent } from './marketing-consent.component';
 import { IconComponent } from '@shared/icons';
 
 /**
- * Profile & addresses: details form (`me/update` + language + currency),
+ * Profile & addresses: details form (`me/update` + language + local display currency),
  * dark-mode preference (`ThemeService` + `me/update-preferences`), address
  * book CRUD with the country → state → city cascade, change password and the
  * delete-account danger zone.
@@ -57,8 +59,6 @@ import { IconComponent } from '@shared/icons';
     FieldErrorComponent,
     IconComponent,
   ],
-  providers: [
-    ],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -66,6 +66,7 @@ import { IconComponent } from '@shared/icons';
 export class ProfileComponent {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly api = inject(AccountApi);
+  private readonly catalog = inject(CatalogApi);
   private readonly auth = inject(AuthService);
   private readonly session = inject(SessionStore);
   private readonly i18n = inject(I18nService);
@@ -84,16 +85,11 @@ export class ProfileComponent {
   readonly details = this.fb.group({
     name: [this.customer()?.name ?? '', [Validators.required, Validators.minLength(2)]],
     language: [(this.customer()?.language ?? this.i18n.language()) as AppLanguage],
-    currency_id: [this.customer()?.currency_id ?? this.prefs.currencyId() ?? null] as [
-      number | null,
-    ],
+    currency_id: this.fb.control<number | null>({ value: null, disabled: true }),
   });
   readonly savingDetails = signal(false);
-  readonly currencies = [
-    { id: 1, code: 'EGP' },
-    { id: 2, code: 'USD' },
-    { id: 3, code: 'SAR' },
-  ]; // TODO(currency): read from `GET currencies` once the storefront exposes it here.
+  readonly currencies = signal<Currency[]>([]);
+  readonly currencyStatus = signal<'loading' | 'ready' | 'failed'>('loading');
   readonly darkMode = computed(() => this.theme.theme() === 'noir');
 
   /* ---------- addresses ---------- */
@@ -133,6 +129,30 @@ export class ProfileComponent {
 
   constructor() {
     this.loadAddresses();
+    this.loadCurrencies();
+    effect(() => {
+      const selected = this.prefs.currencyId();
+      const active = this.currencies().some((currency) => currency.id === selected);
+      const control = this.details.controls.currency_id;
+      // A footer change must not overwrite a choice still being edited.
+      if (control.pristine) control.setValue(active ? selected : null, { emitEvent: false });
+    });
+  }
+
+  retryCurrencies(): void {
+    if (this.currencyStatus() === 'failed') this.loadCurrencies();
+  }
+
+  private loadCurrencies(): void {
+    this.currencyStatus.set('loading');
+    this.catalog.currencies().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (items) => {
+        this.currencies.set(items);
+        this.details.controls.currency_id.enable({ emitEvent: false });
+        this.currencyStatus.set('ready');
+      },
+      error: () => this.currencyStatus.set('failed'),
+    });
   }
 
   saveDetails(): void {
@@ -144,6 +164,8 @@ export class ProfileComponent {
       return;
     }
     const value = this.details.getRawValue();
+    const currency = this.details.controls.currency_id;
+    const changeCurrency = currency.enabled && value.currency_id !== this.prefs.currencyId();
     this.savingDetails.set(true);
     this.api
       .updateProfile({ name: value.name.trim() })
@@ -157,12 +179,10 @@ export class ProfileComponent {
             this.session.setCustomer({ ...(this.customer() ?? customer), ...customer });
           }
           this.toast.show('account.profileSaved', { tone: 'success' });
-          if (value.currency_id !== (this.prefs.currencyId() ?? null)) {
+          if (changeCurrency) {
             this.prefs.patch({ currencyId: value.currency_id });
-            this.api
-              .updatePreferences({ currency_id: value.currency_id })
-              .subscribe({ next: () => undefined, error: () => undefined });
           }
+          if (currency.value === value.currency_id) currency.markAsPristine();
           if (value.language !== this.i18n.language()) {
             this.api
               .updateLanguage(value.language)

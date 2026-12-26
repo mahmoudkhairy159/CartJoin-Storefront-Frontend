@@ -1,5 +1,9 @@
 @use '../../acct-page';
 
+.f2 > .field {
+  min-inline-size: 0;
+}
+
 .avatar-row {
   display: flex;
   align-items: center;

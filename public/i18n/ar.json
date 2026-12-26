@@ -1127,7 +1127,9 @@
     "invalidReviewPhoto": "اختر صورة واحدة بتنسيق JPEG أو PNG أو WebP بحجم لا يتجاوز 5 ميغابايت.",
     "eligibilityUnavailable": "تعذّر التحقق من الأصناف المتاحة للإرجاع. حاول مرة أخرى.",
     "refundReceipt": "عرض إيصال الاسترداد",
-    "returnHistoryUnavailable": "تعذّر تحميل سجلّ المرتجعات."
+    "returnHistoryUnavailable": "تعذّر تحميل سجلّ المرتجعات.",
+    "currencyHint": "يغيّر طريقة عرض الأسعار في هذا المتصفح فقط. تبقى عملة السلة والفواتير كما هي.",
+    "currencyFailed": "تعذّر تحميل العملات المتاحة. لم يتغيّر اختيارك."
   },
   "auth": {
     "signIn": "تسجيل الدخول",
@@ -1453,7 +1455,8 @@
     "giftCards": "بطاقات الهدايا",
     "currency": "العملة",
     "more": "المزيد",
-    "less": "أقل"
+    "less": "أقل",
+    "currencyFailed": "تعذّر تحميل العملات."
   },
   "palette": {
     "title": "بحث",

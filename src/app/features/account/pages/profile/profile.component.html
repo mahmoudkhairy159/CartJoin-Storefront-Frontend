@@ -44,12 +44,21 @@
       </div>
       <div class="field">
         <label for="pf-cur">{{ 'account.currency' | translate }}</label>
-        <select id="pf-cur" formControlName="currency_id">
-          <option [ngValue]="null">{{ 'account.storeDefault' | translate }}</option>
-          @for (currency of currencies; track currency.id) {
+        <select id="pf-cur" formControlName="currency_id"
+          [attr.aria-busy]="currencyStatus() === 'loading'" aria-describedby="pf-currency-note">
+          <option [ngValue]="null">{{ (currencyStatus() === 'loading' ? 'common.loading' : 'account.storeDefault') | translate }}</option>
+          @for (currency of currencies(); track currency.id) {
             <option [ngValue]="currency.id">{{ currency.code }}</option>
           }
         </select>
+        <small id="pf-currency-note" role="status">
+          {{ (currencyStatus() === 'failed' ? 'account.currencyFailed' : 'account.currencyHint') | translate }}
+        </small>
+        @if (currencyStatus() === 'failed') {
+          <button type="button" class="btn ghost sm" data-testid="currency-retry" (click)="retryCurrencies()">
+            {{ 'errors.retry' | translate }}
+          </button>
+        }
       </div>
     </div>
     <label class="check">

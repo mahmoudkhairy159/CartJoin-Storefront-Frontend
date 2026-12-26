@@ -248,6 +248,8 @@
     "continueToGateway": "Continue to payment"
   },
   "account": {
+    "currencyHint": "Changes how prices appear in this browser. Cart and invoice currencies stay the same.",
+    "currencyFailed": "We couldn’t load the available currencies. Your preference hasn’t changed.",
     "returnHistoryUnavailable": "We couldn’t load your return history.",
     "issuedOn": "Issued on",
     "cancelledOn": "cancelled",

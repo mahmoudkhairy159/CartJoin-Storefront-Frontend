@@ -9,7 +9,6 @@ export interface Customer {
   image_url?: string | null;
   language?: 'en' | 'ar';
   dark_mode?: boolean;
-  currency_id?: number | null;
   created_at?: string;
 }
 
@@ -74,8 +73,7 @@ export interface Currency {
   id: number;
   code: string;
   name: string;
-  symbol: string;
-  is_default?: boolean;
+  symbol: string | null;
 }
 
 /** Address shape sent with `POST checkout`. */

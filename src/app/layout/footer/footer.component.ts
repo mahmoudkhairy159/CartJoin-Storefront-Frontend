@@ -87,10 +87,14 @@ interface SocialLink {
             <a routerLink="/account/loyalty">{{ 'footer.loyalty' | translate }}</a>
             <a routerLink="/account/gift-cards">{{ 'footer.giftCards' | translate }}</a>
           </nav>
-          @if ((currencyPagination()?.total ?? currencies().length) > 1) {
+          @if (currencies().length || !isCurrent(null) || currencyFailed()) {
             <div>
               <h2 id="footer-currency">{{ 'footer.currency' | translate }}</h2>
               <div class="chips currencies" role="group" aria-labelledby="footer-currency">
+                <button type="button" class="chip" data-testid="footer-currency-default"
+                  [attr.aria-pressed]="isCurrent(null)" (click)="selectCurrency(null)">
+                  {{ 'account.storeDefault' | translate }}
+                </button>
                 @for (c of visibleCurrencies(); track c.id) {
                   <button
                     type="button"
@@ -112,7 +116,15 @@ interface SocialLink {
                   </button>
                 }
               </div>
-              @if (currenciesExpanded()) {
+              @if (currencyFailed()) {
+                <div class="chips currency-error">
+                  <span role="status">{{ (currencyLoading() ? 'common.loading' : 'footer.currencyFailed') | translate }}</span>
+                  <button type="button" class="chip" data-testid="footer-currency-retry"
+                    [disabled]="currencyLoading()" (click)="retryCurrencies()">
+                    {{ 'errors.retry' | translate }}
+                  </button>
+                </div>
+              } @else if (currenciesExpanded()) {
                 <app-page-nav [pagination]="currencyPagination()" [busy]="currencyLoading()" (pageChange)="currencyPage.set($event)" />
               }
             </div>
@@ -195,6 +207,12 @@ interface SocialLink {
       margin-block-start: var(--cj-space-2);
     }
 
+    .currency-error {
+      margin-block-start: var(--cj-space-3);
+      align-items: center;
+      font-size: var(--cj-text-sm);
+    }
+
     .foot-bottom {
       display: flex;
       justify-content: space-between;
@@ -265,6 +283,8 @@ export class FooterComponent {
   readonly currencyPage = signal(1);
   readonly currencyPagination = signal<Pagination | null>(null);
   readonly currencyLoading = signal(true);
+  readonly currencyFailed = signal(false);
+  private readonly currencyRetry = signal(0);
   private readonly currentCurrency = signal<Currency | null>(null);
   readonly currenciesExpanded = signal(false);
   readonly shopLinks = computed(() => menuItems(this.settings.footerMenu()));
@@ -293,14 +313,19 @@ export class FooterComponent {
   constructor() {
     effect((cleanup) => {
       this.prefs.language();
+      this.currencyRetry();
       this.currencyLoading.set(true);
       const request = this.reference.currencyPage(this.currencyPage()).subscribe({
         next: (page) => {
           this.currencies.set(page.items);
           this.currencyPagination.set(page.pagination);
           this.currencyLoading.set(false);
+          this.currencyFailed.set(false);
         },
-        error: () => this.currencyLoading.set(false),
+        error: () => {
+          this.currencyLoading.set(false);
+          this.currencyFailed.set(true);
+        },
       });
       cleanup(() => request.unsubscribe());
     });
@@ -314,7 +339,7 @@ export class FooterComponent {
         return;
       }
       const request = this.reference.currency(id).subscribe({
-        next: (currency) => this.currentCurrency.set(currency ?? null),
+        next: (currency) => this.currentCurrency.set(currency),
         error: () => this.currentCurrency.set(null),
       });
       cleanup(() => request.unsubscribe());
@@ -348,22 +373,24 @@ export class FooterComponent {
     if (!this.currenciesExpanded()) this.currencyPage.set(1);
   }
 
+  retryCurrencies(): void {
+    if (this.currencyFailed() && !this.currencyLoading()) this.currencyRetry.update((attempt) => attempt + 1);
+  }
+
   private popularityRank(currency: Currency): number {
     const index = FooterComponent.POPULAR_CURRENCIES.indexOf(currency.code);
     return index === -1 ? FooterComponent.POPULAR_CURRENCIES.length : index;
   }
 
-  isCurrent(currency: Currency): boolean {
-    const selected = this.prefs.currencyId();
-    return selected ? selected === currency.id : !!currency.is_default;
+  isCurrent(currency: Currency | null): boolean {
+    return this.prefs.currencyId() === (currency?.id ?? null);
   }
 
-  selectCurrency(currency: Currency): void {
+  selectCurrency(currency: Currency | null): void {
     if (this.isCurrent(currency)) {
       return;
     }
-    this.prefs.patch({ currencyId: currency.id });
-
+    this.prefs.patch({ currencyId: currency?.id ?? null });
   }
 
 }

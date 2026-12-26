@@ -1127,7 +1127,9 @@
     "invalidReviewPhoto": "Choose one JPEG, PNG or WebP photo up to 5 MB.",
     "eligibilityUnavailable": "We couldn’t check which items you can return. Try again.",
     "refundReceipt": "View refund receipt",
-    "returnHistoryUnavailable": "We couldn’t load your return history."
+    "returnHistoryUnavailable": "We couldn’t load your return history.",
+    "currencyHint": "Changes how prices appear in this browser. Cart and invoice currencies stay the same.",
+    "currencyFailed": "We couldn’t load the available currencies. Your preference hasn’t changed."
   },
   "auth": {
     "signIn": "Sign in",
@@ -1453,7 +1455,8 @@
     "giftCards": "Gift cards",
     "currency": "Currency",
     "more": "More",
-    "less": "Less"
+    "less": "Less",
+    "currencyFailed": "We couldn’t load currencies."
   },
   "palette": {
     "title": "Search",

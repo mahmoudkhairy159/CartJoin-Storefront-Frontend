@@ -77,10 +77,7 @@ export class AccountApi {
     return this.api.post<Customer>('me/update-language', { language });
   }
 
-  updatePreferences(preferences: {
-    dark_mode?: boolean;
-    currency_id?: number | null;
-  }): Observable<Customer | undefined> {
+  updatePreferences(preferences: { dark_mode: boolean }): Observable<Customer | undefined> {
     return this.api.post<Customer>('me/update-preferences', preferences);
   }
 

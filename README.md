@@ -54,6 +54,8 @@ On a product page, **Retry** requests the same item again after a temporary conn
 
 Stock alerts follow the selected variant. Signed-in customers can cancel an existing alert even after restock or when the store has paused new alerts. If the store cannot confirm the alert, **Retry** checks its current status without repeating a subscription or cancellation.
 
+Profile and the footer share a browser-local display currency through `PreferencesStore`. **Store default** in either picker clears the override. Profile reads every active page of `GET currencies`. If a page fails or returns incomplete data, the currency field stays disabled and a name change preserves the saved currency. The footer keeps the last available choices and offers **Retry** for the failed page. `ReferenceApi` validates each page before caching it. Cart, wallet preview and invoice amounts keep their transaction currency. The `me/update-preferences` endpoint accepts dark mode only.
+
 Signed-in customers can enter an unclaimed gift card in Cart or apply an owned card from Account → Gift cards. Checkout shows the priced remainder and asks for review when a tender change increases it. Where a store enables digital gift card offers, shoppers can buy a card with online payment, choose a recipient and schedule delivery, and follow the purchase in their account.
 
 Cart item changes reload the server cart so header counts and totals stay in sync. Adding a product shows a pending state, a brief confirmation, and a cart bounce that respects reduced-motion preferences.

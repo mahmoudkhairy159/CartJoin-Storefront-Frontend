@@ -80,7 +80,7 @@ export class CartApi {
 
   /**
    * `POST cart/wallet/preview` — requires `currency_id` (WalletPreviewRequest).
-   * `currencyId` comes from the customer's selected currency (PreferencesStore).
+   * Cart and checkout pass the cart's currency_id, independent of the display preference.
    */
   walletPreview(currencyId: number, shipping?: WalletShippingContext): Observable<WalletPreview | undefined> {
     return this.api.post<WalletPreview>('cart/wallet/preview', { currency_id: currencyId, use_maximum: 1, ...shipping });

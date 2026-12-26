@@ -56,7 +56,8 @@
     "wallet": "المحفظة",
     "loyalty": "نقاط الولاء",
     "giftCards": "بطاقات الهدايا",
-    "currency": "العملة"
+    "currency": "العملة",
+    "currencyFailed": "تعذّر تحميل العملات."
   },
   "palette": {
     "title": "بحث",
