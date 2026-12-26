@@ -9,20 +9,14 @@
     "viewPromotion": "عرض الحملة"
   },
   "home": {
-    "edition": "",
-    "cities": "",
     "shopEdit1": "تسوّق",
     "shopEdit2": "هذه",
     "shopEdit3": "التشكيلة",
     "meetMaisons1": "تعرّف على",
     "meetMaisons2": "كل",
     "meetMaisons3": "البائعين",
-    "rotText": "",
     "statMaisons": "بائعون",
-    "statInvoice": "",
     "deptTitle1": "تسوّق حسب القسم",
-    "deptTitle2": "",
-    "deptTitle3": "",
     "browse": "تصفّح",
     "dept": {
       "leather": "الجلود والحقائب",
@@ -34,83 +28,17 @@
       "pantry": "المؤن"
     },
     "freshTitle1": "وصل حديثاً",
-    "freshTitle2": "",
-    "freshTitle3": "",
     "flashLive": "عرض لفترة محدودة",
     "flashTitle1": "قطع محدودة،",
     "flashTitle2": "بسعر أقل",
     "flashLede": "عروض حتى نفاد الكميات المعروضة",
     "shopTheDrop": "تسوّق العرض",
     "maisonsTitle1": "البائعون",
-    "maisonsTitle2": "",
-    "maisonsTitle3": "",
-    "maisonsTitle4": "",
     "meetThem": "عرض كل البائعين",
-    "maisonTag": "",
     "since": "منذ {{year}}",
     "trendingLabel": "الأكثر رواجاً هذا الأسبوع",
     "trendingTitle1": "الأكثر طلباً هذا الأسبوع",
-    "trendingTitle2": "",
-    "trendingTitle3": "",
     "seeAll": "عرض الكل",
-    "chapter": "",
-    "chapters": {
-      "0": {
-        "t1": "",
-        "t2": "",
-        "t3": "",
-        "body": ""
-      },
-      "1": {
-        "t1": "",
-        "t2": "",
-        "t3": "",
-        "body": ""
-      },
-      "2": {
-        "t1": "",
-        "t2": "",
-        "t3": "",
-        "body": ""
-      }
-    },
-    "ribbonLabel1": "",
-    "ribbonLabel2": "",
-    "ribbon1a": "",
-    "ribbon1b": "",
-    "ribbon1c": "",
-    "ribbon2a": "",
-    "ribbon2b": "",
-    "ribbon2c": "",
-    "ribbon3a": "",
-    "ribbon3b": "",
-    "ribbon3c": "",
-    "steps": {
-      "0": {
-        "title": "",
-        "body": ""
-      },
-      "1": {
-        "title": "",
-        "body": ""
-      },
-      "2": {
-        "title": "",
-        "body": ""
-      }
-    },
-    "wallWord": "",
-    "quote1": "",
-    "quote2a": "",
-    "quote2b": "",
-    "quote3": "",
-    "quoteCite": "",
-    "story1": "",
-    "story2a": "",
-    "story2b": "",
-    "storyBody": "",
-    "storyQuote": "",
-    "storyQuoteBy": "",
     "readJournal": "اقرأ المجلة",
     "trust": {
       "invoice": {
@@ -132,8 +60,6 @@
     },
     "hero1": "تسوّق المنتجات",
     "heroShop": "تسوّق المنتجات",
-    "hero2": "",
-    "hero3": "",
     "shopEdit": "تسوّق كل المنتجات",
     "meetMakers": "عرض البائعين"
   },
@@ -315,22 +241,7 @@
   },
   "journal": {
     "heading1": "أخبار وحكايات من المتجر",
-    "heading2": "",
-    "loadFailed": "تعذّر تحميل أخبار المتجر",
-    "fallback": {
-      "glazing": {
-        "title": "",
-        "by": ""
-      },
-      "tanning": {
-        "title": "",
-        "by": ""
-      },
-      "siwa": {
-        "title": "",
-        "by": ""
-      }
-    }
+    "loadFailed": "تعذّر تحميل أخبار المتجر"
   },
   "cms": {
     "editorWaiting": "في انتظار محرر المحتوى…",

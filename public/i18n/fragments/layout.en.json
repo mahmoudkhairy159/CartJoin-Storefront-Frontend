@@ -25,25 +25,20 @@
       "brandsAz": "Brands A–Z",
       "flash": "Flash sales",
       "branches": "Pick-up branches",
-      "pick": "",
-      "pickTitle": "",
       "explore": "Explore"
     },
     "themeLight": "Light theme",
     "themeDark": "Dark theme"
   },
   "footer": {
-    "blurb": "",
     "shop": "Shop",
     "help": "Help",
     "account": "Account",
     "journal": "The Journal",
-    "journalBlurb": "",
     "emailPlaceholder": "you@email.com",
     "join": "Join",
     "more": "More",
     "less": "Less",
-    "newsletterNoted": "",
     "allProducts": "All products",
     "support": "Support tickets",
     "helpCentre": "Help centre",
@@ -102,8 +97,7 @@
     "line1": "Your cart,",
     "line2": "your wallet,",
     "line3": "your orders",
-    "blurb": "Sign in to see your orders, saved items and cart on any device.",
-    "tenantNote": ""
+    "blurb": "Sign in to see your orders, saved items and cart on any device."
   },
   "journal": {
     "emptyTitle": "No stories yet",

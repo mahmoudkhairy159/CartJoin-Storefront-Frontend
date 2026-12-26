@@ -9,20 +9,14 @@
     "viewPromotion": "View promotion"
   },
   "home": {
-    "edition": "",
-    "cities": "",
     "shopEdit1": "Shop",
     "shopEdit2": "the",
     "shopEdit3": "edit",
     "meetMaisons1": "Meet",
     "meetMaisons2": "all the",
     "meetMaisons3": "vendors",
-    "rotText": "",
     "statMaisons": "vendors",
-    "statInvoice": "",
     "deptTitle1": "Shop by category",
-    "deptTitle2": "",
-    "deptTitle3": "",
     "browse": "Browse",
     "dept": {
       "leather": "Leather & Bags",
@@ -34,83 +28,17 @@
       "pantry": "Pantry"
     },
     "freshTitle1": "New arrivals",
-    "freshTitle2": "",
-    "freshTitle3": "",
     "flashLive": "Flash sale",
     "flashTitle1": "A few pieces,",
     "flashTitle2": "a little less",
     "flashLede": "Offers while the listed stock lasts",
     "shopTheDrop": "Shop the offer",
     "maisonsTitle1": "Vendors",
-    "maisonsTitle2": "",
-    "maisonsTitle3": "",
-    "maisonsTitle4": "",
     "meetThem": "View all vendors",
-    "maisonTag": "",
     "since": "since {{year}}",
     "trendingLabel": "Trending this week",
     "trendingTitle1": "Popular this week",
-    "trendingTitle2": "",
-    "trendingTitle3": "",
     "seeAll": "See all",
-    "chapter": "",
-    "chapters": {
-      "0": {
-        "t1": "",
-        "t2": "",
-        "t3": "",
-        "body": ""
-      },
-      "1": {
-        "t1": "",
-        "t2": "",
-        "t3": "",
-        "body": ""
-      },
-      "2": {
-        "t1": "",
-        "t2": "",
-        "t3": "",
-        "body": ""
-      }
-    },
-    "ribbonLabel1": "",
-    "ribbonLabel2": "",
-    "ribbon1a": "",
-    "ribbon1b": "",
-    "ribbon1c": "",
-    "ribbon2a": "",
-    "ribbon2b": "",
-    "ribbon2c": "",
-    "ribbon3a": "",
-    "ribbon3b": "",
-    "ribbon3c": "",
-    "steps": {
-      "0": {
-        "title": "",
-        "body": ""
-      },
-      "1": {
-        "title": "",
-        "body": ""
-      },
-      "2": {
-        "title": "",
-        "body": ""
-      }
-    },
-    "wallWord": "",
-    "quote1": "",
-    "quote2a": "",
-    "quote2b": "",
-    "quote3": "",
-    "quoteCite": "",
-    "story1": "",
-    "story2a": "",
-    "story2b": "",
-    "storyBody": "",
-    "storyQuote": "",
-    "storyQuoteBy": "",
     "readJournal": "Read the journal",
     "trust": {
       "invoice": {
@@ -132,8 +60,6 @@
     },
     "hero1": "Shop the catalogue",
     "heroShop": "Shop products",
-    "hero3": "",
-    "hero2": "",
     "shopEdit": "Shop all products",
     "meetMakers": "View vendors"
   },
@@ -315,22 +241,7 @@
   },
   "journal": {
     "heading1": "News and stories from the store",
-    "heading2": "",
-    "loadFailed": "Couldn’t load the journal",
-    "fallback": {
-      "glazing": {
-        "title": "",
-        "by": ""
-      },
-      "tanning": {
-        "title": "",
-        "by": ""
-      },
-      "siwa": {
-        "title": "",
-        "by": ""
-      }
-    }
+    "loadFailed": "Couldn’t load the journal"
   },
   "cms": {
     "editorWaiting": "Waiting for the CMS editor…",

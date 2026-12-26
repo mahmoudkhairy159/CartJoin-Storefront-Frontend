@@ -25,8 +25,7 @@
     }
   },
   "app": {
-    "name": "Store",
-    "tagline": ""
+    "name": "Store"
   },
   "nav": {
     "shop": "Shop",
@@ -88,8 +87,6 @@
     "sponsored": "Sponsored",
     "title": "Home",
     "hero1": "Shop the catalogue",
-    "hero2": "",
-    "hero3": "",
     "lede": "Browse new arrivals, current offers and the vendors who sell here.",
     "shopEdit": "Shop all products",
     "meetMaisons": "View vendors",
@@ -100,20 +97,14 @@
     "maisons": "Vendors",
     "trending": "Most wanted this week",
     "journal": "The Journal",
-    "edition": "",
-    "cities": "",
     "shopEdit1": "Shop",
     "shopEdit2": "the",
     "shopEdit3": "edit",
     "meetMaisons1": "Meet",
     "meetMaisons2": "all the",
     "meetMaisons3": "vendors",
-    "rotText": "",
     "statMaisons": "vendors",
-    "statInvoice": "",
     "deptTitle1": "Shop by category",
-    "deptTitle2": "",
-    "deptTitle3": "",
     "browse": "Browse",
     "dept": {
       "leather": "Leather & Bags",
@@ -125,83 +116,17 @@
       "pantry": "Pantry"
     },
     "freshTitle1": "New arrivals",
-    "freshTitle2": "",
-    "freshTitle3": "",
     "flashLive": "Flash sale",
     "flashTitle1": "A few pieces,",
     "flashTitle2": "a little less",
     "flashLede": "Offers while the listed stock lasts",
     "shopTheDrop": "Shop the offer",
     "maisonsTitle1": "Vendors",
-    "maisonsTitle2": "",
-    "maisonsTitle3": "",
-    "maisonsTitle4": "",
     "meetThem": "View all vendors",
-    "maisonTag": "",
     "since": "since {{year}}",
     "trendingLabel": "Trending this week",
     "trendingTitle1": "Popular this week",
-    "trendingTitle2": "",
-    "trendingTitle3": "",
     "seeAll": "See all",
-    "chapter": "",
-    "chapters": {
-      "0": {
-        "t1": "",
-        "t2": "",
-        "t3": "",
-        "body": ""
-      },
-      "1": {
-        "t1": "",
-        "t2": "",
-        "t3": "",
-        "body": ""
-      },
-      "2": {
-        "t1": "",
-        "t2": "",
-        "t3": "",
-        "body": ""
-      }
-    },
-    "ribbonLabel1": "",
-    "ribbonLabel2": "",
-    "ribbon1a": "",
-    "ribbon1b": "",
-    "ribbon1c": "",
-    "ribbon2a": "",
-    "ribbon2b": "",
-    "ribbon2c": "",
-    "ribbon3a": "",
-    "ribbon3b": "",
-    "ribbon3c": "",
-    "steps": {
-      "0": {
-        "title": "",
-        "body": ""
-      },
-      "1": {
-        "title": "",
-        "body": ""
-      },
-      "2": {
-        "title": "",
-        "body": ""
-      }
-    },
-    "wallWord": "",
-    "quote1": "",
-    "quote2a": "",
-    "quote2b": "",
-    "quote3": "",
-    "quoteCite": "",
-    "story1": "",
-    "story2a": "",
-    "story2b": "",
-    "storyBody": "",
-    "storyQuote": "",
-    "storyQuoteBy": "",
     "readJournal": "Read the journal",
     "trustTitle": "Your store, your orders",
     "trust": {
@@ -1353,21 +1278,6 @@
   "journal": {
     "title": "Journal",
     "heading1": "News and stories from the store",
-    "heading2": "",
-    "fallback": {
-      "glazing": {
-        "title": "",
-        "by": ""
-      },
-      "tanning": {
-        "title": "",
-        "by": ""
-      },
-      "siwa": {
-        "title": "",
-        "by": ""
-      }
-    },
     "emptyTitle": "No stories yet",
     "emptyBody": "News and stories from the store will appear here.",
     "loadFailed": "Couldn’t load the journal"
@@ -1424,23 +1334,18 @@
       "brandsAz": "Brands A–Z",
       "flash": "Flash sales",
       "branches": "Pick-up branches",
-      "pick": "",
-      "pickTitle": "",
       "explore": "Explore"
     },
     "themeLight": "Light theme",
     "themeDark": "Dark theme"
   },
   "footer": {
-    "blurb": "",
     "shop": "Shop",
     "help": "Help",
     "account": "Account",
     "journal": "The Journal",
-    "journalBlurb": "",
     "emailPlaceholder": "you@email.com",
     "join": "Join",
-    "newsletterNoted": "",
     "allProducts": "All products",
     "support": "Support tickets",
     "helpCentre": "Help centre",
@@ -1525,8 +1430,7 @@
     "line1": "Your cart,",
     "line2": "your wallet,",
     "line3": "your orders",
-    "blurb": "Sign in to see your orders, saved items and cart on any device.",
-    "tenantNote": ""
+    "blurb": "Sign in to see your orders, saved items and cart on any device."
   },
   "vendor": {
     "orderHours": "Order acceptance hours",

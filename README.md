@@ -99,6 +99,8 @@ The homepage and product detail fetch scheduled banners with the normal storefro
 
 ## Engineering notes
 
+Home sections and journal entries use published store content. Keep interface labels in both [language catalogues](public/i18n) and their source fragments. Run `bun run i18n:check` after changing either language. Remove retired keys from the fragments and the merged catalogues together.
+
 The footer reserves space for the back-to-top control at the start of the line in both reading directions. When changing its size or position, check the copyright line on a long page at 320 px and desktop widths.
 
 - **Zoneless change detection** on Angular 22 signals — no ` zone.js`, no `NgZone`

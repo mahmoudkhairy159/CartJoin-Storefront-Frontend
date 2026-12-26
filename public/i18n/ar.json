@@ -25,8 +25,7 @@
     }
   },
   "app": {
-    "name": "المتجر",
-    "tagline": ""
+    "name": "المتجر"
   },
   "nav": {
     "shop": "المتجر",
@@ -88,8 +87,6 @@
     "sponsored": "إعلان ممول",
     "title": "الرئيسية",
     "hero1": "تسوّق المنتجات",
-    "hero2": "",
-    "hero3": "",
     "lede": "تصفّح المنتجات الجديدة والعروض الحالية والبائعين في هذا المتجر.",
     "shopEdit": "تسوّق كل المنتجات",
     "meetMaisons": "عرض البائعين",
@@ -100,20 +97,14 @@
     "maisons": "البائعون",
     "trending": "الأكثر طلباً هذا الأسبوع",
     "journal": "المجلة",
-    "edition": "",
-    "cities": "",
     "shopEdit1": "تسوّق",
     "shopEdit2": "هذه",
     "shopEdit3": "التشكيلة",
     "meetMaisons1": "تعرّف على",
     "meetMaisons2": "كل",
     "meetMaisons3": "البائعين",
-    "rotText": "",
     "statMaisons": "بائعون",
-    "statInvoice": "",
     "deptTitle1": "تسوّق حسب القسم",
-    "deptTitle2": "",
-    "deptTitle3": "",
     "browse": "تصفّح",
     "dept": {
       "leather": "الجلود والحقائب",
@@ -125,83 +116,17 @@
       "pantry": "المؤن"
     },
     "freshTitle1": "وصل حديثاً",
-    "freshTitle2": "",
-    "freshTitle3": "",
     "flashLive": "عرض لفترة محدودة",
     "flashTitle1": "قطع محدودة،",
     "flashTitle2": "بسعر أقل",
     "flashLede": "عروض حتى نفاد الكميات المعروضة",
     "shopTheDrop": "تسوّق العرض",
     "maisonsTitle1": "البائعون",
-    "maisonsTitle2": "",
-    "maisonsTitle3": "",
-    "maisonsTitle4": "",
     "meetThem": "عرض كل البائعين",
-    "maisonTag": "",
     "since": "منذ {{year}}",
     "trendingLabel": "الأكثر رواجاً هذا الأسبوع",
     "trendingTitle1": "الأكثر طلباً هذا الأسبوع",
-    "trendingTitle2": "",
-    "trendingTitle3": "",
     "seeAll": "عرض الكل",
-    "chapter": "",
-    "chapters": {
-      "0": {
-        "t1": "",
-        "t2": "",
-        "t3": "",
-        "body": ""
-      },
-      "1": {
-        "t1": "",
-        "t2": "",
-        "t3": "",
-        "body": ""
-      },
-      "2": {
-        "t1": "",
-        "t2": "",
-        "t3": "",
-        "body": ""
-      }
-    },
-    "ribbonLabel1": "",
-    "ribbonLabel2": "",
-    "ribbon1a": "",
-    "ribbon1b": "",
-    "ribbon1c": "",
-    "ribbon2a": "",
-    "ribbon2b": "",
-    "ribbon2c": "",
-    "ribbon3a": "",
-    "ribbon3b": "",
-    "ribbon3c": "",
-    "steps": {
-      "0": {
-        "title": "",
-        "body": ""
-      },
-      "1": {
-        "title": "",
-        "body": ""
-      },
-      "2": {
-        "title": "",
-        "body": ""
-      }
-    },
-    "wallWord": "",
-    "quote1": "",
-    "quote2a": "",
-    "quote2b": "",
-    "quote3": "",
-    "quoteCite": "",
-    "story1": "",
-    "story2a": "",
-    "story2b": "",
-    "storyBody": "",
-    "storyQuote": "",
-    "storyQuoteBy": "",
     "readJournal": "اقرأ المجلة",
     "trustTitle": "متجرك وطلباتك",
     "trust": {
@@ -1353,21 +1278,6 @@
   "journal": {
     "title": "المجلة",
     "heading1": "أخبار وحكايات من المتجر",
-    "heading2": "",
-    "fallback": {
-      "glazing": {
-        "title": "",
-        "by": ""
-      },
-      "tanning": {
-        "title": "",
-        "by": ""
-      },
-      "siwa": {
-        "title": "",
-        "by": ""
-      }
-    },
     "emptyTitle": "لا توجد حكايات بعد",
     "emptyBody": "ستظهر هنا أخبار المتجر وحكاياته.",
     "loadFailed": "تعذّر تحميل أخبار المتجر"
@@ -1424,23 +1334,18 @@
       "brandsAz": "العلامات التجارية",
       "flash": "العروض لفترة محدودة",
       "branches": "فروع الاستلام",
-      "pick": "",
-      "pickTitle": "",
       "explore": "استكشف"
     },
     "themeLight": "الوضع الفاتح",
     "themeDark": "الوضع الداكن"
   },
   "footer": {
-    "blurb": "",
     "shop": "المتجر",
     "help": "المساعدة",
     "account": "الحساب",
     "journal": "المجلة",
-    "journalBlurb": "",
     "emailPlaceholder": "you@email.com",
     "join": "اشترك",
-    "newsletterNoted": "",
     "allProducts": "كل المنتجات",
     "support": "طلبات الدعم",
     "helpCentre": "مركز المساعدة",
@@ -1525,8 +1430,7 @@
     "line1": "سلتك،",
     "line2": "محفظتك،",
     "line3": "وطلباتك",
-    "blurb": "سجّل الدخول لعرض طلباتك ومنتجاتك المحفوظة وسلتك على أي جهاز.",
-    "tenantNote": ""
+    "blurb": "سجّل الدخول لعرض طلباتك ومنتجاتك المحفوظة وسلتك على أي جهاز."
   },
   "vendor": {
     "orderHours": "ساعات استقبال الطلبات",

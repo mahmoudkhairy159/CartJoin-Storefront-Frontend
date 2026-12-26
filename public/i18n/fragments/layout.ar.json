@@ -25,25 +25,20 @@
       "brandsAz": "العلامات التجارية",
       "flash": "العروض لفترة محدودة",
       "branches": "فروع الاستلام",
-      "pick": "",
-      "pickTitle": "",
       "explore": "استكشف"
     },
     "themeLight": "الوضع الفاتح",
     "themeDark": "الوضع الداكن"
   },
   "footer": {
-    "blurb": "",
     "shop": "المتجر",
     "help": "المساعدة",
     "account": "الحساب",
     "journal": "المجلة",
-    "journalBlurb": "",
     "emailPlaceholder": "you@email.com",
     "join": "اشترك",
     "more": "المزيد",
     "less": "أقل",
-    "newsletterNoted": "",
     "allProducts": "كل المنتجات",
     "support": "طلبات الدعم",
     "helpCentre": "مركز المساعدة",
@@ -102,8 +97,7 @@
     "line1": "سلتك،",
     "line2": "محفظتك،",
     "line3": "وطلباتك",
-    "blurb": "سجّل الدخول لعرض طلباتك ومنتجاتك المحفوظة وسلتك على أي جهاز.",
-    "tenantNote": ""
+    "blurb": "سجّل الدخول لعرض طلباتك ومنتجاتك المحفوظة وسلتك على أي جهاز."
   },
   "journal": {
     "emptyTitle": "لا توجد حكايات بعد",
