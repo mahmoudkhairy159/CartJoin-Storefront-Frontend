@@ -6,7 +6,8 @@ import { Router, provideRouter } from '@angular/router';
 
 import { ToastService } from '@core/notifications/toast.service';
 import { environment } from '@env/environment';
-import { INLINE_READ_ERRORS, errorInterceptor } from './error.interceptor';
+import { INLINE_REQUEST_ERRORS } from './api-request';
+import { errorInterceptor } from './error.interceptor';
 
 describe('Storefront error responses', () => {
   const toast = { show: vi.fn() };
@@ -48,7 +49,7 @@ describe('Storefront error responses', () => {
   it.each([403, 404, 410, 429, 500, 503])('leaves product detail %i feedback to the page', (status) => {
     const url = `${environment.apiBaseUrl}/storefront/products/shirt`;
     const failure = vi.fn();
-    client.get(url, { context: new HttpContext().set(INLINE_READ_ERRORS, true) }).subscribe({ error: failure });
+    client.get(url, { context: new HttpContext().set(INLINE_REQUEST_ERRORS, true) }).subscribe({ error: failure });
     http.expectOne(url).flush(
       { message: 'Private reason', errors: { code: 'upstream_unavailable' } },
       { status, statusText: 'Request failed' },
@@ -60,7 +61,7 @@ describe('Storefront error responses', () => {
 
   it.each([401, 503])('preserves global routing for product detail %i', (status) => {
     const url = `${environment.apiBaseUrl}/storefront/products/shirt`;
-    client.get(url, { context: new HttpContext().set(INLINE_READ_ERRORS, true) }).subscribe({ error: vi.fn() });
+    client.get(url, { context: new HttpContext().set(INLINE_REQUEST_ERRORS, true) }).subscribe({ error: vi.fn() });
     http.expectOne(url).flush({}, { status, statusText: 'Unavailable' });
     expect(router.navigate).toHaveBeenCalledWith(
       [status === 401 ? '/auth/sign-in' : '/maintenance'],
@@ -74,6 +75,18 @@ describe('Storefront error responses', () => {
     client.get(url).subscribe({ error: vi.fn() });
     http.expectOne(url).flush({ message: 'List unavailable' }, { status: 500, statusText: 'Failed' });
     expect(toast.show).toHaveBeenCalledWith('List unavailable', { translate: false, tone: 'danger' });
+  });
+
+  it.each(['PUT', 'DELETE'])('leaves opted-in %s feedback inline and ordinary mutations unchanged', (method) => {
+    const url = `${environment.apiBaseUrl}/storefront/stock-watches/42`;
+    const failure = vi.fn();
+    client.request(method, url, { context: new HttpContext().set(INLINE_REQUEST_ERRORS, true) }).subscribe({ error: failure });
+    http.expectOne(url).flush({ message: 'Private reason' }, { status: 500, statusText: 'Failed' });
+    expect(failure).toHaveBeenCalledOnce();
+    expect(toast.show).not.toHaveBeenCalled();
+    client.request(method, url).subscribe({ error: failure });
+    http.expectOne(url).flush({ message: 'Unavailable' }, { status: 500, statusText: 'Failed' });
+    expect(toast.show).toHaveBeenCalledWith('Unavailable', { translate: false, tone: 'danger' });
   });
 
   it('opens the maintenance page when the server refuses a new guest checkout', () => {

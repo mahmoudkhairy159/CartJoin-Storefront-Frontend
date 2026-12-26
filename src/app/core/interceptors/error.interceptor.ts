@@ -10,13 +10,10 @@ import { isShopperFeatureDenial } from '@core/state/feature-access.store';
 import { isStorefrontHomePreview } from '@core/state/storefront-preview-url';
 const RENEWED = new HttpContextToken<boolean>(() => false);
 import { ToastService } from '@core/notifications/toast.service';
-import { SILENT_BACKGROUND_REQUEST, isApiRequest } from './api-request';
+import { INLINE_REQUEST_ERRORS, SILENT_BACKGROUND_REQUEST, isApiRequest } from './api-request';
 import { isUnauthenticatedAuthPath } from './auth-token.interceptor';
 
 const ACCOUNT_OR_EXISTING_PURCHASE_PATH = /^\/(?:account|auth|track|checkout\/(?:confirm|payment-return))(?:[/?#]|$)/;
-
-/** A page supplies its own read error state while auth and maintenance remain global. */
-export const INLINE_READ_ERRORS = new HttpContextToken<boolean>(() => false);
 
 /**
  * Error policy (mirrors the dashboards):
@@ -25,7 +22,7 @@ export const INLINE_READ_ERRORS = new HttpContextToken<boolean>(() => false);
  * - 422 flows to the form (`mapLaravelErrorsToForm`), never a toast.
  * - A storefront maintenance 503 goes to the dedicated page, including
  *   denials from cart and checkout.
- * - Reads with inline feedback skip the global toast. Other failures show one toast.
+ * - Requests with inline feedback skip the global toast. Other failures show one toast.
  */
 export const errorInterceptor: HttpInterceptorFn = (request, next) => {
   const session = inject(SessionStore);
@@ -44,7 +41,7 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
       if (request.context.get(SILENT_BACKGROUND_REQUEST) || isShopperFeatureDenial(error)) {
         return throwError(() => error);
       }
-      const inline = request.method === 'GET' && request.context.get(INLINE_READ_ERRORS);
+      const inline = request.context.get(INLINE_REQUEST_ERRORS);
       switch (error.status) {
         case 401:
           if (sessionGeneration !== session.generation()) {

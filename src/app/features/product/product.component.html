@@ -274,16 +274,17 @@
               {{ 'product.outOfStock' | translate }}
             }
           </button>
-          @if ((stockLeft() === 0 || watching()) && isAuthenticated()) {
+          @if (isAuthenticated() && (stockLeft() === 0 || stockWatch.watching() || stockWatch.failed())) {
             <button
               type="button"
               class="btn ghost"
-              data-testid="product-stock-watch"
-              [disabled]="watchDisabled()"
+              [attr.data-testid]="stockWatch.failed() ? 'stock-watch-retry' : 'product-stock-watch'"
+              [disabled]="stockWatch.disabled()"
+              [attr.aria-busy]="stockWatch.busy()"
               [attr.aria-describedby]="watchSubscribeMessage() ? 'stock-watch-restriction' : null"
-              (click)="toggleStockWatch()"
+              (click)="stockWatch.activate()"
             >
-              {{ (watching() ? 'discovery.stopWatch' : 'discovery.watch') | translate }}
+              {{ (stockWatch.failed() ? 'errors.retry' : stockWatch.watching() ? 'discovery.stopWatch' : 'discovery.watch') | translate }}
             </button>
           }
           <button

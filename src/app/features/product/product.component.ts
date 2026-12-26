@@ -4,7 +4,7 @@ import { PreferencesStore } from '@core/preferences/preferences.store';
 import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
 import { watchBannerSchedule } from '@core/state/banner-schedule';
 import { HttpContext } from '@angular/common/http';
-import { INLINE_READ_ERRORS } from '@core/interceptors/error.interceptor';
+import { INLINE_REQUEST_ERRORS } from '@core/interceptors/api-request';
 import {
   DOCUMENT,
   DatePipe,
@@ -36,7 +36,6 @@ import { Subscription } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 
 import { CatalogApi } from '@core/api/catalog.api';
-import { ApiClient } from '@core/api/api-client.service';
 import { SessionStore } from '@core/auth/session.store';
 import { ToastService } from '@core/notifications/toast.service';
 import { BuyerPriceService } from '@core/state/buyer-price.service';
@@ -70,6 +69,7 @@ import {
 } from '@shared/components';
 import { StickyCtaDirective } from '@shared/effects';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
+import { createStockWatch } from './stock-watch';
 import { NotFoundComponent } from '../not-found/not-found.component';
 import {
   defaultVariant,
@@ -372,32 +372,14 @@ export class ProductComponent {
   });
   readonly savePct = computed(() => savePercent(this.price() ?? '0', this.compare()));
   readonly available = computed(() => isVariantAvailable(this.variant()));
-  private readonly client = inject(ApiClient);
-  private readonly watchState = signal<{
-    scope: string;
-    variantId: number;
-    watching: boolean;
-  } | null>(null);
-  private readonly currentWatch = computed(() => {
-    const state = this.watchState();
-    return state?.scope === this.featureAccess.scope() && state.variantId === this.variant()?.id
-      ? state
+  readonly stockWatch = createStockWatch(() => this.variant()?.id);
+  readonly stockLeft = computed(() => this.variant()?.quantity_available ?? null);
+  readonly watchSubscribeMessage = computed(() => {
+    if (this.stockWatch.failed()) return 'discovery.watchFailed';
+    return this.stockLeft() === 0 && !this.stockWatch.watching()
+      ? this.featureAccess.messageKey(STOCK_WATCH_SUBSCRIBE)
       : null;
   });
-  readonly watching = computed(() => this.currentWatch()?.watching === true);
-  readonly watchBusy = signal(false);
-  readonly stockLeft = computed(() => this.variant()?.quantity_available ?? null);
-  readonly watchDisabled = computed(
-    () =>
-      this.watchBusy() ||
-      !this.currentWatch() ||
-      (!this.watching() && !this.featureAccess.isAvailable(STOCK_WATCH_SUBSCRIBE)),
-  );
-  readonly watchSubscribeMessage = computed(() =>
-    this.stockLeft() === 0 && !this.watching()
-      ? this.featureAccess.messageKey(STOCK_WATCH_SUBSCRIBE)
-      : null,
-  );
   readonly lowStock = computed(() => {
     const left = this.stockLeft();
     return (
@@ -525,21 +507,6 @@ export class ProductComponent {
       });
     });
 
-    effect((cleanup) => {
-      const variantId = this.variant()?.id;
-      const scope = this.featureAccess.scope();
-      this.watchState.set(null);
-      if (!variantId || !scope) return;
-      const sub = this.client
-        .get<{ watching: boolean }>(`storefront/stock-watches/${variantId}`)
-        .subscribe({
-          next: (data) =>
-            this.watchState.set({ scope, variantId, watching: data?.watching === true }),
-          error: () => this.watchState.set(null),
-        });
-      cleanup(() => sub.unsubscribe());
-    });
-
     // Re-run the reviews query when the filter chip changes.
     effect(() => {
       const filter = this.reviewFilter();
@@ -586,40 +553,6 @@ export class ProductComponent {
   }
 
   /* ---------- commerce ---------- */
-  toggleStockWatch(): void {
-    const current = this.currentWatch();
-    if (!current || this.watchDisabled()) return;
-    const { scope, variantId, watching } = current;
-    this.watchBusy.set(true);
-    const path = `storefront/stock-watches/${variantId}`;
-    const action = watching
-      ? this.client.delete<{ watching: boolean }>(path)
-      : this.client.put<{ watching: boolean }>(path);
-    action
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.watchBusy.set(false)),
-      )
-      .subscribe({
-        next: (data) => {
-          if (scope === this.featureAccess.scope() && variantId === this.variant()?.id) {
-            this.watchState.set({ scope, variantId, watching: data?.watching === true });
-          }
-        },
-        error: (error: unknown) => {
-          if (
-            !watching &&
-            this.featureAccess.refreshAfterDenial(error, STOCK_WATCH_SUBSCRIBE, scope)
-          ) {
-            return;
-          }
-          if (scope === this.featureAccess.scope()) {
-            this.toast.show('discovery.watchFailed', { tone: 'danger' });
-          }
-        },
-      });
-  }
-
   addToCart(): void {
     const variant = this.variant();
     if (
@@ -789,7 +722,7 @@ export class ProductComponent {
     if (trigger === 'offers') this.priceQuoteRefresh.update((value) => value + 1);
     this.refreshRequest?.unsubscribe();
     this.refreshRequest = this.catalog
-      .product(product.slug, new HttpContext().set(INLINE_READ_ERRORS, true))
+      .product(product.slug, new HttpContext().set(INLINE_REQUEST_ERRORS, true))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (updated) => {
@@ -871,7 +804,7 @@ export class ProductComponent {
     const request = (this.loadRequest = new Subscription());
     request.add(
       this.catalog
-        .product(slug, new HttpContext().set(INLINE_READ_ERRORS, true))
+        .product(slug, new HttpContext().set(INLINE_REQUEST_ERRORS, true))
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: (product) => {

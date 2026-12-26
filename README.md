@@ -52,6 +52,8 @@ The storefront login accepts the demo email or any registered mobile. Data reset
 
 On a product page, **Retry** requests the same item again after a temporary connection or service failure. Missing and restricted products share a generic unavailable page. If access changes while the page is open, the next product refresh clears the item and its name from the browser tab.
 
+Stock alerts follow the selected variant. Signed-in customers can cancel an existing alert even after restock or when the store has paused new alerts. If the store cannot confirm the alert, **Retry** checks its current status without repeating a subscription or cancellation.
+
 Signed-in customers can enter an unclaimed gift card in Cart or apply an owned card from Account → Gift cards. Checkout shows the priced remainder and asks for review when a tender change increases it. Where a store enables digital gift card offers, shoppers can buy a card with online payment, choose a recipient and schedule delivery, and follow the purchase in their account.
 
 Cart item changes reload the server cart so header counts and totals stay in sync. Adding a product shows a pending state, a brief confirmation, and a cart bounce that respects reduced-motion preferences.

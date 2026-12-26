@@ -1,9 +1,9 @@
 import { HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { offsetPageParams } from '@cartjoin/dashboard-core/pagination';
-import { EMPTY, Observable, expand, map, reduce } from 'rxjs';
+import { EMPTY, Observable, expand, map, reduce, timeout } from 'rxjs';
 
-import { SILENT_BACKGROUND_REQUEST, SKIP_LEGACY_SESSION_ID } from '@core/interceptors/api-request';
+import { INLINE_REQUEST_ERRORS, SILENT_BACKGROUND_REQUEST, SKIP_LEGACY_SESSION_ID } from '@core/interceptors/api-request';
 import { Paginated, RawPaginated, normalizePaginated } from '@core/models/paginated.model';
 import type { SeoMetadata } from '@core/seo/storefront-seo.mjs';
 import {
@@ -117,6 +117,15 @@ export class CatalogApi {
     return subscribed
       ? this.api.put<{ subscribed: boolean }>(path, {})
       : this.api.delete<{ subscribed: boolean }>(path);
+  }
+
+  /** The signed-in shopper can still cancel an existing watch after restock. */
+  stockWatch(variantId: number, watching?: boolean): Observable<{ watching: boolean } | undefined> {
+    const path = `storefront/stock-watches/${variantId}`;
+    const method = watching === undefined ? 'GET' : watching ? 'PUT' : 'DELETE';
+    const context = new HttpContext().set(INLINE_REQUEST_ERRORS, true);
+    return this.api.request<{ watching: boolean }>(method, path, { context })
+      .pipe(timeout({ first: 10_000 }));
   }
 
   /**

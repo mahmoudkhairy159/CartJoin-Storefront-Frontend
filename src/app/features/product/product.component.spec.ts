@@ -5,11 +5,10 @@ import { ActivatedRoute, TitleStrategy, convertToParamMap } from '@angular/route
 import { provideTranslateService } from '@ngx-translate/core';
 import { Subject, of, throwError } from 'rxjs';
 
-import { ApiClient } from '@core/api/api-client.service';
 import { CatalogApi } from '@core/api/catalog.api';
 import { SessionStore } from '@core/auth/session.store';
 import { TranslatedTitleStrategy } from '@core/i18n/translated-title.strategy';
-import { INLINE_READ_ERRORS } from '@core/interceptors/error.interceptor';
+import { INLINE_REQUEST_ERRORS } from '@core/interceptors/api-request';
 import { ToastService } from '@core/notifications/toast.service';
 import { PreferencesStore } from '@core/preferences/preferences.store';
 import { StorefrontRedirectService } from '@core/seo/storefront-redirect.service';
@@ -120,7 +119,6 @@ describe('ProductComponent', () => {
         { provide: FeatureAccessStore, useValue: { scope: () => null } },
         { provide: StorefrontSettingsStore, useValue: { design: () => undefined, previewBanners: () => undefined, flashSalesAvailable } },
         { provide: WishlistStore, useValue: {} },
-        { provide: ApiClient, useValue: {} },
         { provide: ToastService, useValue: { show: vi.fn() } },
         { provide: GuestSheetService, useValue: {} },
       ],
@@ -144,7 +142,7 @@ describe('ProductComponent', () => {
     page.retry();
     expect(readProduct).toHaveBeenCalledTimes(2);
     expect(readProduct).toHaveBeenLastCalledWith('linen-shirt', expect.any(HttpContext));
-    expect(readProduct.mock.calls[1]?.[1].get(INLINE_READ_ERRORS)).toBe(true);
+    expect(readProduct.mock.calls[1]?.[1].get(INLINE_REQUEST_ERRORS)).toBe(true);
     expect(page.product()?.id).toBe(10);
     expect(page.canRetry()).toBe(false);
   });
@@ -168,7 +166,7 @@ describe('ProductComponent', () => {
     fixture.detectChanges();
     expect(page.product()).toBeNull();
     expect(page.notFound()).toBe(true);
-    expect(readProduct.mock.calls[1]?.[1]?.get(INLINE_READ_ERRORS)).toBe(true);
+    expect(readProduct.mock.calls[1]?.[1]?.get(INLINE_REQUEST_ERRORS)).toBe(true);
     expect(follow).toHaveBeenCalledTimes(status === 404 ? 1 : 0);
     expect(title).toHaveBeenLastCalledWith('');
   });
