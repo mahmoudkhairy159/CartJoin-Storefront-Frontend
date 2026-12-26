@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { INLINE_REQUEST_ERRORS } from '@core/interceptors/api-request';
+import { CatalogApi } from './catalog.api';
 import { ReferenceApi } from './reference.api';
 
 describe('ReferenceApi currency reads', () => {
@@ -60,6 +61,41 @@ describe('ReferenceApi currency reads', () => {
     reference.currencyPage(2).subscribe({ error });
     pageRequest().flush({ data: { data: [yen], pagination } });
     expect(error).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['overlapping IDs', [{ ...yen, id: 27 }], {}],
+    ['changed total', [yen, { ...yen, id: 91, code: 'SAR' }], { total: 4, to: 4 }],
+    ['changed page size', [yen], { per_page: 1, last_page: 3, from: 2, to: 2 }],
+  ] as const)('discards inconsistent currency pages on %s and reloads a clean list', (_, rows, changes) => {
+    const catalog = TestBed.inject(CatalogApi);
+    const pound = { ...yen, id: 27, code: 'GBP' };
+    const dirham = { ...yen, id: 38, code: 'AED' };
+    const first = { data: [pound, dirham], pagination: { ...pagination, per_page: 2, last_page: 2, total: 3, to: 2 } };
+    const second = { ...first.pagination, current_page: 2, from: 3, to: 3 };
+    const request = (page: number) =>
+      http.expectOne((req) => req.url.endsWith('/currencies') && req.params.get('page') === String(page));
+    // The footer already has page one and a separate lookup for the selected currency.
+    reference.currencyPage().subscribe();
+    request(1).flush({ data: first });
+    reference.currency(87).subscribe();
+    http.expectOne((req) => req.url.endsWith('/currencies/87')).flush({ data: yen });
+
+    const error = vi.fn();
+    const next = vi.fn();
+    const list = catalog.currencies();
+    list.subscribe({ next, error });
+    request(2).flush({ data: { data: rows, pagination: { ...second, ...changes } } });
+    expect(error).toHaveBeenCalledOnce();
+    expect(next).not.toHaveBeenCalled();
+
+    list.subscribe(next);
+    request(1).flush({ data: first });
+    request(2).flush({ data: { data: [yen], pagination: second } });
+    expect(next).toHaveBeenCalledWith([pound, dirham, yen]);
+    const detail = vi.fn();
+    reference.currency(87).subscribe(detail);
+    expect(detail).toHaveBeenCalledWith(yen);
   });
 
   it('handles a saved currency lookup inline and releases stalled reads for retry', () => {

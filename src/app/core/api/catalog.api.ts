@@ -1,10 +1,10 @@
 import { HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { offsetPageParams } from '@cartjoin/dashboard-core/pagination';
-import { EMPTY, Observable, expand, map, reduce, timeout } from 'rxjs';
+import { EMPTY, Observable, defer, expand, map, reduce, tap, timeout } from 'rxjs';
 
 import { INLINE_REQUEST_ERRORS, SILENT_BACKGROUND_REQUEST, SKIP_LEGACY_SESSION_ID } from '@core/interceptors/api-request';
-import { Paginated, RawPaginated, normalizePaginated } from '@core/models/paginated.model';
+import { Paginated, Pagination, RawPaginated, normalizePaginated } from '@core/models/paginated.model';
 import type { SeoMetadata } from '@core/seo/storefront-seo.mjs';
 import {
   Brand,
@@ -229,7 +229,22 @@ export class CatalogApi {
 
   /** The profile selector needs every active currency, including later pages. */
   currencies(): Observable<Currency[]> {
-    return collectPages((page) => this.reference.currencyPage(page));
+    return defer(() => {
+      let first: Pagination | undefined;
+      const ids = new Set<number>();
+      return collectPages((page) => this.reference.currencyPage(page).pipe(
+        tap(({ items, pagination }) => {
+          first ??= pagination;
+          // Valid individual pages can still come from different versions of the catalogue.
+          if (pagination.total !== first.total || pagination.per_page !== first.per_page
+            || items.some(({ id }) => ids.has(id))) {
+            this.reference.invalidateCurrencyPages();
+            throw new Error('Currency catalogue changed while loading');
+          }
+          for (const { id } of items) ids.add(id);
+        }),
+      ));
+    });
   }
 
   /* ---------- directories ---------- */

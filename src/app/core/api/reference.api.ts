@@ -26,6 +26,8 @@ import {
 } from './customer-auth-capabilities';
 export type AreaLevel = 'countries' | 'states' | 'cities';
 
+const CURRENCY_PAGE_SIZE = 24;
+
 function validCurrency(currency: Currency | undefined): currency is Currency {
   return !!currency && Number.isSafeInteger(currency.id) && currency.id > 0
     && typeof currency.code === 'string' && /^[A-Z]{3}$/.test(currency.code)
@@ -66,16 +68,25 @@ export class ReferenceApi {
   private readonly tenant = inject(TenantService);
   private readonly document = inject(DOCUMENT);
 
-  read<T>(domain: ReferenceCacheDomain, params: ReferenceCacheParams, load: () => Observable<T>): Observable<T> {
+  private cacheScope(): string | null {
     const location = this.document.location;
-    const scope = location && !isCmsEditorPreview(location.pathname)
+    return location && !isCmsEditorPreview(location.pathname)
       ? JSON.stringify([environment.apiBaseUrl, location.origin, this.tenant.tenantId()])
       : null;
-    return this.cache.read({ domain, scope, locale: this.prefs.language(), params }, load);
+  }
+
+  read<T>(domain: ReferenceCacheDomain, params: ReferenceCacheParams, load: () => Observable<T>): Observable<T> {
+    return this.cache.read({ domain, scope: this.cacheScope(), locale: this.prefs.language(), params }, load);
+  }
+
+  /** A changed catalogue invalidates this store's pages, including the footer's first page. */
+  invalidateCurrencyPages(): void {
+    const scope = this.cacheScope();
+    if (scope) this.cache.invalidate('currencies', { scope, params: { per_page: CURRENCY_PAGE_SIZE } });
   }
 
   currencyPage(page = 1): Observable<Paginated<Currency>> {
-    const params = offsetPageParams(page, 24);
+    const params = offsetPageParams(page, CURRENCY_PAGE_SIZE);
     // The footer can start the shared request before the profile's inline retry is mounted.
     const context = new HttpContext().set(INLINE_REQUEST_ERRORS, true);
     return this.read('currencies', params, () =>
