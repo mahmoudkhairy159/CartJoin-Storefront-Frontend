@@ -15,6 +15,9 @@ import { isUnauthenticatedAuthPath } from './auth-token.interceptor';
 
 const ACCOUNT_OR_EXISTING_PURCHASE_PATH = /^\/(?:account|auth|track|checkout\/(?:confirm|payment-return))(?:[/?#]|$)/;
 
+/** A page supplies its own read error state while auth and maintenance remain global. */
+export const INLINE_READ_ERRORS = new HttpContextToken<boolean>(() => false);
+
 /**
  * Error policy (mirrors the dashboards):
  * - 401 on an authenticated call: drop the session, send to sign-in, keep the return url.
@@ -22,7 +25,7 @@ const ACCOUNT_OR_EXISTING_PURCHASE_PATH = /^\/(?:account|auth|track|checkout\/(?
  * - 422 flows to the form (`mapLaravelErrorsToForm`), never a toast.
  * - A storefront maintenance 503 goes to the dedicated page, including
  *   denials from cart and checkout.
- * - Everything else: one toast with the backend `message` when present.
+ * - Reads with inline feedback skip the global toast. Other failures show one toast.
  */
 export const errorInterceptor: HttpInterceptorFn = (request, next) => {
   const session = inject(SessionStore);
@@ -41,6 +44,7 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
       if (request.context.get(SILENT_BACKGROUND_REQUEST) || isShopperFeatureDenial(error)) {
         return throwError(() => error);
       }
+      const inline = request.method === 'GET' && request.context.get(INLINE_READ_ERRORS);
       switch (error.status) {
         case 401:
           if (sessionGeneration !== session.generation()) {
@@ -107,12 +111,13 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
                 maintenanceMessage: typeof response?.message === 'string' ? response.message : null,
               },
             });
-          } else {
+          } else if (!inline) {
             toast.show('errors.generic', { translate: true, tone: 'danger' });
           }
           break;
         }
         default: {
+          if (inline) break;
           const message = (error.error as { message?: string } | null)?.message;
           toast.show(message || 'errors.generic', { translate: !message, tone: 'danger' });
         }

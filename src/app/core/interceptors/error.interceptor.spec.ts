@@ -1,14 +1,14 @@
 import { Location } from '@angular/common';
-import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, HttpContext, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
 import { ToastService } from '@core/notifications/toast.service';
 import { environment } from '@env/environment';
-import { errorInterceptor } from './error.interceptor';
+import { INLINE_READ_ERRORS, errorInterceptor } from './error.interceptor';
 
-describe('Storefront maintenance responses', () => {
+describe('Storefront error responses', () => {
   const toast = { show: vi.fn() };
   let http: HttpTestingController;
   let client: HttpClient;
@@ -43,6 +43,37 @@ describe('Storefront maintenance responses', () => {
     history.replaceState(null, '', '/');
     if (openerDescriptor) Object.defineProperty(window, 'opener', openerDescriptor);
     else Reflect.deleteProperty(window, 'opener');
+  });
+
+  it.each([403, 404, 410, 429, 500, 503])('leaves product detail %i feedback to the page', (status) => {
+    const url = `${environment.apiBaseUrl}/storefront/products/shirt`;
+    const failure = vi.fn();
+    client.get(url, { context: new HttpContext().set(INLINE_READ_ERRORS, true) }).subscribe({ error: failure });
+    http.expectOne(url).flush(
+      { message: 'Private reason', errors: { code: 'upstream_unavailable' } },
+      { status, statusText: 'Request failed' },
+    );
+    expect(failure).toHaveBeenCalledOnce();
+    expect(toast.show).not.toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it.each([401, 503])('preserves global routing for product detail %i', (status) => {
+    const url = `${environment.apiBaseUrl}/storefront/products/shirt`;
+    client.get(url, { context: new HttpContext().set(INLINE_READ_ERRORS, true) }).subscribe({ error: vi.fn() });
+    http.expectOne(url).flush({}, { status, statusText: 'Unavailable' });
+    expect(router.navigate).toHaveBeenCalledWith(
+      [status === 401 ? '/auth/sign-in' : '/maintenance'],
+      expect.any(Object),
+    );
+    expect(toast.show).not.toHaveBeenCalled();
+  });
+
+  it('preserves the standard error toast for a catalog list read', () => {
+    const url = `${environment.apiBaseUrl}/storefront/products`;
+    client.get(url).subscribe({ error: vi.fn() });
+    http.expectOne(url).flush({ message: 'List unavailable' }, { status: 500, statusText: 'Failed' });
+    expect(toast.show).toHaveBeenCalledWith('List unavailable', { translate: false, tone: 'danger' });
   });
 
   it('opens the maintenance page when the server refuses a new guest checkout', () => {

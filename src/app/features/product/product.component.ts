@@ -4,7 +4,7 @@ import { PreferencesStore } from '@core/preferences/preferences.store';
 import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
 import { watchBannerSchedule } from '@core/state/banner-schedule';
 import { HttpContext } from '@angular/common/http';
-import { SILENT_BACKGROUND_REQUEST } from '@core/interceptors/api-request';
+import { INLINE_READ_ERRORS } from '@core/interceptors/error.interceptor';
 import {
   DOCUMENT,
   DatePipe,
@@ -59,6 +59,7 @@ import { ProductQuestion, Review, ReviewImage } from '@domain/models/engagement.
 import { Banner, BannerSchedule, StorefrontProduct } from '@domain/models/storefront.model';
 import {
   DrawerService,
+  EmptyStateComponent,
   GuestSheetService,
   LightboxService,
   PhotoComponent,
@@ -117,6 +118,7 @@ const REVIEW_FILTERS: readonly { key: ReviewFilter; labelKey: string }[] = [
     MeasuredBannerDirective,
     DatePipe,
     DecimalPipe,
+    EmptyStateComponent,
     NgTemplateOutlet,
     RouterLink,
     TranslatePipe,
@@ -185,7 +187,7 @@ export class ProductComponent {
   private readonly inSchedule = watchBannerSchedule(
     this.bannerSchedule,
     this.publishedSideBanners,
-    () => this.refreshBanners(),
+    () => this.refreshMerchandising('banners'),
   );
   readonly sideBanners = computed(
     () =>
@@ -194,6 +196,7 @@ export class ProductComponent {
   );
   readonly loading = signal(true);
   readonly notFound = signal(false);
+  readonly canRetry = computed(() => !this.loading() && !this.notFound() && !this.product());
 
   /* ---------- gallery ---------- */
   readonly gallery = computed<GalleryImage[]>(() => {
@@ -465,17 +468,17 @@ export class ProductComponent {
   readonly productImage = productImage;
 
   private loadRequest: Subscription | null = null;
-  private promotionRequest: Subscription | null = null;
+  private refreshRequest: Subscription | null = null;
 
   constructor() {
     this.destroyRef.onDestroy(() => clearTimeout(this.addedTimer));
     effect(() => {
       this.storefrontSettings.flashSalesAvailable();
-      untracked(() => this.refreshPromotions());
+      untracked(() => this.refreshMerchandising('offers'));
     });
     if (this.browser) {
       const view = this.document.defaultView;
-      const renewOffers = (): void => this.refreshPromotions();
+      const renewOffers = (): void => this.refreshMerchandising('offers');
       view?.addEventListener('focus', renewOffers);
       let ticks = 0;
       const timer = setInterval(() => {
@@ -483,7 +486,7 @@ export class ProductComponent {
         const hadOffer = !!this.advertisedFlashOffer();
         this.activeOfferTime.set(Date.now());
         if ((hadOffer && !this.advertisedFlashOffer()) || ++ticks % 30 === 0)
-          this.refreshPromotions();
+          this.refreshMerchandising('offers');
       }, 1000);
       this.destroyRef.onDestroy(() => {
         clearInterval(timer);
@@ -779,17 +782,22 @@ export class ProductComponent {
       });
   }
 
-  private refreshPromotions(): void {
+  /** Both refresh triggers read the same detail document. Only the latest may update this page. */
+  private refreshMerchandising(trigger: 'offers' | 'banners'): void {
     const product = this.product();
     if (!product || this.loading()) return;
-    this.priceQuoteRefresh.update((value) => value + 1);
-    this.promotionRequest?.unsubscribe();
-    this.promotionRequest = this.catalog
-      .product(product.slug)
+    if (trigger === 'offers') this.priceQuoteRefresh.update((value) => value + 1);
+    this.refreshRequest?.unsubscribe();
+    this.refreshRequest = this.catalog
+      .product(product.slug, new HttpContext().set(INLINE_READ_ERRORS, true))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (updated) => {
-          if (!updated || updated.id !== this.product()?.id) return;
+          if (product !== this.product()) return;
+          if (!updated || updated.id !== product.id) {
+            this.showUnavailable(404);
+            return;
+          }
           const latest = new Map(
             updated.variants?.map((variant) => [variant.id, variant.flash_sale]),
           );
@@ -797,7 +805,9 @@ export class ProductComponent {
           this.setBanners(updated);
           this.syncOfferClock(updated);
         },
-        error: () => this.promotionOffers.set(new Map()),
+        error: (error) => {
+          if (product === this.product()) this.handleReadError(error, 'refresh');
+        },
       });
   }
 
@@ -808,67 +818,66 @@ export class ProductComponent {
     this.offerClockOffset.set(Number.isFinite(timestamp) ? timestamp - Date.now() : 0);
   }
 
-  private refreshBanners(): void {
-    const product = this.product();
-    if (!product) return;
-    this.catalog.product(product.slug, new HttpContext().set(SILENT_BACKGROUND_REQUEST, true))
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (fresh) => {
-          if (fresh?.id === product.id && this.product() === product) this.setBanners(fresh);
-        },
-        error: () => undefined,
-      });
-  }
-
   private setBanners(product: StorefrontProduct): void {
     this.bannerSchedule.set(product.banner_schedule);
     this.publishedSideBanners.set(product.banners?.product_page_side ?? []);
   }
 
   /* ---------- loading ---------- */
+  retry(): void {
+    if (this.canRetry()) this.load(this.slug().get('slug'), false);
+  }
+
+  private resetProduct(): void {
+    if (this.product()) {
+      // These overlays live in the layout and outlast the product template.
+      this.lightbox.close();
+      const guide = this.sizeGuideTpl();
+      if (guide && this.drawer.template() === guide) this.drawer.close();
+    }
+    this.product.set(null);
+    this.promotionOffers.set(null);
+    this.publishedSideBanners.set([]);
+    this.bannerSchedule.set(undefined);
+    this.activeImage.set(0);
+    this.manuallySelected.set(false);
+    this.selectedColour.set(null);
+    this.selectedSize.set(null);
+    this.quantity.set(1);
+    this.questions.set([]);
+    this.reviewRequest?.unsubscribe();
+    this.reviewsLoading.set(false);
+    this.moreReviews.set(false);
+    this.reviews.set([]);
+    this.summary.set(null);
+    this.boughtTogether.set([]);
+    this.related.set([]);
+  }
+
   private load(slug: string | null, retain: boolean): void {
     this.loadRequest?.unsubscribe();
-    this.promotionRequest?.unsubscribe();
+    this.refreshRequest?.unsubscribe();
+    if (!slug) {
+      this.showUnavailable();
+      return;
+    }
     this.loading.set(true);
     this.notFound.set(false);
     if (!retain) {
-      this.product.set(null);
-      this.promotionOffers.set(null);
-      this.publishedSideBanners.set([]);
-      this.bannerSchedule.set(undefined);
-      this.activeImage.set(0);
-      this.manuallySelected.set(false);
-      this.selectedColour.set(null);
-      this.selectedSize.set(null);
-      this.quantity.set(1);
-      this.questions.set([]);
-      this.reviewRequest?.unsubscribe();
-      this.reviewsLoading.set(false);
-      this.moreReviews.set(false);
-      this.reviews.set([]);
-      this.summary.set(null);
-      this.boughtTogether.set([]);
-      this.related.set([]);
-    }
-
-    if (!slug) {
-      this.loading.set(false);
-      this.notFound.set(true);
-      return;
+      if (this.product()) this.metadata.hideProduct();
+      this.resetProduct();
     }
 
     const request = (this.loadRequest = new Subscription());
     request.add(
       this.catalog
-        .product(slug)
+        .product(slug, new HttpContext().set(INLINE_READ_ERRORS, true))
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: (product) => {
             this.loading.set(false);
             if (!product) {
-              this.product.set(null);
-              this.checkRedirect(request);
+              this.showUnavailable(404);
               return;
             }
             this.syncOfferClock(product);
@@ -877,31 +886,41 @@ export class ProductComponent {
             this.setBanners(product);
             this.loadSecondary(product, request);
           },
-          error: (error: { status?: number; statusCode?: number } | null) => {
-            this.loading.set(false);
-            const status = error?.statusCode ?? error?.status ?? 0;
-            if (!retain || [401, 403, 404].includes(status)) {
-              this.product.set(null);
-              if (status === 404) this.checkRedirect(request);
-              else {
-                if (status === 401 || status === 403 || status === 410) this.metadata.keepOutOfSearch();
-                this.notFound.set(true);
-              }
-            }
-          },
+          error: (error) => this.handleReadError(error, retain ? 'reload' : 'initial'),
         }),
     );
   }
 
-  private checkRedirect(request: Subscription): void {
-    this.metadata.keepOutOfSearch();
-    this.loading.set(true);
-    request.add(this.redirects.follow().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((result) => {
-      if (result !== 'redirected') {
-        this.loading.set(false);
-        this.notFound.set(true);
-      }
-    }));
+  private handleReadError(
+    error: { status?: number; statusCode?: number } | null,
+    source: 'initial' | 'reload' | 'refresh',
+  ): void {
+    this.loading.set(false);
+    const status = error?.statusCode ?? error?.status ?? 0;
+    if ([0, 408, 425, 429].includes(status) || status >= 500) {
+      if (source === 'reload') this.toast.show('errors.generic', { tone: 'danger' });
+      if (source === 'refresh') this.promotionOffers.set(new Map());
+      return;
+    }
+    this.showUnavailable(status);
+  }
+
+  private showUnavailable(status?: number): void {
+    this.loadRequest?.unsubscribe();
+    this.refreshRequest?.unsubscribe();
+    this.resetProduct();
+    this.metadata.hideProduct();
+    this.notFound.set(status !== 404);
+    this.loading.set(status === 404);
+    if (status !== 404) return;
+    this.loadRequest = this.redirects.follow()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((result) => {
+        if (result !== 'redirected') {
+          this.loading.set(false);
+          this.notFound.set(true);
+        }
+      });
   }
 
   private loadSecondary(product: Product, request: Subscription): void {

@@ -55,6 +55,11 @@ export class StorefrontMetadataService {
     this.replace([{ tag: 'meta', attributes: { name: 'robots', content: 'noindex,follow' } }]);
   }
 
+  hideProduct(): void {
+    if (this.title instanceof TranslatedTitleStrategy) this.title.setResolvedTitle('');
+    this.keepOutOfSearch();
+  }
+
   clear(): void {
     this.document.head.querySelectorAll('[data-storefront-seo]').forEach((node) => node.remove());
   }

@@ -1,5 +1,11 @@
 @if (notFound()) {
   <app-not-found />
+} @else if (canRetry()) {
+  <div class="wrap">
+    <app-empty-state [announce]="true" [title]="'errors.generic' | translate">
+      <button class="btn ghost" type="button" (click)="retry()">{{ 'errors.retry' | translate }}</button>
+    </app-empty-state>
+  </div>
 } @else if (loading() && !product()) {
   <div class="wrap" aria-busy="true">
     <div class="crumbs product-skeleton-crumbs">
