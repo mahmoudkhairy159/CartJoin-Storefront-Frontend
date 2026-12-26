@@ -48,6 +48,7 @@ The storefront login accepts the demo email or any registered mobile. Data reset
 | **Product** | Variant picker, gallery, related & bought-together rails, live stock, scheduled product-side banners |
 | **Cart & checkout** | Wallet balance and loyalty-point redemption, coupons, shipping rates, idempotency-keyed apply calls |
 | **Account** | Orders, wishlist, addresses, profile |
+| **Help centre** | Search FAQs in English or Arabic, filter by category, and open an answer on its own page |
 
 Signed-in customers can enter an unclaimed gift card in Cart or apply an owned card from Account → Gift cards. Checkout shows the priced remainder and asks for review when a tender change increases it. Where a store enables digital gift card offers, shoppers can buy a card with online payment, choose a recipient and schedule delivery, and follow the purchase in their account.
 

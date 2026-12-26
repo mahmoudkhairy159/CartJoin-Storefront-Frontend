@@ -158,6 +158,7 @@ h1 {
 
 .faq-search {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   margin-block-end: 16px;
 
