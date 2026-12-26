@@ -53,6 +53,8 @@ Signed-in customers can enter an unclaimed gift card in Cart or apply an owned c
 
 Cart item changes reload the server cart so header counts and totals stay in sync. Adding a product shows a pending state, a brief confirmation, and a cart bounce that respects reduced-motion preferences.
 
+While a quantity change is pending, the cart keeps the last confirmed count and locks only that line’s controls. Signed-in shoppers can choose **Save for later** to move a variant to their wishlist. The cart waits for the server to confirm the saved variant before removing the line. If saving fails, the item stays in the cart. If removal is uncertain, the store reloads the cart and asks the shopper to check it. When available, **Undo** adds the original quantity back without removing the saved variant.
+
 Guests can browse the catalog and keep a basket. When the store enables guest checkout, submitting an order requires a valid guest basket token. Signed-in customers can also access account features such as saved orders and wishlists.
 
 ### Shipping and saved addresses

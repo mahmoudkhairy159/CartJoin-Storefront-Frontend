@@ -1,11 +1,12 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
-import { Subscription, finalize, of, switchMap } from 'rxjs';
+import { EMPTY, Observable, Subscription, filter, finalize, map, of, switchMap, tap } from 'rxjs';
 
 import { WishlistApi } from '@core/api/wishlist.api';
 import { ToastService } from '@core/notifications/toast.service';
 import { PreferencesStore } from '@core/preferences/preferences.store';
 import { CartStore } from './cart.store';
-import { FeatureAccessStore, WISHLIST_ADD } from './feature-access.store';
+import { FeatureAccessStore, WISHLIST_ADD, isShopperFeatureDenial } from './feature-access.store';
 import { Wishlist, WishlistItem } from '@domain/models/commerce.model';
 
 /** Wishlist is keyed by variant id; `has(variantId)` drives the heart state on cards. */
@@ -31,9 +32,7 @@ export class WishlistStore {
     const scope = this.access.scope();
     return scope !== null && this.readingScope() === scope;
   });
-  readonly variantIds = computed(() =>
-    new Set(this.activeWishlist()?.variant_ids ?? this.items().map((item) => item.variant.id)),
-  );
+  readonly variantIds = computed(() => new Set(savedVariantIds(this.activeWishlist())));
   readonly purchasesPaused = this.cart.purchasesPaused;
   readonly canAdd = computed(() => this.access.isAvailable(WISHLIST_ADD));
   readonly addMessageKey = computed(() => this.access.messageKey(WISHLIST_ADD));
@@ -93,34 +92,58 @@ export class WishlistStore {
   toggle(variantId: number): void {
     if (this.has(variantId)) {
       this.remove(variantId);
-    } else if (this.canAdd()) {
-      this.updateItem(variantId, true);
+    } else {
+      this.save(variantId).subscribe({
+        next: (saved) => {
+          if (saved) this.toast.show('wishlist.saved');
+        },
+        error: () => undefined,
+      });
     }
   }
 
-  remove(variantId: number): void {
-    this.updateItem(variantId, false);
+  /** A cart transfer needs fresh membership, even if the cached heart is already filled. */
+  save(variantId: number): Observable<boolean> {
+    const scope = this.access.scope();
+    const checking = this.has(variantId);
+    if (!scope || (!checking && !this.canAdd())) return EMPTY;
+
+    const request = checking ? this.api.get(this.pagination()?.current_page) : this.api.add(variantId);
+    return request.pipe(
+      filter(() => scope === this.access.scope()),
+      map((list) => savedVariantIds(list).includes(variantId)),
+      tap({
+        next: (saved) => {
+          if (!checking || !saved) this.refresh(true);
+          if (!saved) this.toast.show('wishlist.saveFailed', { tone: 'danger' });
+        },
+        error: (error: unknown) => {
+          if (scope !== this.access.scope()) return;
+          if (!checking) this.access.refreshAfterDenial(error, WISHLIST_ADD, scope);
+          // Other failures are already announced by the HTTP interceptor.
+          if (error instanceof HttpErrorResponse &&
+              (isShopperFeatureDenial(error) || [404, 422].includes(error.status))) {
+            this.toast.show('wishlist.saveFailed', { tone: 'danger' });
+          }
+        },
+      }),
+    );
   }
 
-  private updateItem(variantId: number, added: boolean): void {
+  remove(variantId: number): void {
     const scope = this.access.scope();
     if (!scope) {
       return;
     }
-    const request = added ? this.api.add(variantId) : this.api.remove(variantId);
-    request.subscribe({
+    this.api.remove(variantId).subscribe({
       next: () => {
         if (scope !== this.access.scope()) {
           return;
         }
         this.refresh(true);
-        this.toast.show(added ? 'wishlist.saved' : 'wishlist.removed');
+        this.toast.show('wishlist.removed');
       },
-      error: (error: unknown) => {
-        if (added) {
-          this.access.refreshAfterDenial(error, WISHLIST_ADD, scope);
-        }
-      },
+      error: () => undefined,
     });
   }
 
@@ -141,4 +164,8 @@ export class WishlistStore {
       error: () => undefined,
     });
   }
+}
+
+function savedVariantIds(list?: Wishlist | null): number[] {
+  return list?.variant_ids ?? list?.items?.map((entry) => entry.variant.id) ?? [];
 }

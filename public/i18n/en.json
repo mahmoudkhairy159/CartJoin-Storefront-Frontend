@@ -360,9 +360,8 @@
     "checkout": "Checkout",
     "continueShopping": "Continue shopping",
     "empty": "Your cart is empty",
-    "removed": "{{name}} removed",
+    "removed": "Item removed",
     "saveForLater": "Save for later",
-    "quantityAdjusted": "Only {{count}} left — quantity adjusted",
     "your": "Your ",
     "basket": "cart",
     "groupedByVendor": "Items are grouped by the vendor who ships them.",
@@ -413,7 +412,12 @@
     "giftCardAmountTooMuch": "The most you can apply is {{amount}}",
     "giftCardUnavailable": "Currently unavailable",
     "secureOneOrder": "Secure checkout · 1 invoice for 1 order",
-    "secureManyOrders": "Secure checkout · 1 invoice for {{count}} orders"
+    "secureManyOrders": "Secure checkout · 1 invoice for {{count}} orders",
+    "saving": "Saving…",
+    "updatingQuantity": "Updating quantity…",
+    "quantityFailed": "The quantity couldn't be updated. Check your cart and try again.",
+    "savedCheckCart": "Saved to your wishlist. Check your cart to see if the item was removed.",
+    "removeFailed": "Couldn't confirm removal. Check your cart before trying again."
   },
   "checkout": {
     "proofDeadline": "Upload your transfer proof by {{deadline}}.",
@@ -1397,7 +1401,8 @@
   "wishlist": {
     "saved": "Saved to wishlist",
     "removed": "Removed from wishlist",
-    "movedToCart": "Moved to cart"
+    "movedToCart": "Moved to cart",
+    "saveFailed": "Couldn't confirm the save. Check your wishlist and try again."
   },
   "card": {
     "by": "by {{vendor}}",

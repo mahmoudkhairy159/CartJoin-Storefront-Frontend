@@ -63,6 +63,60 @@ describe('Cart ownership and response ordering', () => {
     expect(applied).toHaveBeenCalledOnce();
   });
 
+  it('offers Undo with the saved variant and quantity only after a confirmed removal', () => {
+    const { store } = setupOrdering();
+    const pending = new Subject<Cart>();
+    const item = { id: 1, variant: { id: 7 }, quantity: 3 } as CartItem;
+    store.apply(of({ ...basket('A', 2), items: [item] })).subscribe();
+    const api = TestBed.inject(CartApi);
+    api.removeItem = () => pending;
+    api.addItem = vi.fn(() => of(basket('A', 4)));
+    const toast = TestBed.inject(ToastService);
+    store.remove(item, 'wishlist.saved');
+    expect(toast.current()).toBeNull();
+    pending.next(basket('A', 3));
+    pending.complete();
+    expect(toast.current()?.message).toBe('wishlist.saved');
+    toast.current()?.undo?.();
+    expect(api.addItem).toHaveBeenCalledExactlyOnceWith(7, 3);
+    toast.dismiss();
+  });
+
+  it.each([true, false])(
+    'reads back an uncertain transfer without offering Undo (item retained = %s)',
+    (retained) => {
+      const { store, get } = setupOrdering();
+      const item = { id: 1, variant: { id: 7 }, quantity: 3 } as CartItem;
+      const initial = { ...basket('A', 2), items: [item] };
+      store.apply(of(initial)).subscribe();
+      const pending = new Subject<Cart>();
+      TestBed.inject(CartApi).removeItem = () => pending;
+      const actual = retained ? initial : basket('A', 3);
+      get.mockClear().mockReturnValue(of(actual));
+      store.remove(item, 'wishlist.saved');
+      pending.error(new Error('unconfirmed removal'));
+      expect(get).toHaveBeenCalledOnce();
+      expect(store.cart()).toBe(actual);
+      const toast = TestBed.inject(ToastService);
+      expect(toast.current()?.message).toBe('cart.savedCheckCart');
+      expect(toast.current()?.undo).toBeUndefined();
+      toast.dismiss();
+    },
+  );
+
+  it('does not offer Undo if the removal response still contains the line', () => {
+    const { store } = setupOrdering();
+    const item = { id: 1 } as CartItem;
+    const retained = { ...basket('A', 2), items: [item] };
+    store.apply(of(retained)).subscribe();
+    TestBed.inject(CartApi).removeItem = () => of(retained);
+    store.remove(item);
+    const toast = TestBed.inject(ToastService);
+    expect(toast.current()?.message).toBe('cart.removeFailed');
+    expect(toast.current()?.undo).toBeUndefined();
+    toast.dismiss();
+  });
+
   it('does not restore a stale optimistic removal after a newer cart arrived', () => {
     const { store, get } = setupOrdering();
     const pending = new Subject<Cart>();

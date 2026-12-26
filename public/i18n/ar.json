@@ -360,9 +360,8 @@
     "checkout": "إتمام الطلب",
     "continueShopping": "متابعة التسوق",
     "empty": "سلتك فارغة",
-    "removed": "تمت إزالة {{name}}",
+    "removed": "تمت إزالة المنتج",
     "saveForLater": "احفظ لوقت لاحق",
-    "quantityAdjusted": "متبقٍ {{count}} فقط — تم تعديل الكمية",
     "your": "سلة ",
     "basket": "التسوق",
     "groupedByVendor": "المنتجات معروضة حسب البائع المسؤول عن شحنها.",
@@ -413,7 +412,12 @@
     "giftCardAmountTooMuch": "أقصى ما يمكن تطبيقه هو {{amount}}",
     "giftCardUnavailable": "غير متاحة الآن",
     "secureOneOrder": "إتمام الطلب بأمان · فاتورة واحدة لطلب واحد",
-    "secureManyOrders": "إتمام الطلب بأمان · فاتورة واحدة لعدد {{count}} من الطلبات"
+    "secureManyOrders": "إتمام الطلب بأمان · فاتورة واحدة لعدد {{count}} من الطلبات",
+    "saving": "جارٍ الحفظ…",
+    "updatingQuantity": "جارٍ تحديث الكمية…",
+    "quantityFailed": "تعذّر تحديث الكمية. راجع سلتك وحاول مرة أخرى.",
+    "savedCheckCart": "حُفظ المنتج في المفضلة. راجع سلتك للتأكد من إزالته.",
+    "removeFailed": "تعذّر تأكيد الإزالة. راجع سلتك قبل المحاولة مرة أخرى."
   },
   "checkout": {
     "proofDeadline": "ارفع إيصال التحويل قبل {{deadline}}.",
@@ -1397,7 +1401,8 @@
   "wishlist": {
     "saved": "حُفظ في المفضلة",
     "removed": "أُزيل من المفضلة",
-    "movedToCart": "نُقل إلى السلة"
+    "movedToCart": "نُقل إلى السلة",
+    "saveFailed": "تعذّر تأكيد الحفظ. راجع المفضلة وحاول مرة أخرى."
   },
   "card": {
     "by": "من {{vendor}}",

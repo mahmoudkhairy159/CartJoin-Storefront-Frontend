@@ -2,11 +2,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   OnDestroy,
   computed,
   effect,
   inject,
   signal,
+  viewChildren,
 } from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
 import { formatDate } from '@angular/common';
@@ -22,7 +24,7 @@ import { MoneyApi } from '@core/api/money.api';
 import { ToastService } from '@core/notifications/toast.service';
 import { CartStore } from '@core/state/cart.store';
 import { CheckoutStore } from '../checkout/checkout.store';
-import { WishlistStore } from '@core/state/wishlist.store';
+import { CartLineActionsComponent } from './cart-line-actions.component';
 import { CartItem } from '@domain/models/commerce.model';
 import { addMoney, compareMoney, isZeroMoney, maxMoney, percent, subMoney } from '@domain/money';
 import { LoyaltyRedemptionPreview, WalletPreview } from '@domain/models/money-loyalty.model';
@@ -39,6 +41,7 @@ import { IconComponent } from '@shared/icons';
  */
 @Component({
   selector: 'app-cart',
+  host: { tabindex: '-1', role: 'region', 'aria-labelledby': 'basket-label' },
   imports: [
     ReactiveFormsModule,
     RouterLink,
@@ -48,6 +51,7 @@ import { IconComponent } from '@shared/icons';
     EmptyStateComponent,
     SkeletonComponent,
     CouponEditorComponent,
+    CartLineActionsComponent,
     IconComponent,
   ],
   templateUrl: './cart.component.html',
@@ -55,6 +59,8 @@ import { IconComponent } from '@shared/icons';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CartComponent implements OnDestroy {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly productLinks = viewChildren<ElementRef<HTMLAnchorElement>>('productLink');
   readonly session = inject(SessionStore);
   private readonly api = inject(CartApi);
   private readonly money = inject(MoneyApi);
@@ -69,7 +75,6 @@ export class CartComponent implements OnDestroy {
   readonly checkoutStore = inject(CheckoutStore);
   readonly canRetryCheckout = this.checkoutStore.canRetry;
   readonly resumedInvoiceId = this.checkoutStore.resumedInvoiceId;
-  readonly wishlist = inject(WishlistStore);
 
   readonly cart = this.store.cart;
   readonly groups = this.store.vendorGroups;
@@ -230,33 +235,17 @@ export class CartComponent implements OnDestroy {
     clearInterval(this.clock);
   }
 
+  focusNeighbour(link: HTMLAnchorElement): void {
+    const links = this.productLinks();
+    const index = links.findIndex((entry) => entry.nativeElement === link);
+    const neighbour = links[index + 1] ?? links[index - 1];
+    // The region survives both an empty basket and a failed optimistic removal.
+    (neighbour?.nativeElement ?? this.host.nativeElement).focus();
+  }
+
   attrs(item: CartItem): string {
     const values = item.variant.attribute_values?.map((value) => value.value).filter(Boolean) ?? [];
     return values.length ? values.join(' / ') : (item.variant.name ?? '');
-  }
-
-  changeQuantity(item: CartItem, delta: number): void {
-    const next = item.quantity + delta;
-    if (next <= 0) {
-      this.store.remove(item);
-      return;
-    }
-    this.store
-      .setQuantity(item, next)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: () => undefined, error: () => undefined });
-  }
-
-  remove(item: CartItem): void {
-    this.store.remove(item);
-  }
-
-  saveForLater(item: CartItem): void {
-    if (!this.session.isAuthenticated()) { this.toast.show('guest.benefits'); return; }
-    if (!this.wishlist.has(item.variant.id)) {
-      this.wishlist.toggle(item.variant.id);
-    }
-    this.store.remove(item);
   }
 
   applyGiftCard(): void {

@@ -1,0 +1,65 @@
+<div
+  class="ctl"
+  role="group"
+  [attr.aria-label]="item().product.name + ' · ' + (item().sku || item().variant.sku)"
+  [attr.aria-busy]="!!pending()"
+>
+  <div
+    class="qty"
+    role="group"
+    [attr.aria-label]="'cart.quantity' | translate"
+    [class.pending]="pending() === 'quantity'"
+  >
+    <button
+      type="button"
+      class="icon-btn"
+      (click)="changeQuantity(-1)"
+      [attr.aria-disabled]="!!pending()"
+      [attr.aria-label]="(item().quantity === 1 ? 'common.remove' : 'cart.decrease') | translate"
+    >
+      <app-icon name="minus" />
+    </button>
+    <span aria-live="polite">{{ item().quantity }}</span>
+    <button
+      type="button"
+      class="icon-btn"
+      (click)="changeQuantity(1)"
+      [disabled]="store.purchasesPaused()"
+      [attr.aria-disabled]="!!pending() || store.purchasesPaused()"
+      [attr.aria-label]="'cart.increase' | translate"
+    >
+      <app-icon name="plus" />
+    </button>
+  </div>
+  <div class="actions">
+    <button
+      type="button"
+      class="btn quiet sm"
+      [attr.aria-disabled]="!!pending()"
+      (click)="remove()"
+    >
+      {{ 'common.remove' | translate }}
+    </button>
+    <button
+      type="button"
+      class="btn quiet sm"
+      [attr.aria-disabled]="!!pending() || !!saveRestriction()"
+      [attr.aria-describedby]="saveRestriction() ? 'save-restriction-' + item().id : null"
+      [class.pending]="pending() === 'save'"
+      (click)="saveForLater()"
+    >
+      <span [class.concealed]="pending() === 'save'">{{ 'cart.saveForLater' | translate }}</span>
+      @if (pending() === 'save') {
+        <span class="saving">{{ 'cart.saving' | translate }}</span>
+      }
+    </button>
+  </div>
+</div>
+<span class="sr-only" role="status">
+  @if (pending()) {
+    {{ (pending() === 'save' ? 'cart.saving' : 'cart.updatingQuantity') | translate }}
+  }
+</span>
+@if (saveRestriction(); as message) {
+  <div class="muted" [id]="'save-restriction-' + item().id">{{ message | translate }}</div>
+}

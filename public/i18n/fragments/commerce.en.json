@@ -72,6 +72,12 @@
     "centralCustomerLogin": "Use your CartJoin account at any store. Your cart, purchases and rewards stay private to each store."
   },
   "cart": {
+    "removed": "Item removed",
+    "savedCheckCart": "Saved to your wishlist. Check your cart to see if the item was removed.",
+    "removeFailed": "Couldn't confirm removal. Check your cart before trying again.",
+    "saving": "Saving…",
+    "updatingQuantity": "Updating quantity…",
+    "quantityFailed": "The quantity couldn't be updated. Check your cart and try again.",
     "your": "Your ",
     "basket": "cart",
     "groupedByVendor": "Items are grouped by the vendor who ships them.",

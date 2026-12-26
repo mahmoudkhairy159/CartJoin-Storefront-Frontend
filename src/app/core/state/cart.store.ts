@@ -133,16 +133,22 @@ export class CartStore {
   }
 
   /** Optimistic remove with a 5s undo (re-adds the same variant + quantity). */
-  remove(item: CartItem): void {
+  remove(item: CartItem, message: 'cart.removed' | 'wishlist.saved' = 'cart.removed'): void {
     const previous = this.cartSignal();
     const owner = this.owner();
     const language = this.preferences.language();
+    const uncertain = message === 'wishlist.saved' ? 'cart.savedCheckCart' : 'cart.removeFailed';
     const optimistic = previous
       ? { ...previous, items: previous.items.filter((line) => line.id !== item.id) }
       : null;
     this.cartSignal.set(optimistic);
     this.syncMutation(this.api.removeItem(item.id)).subscribe({
-      next: () => {
+      next: (cart) => {
+        if (!cart || cart.items.some((line) => line.id === item.id)) {
+          this.toast.show(uncertain, { tone: 'danger' });
+          if (!cart) this.refresh();
+          return;
+        }
         const undo = this.purchasesPaused()
           ? undefined
           : () => {
@@ -150,15 +156,24 @@ export class CartStore {
                 this.add(item.variant.id, item.quantity).subscribe({ error: () => undefined });
               }
             };
-        this.toast.show('cart.removed', { undo });
+        this.toast.show(message, { undo });
       },
       error: () => {
         if (owner !== this.owner()) return;
-        if (language === this.preferences.language() && this.cartSignal() === optimistic) {
-          this.cartSignal.set(previous);
-        } else {
-          this.refresh();
-        }
+        // The DELETE may have committed before the follow-up totals request failed.
+        // Confirm with a fresh read before considering the last known basket.
+        this.toast.show(uncertain, { tone: 'danger' });
+        this.reload().subscribe({
+          error: () => {
+            if (
+              owner === this.owner() &&
+              language === this.preferences.language() &&
+              this.cartSignal() === optimistic
+            ) {
+              this.cartSignal.set(previous);
+            }
+          },
+        });
       },
     });
   }

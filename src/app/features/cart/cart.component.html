@@ -1,3 +1,4 @@
+<span hidden id="basket-label">{{ (isEmpty() ? 'cart.empty' : 'nav.cart') | translate }}</span>
 @if (loading()) {
   <div class="wrap cart">
     <div>
@@ -78,7 +79,7 @@
                 </div>
                 <div>
                   <h3>
-                    <a [routerLink]="['/product', item.product.slug]">{{ item.product.name }}</a>
+                    <a #productLink [routerLink]="['/product', item.product.slug]">{{ item.product.name }}</a>
                   </h3>
                   @if (item.product.vendor?.name; as vendor) {
                     <div class="maker">
@@ -109,32 +110,10 @@
                       <app-icon name="triangle-alert" /> {{ 'cart.unavailable' | translate }}
                     </div>
                   }
-                  <div class="ctl">
-                    <div class="qty" role="group" [attr.aria-label]="'cart.quantity' | translate">
-                      <button
-                        type="button"
-                        (click)="changeQuantity(item, -1)"
-                        [attr.aria-label]="'cart.decrease' | translate"
-                      >
-                        <app-icon name="minus" />
-                      </button>
-                      <span aria-live="polite">{{ item.quantity }}</span>
-                      <button
-                        type="button"
-                        (click)="changeQuantity(item, 1)"
-                        [disabled]="store.purchasesPaused()"
-                        [attr.aria-label]="'cart.increase' | translate"
-                      >
-                        <app-icon name="plus" />
-                      </button>
-                    </div>
-                    <button type="button" class="btn quiet sm" (click)="remove(item)">
-                      {{ 'common.remove' | translate }}
-                    </button>
-                    <button type="button" class="btn quiet sm" (click)="saveForLater(item)">
-                      {{ 'cart.saveForLater' | translate }}
-                    </button>
-                  </div>
+                  <app-cart-line-actions
+                    [item]="item"
+                    (removingFocusedLine)="focusNeighbour(productLink)"
+                  />
                 </div>
                 <div class="tot">
                   <span class="price amt">{{ item.line_total | money: currency() }}</span>

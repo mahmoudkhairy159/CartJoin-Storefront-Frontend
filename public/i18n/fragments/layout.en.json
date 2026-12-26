@@ -4,6 +4,7 @@
     "skipToContent": "Skip to main content"
   },
   "wishlist": {
+    "saveFailed": "Couldn't confirm the save. Check your wishlist and try again.",
     "saved": "Saved to wishlist",
     "removed": "Removed from wishlist",
     "movedToCart": "Moved to cart"
