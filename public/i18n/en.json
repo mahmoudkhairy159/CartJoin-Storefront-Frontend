@@ -69,8 +69,6 @@
     "showing": "Showing {{shown}} of {{total}}",
     "backToTop": "Back to top",
     "loading": "Loading…",
-    "signInToSee": "Sign in to see this",
-    "signInNudgeBody": "This page is part of your account. Sign in and we'll bring you straight back here.",
     "skipToContent": "Skip to main content"
   },
   "errors": {

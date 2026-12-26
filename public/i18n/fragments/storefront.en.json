@@ -6,9 +6,7 @@
     "page": "Page {{page}} of {{total}}"
   },
   "common": {
-    "viewPromotion": "View promotion",
-    "signInToSee": "Sign in to see this",
-    "signInNudgeBody": "This page is part of your account. Sign in and we'll bring you straight back here."
+    "viewPromotion": "View promotion"
   },
   "home": {
     "edition": "",

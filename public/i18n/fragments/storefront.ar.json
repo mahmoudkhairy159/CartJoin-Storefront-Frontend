@@ -6,9 +6,7 @@
     "page": "صفحة {{page}} من {{total}}"
   },
   "common": {
-    "viewPromotion": "عرض الحملة",
-    "signInToSee": "سجّل الدخول لعرض هذا القسم",
-    "signInNudgeBody": "هذه الصفحة جزء من حسابك. سجّل الدخول وسنعيدك إلى هنا مباشرة."
+    "viewPromotion": "عرض الحملة"
   },
   "home": {
     "edition": "",
