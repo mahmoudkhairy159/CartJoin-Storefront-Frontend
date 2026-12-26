@@ -178,7 +178,7 @@ $colour:
   border-radius: var(--radius-full);
   font-size: var(--cj-text-xs);
   font-weight: 500;
-  white-space: nowrap;
+  white-space: var(--badge-white-space, nowrap);
   background: var(--sunken);
   color: var(--text);
 

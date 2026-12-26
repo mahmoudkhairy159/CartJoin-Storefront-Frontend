@@ -202,7 +202,7 @@
   } @else if (refunds.page; as page) {
     @for (refund of page.items; track refund.id) {
       @let progress = refundStatus(refund);
-      <article class="ticket">
+      <article class="ticket stack-status">
         <div>
           <h3>{{ refund.amount | money: refund.currency ?? '' : !!refund.currency }}</h3>
           <p>

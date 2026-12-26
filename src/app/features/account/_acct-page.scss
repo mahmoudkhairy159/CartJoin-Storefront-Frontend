@@ -153,6 +153,13 @@ h2.display {
   &.block {
     display: block;
   }
+
+  @media (max-width: 767.98px) {
+    &.stack-status {
+      grid-template-columns: minmax(0, 1fr);
+      --badge-white-space: normal;
+    }
+  }
 }
 
 .credit {
