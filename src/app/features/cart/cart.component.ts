@@ -33,12 +33,6 @@ import { giftCardAmountValidators, toDecimalString } from '../commerce-common/gi
 import { IconComponent } from '@shared/icons';
 
 /**
- * TODO(settings): read the threshold from `storefront/settings` once the
- * backend exposes it; the cart resource may also carry `free_shipping_threshold`.
- */
-export const FREE_SHIPPING_THRESHOLD = '1500.00';
-
-/**
  * The basket, grouped by the vendor who ships each line. State lives in
  * `CartStore`; this page only orchestrates the coupon / gift-card / wallet /
  * loyalty mutations and renders the sticky summary.
@@ -84,13 +78,17 @@ export class CartComponent implements OnDestroy {
   readonly currency = computed(() => this.cart()?.currency);
   /** The cart's own currency id — the wallet/loyalty previews are cart-scoped. */
   readonly currencyId = computed(() => this.cart()?.currency_id ?? null);
-  readonly threshold = computed(
-    () => this.cart()?.free_shipping_threshold || FREE_SHIPPING_THRESHOLD,
-  );
+  readonly threshold = computed(() => {
+    const amount = this.cart()?.free_shipping_threshold;
+    return typeof amount === 'string' && /^\d{1,10}(?:\.\d{1,2})?$/.test(amount) && !isZeroMoney(amount)
+      ? amount
+      : null;
+  });
   readonly shipProgress = computed(() => percent(this.cart()?.subtotal, this.threshold()));
-  readonly freeShipping = computed(
-    () => compareMoney(this.cart()?.subtotal, this.threshold()) >= 0,
-  );
+  readonly freeShipping = computed(() => {
+    const threshold = this.threshold();
+    return threshold !== null && compareMoney(this.cart()?.subtotal, threshold) >= 0;
+  });
   readonly remainingForFree = computed(() => subMoney(this.threshold(), this.cart()?.subtotal));
   /** Human, locale-formatted expiry instant — "10080 min" reads like a raw counter. */
   readonly expiresUntil = computed(() => {

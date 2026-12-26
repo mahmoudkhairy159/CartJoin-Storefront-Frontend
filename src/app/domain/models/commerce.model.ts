@@ -87,7 +87,7 @@ export interface Cart extends TenderProjection, Partial<BasketVersion> {
   loyalty_redemption?: { points: number; value: string } | null;
   currency: string;
   expires_at?: string | null;
-  /** Optional per-tenant threshold; the cart page falls back to a constant when absent. */
+  /** Show shipping progress only when the store supplies a positive threshold. */
   free_shipping_threshold?: string | null;
 }
 
