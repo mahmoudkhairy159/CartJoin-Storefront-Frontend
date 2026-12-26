@@ -6,9 +6,7 @@
     "page": "Page {{page}} of {{total}}"
   },
   "common": {
-    "viewPromotion": "View promotion",
-    "signInToSee": "Sign in to see this",
-    "signInNudgeBody": "This page is part of your account. Sign in and we'll bring you straight back here."
+    "viewPromotion": "View promotion"
   },
   "home": {
     "edition": "",
@@ -116,20 +114,20 @@
     "readJournal": "Read the journal",
     "trust": {
       "invoice": {
-        "title": "",
-        "body": ""
+        "title": "Track your order",
+        "body": "Follow delivery progress and find your order details."
       },
       "returns": {
-        "title": "",
-        "body": ""
+        "title": "Returns",
+        "body": "Review and manage your return requests."
       },
       "pay": {
-        "title": "",
-        "body": ""
+        "title": "Payments",
+        "body": "See your payment and refund history."
       },
       "points": {
-        "title": "",
-        "body": ""
+        "title": "Rewards",
+        "body": "View your available loyalty rewards."
       }
     },
     "hero1": "Shop the catalogue",

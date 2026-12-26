@@ -22,10 +22,6 @@ export interface PaymentPollingOptions {
   isDone: () => boolean;
   /** Called once polling ends on its own (terminal state or window elapsed). */
   onEnd?: () => void;
-  /** Resume an existing schedule (e.g. after a refresh re-rendered the box). */
-  startIndex?: number;
-  /** Origin of the 2-minute window; defaults to now. */
-  windowStart?: number;
 }
 
 /**
@@ -34,8 +30,8 @@ export interface PaymentPollingOptions {
  * function is idempotent and never fires `onEnd` — it is meant for teardown.
  */
 export function runPaymentPolling(options: PaymentPollingOptions): () => void {
-  const windowStart = options.windowStart ?? Date.now();
-  let pollIndex = options.startIndex ?? 0;
+  const windowStart = Date.now();
+  let pollIndex = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let stopped = false;
 

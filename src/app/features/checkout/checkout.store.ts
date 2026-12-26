@@ -199,7 +199,7 @@ export class CheckoutStore {
   }
 
   /* ---------- 1 · address ---------- */
-  readonly addresses = signal<CustomerAddress[]>([]);
+  readonly addresses = signal<(CustomerAddress & { entered?: CheckoutAddress })[]>([]);
   readonly addressesLoading = linkedSignal({ source: this.owner, computation: () => false });
   readonly selectedAddressId = signal<number | null>(null);
   readonly newAddress = signal<CheckoutAddress | null>(null);
@@ -249,6 +249,7 @@ export class CheckoutStore {
   );
   readonly shippingAddress = computed<CheckoutAddress | null>(() => {
     const saved = this.selectedAddress();
+    if (saved?.entered) return saved.entered;
     return saved
       ? toCheckoutAddress(saved, this.session.customer()?.name, this.session.customer()?.phone)
       : this.newAddress();
@@ -384,22 +385,35 @@ export class CheckoutStore {
       .subscribe({
         next: (addresses) => {
           if (owner !== this.owner()) return;
-          this.addresses.set(addresses);
+          const previous = new Map(this.addresses().map((address) => [address.id, address]));
+          const selected = this.selectedAddress();
+          const refreshed = addresses.map((address) => {
+            const saved = previous.get(address.id);
+            return saved?.entered && sameDeliveryDetails(saved, address)
+              ? { ...address, entered: saved.entered }
+              : address;
+          });
+          this.addresses.set(refreshed);
+          if (selected && !this.submitting() && !this.canRetry()) {
+            const current = this.selectedAddress();
+            if (!current || !sameDeliveryDetails(selected, current)) this.recheckAddress();
+          }
           if (this.selectedAddressId() === null && !this.newAddress()) {
             const preferred =
               addresses.find((address) => address.is_default_shipping) ?? addresses[0];
             this.selectedAddressId.set(preferred?.id ?? null);
           }
-          // The resource carries area ids only; resolve the country/state/city
-          // objects (and the street string into address_line_1) so shipping
-          // estimates and the order payload get real names instead of ''.
-          // completeAddress() awaits this promise so the estimate can never
-          // fire on a half-hydrated address.
+          // Older address books supply only area IDs. Keep any address saved
+          // while those lookups were in flight.
           this.hydrating = lastValueFrom(
             forkJoin(addresses.map((address) => this.hydrateAddress(address))),
           )
             .then((hydrated) => {
-              if (owner === this.owner()) this.addresses.set(hydrated);
+              if (owner !== this.owner()) return;
+              const resolved = new Map(addresses.map((address, index) => [address, hydrated[index]]));
+              this.addresses.update((current) =>
+                current.map((address) => resolved.get(address) ?? address),
+              );
             })
             .catch(() => undefined);
         },
@@ -410,7 +424,8 @@ export class CheckoutStore {
   /** Resolve country/state/city objects for a saved address (ids only from the API). */
   private hydrateAddress(address: CustomerAddress): Observable<CustomerAddress> {
     const resolve = (level: AreaLevel, id: number | undefined, embedded?: AreaEntry | null) =>
-      embedded || !id
+      // A missing key is a legacy response. Explicit null means unavailable.
+      embedded !== undefined || !id
         ? of(embedded ?? null)
         : this.accountApi.area(level, id).pipe(catchError(() => of(null)));
 
@@ -465,31 +480,53 @@ export class CheckoutStore {
     this.selectedAddressId.set(null);
   }
 
-  addSavedAddress(address: CustomerAddress): void {
-    this.addresses.update((list) => [address, ...list.filter((entry) => entry.id !== address.id)]);
+  addSavedAddress(address: CustomerAddress, entered: CheckoutAddress): void {
+    // Saving combines street lines and omits the recipient. Keep the exact
+    // checkout fields for this purchase while the saved address is unchanged.
+    this.addresses.update((list) => [
+      unavailableArea(address) ? address : { ...address, entered },
+      ...list.filter((entry) => entry.id !== address.id),
+    ]);
     this.selectAddress(address.id);
   }
 
+  private recheckAddress(): void {
+    this.shippingRequest?.unsubscribe();
+    this.shippingMethods.set([]);
+    this.selectedShippingId.set(null);
+    this.agreed.set(false);
+    this.goTo(1);
+  }
+
+  /** A checkout requires a country code and both area names, even for an address-book entry. */
+  checkDeliveryArea(address: CheckoutAddress): boolean {
+    if (/^[a-z]{2}$/i.test(address.country) && address.state?.trim() && address.city?.trim()) {
+      if (this.submitError() === 'checkout.completeAddressArea') this.submitError.set(null);
+      return true;
+    }
+    this.recheckAddress();
+    this.submitError.set('checkout.completeAddressArea');
+    return false;
+  }
+
   /** Step 1 → 2: quote shipping for the chosen address. */
-  completeAddress(message: string | null = null): void {
+  async completeAddress(message: string | null = null): Promise<boolean> {
     const owner = this.owner();
-    const run = (): void => {
-      if (owner !== this.owner() || !this.shippingAddress()) return;
-      this.refreshShipping();
-      if (!this.preferredDay()) {
-        this.preferredDay.set(this.deliveryDays()[1]?.iso ?? null);
-      }
-      this.goTo(2);
-      this.submitError.set(message);
-    };
-    // Hydration is async; quoting an un-hydrated address sends an empty
-    // country and lands on "no delivery option". Await it, then quote.
-    void (this.hydrating ?? Promise.resolve()).then(() => run());
+    await this.hydrating;
+    const address = this.shippingAddress();
+    if (owner !== this.owner() || !address || !this.checkDeliveryArea(address)) return false;
+    this.refreshShipping();
+    if (!this.preferredDay()) {
+      this.preferredDay.set(this.deliveryDays()[1]?.iso ?? null);
+    }
+    this.goTo(2);
+    this.submitError.set(message);
+    return true;
   }
 
   refreshShipping(): void {
     const address = this.shippingAddress();
-    if (!address) return;
+    if (!address || !this.checkDeliveryArea(address)) return;
 
     this.agreed.set(false);
     this.shippingRequest?.unsubscribe();
@@ -579,6 +616,7 @@ export class CheckoutStore {
     }
 
     const shipping = this.shippingAddress();
+    if (shipping && !this.checkDeliveryArea(shipping)) return of(undefined);
     const shippingMethodId = this.selectedShippingId();
     const payment = this.selectedPayment();
     if (!shipping || shippingMethodId === null || (this.requiresExternalPayment() && !payment)) {
@@ -764,6 +802,7 @@ export class CheckoutStore {
 
   /** After a placed order, go back to step 1 and keep the address book. */
   reset(preserveReference = false): void {
+    this.addresses.update((addresses) => addresses.map(({ entered, ...saved }) => saved));
     this.shippingRequest?.unsubscribe();
     this.shippingRequest = null;
     this.quoteRefreshRequest?.unsubscribe();
@@ -786,6 +825,22 @@ export class CheckoutStore {
     this.resumedInvoiceId.set(null);
     this.blockedGuestAttempt.set(null);
   }
+}
+
+function unavailableArea(address: CustomerAddress): boolean {
+  return address.country === null || address.state === null || address.city === null;
+}
+
+function sameDeliveryDetails(left: CustomerAddress, right: CustomerAddress): boolean {
+  return !unavailableArea(right) &&
+    left.id === right.id &&
+    left.address_line_1 === right.address_line_1 &&
+    left.address_line_2 === right.address_line_2 &&
+    left.phone === right.phone &&
+    left.postal_code === right.postal_code &&
+    (left.country_id ?? left.country?.id) === (right.country_id ?? right.country?.id) &&
+    (left.state_id ?? left.state?.id) === (right.state_id ?? right.state?.id) &&
+    (left.city_id ?? left.city?.id) === (right.city_id ?? right.city?.id);
 }
 
 export function toCheckoutAddress(

@@ -1,0 +1,51 @@
+<ul class="vendors" [attr.data-layout]="layout()">
+  @for (vendor of rows(); track vendor.id) {
+    <li>
+      <a
+        class="vendor"
+        [routerLink]="vendor.slug ? ['/vendor', vendor.slug] : '/shop'"
+        [queryParams]="vendor.slug ? null : { vendorId: vendor.id }"
+      >
+        <span class="av" [class.mono]="!vendor.logo">
+          @if (vendor.logo; as logo) {
+            <img appImage
+              [src]="logo"
+              alt=""
+              width="56"
+              height="56"
+              (appImageFailed)="images.markBroken(logo)"
+            />
+          } @else {
+            <span aria-hidden="true">{{ vendor.initials }}</span>
+          }
+        </span>
+        <span class="txt">
+          <span class="nm"><bdi [attr.title]="vendor.name">{{ vendor.name }}</bdi></span>
+          @if (vendor.tag) {
+            <span class="tag"><bdi>{{ vendor.tag }}</bdi></span>
+          }
+          @if (vendor.rating !== null || vendor.count !== null || vendor.since) {
+            <span class="rt">
+              @if (vendor.rating !== null) {
+                <span class="stat">
+                  <app-icon name="star" />{{ vendor.rating }}
+                  <span class="sr-only">{{ 'vendor.rating' | translate }}</span>
+                </span>
+              }
+              @if (vendor.count !== null) {
+                <span class="stat">{{ 'home.productsCount' | translate: { count: vendor.count } }}</span>
+              }
+              @if (vendor.since) {
+                <span class="stat">{{ 'home.since' | translate: { year: vendor.since } }}</span>
+              }
+            </span>
+          }
+        </span>
+        <span class="visit">
+          {{ 'home.visitStore' | translate }}
+          <app-icon name="arrow-right" />
+        </span>
+      </a>
+    </li>
+  }
+</ul>

@@ -37,9 +37,19 @@ Cart item changes reload the server cart so header counts and totals stay in syn
 
 Guests can browse the catalog and keep a basket. When the store enables guest checkout, submitting an order requires a valid guest basket token. Signed-in customers can also access account features such as saved orders and wishlists.
 
+### Shipping and saved addresses
+
+The basket shows progress toward free shipping only when its response carries a valid positive `free_shipping_threshold`. The delivery quote at checkout determines the actual charge. A cart without a threshold carries no promise about delivery time or price.
+
+A quote requires a complete country, state and city. Checkout retains the entered recipient when saving an address. For older address records it resolves missing area details before requesting delivery options. An unavailable area invalidates the previous quote. The customer stays on the address step until the location is valid.
+
+### Return eligibility
+
+The account page selects only eligible units. A reason that blocks the whole order takes precedence. For deliveries made on different days, the localized date and time show the latest deadline on the order. Individual quantities can expire sooner. A failed lookup offers a retry. The receipt shows the refund method, with wallet details only when a wallet credit exists.
+
 ### Recovering a checkout
 
-Open **Find a checkout** from an empty basket or visit `/checkout`. The page reads recent purchases with the current store and buyer credentials. It never sends an order on page load. Choose **View order** for the receipt, **Check payment** for the latest status, or **Retry payment** when the server permits it. A payment under review must be reconciled before another attempt. **Resume checkout** reopens the current basket for review. Expired sessions require a fresh quote. **Buy again** refills an empty basket for a new purchase at current prices. Review the amount, accept the terms and place the new order explicitly.
+Open **Find a checkout** from an empty basket or visit `/checkout`. The page reads recent purchases with the current store and buyer credentials. It never sends an order on page load. Choose **View order** for the receipt, **Check payment** for the latest status, or **Try the payment again** when the server permits it. A payment under review must be reconciled before another attempt. **Resume checkout** reopens the current basket for review. For an expired session, select **Review a fresh quote**. **Buy again** refills an empty basket for a new purchase at current prices. Review the amount, accept the terms and place the new order explicitly.
 
 For guests, the original shopping token lasts up to seven days. If it expires, is replaced or gets revoked, use `/track` with the vendor order number and original phone. A one-time verification code grants access to that order’s tracking summary only. Contact the store if verification is unavailable. Account claims still require a valid guest token and a separate code.
 
@@ -55,6 +65,8 @@ Deployment requires the Laravel checkout-session migrations and routes first. Bo
 Start and confirmation reuse an attempt UUID in the `Idempotency-Key` header, scoped separately by operation on the server. Network failures and HTTP 409 `checkout_pending` trigger recovery and preserve the exact request in memory for an explicit retry. A definitive rejection invalidates consent and refreshes the quote. Errors containing `errors.invoice_id` open the committed invoice. A replay refreshes only the consumed basket. For up to 30 minutes, a tab’s session storage holds an opaque key, timestamp, cycle, version and optional checkout ID. They can mark an interrupted checkout in the authorized list. Reloading requires a fresh review of any unfinished purchase because addresses and payment details stay in memory. A new tab, browser restart or blocked storage can still use server recovery with valid credentials.
 
 Payment retry eligibility comes from `can_retry`, including when a payment has yet to be created. An uncertain guest retry requires a new status check. A `review` result means the provider outcome needs investigation. Check again later or contact the store before attempting another payment.
+
+On `/checkout/payment-return?invoice={id}`, the store checks `GET invoices/{id}/payment-status` using the current buyer or guest session. Laravel returns the invoice code as a string. A captured payment can arrive before the invoice reaches `"3"` (paid). The [return page](src/app/features/checkout/payment-return/payment-return.component.ts) waits for the invoice and recognizes closed invoices too. Pending checks run after 2, 3 and 5 seconds, then every 10 seconds for up to two minutes. After that, use **Check again**. If an explicit retry moves the invoice back to pending, automatic checks resume. These checks never initiate payment.
 
 The homepage and product detail fetch scheduled banners with the normal storefront requests. Open pages refresh at the next published start returned by the API and remove expired banners automatically. Banner artwork adapts to the screen size when a mobile image is available. Authored store copy shares the homepage hero with the lead eligible campaign. Without authored copy, an active hero banner supplies the headline. The other eligible banners follow before the category grid. The enabled Brand Wall shows active tenant brands to all shoppers. Empty optional sections collapse, and New Arrivals distinguishes a confirmed empty catalogue from unavailable data.
 
@@ -102,9 +114,9 @@ Built and maintained by [Mahmoud Khairy](https://github.com/mahmoudkhairy159)
 
 ### Local payment outcome preview
 
-When the backend runs in local/testing with `PAYMENT_TEST_ADAPTER_ENABLED=true`, its Paymob method is marked as a test adapter. Checkout confirmation and Account → Payments show **Simulate success / Simulate decline** only for eligible local test attempts. No card data or real funds are involved. Simulation results use the existing order/invoice events; a definitive decline cancels unpaid orders and releases their holds, so the customer checks out again at current stock/prices. Protected ownership and current-store checks remain mandatory.
+When the backend runs in local/testing with `PAYMENT_TEST_ADAPTER_ENABLED=true`, its Paymob method is marked as a test adapter. Checkout confirmation and Account → Payments show **Simulate success / Simulate decline** only for eligible local test attempts. No card data or real funds are involved. Simulation results use the existing order and invoice events. The first verified decline sets the retry deadline. An eligible buyer can retry the same invoice until that deadline, unless a required hold lapses or the server closes eligibility earlier. After the deadline, reconciliation cancels unpaid orders and releases remaining holds. Protected ownership and current-store checks remain mandatory.
 
-Payment retries send `payment_gateway` and use the server-provided retry eligibility and order target. The current Payment API uses string statuses (legacy numeric responses remain supported). Credit notes display `credit_note_number`, `grand_total` and the invoice currency; issuance alone does not prove funds were returned.
+From Account → Payments, `POST orders/{id}/pay` uses the server-provided retry target and sends `payment_gateway`. Invoice recovery uses `POST invoices/{id}/resume-payment` with an optional `provider` when the buyer selects a method. The storefront accepts current string payment statuses and older numeric responses. Credit notes display `credit_note_number`, `grand_total` and the invoice currency. Issuance alone does not prove funds were returned.
 
 Validated with focused outcome-retry UI coverage, Angular development/production builds, bilingual key parity, and browser checks of English/Arabic success and decline screens. Live provider activation and deployment remain separate.
 

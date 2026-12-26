@@ -32,38 +32,38 @@
           <p class="muted lede">{{ 'cart.groupedByVendor' | translate }}</p>
         }
 
-        <div class="ship-bar">
-          @if (freeShipping()) {
-            <span
-              ><b>{{ 'cart.freeShippingUnlockedTitle' | translate }}</b> —
-              {{ 'cart.freeShippingUnlockedBody' | translate }}</span
+        @if (threshold()) {
+          <div class="ship-bar">
+            @if (freeShipping()) {
+              <span
+                ><b>{{ 'cart.freeShippingUnlockedTitle' | translate }}</b> —
+                {{ 'cart.freeShippingUnlockedBody' | translate }}</span
+              >
+            } @else {
+              <span>{{
+                'cart.addForFreeShipping'
+                  | translate: { amount: remainingForFree() | money: currency() }
+              }}</span>
+            }
+            <div
+              class="track"
+              role="progressbar"
+              [attr.aria-label]="'cart.shipping' | translate"
+              [attr.aria-valuenow]="shipProgress()"
+              aria-valuemin="0"
+              aria-valuemax="100"
             >
-          } @else {
-            <span>{{
-              'cart.addForFreeShipping'
-                | translate: { amount: remainingForFree() | money: currency() }
-            }}</span>
-          }
-          <div
-            class="track"
-            role="progressbar"
-            [attr.aria-label]="'cart.shipping' | translate"
-            [attr.aria-valuenow]="shipProgress()"
-            aria-valuemin="0"
-            aria-valuemax="100"
-          >
-            <i [style.--w]="shipProgress() + '%'"></i>
+              <i [style.--w]="shipProgress() + '%'"></i>
+            </div>
           </div>
-        </div>
+        }
 
         @for (group of groups(); track group.vendorName) {
           <section class="vgroup">
             <h2>
               <app-icon name="package" />
               <bdi>{{ group.vendorName || ('cart.marketplace' | translate) }}</bdi>
-              <span class="ships"
-                >{{ 'cart.shipsSeparately' | translate }} · {{ 'cart.estDays' | translate }}</span
-              >
+              <span class="ships">{{ 'cart.shipsSeparately' | translate }}</span>
             </h2>
             @for (item of group.items; track item.id) {
               <article class="line" [class.unavailable]="!item.is_available">

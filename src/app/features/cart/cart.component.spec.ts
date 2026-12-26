@@ -1,4 +1,5 @@
-import { signal } from '@angular/core';
+import { signal, WritableSignal } from '@angular/core';
+import { provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Observable, Subject, of } from 'rxjs';
@@ -13,14 +14,17 @@ import { Cart } from '@domain/models/commerce.model';
 import { CheckoutStore } from '../checkout/checkout.store';
 import { CartComponent } from './cart.component';
 
-describe('Cart loyalty redemption key', () => {
+describe('Cart shipping and loyalty redemption', () => {
+  let cart: WritableSignal<Partial<Cart> | null>;
+  const items = signal<unknown[]>([]);
   let applyLoyaltyCalls: { points: number; checksum: string; key: string }[];
   let attempts: Subject<Cart>[];
 
   beforeEach(() => {
     applyLoyaltyCalls = [];
     attempts = [];
-    const cart = signal<Partial<Cart> | null>({
+    items.set([]);
+    cart = signal<Partial<Cart> | null>({
       id: 11,
       currency: 'EGP',
       grand_total: '100.00',
@@ -35,6 +39,7 @@ describe('Cart loyalty redemption key', () => {
       imports: [CartComponent],
       providers: [
         provideTranslateService(),
+        provideRouter([]),
         { provide: SessionStore, useValue: { isAuthenticated: signal(false) } },
         {
           provide: CheckoutStore,
@@ -45,7 +50,7 @@ describe('Cart loyalty redemption key', () => {
           useValue: {
             cart,
             vendorGroups: signal([]),
-            items: signal([]),
+            items,
             loading: signal(false),
             purchasesPaused: signal(false),
             refreshPurchaseAvailability: () => undefined,
@@ -75,6 +80,28 @@ describe('Cart loyalty redemption key', () => {
         },
       ],
     });
+  });
+
+  it('only promises a shipping discount for a valid, explicit store threshold', () => {
+    items.set([{}]);
+    const fixture = TestBed.createComponent(CartComponent);
+    const progress = () => fixture.nativeElement.querySelector('[role="progressbar"]');
+    for (const value of [undefined, null, '', '0.00', 'oops', '100 EGP', '-10.00']) {
+      cart.update((valueBefore) => ({ ...valueBefore, free_shipping_threshold: value }));
+      fixture.detectChanges();
+      expect(progress()).toBeNull();
+    }
+    cart.update((initial) => ({ ...initial, free_shipping_threshold: '200.00' }));
+    fixture.detectChanges();
+    expect(progress().getAttribute('aria-valuenow')).toBe('50');
+    expect(fixture.componentInstance.remainingForFree()).toBe('100.00');
+    cart.update((initial) => ({ ...initial, subtotal: '200.00' }));
+    fixture.detectChanges();
+    expect(progress().getAttribute('aria-valuenow')).toBe('100');
+    expect(fixture.componentInstance.freeShipping()).toBe(true);
+    cart.update((initial) => ({ ...initial, free_shipping_threshold: null }));
+    fixture.detectChanges();
+    expect(progress()).toBeNull();
   });
 
   it('reuses one key across retries of the same attempt and resets it after success or input change', () => {

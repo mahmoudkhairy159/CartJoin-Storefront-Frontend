@@ -4,7 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { Observable, of, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, of, throwError } from 'rxjs';
 
 import { CheckoutApi } from '@core/api/checkout.api';
 import { OrdersApi } from '@core/api/orders.api';
@@ -42,7 +42,9 @@ describe('Payment return polling', () => {
     fixture: ComponentFixture<PaymentReturnComponent>;
     calls: number[];
     resumes: { id: number; provider?: string }[];
+    selectInvoice: (invoice: string) => void;
   } {
+    const queryParamMap = new BehaviorSubject(convertToParamMap({ invoice: '7' }));
     const calls: number[] = [];
     const resumes: { id: number; provider?: string }[] = [];
     let index = 0;
@@ -53,7 +55,7 @@ describe('Payment return polling', () => {
         provideTranslateService(),
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { queryParamMap: convertToParamMap({ invoice: '7' }) } },
+          useValue: { queryParamMap, snapshot: { queryParamMap: queryParamMap.value } },
         },
         {
           provide: SessionStore,
@@ -68,7 +70,14 @@ describe('Payment return polling', () => {
               calls.push(id);
               return responses[index++] ?? of(paymentStatus({}));
             },
-            invoicePaymentAction: () => of(undefined),
+            invoicePaymentAction: () =>
+              of<InvoicePaymentAction>({
+                state: 'ready',
+                provider: 'paymob',
+                redirect_url: null,
+                proof_required: false,
+                payment_id: 3,
+              }),
             resumeInvoicePayment: (id: number, provider?: string) => {
               resumes.push({ id, provider });
               return (
@@ -95,8 +104,42 @@ describe('Payment return polling', () => {
       });
     }
     const fixture = TestBed.createComponent(PaymentReturnComponent);
-    return { fixture, calls, resumes };
+    return {
+      fixture,
+      calls,
+      resumes,
+      selectInvoice: (invoice) => queryParamMap.next(convertToParamMap({ invoice })),
+    };
   }
+
+  it('cancels the previous invoice check when the route selects another purchase', () => {
+    const previous = new Subject<InvoicePaymentStatus>();
+    const { fixture, calls, selectInvoice } = setup([
+      previous,
+      of(paymentStatus({ invoice_id: 8, invoice_number: 'INV-208', invoice_status: '3' })),
+    ]);
+    TestBed.tick();
+    selectInvoice('8');
+    TestBed.tick();
+    expect(previous.observed).toBe(false);
+    expect(fixture.nativeElement.querySelector('a')?.getAttribute('href')).toBe(
+      '/account/invoices/8',
+    );
+    selectInvoice('8a');
+    TestBed.tick();
+    expect(fixture.nativeElement.textContent).toContain('checkout.paymentReturn.unknownInvoice');
+    expect(fixture.componentInstance.status()).toBeNull();
+    vi.advanceTimersByTime(10000);
+    expect(calls).toEqual([7, 8]);
+  });
+
+  it('shows a recoverable error for a response belonging to another invoice', () => {
+    const { fixture, resumes } = setup([of(paymentStatus({ invoice_id: 9, can_retry: true }))]);
+    TestBed.tick();
+    expect(fixture.nativeElement.textContent).toContain('checkout.paymentReturn.loadFailed');
+    expect(fixture.componentInstance.status()).toBeNull();
+    expect(resumes).toHaveLength(0);
+  });
 
   it('polls with the 2s, 3s, 5s backoff and stops when the mocked API reports paid', () => {
     const { fixture, calls } = setup([of(paymentStatus({}))]);
@@ -161,6 +204,35 @@ describe('Payment return polling', () => {
     expect(calls).toHaveLength(stoppedAt);
   });
 
+  it.each([
+    ['3', 'paidTitle'],
+    ['5', 'closedTitle'],
+    ['6', 'closedTitle'],
+    ['7', 'closedTitle'],
+  ])('stops at Laravel invoice_status %s and shows %s', (invoice_status, title) => {
+    const { fixture, calls } = setup([
+      of(paymentStatus({ invoice_status, payment_status: invoice_status === '3' ? 'paid' : null })),
+    ]);
+    TestBed.tick();
+
+    expect(fixture.nativeElement.textContent).toContain('checkout.paymentReturn.' + title);
+    vi.advanceTimersByTime(10000);
+    expect(calls).toEqual([7]);
+  });
+
+  it('keeps a captured payment separate from a partially paid invoice', () => {
+    const { fixture, calls } = setup([
+      of(paymentStatus({ invoice_status: '4', payment_status: 4 })),
+      of(paymentStatus({ invoice_status: 'PAID', payment_status: 'paid' })),
+    ]);
+    TestBed.tick();
+    expect(fixture.nativeElement.textContent).toContain('checkout.paymentReturn.receivedTitle');
+    vi.advanceTimersByTime(2000);
+    TestBed.tick();
+    expect(fixture.nativeElement.textContent).toContain('checkout.paymentReturn.paidTitle');
+    expect(calls).toEqual([7, 7]);
+  });
+
   it('never polls past the two-minute window while the payment stays pending', () => {
     const { fixture, calls } = setup([]);
     fixture.detectChanges();
@@ -170,9 +242,25 @@ describe('Payment return polling', () => {
     vi.advanceTimersByTime(130000);
     expect(calls).toHaveLength(14);
     expect(fixture.componentInstance.pollEnded()).toBe(true);
+    TestBed.tick();
+    expect(fixture.nativeElement.textContent).toContain('checkout.paymentReturn.stillPending');
+    expect(fixture.nativeElement.textContent).not.toContain('checkout.paymentReturn.confirmingBody');
 
     vi.advanceTimersByTime(60000);
     expect(calls).toHaveLength(14);
+  });
+
+  it('keeps the receipt visible when automatic invoice checks expire before numbering', () => {
+    const captured = of(paymentStatus({ invoice_number: null, payment_status: 'paid' }));
+    const { fixture } = setup(Array(14).fill(captured));
+    TestBed.tick();
+    expect(fixture.nativeElement.textContent).toContain(
+      'checkout.paymentReturn.receivedBodyNoNumber',
+    );
+    vi.advanceTimersByTime(125000);
+    TestBed.tick();
+    expect(fixture.nativeElement.textContent).toContain('checkout.paymentReturn.receivedTitle');
+    expect(fixture.nativeElement.textContent).toContain('checkout.paymentReturn.stillPending');
   });
 
   it('shows the retry entry points for a failed payment and never trusts the query string', () => {
@@ -263,6 +351,33 @@ describe('Payment return polling', () => {
     expect(fixture.nativeElement.textContent).toContain('checkout.paymentReturn.partialRefundBody');
   });
 
+  it.each([
+    ['3', 'refunded', 'refundBody'],
+    ['3', 'partial_refund', 'partialRefundBody'],
+    ['6', 'refunded', 'refundBody'],
+    ['7', 'partial_refund', 'partialRefundBody'],
+  ])(
+    'prioritizes the confirmed payment outcome over invoice_status %s for %s',
+    (invoice_status, payment_status, body) => {
+      const { fixture, calls } = setup([of(paymentStatus({ invoice_status, payment_status }))]);
+      TestBed.tick();
+      const text = fixture.nativeElement.textContent;
+      expect(text).toContain('checkout.paymentReturn.refundTitle');
+      expect(text).toContain('checkout.paymentReturn.' + body);
+      expect(text).not.toContain('checkout.paymentReturn.paidTitle');
+      expect(text).not.toContain('checkout.paymentReturn.closedTitle');
+      vi.advanceTimersByTime(10000);
+      expect(calls).toEqual([7]);
+    },
+  );
+
+  it.each(['6', '7'])('does not infer a refund from invoice_status %s alone', (invoice_status) => {
+    const { fixture } = setup([of(paymentStatus({ invoice_status, payment_status: 'paid' }))]);
+    TestBed.tick();
+    expect(fixture.nativeElement.textContent).toContain('checkout.paymentReturn.closedTitle');
+    expect(fixture.nativeElement.textContent).not.toContain('checkout.paymentReturn.refundTitle');
+  });
+
   it('gives guests a working retry control wired to the guest resume endpoint', () => {
     const { fixture, calls, resumes } = setup(
       [
@@ -308,6 +423,36 @@ describe('Payment return polling', () => {
     expect(calls).toEqual([7, 7]);
     expect(fixture.nativeElement.textContent).toContain('checkoutRecovery.review');
   });
+
+  it.each([true, false])(
+    'resumes status checks after a single explicit retry (signed in = %s)',
+    (authenticated) => {
+      const { fixture, calls, resumes } = setup(
+        [
+          of(paymentStatus({ payment_status: 'failed', can_retry: true })),
+          of(paymentStatus({ payment_status: 'pending' })),
+          of(paymentStatus({ invoice_status: '3', payment_status: 'paid' })),
+        ],
+        authenticated,
+      );
+      TestBed.tick();
+      vi.advanceTimersByTime(30000);
+      expect(calls).toEqual([7]);
+      const root: HTMLElement = fixture.nativeElement;
+      root.querySelector('button')!.click();
+      TestBed.tick();
+      expect(resumes).toEqual([{ id: 7, provider: undefined }]);
+      expect(root.textContent).toContain('checkout.paymentReturn.confirmingBody');
+      expect(root.textContent).not.toContain('checkout.paymentReturn.stillPending');
+
+      vi.advanceTimersByTime(2000);
+      TestBed.tick();
+      expect(root.textContent).toContain('checkout.paymentReturn.paidTitle');
+      vi.advanceTimersByTime(30000);
+      expect(calls).toEqual([7, 7, 7]);
+      expect(resumes).toHaveLength(1);
+    },
+  );
 });
 
 describe('Payment status endpoint variant choice', () => {

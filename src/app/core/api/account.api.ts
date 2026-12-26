@@ -11,6 +11,16 @@ import {
 import { ApiClient } from './api-client.service';
 import { AreaLevel, ReferenceApi } from './reference.api';
 
+type AddressResource = Omit<CustomerAddress, 'address_line_1'> & { address_line_1?: string };
+
+function customerAddress(item: AddressResource): CustomerAddress {
+  return { ...item, address_line_1: item.address ?? item.address_line_1 ?? '' };
+}
+
+function savedAddress(item: AddressResource | undefined): CustomerAddress | undefined {
+  return item && customerAddress(item);
+}
+
 export interface CustomerSession {
   id: number;
   surface: 'storefront' | 'platform';
@@ -147,25 +157,20 @@ export class AccountApi {
     // The resource stores the street as one `address` string; surface it as
     // address_line_1 so every consumer (address book cards, checkout) reads
     // the same field.
-    return this.api.list<CustomerAddress>('me/addresses').pipe(
-      map((page) =>
-        page.items.map((item) => ({
-          ...item,
-          address_line_1: item.address ?? item.address_line_1,
-        })),
-      ),
+    return this.api.list<AddressResource>('me/addresses').pipe(
+      map((page) => page.items.map(customerAddress)),
     );
   }
 
   createAddress(payload: AddressPayload): Observable<CustomerAddress | undefined> {
-    return this.api.post<CustomerAddress>('me/addresses', payload);
+    return this.api.post<AddressResource>('me/addresses', payload).pipe(map(savedAddress));
   }
 
   updateAddress(
     id: number,
     payload: Partial<AddressPayload>,
   ): Observable<CustomerAddress | undefined> {
-    return this.api.put<CustomerAddress>(`me/addresses/${id}`, payload);
+    return this.api.put<AddressResource>(`me/addresses/${id}`, payload).pipe(map(savedAddress));
   }
 
   deleteAddress(id: number): Observable<void> {
@@ -173,11 +178,11 @@ export class AccountApi {
   }
 
   setDefaultShipping(id: number): Observable<CustomerAddress | undefined> {
-    return this.api.post<CustomerAddress>(`me/addresses/${id}/set-default-shipping`);
+    return this.api.post<AddressResource>(`me/addresses/${id}/set-default-shipping`).pipe(map(savedAddress));
   }
 
   setDefaultBilling(id: number): Observable<CustomerAddress | undefined> {
-    return this.api.post<CustomerAddress>(`me/addresses/${id}/set-default-billing`);
+    return this.api.post<AddressResource>(`me/addresses/${id}/set-default-billing`).pipe(map(savedAddress));
   }
 
   /* ---------- Areas (country → state → city) ---------- */

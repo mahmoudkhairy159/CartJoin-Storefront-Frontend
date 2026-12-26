@@ -256,6 +256,21 @@ describe('Authorized checkout choices', () => {
     http.expectNone((req) => req.method !== 'GET');
   });
 
+  for (const count of [1, 2]) {
+    it('chooses confirmation text for ' + count + ' order(s)', async () => {
+      const { fixture, http } = setup(true);
+      fixture.destroy();
+      const confirm = TestBed.createComponent(CheckoutConfirmComponent);
+      http.expectOne(base + '/guest/invoices/101').flush({
+        data: { id: 101, invoice_number: 'INV-101', orders_count: count, status: 1 },
+      });
+      await confirm.whenStable();
+      expect(confirm.nativeElement.querySelector('.body').textContent.trim()).toBe(
+        count === 1 ? 'checkout.confirmSingleOrder' : 'checkout.confirmBody',
+      );
+    });
+  }
+
   it('does not render a guest invoice returned after a proof change', async () => {
     const { fixture, storage, http } = setup(true);
     fixture.destroy();

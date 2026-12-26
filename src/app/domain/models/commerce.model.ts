@@ -87,7 +87,7 @@ export interface Cart extends TenderProjection, Partial<BasketVersion> {
   loyalty_redemption?: { points: number; value: string } | null;
   currency: string;
   expires_at?: string | null;
-  /** Optional per-tenant threshold; the cart page falls back to a constant when absent. */
+  /** Show shipping progress only when the store supplies a positive threshold. */
   free_shipping_threshold?: string | null;
 }
 
@@ -419,13 +419,15 @@ export interface ReturnEligibility {
 
 export interface ReturnEligibleLine {
   order_item_id: number;
-  product_name: string;
+  eligible?: boolean;
+  reason?: string | null;
+  product_name?: string;
   variant_name?: string | null;
   image?: string | null;
-  quantity: number;
+  quantity?: number;
   /** Quantity still returnable (defaults to `quantity`). */
   returnable_quantity?: number;
-  unit_price: string;
+  unit_price?: string;
 }
 
 export interface ReturnRequestPayload {

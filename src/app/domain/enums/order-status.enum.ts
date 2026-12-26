@@ -25,6 +25,22 @@ export enum PaymentStatus {
   Expired = 8,
 }
 
+const paymentStatusNames: Record<PaymentStatus, string> = {
+  [PaymentStatus.Pending]: 'pending',
+  [PaymentStatus.AwaitingConfirmation]: 'awaiting_confirmation',
+  [PaymentStatus.PendingApproval]: 'pending_approval',
+  [PaymentStatus.Paid]: 'paid',
+  [PaymentStatus.Failed]: 'failed',
+  [PaymentStatus.Refunded]: 'refunded',
+  [PaymentStatus.PartialRefund]: 'partial_refund',
+  [PaymentStatus.Expired]: 'expired',
+};
+
+/** Payment currently emits string statuses. Accept older numeric responses too. */
+export function paymentStatusKey(status: PaymentStatus | string): string {
+  return typeof status === 'string' ? status : (paymentStatusNames[status] ?? '');
+}
+
 export enum ShippingStatus {
   Pending = 1,
   Processing = 2,
@@ -68,9 +84,10 @@ const invoiceStatusNames: Record<number, string> = {
   [InvoiceStatus.PartiallyCredited]: 'partially_credited',
 };
 
-/** Invoice payloads may carry the int code or the enum name; normalise to the name. */
+/** The payment-status resource serializes integer invoice codes as decimal strings. */
 export function invoiceStatusKey(status: InvoiceStatus | string): string {
-  return typeof status === 'string' ? status.toLowerCase() : (invoiceStatusNames[status] ?? '');
+  if (typeof status === 'string' && !/^[1-9]\d*$/.test(status)) return status.toLowerCase();
+  return invoiceStatusNames[Number(status)] ?? '';
 }
 
 export enum ReturnStatus {

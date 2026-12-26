@@ -3,8 +3,11 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, of } from 'rxjs';
 
+import englishCatalog from '../../../../../../public/i18n/en.json';
+import arabicCatalog from '../../../../../../public/i18n/ar.json';
 import { EngagementApi } from '@core/api/engagement.api';
 import { GuestShoppingAccess } from '@core/api/guest-shopping-access.service';
 import { MoneyApi } from '@core/api/money.api';
@@ -16,6 +19,32 @@ import { Invoice } from '@domain/models/commerce.model';
 import { InvoiceDetailComponent } from './invoice-detail.component';
 
 describe('InvoiceDetailComponent purchase links', () => {
+  it.each(['en', 'ar'] as const)('translates invoice dates, cancellation and amounts in %s', (lang) => {
+    TestBed.configureTestingModule({ providers: [provideTranslateService()] });
+    const translations = TestBed.inject(TranslateService);
+    translations.setTranslation(lang, lang === 'en' ? englishCatalog : arabicCatalog);
+    translations.use(lang);
+
+    expect(translations.instant('account.issuedOn')).toBe(lang === 'en' ? 'Issued on' : 'صدرت في');
+    expect(translations.instant('account.cancelledOn')).toBe(lang === 'en' ? 'cancelled' : 'أُلغيت');
+    const reason = lang === 'en' ? 'Duplicate' : 'مكررة';
+    expect(translations.instant('account.cancelReason', { reason })).toBe(
+      lang === 'en' ? 'Cancellation reason: Duplicate' : 'سبب الإلغاء: مكررة',
+    );
+    expect(translations.instant('account.amountPaid', { amount: '60.00' })).toBe(
+      lang === 'en' ? 'Paid so far: 60.00' : 'المدفوع حتى الآن: 60.00',
+    );
+    expect(translations.instant('account.amountDue', { amount: '40.00' })).toBe(
+      lang === 'en' ? 'Remaining: 40.00' : 'المتبقي: 40.00',
+    );
+    const catalog = lang === 'en' ? englishCatalog : arabicCatalog;
+    for (const label of ['invoice', 'issuedOn', 'amountDue', 'refundPostsWallet', 'refundPostsOriginal']) {
+      expect(catalog.errors).not.toHaveProperty(label);
+    }
+    expect(translations.instant('errors.required')).toBe(catalog.errors.required);
+    expect(translations.instant('errors.minLength', { count: 6 })).toContain('6');
+  });
+
   it('distinguishes issued, partly paid, paid and cancelled document titles', () => {
     expect(invoiceDocumentTitle(InvoiceStatus.Issued)).toBe('account.invoice');
     expect(invoiceDocumentTitle(InvoiceStatus.Issued, InvoiceStatus.Issued)).toBe('account.invoiceDocument.unpaid');

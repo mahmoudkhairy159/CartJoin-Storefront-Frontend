@@ -69,8 +69,6 @@ interface RefundOption {
     StatusBadgeComponent,
     IconComponent,
   ],
-  providers: [
-    ],
   templateUrl: './returns.component.html',
   styleUrl: './returns.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -119,19 +117,25 @@ export class ReturnsComponent {
     const item = this.selectedOrder()?.items?.find(item => (item.order_item_id ?? item.id) === line.order_item_id);
     return { ...line, product_name: item?.product_name ?? line.product_name ?? '#' + line.order_item_id,
       image: item?.image ?? line.image, unit_price: item?.unit_price ?? line.unit_price,
-      quantity: line.returnable_quantity ?? item?.quantity ?? line.quantity };
+      quantity: line.returnable_quantity ?? item?.quantity ?? line.quantity ?? 0 };
   }));
   readonly selectedLines = computed(() =>
     this.picks()
       .filter((pick) => pick.selected && pick.quantity > 0)
       .map((pick) => ({ order_item_id: pick.orderItemId, quantity: pick.quantity })),
   );
-  readonly windowDays = computed(() => {
+  readonly deadline = computed(() => {
     const expires = this.eligibility()?.expires_at;
-    if (!expires) {
-      return null;
-    }
-    return Math.max(0, Math.ceil((new Date(expires).getTime() - Date.now()) / 86_400_000));
+    if (!expires || !this.picks().length || !Number.isFinite(Date.parse(expires))) return null;
+    const formatted = new Intl.DateTimeFormat(this.preferences.language(), {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZoneName: 'short',
+    }).format(new Date(expires));
+    return { iso: expires, formatted };
   });
   readonly refundOptions = computed<RefundOption[]>(() => {
     const preview = this.preview();
@@ -229,7 +233,13 @@ export class ReturnsComponent {
       .subscribe({
         next: (eligibility) => {
           this.eligibility.set(eligibility ?? null);
-          const eligibleLines = (eligibility?.lines ?? []).filter((line) => (line.returnable_quantity ?? line.quantity) > 0);
+          // The aggregate covers every line. An order-wide denial still
+          // blocks the entire return, even when some units show stock.
+          if (!eligibility || eligibility.reasons?.length) return;
+          const eligibleLines = eligibility.lines.filter((line) =>
+            (line.eligible ?? eligibility.eligible) &&
+            (line.returnable_quantity ?? line.quantity ?? 0) > 0,
+          );
           this.picks.set(eligibleLines.map((line, index) => ({
             orderItemId: line.order_item_id,
             selected: index === 0,

@@ -73,6 +73,9 @@
           </div>
         } @else if (stateOf(1) === 'active') {
           <div class="body">
+            @if (store.submitError() === 'checkout.completeAddressArea') {
+              <p class="inline-err" role="alert">{{ 'checkout.completeAddressArea' | translate }}</p>
+            }
             @if (store.addressesLoading() && !store.addresses().length) {
               <div class="skel addr-skel" aria-hidden="true"></div>
             } @else if (store.addresses().length) {
