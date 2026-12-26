@@ -21,7 +21,7 @@
   } @else if (failed()) {
     <div role="alert">
       <p>{{ 'branches.loadFailed' | translate }}</p>
-      <button class="btn ghost" type="button" (click)="retry()">{{ 'common.retry' | translate }}</button>
+      <button class="btn ghost" type="button" (click)="retry()">{{ 'errors.retry' | translate }}</button>
     </div>
   } @else if (branches().length === 0) {
     <app-empty-state
