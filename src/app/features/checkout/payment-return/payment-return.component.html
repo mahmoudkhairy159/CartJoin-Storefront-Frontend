@@ -1,4 +1,4 @@
-<div class="wrap return">
+<div #result class="wrap return" tabindex="-1">
   @if (state() === 'invalid') {
     <h1 class="display">{{ 'checkout.paymentReturn.title' | translate }}</h1>
     <p class="body" role="alert">{{ 'checkout.paymentReturn.unknownInvoice' | translate }}</p>
@@ -44,10 +44,10 @@
       </div>
     } @else if (paid()) {
       <span class="stamp basil">{{ 'checkout.paymentReturn.paidTitle' | translate }}</span>
-      <h1 class="display">
+      <h1 #paidHeading class="display" tabindex="-1" aria-describedby="payment-confirmation">
         {{ 'checkout.shukran' | translate }}
       </h1>
-      <p class="body">
+      <p id="payment-confirmation" class="body" role="status">
         {{
           (s.invoice_number
             ? 'checkout.paymentReturn.paidBody'
@@ -69,7 +69,11 @@
             {{ 'checkout.paymentReturn.viewInvoice' | translate }}
             <app-icon name="arrow-right" class="arrow icon-directional" />
           </a>
-          <a class="btn ghost" routerLink="/auth/sign-in" [queryParams]="{ returnUrl: returnUrl() }">
+          <a
+            class="btn ghost"
+            routerLink="/auth/sign-in"
+            [queryParams]="{ returnUrl: returnUrl() }"
+          >
             {{ 'checkout.paymentReturn.signIn' | translate }}
           </a>
         }
@@ -131,12 +135,17 @@
           <app-invoice-payment-action
             [invoiceId]="s.invoice_id"
             [retry]="true"
+            (click)="keepRetryFocus($event, result)"
             (resumed)="fetch()"
             (completed)="fetch()"
           />
         } @else {
           <div class="ctas">
-            <app-guest-payment-retry [purchase]="s" (refresh)="fetch()" />
+            <app-guest-payment-retry
+              [purchase]="s"
+              (click)="keepRetryFocus($event, result)"
+              (refresh)="fetch()"
+            />
           </div>
         }
       }

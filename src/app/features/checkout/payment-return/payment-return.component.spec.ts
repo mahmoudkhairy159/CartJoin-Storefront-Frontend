@@ -244,7 +244,9 @@ describe('Payment return polling', () => {
     expect(fixture.componentInstance.pollEnded()).toBe(true);
     TestBed.tick();
     expect(fixture.nativeElement.textContent).toContain('checkout.paymentReturn.stillPending');
-    expect(fixture.nativeElement.textContent).not.toContain('checkout.paymentReturn.confirmingBody');
+    expect(fixture.nativeElement.textContent).not.toContain(
+      'checkout.paymentReturn.confirmingBody',
+    );
 
     vi.advanceTimersByTime(60000);
     expect(calls).toHaveLength(14);
@@ -422,6 +424,111 @@ describe('Payment return polling', () => {
     expect(resumes).toHaveLength(1);
     expect(calls).toEqual([7, 7]);
     expect(fixture.nativeElement.textContent).toContain('checkoutRecovery.review');
+  });
+
+  it.each([true, false])(
+    'takes keyboard retry to the paid heading before the invoice link (signed in = %s)',
+    (authenticated) => {
+      const { fixture, resumes } = setup(
+        [
+          of(paymentStatus({ payment_status: 'failed', can_retry: true })),
+          of(paymentStatus({})),
+          of(paymentStatus({ invoice_status: '3', payment_status: 'paid' })),
+        ],
+        authenticated,
+      );
+      TestBed.tick();
+      const root: HTMLElement = fixture.nativeElement;
+      const retry = root.querySelector('button')!;
+      retry.focus();
+      retry.click();
+      TestBed.tick();
+      vi.advanceTimersByTime(2000);
+      TestBed.tick();
+
+      expect(resumes).toHaveLength(1);
+      expect(document.activeElement).toBe(root.querySelector('h1'));
+      expect(root.querySelector('[role="status"]')?.textContent).toContain(
+        'checkout.paymentReturn.paidBody',
+      );
+      expect(root.querySelector('a')?.getAttribute('href')).toBe(
+        authenticated ? '/account/invoices/7' : '/checkout/confirm/7',
+      );
+    },
+  );
+
+  it('leaves focus alone on an initial paid response', () => {
+    const { fixture } = setup([of(paymentStatus({ invoice_status: '3', payment_status: 'paid' }))]);
+    const previous = document.activeElement;
+    TestBed.tick();
+    expect(fixture.nativeElement.querySelector('h1')).toBeTruthy();
+    expect(document.activeElement).toBe(previous);
+  });
+
+  it('does not carry retry focus to a different invoice on the same route', () => {
+    const { fixture, selectInvoice } = setup(
+      [
+        of(paymentStatus({ payment_status: 'failed', can_retry: true })),
+        of(paymentStatus({})),
+        of(paymentStatus({ invoice_id: 8, invoice_status: '3', payment_status: 'paid' })),
+      ],
+      false,
+    );
+    TestBed.tick();
+    const retry: HTMLButtonElement = fixture.nativeElement.querySelector('button');
+    retry.focus();
+    retry.click();
+    TestBed.tick();
+    const previous = document.activeElement;
+    selectInvoice('8');
+    TestBed.tick();
+    expect(fixture.nativeElement.querySelector('h1')).toBeTruthy();
+    expect(document.activeElement).toBe(previous);
+  });
+
+  it('leaves a pointer retry out of the keyboard focus flow', () => {
+    const { fixture } = setup(
+      [
+        of(paymentStatus({ payment_status: 'failed', can_retry: true })),
+        of(paymentStatus({ invoice_status: '3', payment_status: 'paid' })),
+      ],
+      false,
+    );
+    TestBed.tick();
+    const retry: HTMLButtonElement = fixture.nativeElement.querySelector('button');
+    retry.focus();
+    retry.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    TestBed.tick();
+    expect(fixture.nativeElement.querySelector('h1')).toBeTruthy();
+    expect(document.activeElement).not.toBe(fixture.nativeElement.querySelector('h1'));
+  });
+
+  it('does not move focus back if the customer navigates away during retry', () => {
+    const { fixture } = setup(
+      [
+        of(paymentStatus({ payment_status: 'failed', can_retry: true })),
+        of(paymentStatus({})),
+        of(paymentStatus({ invoice_status: '3', payment_status: 'paid' })),
+      ],
+      false,
+    );
+    TestBed.tick();
+    const retry: HTMLButtonElement = fixture.nativeElement.querySelector('button');
+    retry.focus();
+    retry.click();
+    TestBed.tick();
+    const outside = document.body.appendChild(document.createElement('button'));
+    try {
+      outside.focus();
+      vi.advanceTimersByTime(2000);
+      TestBed.tick();
+      expect(document.activeElement).toBe(outside);
+      expect(fixture.nativeElement.querySelector('[role="status"]')?.textContent).toContain(
+        'checkout.paymentReturn.paidBody',
+      );
+    } finally {
+      outside.remove();
+    }
   });
 
   it.each([true, false])(

@@ -3,13 +3,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   PLATFORM_ID,
+  afterRenderEffect,
   computed,
   effect,
   inject,
   linkedSignal,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -100,6 +103,8 @@ export class PaymentReturnComponent {
     this.owner() === this.initialOwner ? numericId(this.query().get('invoice')) : null,
   );
   private request?: Subscription;
+  private readonly paidHeading = viewChild<ElementRef<HTMLHeadingElement>>('paidHeading');
+  private retryFocus?: HTMLElement;
 
   readonly state = linkedSignal({
     source: this.invoiceId,
@@ -150,12 +155,19 @@ export class PaymentReturnComponent {
 
   constructor() {
     effect((onCleanup) => {
+      this.retryFocus = undefined;
       if (!this.invoiceId()) return;
       untracked(() => this.fetch());
       onCleanup(() => this.request?.unsubscribe());
     });
     // Timers stay out of SSR; the client picks up polling after hydration.
     if (!this.browser) return;
+    afterRenderEffect(() => {
+      const heading = this.paidHeading()?.nativeElement;
+      if (!heading || !this.retryFocus) return;
+      if (heading.ownerDocument.activeElement === this.retryFocus) heading.focus();
+      this.retryFocus = undefined;
+    });
     // A retry or a manual check can move the same invoice back to pending.
     // Start one window per transition, never one per response.
     effect((onCleanup) => {
@@ -171,6 +183,18 @@ export class PaymentReturnComponent {
         }),
       );
     });
+  }
+
+  /** Keep the keyboard's place when the retry button is disabled and removed. */
+  protected keepRetryFocus(event: MouseEvent, result: HTMLElement): void {
+    if (
+      event.detail !== 0 ||
+      !(event.target instanceof HTMLButtonElement) ||
+      event.target !== result.ownerDocument.activeElement
+    )
+      return;
+    this.retryFocus = result;
+    result.focus({ preventScroll: true });
   }
 
   fetch(): void {
