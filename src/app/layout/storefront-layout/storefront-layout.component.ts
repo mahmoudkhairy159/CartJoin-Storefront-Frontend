@@ -11,6 +11,10 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { isCmsEditorPreview } from '@core/state/cms-editor-preview-path';
 import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
 import { StorefrontDesignPreviewService } from '@core/state/storefront-design-preview.service';
+import { DrawerService } from '@shared/components/drawer/drawer.service';
+import { GuestSheetService } from '@shared/components/guest-sheet/guest-sheet.service';
+import { LightboxService } from '@shared/components/lightbox/lightbox.service';
+import { PaletteService } from '../palette/palette.service';
 import { DrawerComponent } from '@shared/components/drawer/drawer.component';
 import { GuestSheetComponent } from '@shared/components/guest-sheet/guest-sheet.component';
 import { LightboxComponent } from '@shared/components/lightbox/lightbox.component';
@@ -29,6 +33,7 @@ import { IconComponent } from '@shared/icons';
 /** Storefront shell and shared shopping overlays. */
 @Component({
   selector: 'app-storefront-layout',
+  host: { '(document:keydown)': 'onGlobalKey($event)' },
   imports: [
     RouterOutlet,
     TemplateCopyComponent,
@@ -56,6 +61,13 @@ export class StorefrontLayoutComponent {
   readonly preview = inject(StorefrontDesignPreviewService);
   private readonly document = inject(DOCUMENT);
   readonly cmsEditor = isCmsEditorPreview(this.document.location.pathname);
+  private readonly palette = inject(PaletteService);
+  private readonly drawer = inject(DrawerService);
+  private readonly sheet = inject(GuestSheetService);
+  private readonly lightbox = inject(LightboxService);
+  readonly overlayRequested = computed(() =>
+    this.palette.isOpen() || this.drawer.isOpen() || this.sheet.visible() || this.lightbox.isOpen(),
+  );
   private readonly session = inject(SessionStore);
   private readonly privateRoute = signal(false);
   readonly lostAccess = computed(() => this.privateRoute() && this.session.endedElsewhere());
@@ -77,6 +89,43 @@ export class StorefrontLayoutComponent {
     effect(() => {
       if (this.lostAccess()) void router.navigate(['/auth/sign-in'], { replaceUrl: true });
     });
+  }
+
+  // Keep shortcuts active before the first overlay has been downloaded.
+  onGlobalKey(event: KeyboardEvent): void {
+    if (this.cmsEditor || this.preview.state()) return;
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      this.palette.toggle();
+      return;
+    }
+    if (event.key === 'Escape' && this.palette.isOpen()) {
+      this.palette.close();
+      return;
+    }
+    if (event.key === '/' && !this.palette.isOpen() && !this.isTyping()) {
+      event.preventDefault();
+      this.palette.open();
+    }
+  }
+
+  private isTyping(): boolean {
+    const active = this.document.activeElement;
+    return (
+      active instanceof HTMLElement &&
+      (['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName) || active.isContentEditable)
+    );
+  }
+
+  closeOverlays(): void {
+    this.palette.close();
+    this.sheet.hide();
+    this.drawer.close();
+    this.lightbox.close();
+  }
+
+  reload(): void {
+    this.document.defaultView?.location.reload();
   }
 
   toTop(): void {

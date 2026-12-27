@@ -71,8 +71,7 @@ export const appConfig: ApplicationConfig = {
       ]),
     ),
     provideTranslateService({
-      fallbackLang: 'en',
-      lang: 'en',
+      // I18nService selects the requested catalogue before the first render.
       // Pass a factory, not the class: esbuild minifies the loader to an
       // anonymous `class{` expression, which defeats @ngx-translate's
       // /^class\s/ isClass() heuristic and registers the class as a

@@ -195,6 +195,8 @@ h2.display {
 }
 
 .tbl-wrap {
+  // Keep absolutely positioned accessible headings inside the scroll region.
+  position: relative;
   overflow-x: auto;
 }
 

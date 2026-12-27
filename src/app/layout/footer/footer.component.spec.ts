@@ -57,6 +57,31 @@ describe('Footer currency picker', () => {
     return { fixture, currencyId, currencyPage, button, retry, storeDefault, finish, fail };
   }
 
+  it('waits for visibility or keyboard focus before loading currencies, and only loads once', () => {
+    let observe: (entries: { isIntersecting: boolean }[]) => void;
+    const disconnect = vi.fn();
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(callback: typeof observe) { observe = callback; }
+      observe() {}
+      disconnect = disconnect;
+    });
+    try {
+      const { fixture, currencyPage } = render();
+      observe!([{ isIntersecting: false }]);
+      fixture.detectChanges();
+      expect(currencyPage).not.toHaveBeenCalled();
+      fixture.nativeElement.dispatchEvent(new FocusEvent('focusin'));
+      fixture.detectChanges();
+      expect(currencyPage).toHaveBeenCalledExactlyOnceWith(1);
+      observe!([{ isIntersecting: true }]);
+      fixture.detectChanges();
+      expect(disconnect).toHaveBeenCalledOnce();
+      expect(currencyPage).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('offers a first-page retry even without any chips and prevents duplicate requests', () => {
     const { fixture, currencyPage, retry, finish, fail } = render();
     fail();

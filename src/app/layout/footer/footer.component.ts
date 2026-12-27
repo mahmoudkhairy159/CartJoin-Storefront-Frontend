@@ -1,6 +1,6 @@
 import { AppImageComponent } from '@cartjoin/dashboard-core/image';
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 
@@ -28,6 +28,7 @@ interface SocialLink {
  */
 @Component({
   selector: 'app-footer',
+  host: { '(focusin)': 'currencyVisible.set(true)' },
   imports: [AppImageComponent, RouterLink, TranslatePipe, CmsMenuComponent, PageNavComponent],
   template: `
     @let storeName = siteName() || ('app.name' | translate);
@@ -282,6 +283,7 @@ export class FooterComponent {
   private readonly reference = inject(ReferenceApi);
   private readonly prefs = inject(PreferencesStore);
 
+  readonly currencyVisible = signal(typeof IntersectionObserver === 'undefined');
   readonly currencies = signal<Currency[]>([]);
   readonly currencyPage = signal(1);
   readonly currencyPagination = signal<Pagination | null>(null);
@@ -314,7 +316,21 @@ export class FooterComponent {
   readonly year = new Date().getFullYear();
 
   constructor() {
+    const host = inject(ElementRef<HTMLElement>);
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      if (this.currencyVisible()) return;
+      const observer = new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        this.currencyVisible.set(true);
+      });
+      observer.observe(host.nativeElement);
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
+
     effect((cleanup) => {
+      if (!this.currencyVisible()) return;
       this.prefs.language();
       this.currencyRetry();
       this.currencyLoading.set(true);
@@ -334,6 +350,7 @@ export class FooterComponent {
     });
 
     effect((cleanup) => {
+      if (!this.currencyVisible()) return;
       this.prefs.language();
       const id = this.prefs.currencyId();
       const present = this.currencies().find((currency) => currency.id === id);

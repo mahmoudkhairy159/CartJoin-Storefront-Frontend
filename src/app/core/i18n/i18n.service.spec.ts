@@ -11,8 +11,10 @@ import { I18nService, LANGUAGE_SWITCH_CAP_MS } from './i18n.service';
 
 /** A loader whose Arabic catalogue arrives only when the test says so. */
 class GatedLoader implements TranslateLoader {
+  readonly requests: string[] = [];
   readonly arabic = new Subject<Record<string, string>>();
   getTranslation(lang: string): Observable<Record<string, string>> {
+    this.requests.push(lang);
     return lang === 'ar' ? this.arabic : of({ hello: 'Hello' });
   }
 }
@@ -32,8 +34,6 @@ describe('I18nService language switch', () => {
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService({
-          fallbackLang: 'en',
-          lang: 'en',
           loader: { provide: TranslateLoader, useValue: loader },
         }),
         provideHttpClient(withInterceptors([httpActivityInterceptor])),
@@ -48,6 +48,28 @@ describe('I18nService language switch', () => {
     vi.useRealTimers();
     document.documentElement.removeAttribute('data-lang-switching');
     history.replaceState(null, '', '/');
+  });
+
+  it('loads only the requested catalogue, including direct Arabic links', () => {
+    const i18n = setup('/shop?lang=ar');
+    loader.arabic.next({ hello: 'مرحبا' });
+    loader.arabic.complete();
+    TestBed.tick();
+    expect(loader.requests).toEqual(['ar']);
+    expect(i18n.language()).toBe('ar');
+    expect(TestBed.inject(TranslateService).instant('hello')).toBe('مرحبا');
+  });
+
+  it('uses English when the first Arabic download fails without changing the saved choice', () => {
+    const i18n = setup('/shop?lang=ar');
+    const saved = localStorage.getItem('noor.storefront.prefs');
+    loader.arabic.error(new Error('offline'));
+    expect(loader.requests).toEqual(['ar', 'en']);
+    expect(i18n.language()).toBe('en');
+    expect(document.documentElement.dir).toBe('ltr');
+    expect(TestBed.inject(TranslateService).instant('hello')).toBe('Hello');
+    expect(new URL(location.href).searchParams.get('lang')).toBe('ar');
+    expect(localStorage.getItem('noor.storefront.prefs')).toBe(saved);
   });
 
   it('uses the private preview language without changing shopper preferences', () => {

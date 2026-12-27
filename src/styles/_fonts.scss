@@ -1,0 +1,31 @@
+@use 'sass:map';
+@use '@fontsource/ibm-plex-sans/scss' as sans;
+@use '@fontsource/ibm-plex-sans-arabic/scss' as arabic;
+@use '@fontsource/ibm-plex-mono/scss' as mono;
+@use '@fontsource/fraunces/scss' as fraunces;
+@use '@fontsource/noto-naskh-arabic/scss' as naskh;
+
+// Keep script coverage in sync with each installed font. Only request a subset
+// when the page uses its characters, including mixed-language product titles.
+@mixin faces($font, $subsets, $weights) {
+  $id: map.get($font, id);
+  @each $subset in $subsets {
+    @each $weight in $weights {
+      $file: '@fontsource/#{$id}/files/#{$id}-#{$subset}-#{$weight}-normal';
+      @font-face {
+        font-family: map.get($font, family);
+        font-style: normal;
+        font-display: swap;
+        font-weight: $weight;
+        src: url('#{$file}.woff2') format('woff2');
+        unicode-range: map.get($font, unicode, $subset);
+      }
+    }
+  }
+}
+
+@include faces(sans.$metadata, map.get(sans.$metadata, subsets), (400, 500, 600));
+@include faces(arabic.$metadata, arabic, (400, 500, 600));
+@include faces(mono.$metadata, map.get(mono.$metadata, subsets), (400, 500));
+@include faces(fraunces.$metadata, map.get(fraunces.$metadata, subsets), 500);
+@include faces(naskh.$metadata, arabic, 600);

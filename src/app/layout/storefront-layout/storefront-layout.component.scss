@@ -12,6 +12,24 @@
   outline: none;
 }
 
+.overlay-notice {
+  position: fixed;
+  z-index: 160;
+  inset-block-start: var(--cj-space-6);
+  inset-inline: var(--cj-space-4);
+  margin-inline: auto;
+  inline-size: fit-content;
+  max-inline-size: calc(100% - 2 * var(--cj-space-4));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cj-space-3);
+  padding: var(--cj-space-4);
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-2);
+}
+
 /* back-to-top */
 app-footer:has(~ .totop.show) {
   --footer-back-top-clearance: calc(var(--cj-space-6) + var(--cj-size-touch) + var(--cj-space-3));

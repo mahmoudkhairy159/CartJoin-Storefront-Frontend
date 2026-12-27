@@ -37,13 +37,13 @@ Ivory, typography and icons. See `AGENTS.md` for repository guidance.
 - Type: IBM Plex Sans (+ Plex Sans Arabic) 400/500/600 for UI and body (16px);
   `.display` = Fraunces 500 (Noto Naskh Arabic 600 in RTL) for section and product
   headings only; IBM Plex Mono for order refs, SKUs and codes. Self-hosted via
-  `@fontsource/*` in `angular.json`.
+  `@fontsource/*` in `src/styles/_fonts.scss`.
 - Components: one `.btn` family (primary accent 48px, `.ghost` secondary,
   `.quiet`, `.sm` 40px), one `.field`, one `.card`, `.chip` (44px), `.badge`,
   `.toggle` (real switch), one product tile (`app-product-card`). Focus ring
   2px `--focus` + 2px offset. Modals use `[appFocusTrap]`.
-- Icons: Remix Icon via `<app-icon name="…" />` (`shared/icons.ts`; regenerate the
-  trimmed `styles/_icons.scss` when adding a glyph). Directional icons mirror in RTL.
+- Icons: Remix Icon via `<app-icon name="…" />` (`shared/icons.ts`; use `scripts/build-icon-subset.py`
+  to regenerate the stylesheet and WOFF2 when adding a glyph). Directional icons mirror in RTL.
   No Unicode glyphs or emoji as icons.
 - Motion: 120/200/320ms, press scale .98, image scale ≤ 1.03; one hero entrance;
   everything collapses under `prefers-reduced-motion`.

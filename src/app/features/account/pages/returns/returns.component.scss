@@ -219,6 +219,24 @@ fieldset {
 }
 
 @media (max-width: 767.98px) {
+  .line {
+    grid-template-columns: var(--cj-space-12) minmax(0, 1fr);
+    gap: var(--cj-space-3);
+    padding: var(--cj-space-3);
+    overflow-wrap: anywhere;
+
+    .end {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--cj-space-2);
+
+      br { display: none; }
+      input { margin-block-start: 0; }
+    }
+  }
+
   .refund-opt {
     grid-template-columns: 1fr;
   }

@@ -3,6 +3,7 @@
  * Values come from `styles/_tokens.scss` (which wraps the generated
  * `_cartjoin-tokens.scss`); component SCSS consumes tokens only.
  */
+@use 'fonts';
 @use 'tokens';
 @use 'icons';
 @use 'base';

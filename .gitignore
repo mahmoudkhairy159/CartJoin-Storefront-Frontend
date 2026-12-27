@@ -53,6 +53,7 @@ desktop.ini
 
 # Local session verification logs
 .session-*.log
+/guest-build.log
 
 # local artifacts — never ship
 package-lock.json

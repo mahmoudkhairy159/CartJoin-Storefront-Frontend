@@ -1,7 +1,8 @@
 import { DOCUMENT } from '@angular/common';
 import { storefrontPreviewLocale } from '@core/state/storefront-preview-url';
-import { DestroyRef, Injectable, afterNextRender, computed, inject, signal } from '@angular/core';
-import { TranslateLoader, TranslateService } from '@ngx-translate/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { TranslateService } from '@ngx-translate/core';
 import { Subscription, take } from 'rxjs';
 
 import { HttpActivityTracker } from '@core/interceptors/http-activity';
@@ -33,13 +34,12 @@ const SWITCHING_ATTR = 'data-lang-switching';
  *    `LANGUAGE_SWITCH_CAP_MS`), then leave `switching`.
  *
  * A catalogue that fails to load keeps the old language and shows the
- * generic error toast. The other language's catalogue is preloaded at idle
- * after first paint so most switches are near-instant.
+ * generic error toast. Both catalogues have the same keys, so a page only
+ * needs its selected language until the shopper switches.
  */
 @Injectable({ providedIn: 'root' })
 export class I18nService {
   private readonly translate = inject(TranslateService);
-  private readonly loader = inject(TranslateLoader);
   private readonly preferences = inject(PreferencesStore);
   private readonly activity = inject(HttpActivityTracker);
   private readonly toast = inject(ToastService);
@@ -83,14 +83,18 @@ export class I18nService {
     }
     this.languageSignal.set(language);
     // First paint: nothing is on screen yet, so apply immediately.
-    this.translate.use(language);
     this.applyDocument(language);
-
-    try {
-      afterNextRender(() => this.schedulePreload());
-    } catch {
-      /* constructed outside an injection context that renders (tests) */
-    }
+    this.translate.use(language).pipe(take(1), takeUntilDestroyed()).subscribe({
+      error: () => {
+        // Keep the selected URL and stored choice intact for a later retry.
+        if (language !== 'ar' || this.switchToken !== 0) return;
+        this.translate.use('en');
+        this.languageSignal.set('en');
+        this.applyDocument('en');
+        if (previewLocale) this.preferences.applyPreviewLanguage('en');
+        else this.preferences.applyRequestLanguage('en');
+      },
+    });
     inject(DestroyRef).onDestroy(() => this.cancel());
   }
 
@@ -207,35 +211,5 @@ export class I18nService {
     const root = this.document.documentElement;
     root.lang = language;
     root.dir = language === 'ar' ? 'rtl' : 'ltr';
-  }
-
-  /** Load the other catalogue into the store when the browser is idle. */
-  private schedulePreload(): void {
-    const view = this.document.defaultView;
-    const run = () => this.preload(this.other());
-    if (view && 'requestIdleCallback' in view) {
-      view.requestIdleCallback(run, { timeout: 4000 });
-    } else {
-      setTimeout(run, 1500);
-    }
-  }
-
-  private preload(language: AppLanguage): void {
-    const loaded = this.translate.getTranslations(language);
-    if (loaded && Object.keys(loaded).length) {
-      return;
-    }
-    this.loader
-      .getTranslation(language)
-      .pipe(take(1))
-      .subscribe({
-        next: (catalogue) => {
-          const current = this.translate.getTranslations(language);
-          if (!current || !Object.keys(current).length) {
-            this.translate.setTranslation(language, catalogue);
-          }
-        },
-        error: () => undefined,
-      });
   }
 }

@@ -107,6 +107,12 @@ Cart and checkout use [cartVariantLabel](src/app/features/commerce-common/produc
 
 Home sections and journal entries use published store content. Keep interface labels in both [language catalogues](public/i18n) and their source fragments. Run `bun run i18n:check` after changing either language. Remove retired keys from the fragments and the merged catalogues together.
 
+Storefront language files are bundled as separate, fingerprinted JavaScript chunks. The browser requests the selected language on entry and downloads the other language on a switch. Source JSON and translation fragments stay out of the static build. If the initial Arabic catalogue fails to load, English is used for that visit while the requested URL and saved choice stay intact.
+
+The search palette, mobile drawer, guest prompt and image viewer share an on-demand loading boundary. The header and search shortcuts work before it loads. The footer keeps links available immediately and requests display currencies when it first enters view or receives keyboard focus. Profile still loads the currency pages it needs independently.
+
+The storefront serves WOFF2 fonts and a subset of Remix Icon generated from [the icon map](src/app/shared/icons.ts). After updating that map or the locked Remix Icon version, run `uv run --no-project --with 'fonttools[woff]==4.69.1' python scripts/build-icon-subset.py` and commit the generated [glyph styles](src/styles/_icons.scss) and [font](src/styles/remixicon-subset.woff2). Ordinary builds use the checked-in files. The production build warns when initial scripts and styles exceed 495 kB and fails above 530 kB.
+
 The footer reserves space for the back-to-top control at the start of the line in both reading directions. When changing its size or position, check the copyright line on a long page at 320 px and desktop widths.
 
 - **Zoneless change detection** on Angular 22 signals — no ` zone.js`, no `NgZone`

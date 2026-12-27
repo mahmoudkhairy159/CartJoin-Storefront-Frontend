@@ -27,25 +27,11 @@
             "assets": [
               {
                 "glob": "**/*",
-                "input": "public"
-              },
-              {
-                "glob": "remixicon.woff2",
-                "input": "node_modules/remixicon/fonts",
-                "output": "fonts"
+                "input": "public",
+                "ignore": ["i18n/**/*.json"]
               }
             ],
             "styles": [
-              "node_modules/@fontsource/ibm-plex-sans/400.css",
-              "node_modules/@fontsource/ibm-plex-sans/500.css",
-              "node_modules/@fontsource/ibm-plex-sans/600.css",
-              "node_modules/@fontsource/ibm-plex-sans-arabic/400.css",
-              "node_modules/@fontsource/ibm-plex-sans-arabic/500.css",
-              "node_modules/@fontsource/ibm-plex-sans-arabic/600.css",
-              "node_modules/@fontsource/ibm-plex-mono/400.css",
-              "node_modules/@fontsource/ibm-plex-mono/500.css",
-              "node_modules/@fontsource/fraunces/500.css",
-              "node_modules/@fontsource/noto-naskh-arabic/600.css",
               "src/styles.scss"
             ],
             "stylePreprocessorOptions": {
@@ -62,8 +48,8 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "900kB",
-                  "maximumError": "1.2MB"
+                  "maximumWarning": "495kB",
+                  "maximumError": "530kB"
                 },
                 {
                   "type": "anyComponentStyle",

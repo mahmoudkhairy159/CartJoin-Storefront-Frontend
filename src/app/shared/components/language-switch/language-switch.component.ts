@@ -96,6 +96,10 @@ const TARGET: Record<AppLanguage, { name: string; short: string }> = {
     app-icon {
       color: var(--muted);
     }
+    // The alternate-language label alone should not fetch another script font.
+    .name[lang="ar"] {
+      font-family: system-ui, sans-serif;
+    }
     .short {
       display: none;
     }

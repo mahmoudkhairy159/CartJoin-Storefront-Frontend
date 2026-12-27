@@ -14,13 +14,27 @@
 <app-tabbar />
 
 @if (!preview.state() && !cmsEditor) {
-  <app-palette />
   <app-toast-host />
   <app-cookie-consent />
   <app-shopping-measurement-choice />
-  <app-guest-sheet />
-  <app-drawer />
-  <app-lightbox />
+  @defer (when overlayRequested()) {
+    <app-palette />
+    <app-guest-sheet />
+    <app-drawer />
+    <app-lightbox />
+  } @loading (after 150ms) {
+    @if (overlayRequested()) {
+      <div class="overlay-notice" role="status">{{ 'common.loading' | translate }}</div>
+    }
+  } @error {
+    @if (overlayRequested()) {
+      <div class="overlay-notice" role="alert">
+        {{ 'errors.generic' | translate }}
+        <button type="button" class="btn sm" (click)="reload()">{{ 'errors.retry' | translate }}</button>
+        <button type="button" class="btn sm ghost" (click)="closeOverlays()">{{ 'common.close' | translate }}</button>
+      </div>
+    }
+  }
 }
 
 <button

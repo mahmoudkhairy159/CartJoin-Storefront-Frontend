@@ -80,9 +80,6 @@ interface SearchResults {
 @Component({
   selector: 'app-palette',
   imports: [TranslatePipe, MoneyPipe, EmptyStateComponent, IconComponent, PhotoComponent, FocusTrapDirective, SkeletonComponent],
-  providers: [
-    ],
-  host: { '(document:keydown)': 'onGlobalKey($event)' },
   template: `
     @if (palette.isOpen()) {
       <div class="kbar" (click)="onBackdrop($event)">
@@ -473,22 +470,6 @@ export class PaletteComponent {
     }
   }
 
-  onGlobalKey(event: KeyboardEvent): void {
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-      event.preventDefault();
-      this.palette.toggle();
-      return;
-    }
-    if (event.key === 'Escape' && this.palette.isOpen()) {
-      this.palette.close();
-      return;
-    }
-    if (event.key === '/' && !this.palette.isOpen() && !this.isTyping()) {
-      event.preventDefault();
-      this.palette.open();
-    }
-  }
-
   go(item: PaletteItem, addToCart: boolean): void {
     this.palette.close();
     if (addToCart && item.variantId !== undefined) {
@@ -511,14 +492,6 @@ export class PaletteComponent {
     }
     this.index.set((this.index() + delta + count) % count);
     this.document.querySelector('.kbar .it.on')?.scrollIntoView({ block: 'nearest' });
-  }
-
-  private isTyping(): boolean {
-    const active = this.document.activeElement;
-    return (
-      active instanceof HTMLElement &&
-      (['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName) || active.isContentEditable)
-    );
   }
 
   private fetch(q: string) {
