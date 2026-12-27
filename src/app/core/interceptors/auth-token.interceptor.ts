@@ -8,9 +8,7 @@ import { isApiRequest, SKIP_CUSTOMER_TOKEN } from './api-request';
 
 const UNAUTHENTICATED_PATHS = [
   '/auth/login',
-  '/auth/social-login',
   '/auth/forgot-password',
-  '/auth/resend-code',
   '/auth/reset-password',
 ] as const;
 

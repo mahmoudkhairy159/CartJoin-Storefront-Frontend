@@ -10,11 +10,9 @@ import { followStorefrontRedirect } from '@core/seo/storefront-redirect.service'
  * Route map — one entry per screen of the design prototype
  * (`design/storefront/index.html` → `#/design` "Angular route map").
  *
- * Public: home, shop, product, vendors, brands, flash, branches, faqs, cms
- * pages, journal. Guests can browse; cart/wishlist/checkout/account need a
- * session (`authGuard`), mirroring the backend where browsing surfaces
- * (catalog, brands, vendors, faqs) are public for guests and only
- * cart/wishlist/checkout/account sit behind `auth:user-api`.
+ * Guests can browse and open cart and checkout with guest shopping access.
+ * Account (including wishlist), order drafts and the signed-in tracking
+ * view use authGuard. Guests have their own tracking flow.
  */
 export const routes: Routes = [
   {

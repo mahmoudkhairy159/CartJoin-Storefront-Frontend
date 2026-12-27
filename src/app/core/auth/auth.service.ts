@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import {
   Observable,
   catchError,
+  filter,
   map,
   of,
   tap,
@@ -25,17 +26,12 @@ import {
   ForgotPasswordPayload,
   LoginPayload,
   ResetPasswordPayload,
-  SocialLoginPayload,
   VerifyCodePayload,
 } from './auth.models';
 import { SessionStore } from './session.store';
 import { TokenStorage } from './token.storage';
 
-/**
- * `user-api` auth surface. NOTE: the backend exposes **no customer
- * registration endpoint** — the only ways in are password login, social login
- * and the password-reset flow; the sign-in screen is written accordingly.
- */
+/** Storefront password sign-in, renewal and account recovery on `user-api`. */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private refreshInFlight: Observable<void> | null = null;
@@ -48,17 +44,19 @@ export class AuthService {
 
   /** Called by the app initializer: rehydrate `me` when a token survived a reload. */
   restore(): Observable<Customer | null> {
-    if (!this.session.credential()) {
-      return of(null);
-    }
-    return (
-      this.session.credential()!.expiresAt <= Date.now() ? this.refresh() : of(undefined)
-    ).pipe(
-      concatMap(() => this.api.get<Customer>('me/get')),
-      tap((customer) => this.session.setCustomer(customer ?? null)),
-      map((customer) => customer ?? null),
+    const credential = this.session.credential();
+    if (!credential) return of(null);
+    const generation = this.session.generation();
+    const current = () => generation === this.session.generation();
+    return (credential.expiresAt <= Date.now() ? this.refresh() : of(undefined)).pipe(
+      concatMap(() => current() ? this.api.get<Customer>('me/get') : of(null)),
+      map((customer) => {
+        if (!current()) return null;
+        this.session.setCustomer(customer ?? null);
+        return customer ?? null;
+      }),
       catchError(() => {
-        this.session.clear();
+        if (current()) this.session.clear();
         return of(null);
       }),
     );
@@ -67,25 +65,19 @@ export class AuthService {
   login(payload: LoginPayload): Observable<Customer | null> {
     return this.api.post<AuthTokenResponse>('auth/login', payload).pipe(
       tap((response) => this.storeToken(response, true)),
-      concatMap((response) =>
-        this.guestShopping.merge().pipe(
+      concatMap((response) => {
+        const generation = this.session.generation();
+        const current = () => generation === this.session.generation();
+        return this.guestShopping.merge().pipe(
           catchError(() => {
-            this.toast.show('guest.mergeRetry', { tone: 'danger' });
+            if (current()) this.toast.show('guest.mergeRetry', { tone: 'danger' });
             return of(undefined);
           }),
+          filter(current),
           tap(() => this.basket.refresh()),
-          map(() => response),
-        ),
-      ),
-      map((response) => response?.user ?? null),
-      tap((customer) => customer && this.session.setCustomer(customer)),
-    );
-  }
-
-  socialLogin(payload: SocialLoginPayload): Observable<Customer | null> {
-    return this.api.post<AuthTokenResponse>('auth/social-login', payload).pipe(
-      tap((response) => this.storeToken(response, true)),
-      map((response) => response?.user ?? null),
+          map(() => response?.user ?? null),
+        );
+      }),
       tap((customer) => customer && this.session.setCustomer(customer)),
     );
   }

@@ -64,6 +64,8 @@ While a quantity change is pending, the cart keeps the last confirmed count and 
 
 Guests can browse the catalog and keep a basket. When the store enables guest checkout, submitting an order requires a valid guest basket token. Signed-in customers can also access account features such as saved orders and wishlists.
 
+If another tab signs out or switches buyers, this tab closes the active account page, private order draft or signed-in tracking view and asks for sign-in. Renewing the same session keeps the page open. A delayed profile or guest basket merge cannot restore the previous buyer after sign-out.
+
 ### Shipping and saved addresses
 
 The basket shows progress toward free shipping only when its response carries a valid positive `free_shipping_threshold`. The delivery quote at checkout determines the actual charge. A cart without a threshold carries no promise about delivery time or price.

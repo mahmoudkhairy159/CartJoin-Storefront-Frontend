@@ -5,11 +5,6 @@ export interface LoginPayload {
   password: string;
 }
 
-export interface SocialLoginPayload {
-  provider: 'google' | 'apple' | 'facebook';
-  token: string;
-}
-
 /** `POST auth/login` → `{ token, expires_in, user }` (JWT via php-open-source-saver). */
 export interface AuthTokenResponse {
   token?: string;

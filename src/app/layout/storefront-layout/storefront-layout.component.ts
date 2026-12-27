@@ -1,10 +1,12 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 
+import { SessionStore } from '@core/auth/session.store';
+import { authGuard } from '@core/guards/auth.guard';
 import { I18nService } from '@core/i18n/i18n.service';
 import { isCmsEditorPreview } from '@core/state/cms-editor-preview-path';
 import { StorefrontSettingsStore } from '@core/state/storefront-settings.store';
@@ -54,14 +56,27 @@ export class StorefrontLayoutComponent {
   readonly preview = inject(StorefrontDesignPreviewService);
   private readonly document = inject(DOCUMENT);
   readonly cmsEditor = isCmsEditorPreview(this.document.location.pathname);
+  private readonly session = inject(SessionStore);
+  private readonly privateRoute = signal(false);
+  readonly lostAccess = computed(() => this.privateRoute() && this.session.endedElsewhere());
 
   constructor() {
     const settings = inject(StorefrontSettingsStore);
     settings.load();
-    inject(Router).events.pipe(
+    const route = inject(ActivatedRoute);
+    const router = inject(Router);
+    router.events.pipe(
       filter((event) => event instanceof NavigationEnd),
       takeUntilDestroyed(),
-    ).subscribe(() => settings.refreshMenus());
+    ).subscribe(() => {
+      this.privateRoute.set(route.firstChild?.routeConfig?.canMatch?.includes(authGuard) ?? false);
+      settings.refreshMenus();
+    });
+    // canMatch protects new navigations only. Drop the open customer's view
+    // immediately, even if loading the sign-in route takes time.
+    effect(() => {
+      if (this.lostAccess()) void router.navigate(['/auth/sign-in'], { replaceUrl: true });
+    });
   }
 
   toTop(): void {

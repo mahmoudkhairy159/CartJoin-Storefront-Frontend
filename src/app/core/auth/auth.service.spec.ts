@@ -103,4 +103,44 @@ describe('Customer session renewal', () => {
     expect(session.isAuthenticated()).toBe(false);
     expect(session.generation()).toBeGreaterThan(original);
   });
+
+  it('discards the late profile when a different tab signs out during startup', () => {
+    session.setCredential({ ...credential(), expiresAt: Date.now() + 60_000 });
+    const response = new Subject<{ id: number; name: string }>();
+    api.get.mockReturnValue(response);
+    const restored = vi.fn();
+    service.restore().subscribe(restored);
+    storage.clear();
+    window.dispatchEvent(new StorageEvent('storage', { key: 'noor.storefront.session' }));
+    response.next({ id: 1, name: 'Previous shopper' });
+    response.complete();
+    expect(restored).toHaveBeenCalledWith(null);
+    expect(session.customer()).toBeNull();
+  });
+
+  it('preserves a newer session when the previous startup request fails', () => {
+    session.setCredential({ ...credential(), expiresAt: Date.now() + 60_000 });
+    const response = new Subject<never>();
+    api.get.mockReturnValue(response);
+    service.restore().subscribe();
+    session.setCredential({ token: 'replacement', sessionId: 'new', expiresAt: Date.now() + 60_000 });
+    response.error(new Error('late response'));
+    expect(session.credential()?.token).toBe('replacement');
+    expect(storage.read()?.token).toBe('replacement');
+  });
+
+  it('does not complete sign-in after another tab signs out during the basket merge', () => {
+    api.post.mockReturnValue(of({ token: 'session', user: { id: 9, name: 'Previous shopper' } }));
+    const merge = new Subject<void>();
+    vi.spyOn(TestBed.inject(GuestShoppingAccess), 'merge').mockReturnValue(merge);
+    const welcome = vi.fn();
+    service.login({ identity: 'buyer@example.test', password: 'fixture' }).subscribe(welcome);
+    storage.clear();
+    window.dispatchEvent(new StorageEvent('storage', { key: 'noor.storefront.session' }));
+    merge.next();
+    merge.complete();
+    expect(welcome).not.toHaveBeenCalled();
+    expect(session.customer()).toBeNull();
+    expect(TestBed.inject(CartStore).refresh).not.toHaveBeenCalled();
+  });
 });

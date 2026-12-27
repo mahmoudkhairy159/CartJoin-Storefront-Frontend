@@ -10,11 +10,12 @@ Ivory, typography and icons. See `AGENTS.md` for repository guidance.
   `environment.tenantId` pins it and `tenant-identity.interceptor` sends
   `X-Tenant-ID`. Never derive the header from the host in the client.
 - Cross-tenant resources are **404**, never 403 — 404 is a page state.
-- Guests may browse `storefront/*`, `product/products`, `search`, `cms`,
-  `flash-sales`, `recommendations`, reviews. Cart, wishlist, categories,
-  brands, vendors, FAQs and everything under `/account` need a session
-  (`authGuard`). There is **no registration endpoint** — sign-in, social
-  login and password reset only.
+- Guests can browse the public catalog, categories, brands, vendors and
+  FAQs. Cart and checkout use separate guest and customer credentials.
+  Use `authGuard` for account pages (including wishlist), customer order
+  drafts and signed-in tracking. Guest tracking verifies the order separately.
+- Storefront sign-in uses the password flow. The old social sign-in endpoint
+  returns 404. Linking Google to an existing account is a separate operation.
 - Money is a DECIMAL **string** end-to-end; render with `MoneyPipe`, never
   `parseFloat`.
 

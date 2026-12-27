@@ -3,7 +3,7 @@ import { CanMatchFn, Router } from '@angular/router';
 
 import { SessionStore } from '@core/auth/session.store';
 
-/** Account, cart, checkout and wishlist require a customer session. */
+/** Account, order drafts and signed-in tracking require a customer session. */
 export const authGuard: CanMatchFn = (_route, segments) => {
   const session = inject(SessionStore);
   if (session.isAuthenticated()) {
