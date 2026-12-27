@@ -58,6 +58,8 @@ Profile and the footer share a browser-local display currency through `Preferenc
 
 Signed-in customers can enter an unclaimed gift card in Cart or apply an owned card from Account → Gift cards. Checkout shows the priced remainder and asks for review when a tender change increases it. Where a store enables digital gift card offers, shoppers can buy a card with online payment, choose a recipient and schedule delivery, and follow the purchase in their account.
 
+Opening `/cart` directly uses the cart request that also populates the header. If that request fails, the page retries once. Returning to the cart from another page refreshes the basket. Wallet and loyalty previews wait for the current cart currency and totals.
+
 Cart item changes reload the server cart so header counts and totals stay in sync. Adding a product shows a pending state, a brief confirmation, and a cart bounce that respects reduced-motion preferences.
 
 While a quantity change is pending, the cart keeps the last confirmed count and locks only that line’s controls. Signed-in shoppers can choose **Save for later** to move a variant to their wishlist. The cart waits for the server to confirm the saved variant before removing the line. If saving fails, the item stays in the cart. If removal is uncertain, the store reloads the cart and asks the shopper to check it. When available, **Undo** adds the original quantity back without removing the saved variant.

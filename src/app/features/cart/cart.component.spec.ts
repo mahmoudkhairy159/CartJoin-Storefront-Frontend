@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { signal, WritableSignal } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Observable, Subject, of } from 'rxjs';
@@ -19,6 +20,7 @@ import { CartComponent } from './cart.component';
 
 describe('Cart shipping and loyalty redemption', () => {
   let cart: WritableSignal<Partial<Cart> | null>;
+  let loading: WritableSignal<boolean>;
   const items = signal<unknown[]>([]);
   let applyLoyaltyCalls: { points: number; checksum: string; key: string }[];
   let attempts: Subject<Cart>[];
@@ -26,6 +28,7 @@ describe('Cart shipping and loyalty redemption', () => {
   beforeEach(() => {
     applyLoyaltyCalls = [];
     attempts = [];
+    loading = signal(false);
     items.set([]);
     cart = signal<Partial<Cart> | null>({
       id: 11,
@@ -54,7 +57,7 @@ describe('Cart shipping and loyalty redemption', () => {
             cart,
             vendorGroups: signal([]),
             items,
-            loading: signal(false),
+            loading,
             purchasesPaused: signal(false),
             refreshPurchaseAvailability: () => undefined,
             refresh: () => undefined,
@@ -82,6 +85,57 @@ describe('Cart shipping and loyalty redemption', () => {
         },
       ],
     });
+  });
+
+  it.each(['loaded', 'pending', 'failed', 'delayed failure'])(
+    'reuses a %s startup read when possible and resyncs after navigating back',
+    async (state) => {
+      const refresh = vi.spyOn(TestBed.inject(CartStore), 'refresh');
+      const snapshot = cart();
+      if (state !== 'loaded') cart.set(null);
+      loading.set(state === 'pending' || state === 'delayed failure');
+      TestBed.inject(Router).resetConfig([
+        { path: 'cart', component: CartComponent },
+        { path: 'shop', children: [] },
+      ]);
+      const harness = await RouterTestingHarness.create('/cart');
+      expect(refresh).toHaveBeenCalledTimes(state === 'failed' ? 1 : 0);
+      if (state === 'pending') cart.set(snapshot);
+      loading.set(false);
+      harness.detectChanges();
+      expect(refresh).toHaveBeenCalledTimes(state === 'failed' || state === 'delayed failure' ? 1 : 0);
+      await harness.navigateByUrl('/shop');
+      refresh.mockClear();
+      await harness.navigateByUrl('/cart', CartComponent);
+      expect(refresh).toHaveBeenCalledOnce();
+    },
+  );
+
+  it('reuses the startup read when the layout creates its outlet after navigation ends', async () => {
+    const refresh = vi.spyOn(TestBed.inject(CartStore), 'refresh');
+    TestBed.inject(Router).resetConfig([{ path: 'cart', children: [] }]);
+    await RouterTestingHarness.create('/cart');
+    TestBed.createComponent(CartComponent).detectChanges();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('waits for the refreshed cart currency before requesting wallet and loyalty previews', () => {
+    TestBed.overrideProvider(SessionStore, { useValue: { isAuthenticated: signal(true) } });
+    const api = TestBed.inject(CartApi);
+    const wallet = vi.spyOn(api, 'walletPreview');
+    const loyalty = vi.spyOn(api, 'loyaltyPreview');
+    loading.set(true);
+    cart.update((c) => ({ ...c, currency_id: 1 }));
+    const fixture = TestBed.createComponent(CartComponent);
+    fixture.componentInstance.loyaltyPoints.set(50);
+    fixture.detectChanges();
+    expect(wallet).not.toHaveBeenCalled();
+    expect(loyalty).not.toHaveBeenCalled();
+    cart.update((c) => ({ ...c, currency_id: 2 }));
+    loading.set(false);
+    fixture.detectChanges();
+    expect(wallet).toHaveBeenCalledExactlyOnceWith(2);
+    expect(loyalty).toHaveBeenCalledExactlyOnceWith(2, 50);
   });
 
   describe('cart line actions', () => {
@@ -337,6 +391,7 @@ describe('Cart gift card amount guard', () => {
       imports: [CartComponent],
       providers: [
         provideTranslateService(),
+        provideRouter([]),
         { provide: SessionStore, useValue: { isAuthenticated: signal(false) } },
         {
           provide: CheckoutStore,

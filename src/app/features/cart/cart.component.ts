@@ -12,11 +12,11 @@ import {
 } from '@angular/core';
 import { I18nService } from '@core/i18n/i18n.service';
 import { formatDate } from '@angular/common';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { finalize } from 'rxjs';
+import { filter, finalize, take } from 'rxjs';
 
 import { SessionStore } from '@core/auth/session.store';
 import { CartApi } from '@core/api/cart.api';
@@ -158,10 +158,23 @@ export class CartComponent implements OnDestroy {
   readonly loyaltyOn = computed(() => (this.cart()?.loyalty_redemption?.points ?? 0) > 0);
 
   constructor() {
-    // Arriving on the page always syncs from the server — SPA sign-in or a
-    // mutation on another surface can leave the store a beat stale, and the
-    // basket must never need a manual reload to tell the truth.
-    this.store.refresh();
+    // The conditional layout outlet can mount after NavigationEnd. In either
+    // timing, reuse CartStore's initial read and resync on subsequent visits.
+    const router = inject(Router);
+    const navigation = router.currentNavigation() ?? router.lastSuccessfulNavigation();
+    if (navigation?.previousNavigation) {
+      this.store.refresh();
+    } else if (!this.cart()) {
+      toObservable(this.store.loading)
+        .pipe(
+          filter((loading) => !loading),
+          take(1),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe(() => {
+          if (!this.cart()) this.store.refresh();
+        });
+    }
 
     // The gift-card amount defaults to the remaining payable and follows it
     // until the shopper edits the field themselves; once edited, the change
@@ -184,7 +197,7 @@ export class CartComponent implements OnDestroy {
       const cart = this.cart();
       this.walletPreview.set(null);
       this.previewFailed.set(false);
-      if (!this.session.isAuthenticated() || !cart?.currency_id) return;
+      if (this.store.loading() || !this.session.isAuthenticated() || !cart?.currency_id) return;
       const sub = this.api.walletPreview(cart.currency_id).subscribe({
         next: preview => this.walletPreview.set(preview ?? null),
         error: () => this.previewFailed.set(true),
@@ -215,6 +228,7 @@ export class CartComponent implements OnDestroy {
       this.loyaltyPreview.set(null);
       this.loyaltyError.set(false);
       if (
+        this.store.loading() ||
         !this.session.isAuthenticated() ||
         !cart ||
         !currencyId ||
