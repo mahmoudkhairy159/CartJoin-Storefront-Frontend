@@ -20,11 +20,11 @@ import { OrdersApi } from '@core/api/orders.api';
 import { PreferencesStore } from '@core/preferences/preferences.store';
 import { ToastService } from '@core/notifications/toast.service';
 import {
-  BadgeTone,
   InvoiceStatus,
   invoiceDocumentTitle,
   invoiceStatusKey,
   paymentStatusKey,
+  paymentStatusTone,
 } from '@domain/enums/order-status.enum';
 import { CreditNote, Invoice, Payment } from '@domain/models/commerce.model';
 import { addMoney } from '@domain/money';
@@ -136,20 +136,7 @@ export class InvoiceDetailComponent {
     }
     return invoice?.payment ? [invoice.payment] : [];
   });
-  paymentTone(status: Payment['status']): BadgeTone {
-    switch (paymentStatusKey(status)) {
-      case 'paid':
-        return 'ok';
-      case 'failed':
-      case 'expired':
-        return 'bad';
-      case 'refunded':
-      case 'partial_refund':
-        return 'info';
-      default:
-        return 'pending';
-    }
-  }
+  readonly paymentTone = paymentStatusTone;
   readonly paymentLabel = computed(() => {
     const invoice = this.invoice();
     const payment = this.payments()[0];

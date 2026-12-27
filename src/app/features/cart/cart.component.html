@@ -87,8 +87,8 @@
                     </div>
                   }
                   <div class="attrs">
-                    @if (attrs(item)) {
-                      {{ attrs(item) }} ·
+                    @if (attrs(item); as label) {
+                      {{ label }} ·
                     }
                     SKU <bdi class="ref">{{ item.sku || item.variant.sku }}</bdi>
                   </div>

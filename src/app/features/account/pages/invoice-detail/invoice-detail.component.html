@@ -144,7 +144,7 @@
                   <app-status-badge
                     [tone]="paymentTone(payment.status)"
                     [label]="
-                      payment.status_label ??
+                      payment.status_label ||
                       ('checkout.paymentStatus.' + paymentStatusKey(payment.status) | translate)
                     "
                   />

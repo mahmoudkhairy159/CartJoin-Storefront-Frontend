@@ -29,6 +29,18 @@ const created_at = '2026-01-01T12:00:00Z';
 describe('PaymentsComponent purchase history', () => {
   beforeAll(() => registerLocaleData(localeAr));
 
+  it('shows translated payment states when a receipt lacks the server label', () => {
+    const payments = () => of(page([
+      payment(1, { status: 'paid' }),
+      payment(2, { status: 5 }),
+      payment(3, { status: 'partial_refund' }),
+    ]));
+    const { root } = render({ payments });
+    expect(root.textContent).toContain('checkout.paymentStatus.paid');
+    expect(root.textContent).toContain('checkout.paymentStatus.failed');
+    expect(root.textContent).toContain('checkout.paymentStatus.partial_refund');
+  });
+
   it('refreshes the visible payment page and opened receipt on a language change only', () => {
     const unrelated = signal(0);
     const payments = vi.fn(({ page: number = 1 }: QueryParams = {}) => {

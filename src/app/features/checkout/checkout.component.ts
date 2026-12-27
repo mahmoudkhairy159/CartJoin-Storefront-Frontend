@@ -30,7 +30,7 @@ import { ToastService } from '@core/notifications/toast.service';
 import { PreferencesStore } from '@core/preferences/preferences.store';
 import { CartStore } from '@core/state/cart.store';
 import { isPurchaseAvailabilityDenial } from '@core/state/purchase-availability.store';
-import { CartItem, PaymentProvider } from '@domain/models/commerce.model';
+import { PaymentProvider } from '@domain/models/commerce.model';
 import { CustomerAddress } from '@domain/models/customer.model';
 import { isZeroMoney, maxMoney, subMoney } from '@domain/money';
 import { PhotoComponent } from '@shared/components';
@@ -40,6 +40,7 @@ import {
   createAddressForm,
 } from '../commerce-common/address-form/address-form.component';
 import { touchAll } from '../commerce-common/form.utils';
+import { cartVariantLabel } from '../commerce-common/product-adapters';
 import { CouponEditorComponent } from '../commerce-common/coupon-editor/coupon-editor.component';
 import { CheckoutStep, CheckoutStore, addressLine } from './checkout.store';
 import { CheckoutRecoveryComponent } from './checkout-recovery.component';
@@ -417,10 +418,7 @@ export class CheckoutComponent {
     return isZeroMoney(cost);
   }
 
-  attrs(item: CartItem): string {
-    const values = item.variant.attribute_values?.map((value) => value.value).filter(Boolean) ?? [];
-    return values.length ? values.join(' / ') : (item.variant.name ?? '');
-  }
+  readonly attrs = cartVariantLabel;
 
   paymentHintKey(provider: PaymentProvider | string): string {
     switch (provider) {

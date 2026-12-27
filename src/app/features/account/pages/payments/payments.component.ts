@@ -25,8 +25,8 @@ import { Paginated } from '@core/models/paginated.model';
 import { ToastService } from '@core/notifications/toast.service';
 import {
   BadgeTone,
-  PaymentStatus,
   paymentStatusKey,
+  paymentStatusTone,
   RefundDestination,
   RefundFundingRail,
   RefundStatus,
@@ -176,20 +176,8 @@ export class PaymentsComponent {
     this.destroyRef.onDestroy(() => this.closeProofDrawer());
   }
 
-  tone(status: PaymentStatus | string): BadgeTone {
-    switch (paymentStatusKey(status)) {
-      case 'paid':
-        return 'ok';
-      case 'failed':
-      case 'expired':
-        return 'bad';
-      case 'refunded':
-      case 'partial_refund':
-        return 'info';
-      default:
-        return 'pending';
-    }
-  }
+  readonly paymentStatusKey = paymentStatusKey;
+  readonly paymentTone = paymentStatusTone;
 
   needsProof(payment: Payment): boolean {
     return (

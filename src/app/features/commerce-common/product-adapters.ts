@@ -1,5 +1,10 @@
 import { Product, RecommendedProduct } from '@domain/models/catalog.model';
-import { WishlistItem } from '@domain/models/commerce.model';
+import { CartItem, WishlistItem } from '@domain/models/commerce.model';
+
+export function cartVariantLabel(item: CartItem): string {
+  const values = item.variant.attribute_values?.map((value) => value.value).filter(Boolean) ?? [];
+  return values.length ? values.join(' / ') : (item.variant.name ?? '');
+}
 
 /** Shape a wishlist line as a `Product` so `<app-product-card>` can render it. */
 export function wishlistItemToProduct(item: WishlistItem): Product {

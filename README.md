@@ -101,6 +101,8 @@ The homepage and product detail fetch scheduled banners with the normal storefro
 
 ## Engineering notes
 
+Cart and checkout use [cartVariantLabel](src/app/features/commerce-common/product-adapters.ts) for the same variant description. Payment history and invoice detail share [payment status tones](src/app/domain/enums/order-status.enum.ts) and use the translated status when the server omits its label. [Confirmation tests](src/app/features/checkout/checkout-recovery.component.spec.ts) cover mixed-language vendor names.
+
 Home sections and journal entries use published store content. Keep interface labels in both [language catalogues](public/i18n) and their source fragments. Run `bun run i18n:check` after changing either language. Remove retired keys from the fragments and the merged catalogues together.
 
 The footer reserves space for the back-to-top control at the start of the line in both reading directions. When changing its size or position, check the copyright line on a long page at 320 px and desktop widths.

@@ -271,6 +271,25 @@ describe('Authorized checkout choices', () => {
     });
   }
 
+  it('separates vendor names on a mixed-language invoice without corrupting the text', async () => {
+    const { fixture, http } = setup(true);
+    fixture.destroy();
+    const confirm = TestBed.createComponent(CheckoutConfirmComponent);
+    http.expectOne(base + '/guest/invoices/101').flush({
+      data: {
+        id: 101,
+        invoice_number: 'INV-101',
+        status: 1,
+        orders: [
+          { id: 1, order_number: 'CJ-1', vendor: { name: 'North' } },
+          { id: 2, order_number: 'CJ-2', vendor: { name: 'الشرق' } },
+        ],
+      },
+    });
+    await confirm.whenStable();
+    expect(confirm.nativeElement.querySelector('.kpi span').textContent.trim()).toBe('North · الشرق');
+  });
+
   it('does not render a guest invoice returned after a proof change', async () => {
     const { fixture, storage, http } = setup(true);
     fixture.destroy();

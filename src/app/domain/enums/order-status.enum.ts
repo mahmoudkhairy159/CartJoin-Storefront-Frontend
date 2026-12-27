@@ -134,6 +134,21 @@ export enum AddressType {
 
 export type BadgeTone = 'pending' | 'ok' | 'info' | 'bad' | 'accent';
 
+export function paymentStatusTone(status: PaymentStatus | string): BadgeTone {
+  switch (paymentStatusKey(status)) {
+    case 'paid':
+      return 'ok';
+    case 'failed':
+    case 'expired':
+      return 'bad';
+    case 'refunded':
+    case 'partial_refund':
+      return 'info';
+    default:
+      return 'pending';
+  }
+}
+
 /** Order status → badge tone (design: pending/confirmed/processing → pending, shipped → info …). */
 export function orderStatusTone(status: OrderStatus | string): BadgeTone {
   const key = typeof status === 'string' ? status.toLowerCase() : OrderStatus[status]?.toLowerCase();

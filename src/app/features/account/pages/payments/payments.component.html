@@ -137,8 +137,8 @@
                 <td>{{ payment.amount | money: payment.currency ?? '' : !!payment.currency }}</td>
                 <td>
                   <app-status-badge
-                    [tone]="tone(payment.status)"
-                    [label]="payment.status_label ?? ''"
+                    [tone]="paymentTone(payment.status)"
+                    [label]="payment.status_label || ('checkout.paymentStatus.' + paymentStatusKey(payment.status) | translate)"
                   />
                 </td>
                 <td class="acts">

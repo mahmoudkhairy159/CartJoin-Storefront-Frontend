@@ -68,7 +68,7 @@ export class CheckoutConfirmComponent {
     (this.invoice()?.orders ?? [])
       .map((order) => order.vendor?.name)
       .filter((name): name is string => !!name)
-      .join(' Â· '),
+      .join(' · '),
   );
   readonly paymentLabel = computed(() => {
     const invoice = this.invoice();

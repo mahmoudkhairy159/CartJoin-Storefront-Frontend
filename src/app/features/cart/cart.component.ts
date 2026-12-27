@@ -25,7 +25,7 @@ import { ToastService } from '@core/notifications/toast.service';
 import { CartStore } from '@core/state/cart.store';
 import { CheckoutStore } from '../checkout/checkout.store';
 import { CartLineActionsComponent } from './cart-line-actions.component';
-import { CartItem } from '@domain/models/commerce.model';
+import { cartVariantLabel } from '../commerce-common/product-adapters';
 import { addMoney, compareMoney, isZeroMoney, maxMoney, percent, subMoney } from '@domain/money';
 import { LoyaltyRedemptionPreview, WalletPreview } from '@domain/models/money-loyalty.model';
 import { EmptyStateComponent, PhotoComponent, SkeletonComponent } from '@shared/components';
@@ -243,10 +243,7 @@ export class CartComponent implements OnDestroy {
     (neighbour?.nativeElement ?? this.host.nativeElement).focus();
   }
 
-  attrs(item: CartItem): string {
-    const values = item.variant.attribute_values?.map((value) => value.value).filter(Boolean) ?? [];
-    return values.length ? values.join(' / ') : (item.variant.name ?? '');
-  }
+  readonly attrs = cartVariantLabel;
 
   applyGiftCard(): void {
     const code = this.giftCardControl.value.trim();

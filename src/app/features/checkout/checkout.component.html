@@ -439,8 +439,8 @@
                   @for (item of group.items; track item.id) {
                     <div class="ord-line">
                       {{ item.quantity }} × {{ item.product.name }}
-                      @if (attrs(item)) {
-                        <span class="muted">· {{ attrs(item) }}</span>
+                      @if (attrs(item); as label) {
+                        <span class="muted">· {{ label }}</span>
                       }
                       @if ((store.quoteBeforeChange() ? store.flashQuoteReasons()[item.variant.id] : null) ?? item.flash_sale?.reason; as reason) {
                         <span class="muted">· {{ ('flash.reasons.' + reason) | translate }}</span>
@@ -546,8 +546,8 @@
             <div class="name">{{ item.product.name }}</div>
             <small class="muted"
               >{{ item.product.vendor?.name }}
-              @if (attrs(item)) {
-                · {{ attrs(item) }}
+              @if (attrs(item); as label) {
+                · {{ label }}
               }
             </small>
           </div>
